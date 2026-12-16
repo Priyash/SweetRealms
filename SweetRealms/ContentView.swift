@@ -1,0 +1,240 @@
+import SwiftUI
+import SpriteKit
+import StoreKit
+
+struct ContentView: View {
+    @EnvironmentObject private var store: StoreManager
+    @StateObject private var game = GameSession()
+    @State private var showingShop = false
+    @State private var showingSettings = false
+    @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
+
+    var body: some View {
+        ZStack {
+            FantasyBackdrop()
+            VStack(spacing: 12) {
+                header
+                levelCard
+                board
+                boosterBar
+                footer
+            }
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 10)
+            if game.status != .playing { resultOverlay }
+            if let toast = game.toast {
+                VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 96) }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
+            }
+        }
+        .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
+        .sheet(isPresented: $showingSettings) { settingsSheet }
+        .onAppear { scene.session = game; scene.scaleMode = .resizeFill }
+        .onChange(of: game.score) { _, _ in scene.drawBoard() }
+    }
+
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("SWEET REALMS").font(.system(size: 20, weight: .black, design: .rounded)).tracking(2)
+                    .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.77, blue: 0.95)], startPoint: .top, endPoint: .bottom))
+                Text("THE ENCHANTED KINGDOM").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(2.5).foregroundStyle(.white.opacity(0.62))
+            }
+            Spacer()
+            currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
+            Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
+            Button { showingSettings = true } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }
+        }
+    }
+
+    private func currencyPill(symbol: String, value: String, tint: Color) -> some View {
+        HStack(spacing: 5) { Image(systemName: symbol).foregroundStyle(tint); Text(value).font(.system(.caption, design: .rounded).bold()).monospacedDigit() }
+            .padding(.horizontal, 10).padding(.vertical, 8).background(.black.opacity(0.25), in: Capsule()).overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
+    }
+
+    private var levelCard: some View {
+        VStack(spacing: 8) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("THE CRYSTAL GROVE").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(Color(red: 0.74, green: 0.86, blue: 1))
+                    Text("Level \(game.level) · Jewel Keeper").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("MOVES").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.5).foregroundStyle(.white.opacity(0.6))
+                    Text("\(game.moves)").font(.system(size: 25, weight: .black, design: .rounded)).foregroundStyle(.white)
+                }
+            }
+            HStack(spacing: 10) {
+                Image(systemName: "star.fill").foregroundStyle(Color(red: 1, green: 0.79, blue: 0.26))
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.black.opacity(0.32))
+                        Capsule().fill(LinearGradient(colors: [Color(red: 0.32, green: 0.94, blue: 0.72), Color(red: 0.32, green: 0.68, blue: 1)], startPoint: .leading, endPoint: .trailing)).frame(width: geo.size.width * game.progress)
+                    }
+                }.frame(height: 10)
+                Text("\(game.score)").font(.system(.caption, design: .rounded).bold()).monospacedDigit().foregroundStyle(.white)
+            }
+        }
+        .padding(14)
+        .background(LinearGradient(colors: [Color(red: 0.27, green: 0.20, blue: 0.48), Color(red: 0.13, green: 0.13, blue: 0.33)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .shadow(color: .purple.opacity(0.3), radius: 14, y: 6)
+    }
+
+    private var board: some View {
+        GeometryReader { geo in
+            SpriteView(scene: scene, options: [.ignoresSiblingOrder])
+                .frame(width: geo.size.width, height: geo.size.width)
+                .clipShape(RoundedRectangle(cornerRadius: 25))
+                .overlay(RoundedRectangle(cornerRadius: 25).stroke(.white.opacity(0.2), lineWidth: 1))
+                .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
+        }.aspectRatio(1, contentMode: .fit)
+    }
+
+    private var boosterBar: some View {
+        HStack(spacing: 9) {
+            ForEach(Booster.allCases) { booster in
+                Button {
+                    if booster == .hammer { game.select(.hammer) }
+                    else { game.select(booster); scene.drawBoard() }
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: booster.symbol).font(.system(size: 19, weight: .bold))
+                            .foregroundStyle(booster == game.selectedBooster ? .white : Color(red: 0.92, green: 0.83, blue: 1))
+                            .frame(width: 48, height: 42).background(booster == game.selectedBooster ? Color.purple : .white.opacity(0.1), in: RoundedRectangle(cornerRadius: 13))
+                        Text(booster.title).font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                        Text("\(booster.cost) coins").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.55))
+                    }.frame(maxWidth: .infinity)
+                }.buttonStyle(.plain)
+            }
+        }.padding(10).background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var footer: some View {
+        HStack(spacing: 10) {
+            Button { showingShop = true } label: {
+                Label("TREASURE SHOP", systemImage: "bag.fill").font(.system(size: 11, weight: .black, design: .rounded)).tracking(0.7)
+                    .frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
+                    .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
+            }
+            Button { game.addCoins(20); game.toast = "+20 welcome coins" } label: {
+                Image(systemName: "gift.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(.white.opacity(0.12), in: Capsule()).foregroundStyle(.white)
+            }
+        }
+    }
+
+    private var resultOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.65).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Image(systemName: game.status == .won ? "crown.fill" : "sparkles").font(.system(size: 42)).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.3))
+                Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY").font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(.white)
+                Text(game.status == .won ? "The crystal magic shines brighter. +80 coins!" : "Your next great match is waiting.").font(.system(.subheadline, design: .rounded)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
+                Button { if game.status == .won { game.nextLevel() } else { game.retry() }; scene.drawBoard() } label: {
+                    Text(game.status == .won ? "NEXT LEVEL" : "PLAY AGAIN").font(.system(.headline, design: .rounded).bold()).frame(maxWidth: .infinity).padding().background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule()).foregroundStyle(.white)
+                }
+            }.padding(26).background(Color(red: 0.15, green: 0.12, blue: 0.34), in: RoundedRectangle(cornerRadius: 28)).overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.2), lineWidth: 1)).padding(30)
+        }
+    }
+
+    private var settingsSheet: some View {
+        NavigationStack {
+            List {
+                Section("Your adventure") {
+                    LabeledContent("Best score", value: "\(game.bestScore)")
+                    LabeledContent("Current level", value: "\(game.level)")
+                    Button("Restore purchases") { Task { await store.restore() } }
+                }
+                Section("About") {
+                    Text("Sweet Realms is an original fantasy jewel-matching adventure. Your progress is stored on this device.")
+                    Text("Sound, haptics and cloud saves will be added in a later production pass.")
+                }
+            }.navigationTitle("Settings")
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }
+        }.presentationDetents([.medium, .large])
+    }
+}
+
+struct FantasyBackdrop: View {
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.055, green: 0.055, blue: 0.17), Color(red: 0.13, green: 0.07, blue: 0.28), Color(red: 0.055, green: 0.09, blue: 0.20)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(Color.purple.opacity(0.22)).frame(width: 260).blur(radius: 65).offset(x: geo.size.width * 0.38, y: -geo.size.height * 0.34)
+                Circle().fill(Color.cyan.opacity(0.13)).frame(width: 220).blur(radius: 60).offset(x: -geo.size.width * 0.4, y: geo.size.height * 0.28)
+                ForEach(0..<24, id: \.self) { index in
+                    Circle().fill(.white.opacity(index.isMultiple(of: 3) ? 0.45 : 0.18)).frame(width: index.isMultiple(of: 4) ? 3 : 1.5)
+                        .position(x: CGFloat((index * 71) % 389) / 389 * geo.size.width, y: CGFloat((index * 113) % 811) / 811 * geo.size.height)
+                }
+            }.ignoresSafeArea()
+        }
+    }
+}
+
+struct ShopView: View {
+    @EnvironmentObject private var store: StoreManager
+    @EnvironmentObject private var game: GameSession
+    @Environment(\.dismiss) private var dismiss
+    private let coinPacks: [(String, String, String, Int)] = [
+        ("Pocket of Stardust", "A little sparkle for your journey", "coins.small", 500),
+        ("Chest of Crystals", "For the bold jewel keeper", "coins.medium", 1400),
+        ("Royal Treasure Vault", "The grandest stash of all", "coins.large", 3500)
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                FantasyBackdrop()
+                ScrollView {
+                    VStack(spacing: 16) {
+                        premiumCard
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("COIN TREASURES").font(.system(size: 11, weight: .black, design: .rounded)).tracking(2).foregroundStyle(.white.opacity(0.65))
+                            ForEach(coinPacks, id: \.2) { pack in
+                                let product = store.products.first { $0.id.hasSuffix(pack.2) }
+                                HStack(spacing: 12) {
+                                    Image(systemName: "shippingbox.fill").font(.system(size: 25)).foregroundStyle(Color.yellow).frame(width: 52, height: 52).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(pack.0).font(.system(.headline, design: .rounded).bold()).foregroundStyle(.white)
+                                        Text(pack.1).font(.caption).foregroundStyle(.white.opacity(0.6))
+                                        Text("\(pack.3) COINS").font(.system(size: 10, weight: .black, design: .rounded)).foregroundStyle(Color.yellow)
+                                    }
+                                    Spacer()
+                                    Button(product?.displayPrice ?? "Unavailable") {
+                                        if let product { Task { await store.purchase(product); game.addCoins(pack.3) } }
+                                    }.font(.system(.caption, design: .rounded).bold()).padding(.horizontal, 13).padding(.vertical, 10).background(Color.orange, in: Capsule()).foregroundStyle(.black).disabled(product == nil)
+                                }.padding(12).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+                            }
+                        }
+                        Button("Restore purchases") { Task { await store.restore() } }.font(.footnote.bold()).foregroundStyle(.white.opacity(0.8))
+                        Text("Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.").font(.caption2).foregroundStyle(.white.opacity(0.45)).multilineTextAlignment(.center)
+                    }.padding(18)
+                }
+            }
+            .navigationTitle("Treasure Shop").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white) } }
+            .task { await store.loadProducts() }
+            .alert("Shop", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
+                Button("OK") { store.message = nil }
+            } message: { Text(store.message ?? "") }
+        }.preferredColorScheme(.dark)
+    }
+
+    private var premiumCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack { Label("ROYAL PASS", systemImage: "crown.fill").font(.system(size: 11, weight: .black, design: .rounded)).tracking(1).foregroundStyle(Color.yellow); Spacer(); Text("PREMIUM").font(.system(size: 9, weight: .black)).padding(6).background(Color.yellow.opacity(0.2), in: Capsule()).foregroundStyle(.yellow) }
+            Text("A more magical adventure").font(.system(.title2, design: .rounded).bold()).foregroundStyle(.white)
+            Text("More daily lives, exclusive royal rewards and a little extra sparkle.").font(.caption).foregroundStyle(.white.opacity(0.7))
+            ForEach(store.products.filter { $0.id.contains("premium") }) { product in
+                Button { Task { await store.purchase(product) } } label: {
+                    HStack { Text(product.displayName.isEmpty ? "Royal Pass" : product.displayName); Spacer(); Text(product.displayPrice) }
+                        .font(.system(.subheadline, design: .rounded).bold()).padding(12).background(Color.purple.opacity(0.65), in: RoundedRectangle(cornerRadius: 12)).foregroundStyle(.white)
+                }
+            }
+            if store.isPremium { Label("Royal Pass active", systemImage: "checkmark.seal.fill").foregroundStyle(.green) }
+        }.padding(16).background(LinearGradient(colors: [Color(red: 0.39, green: 0.22, blue: 0.66), Color(red: 0.17, green: 0.14, blue: 0.4)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.2), lineWidth: 1))
+    }
+}

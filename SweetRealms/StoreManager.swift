@@ -8,11 +8,13 @@ final class StoreManager: ObservableObject {
     @Published private(set) var purchasedProductIDs = Set<String>()
     @Published var message: String?
     @Published private(set) var coinGrant = 0
+    @Published private(set) var lifeGrant = 0
 
     static let productIDs: Set<String> = [
         "com.priyash.sweetrealms.coins.small",
         "com.priyash.sweetrealms.coins.medium",
         "com.priyash.sweetrealms.coins.large",
+        "com.priyash.sweetrealms.lives.pack",
         "com.priyash.sweetrealms.premium.monthly",
         "com.priyash.sweetrealms.premium.yearly"
     ]
@@ -59,6 +61,7 @@ final class StoreManager: ObservableObject {
     }
 
     func consumeCoinGrant() { coinGrant = 0 }
+    func consumeLifeGrant() { lifeGrant = 0 }
 
     private func process(_ transaction: Transaction) {
         let key = "sr.processed.transaction.\(transaction.id)"
@@ -68,6 +71,7 @@ final class StoreManager: ObservableObject {
         case "com.priyash.sweetrealms.coins.small": amount = 500
         case "com.priyash.sweetrealms.coins.medium": amount = 1400
         case "com.priyash.sweetrealms.coins.large": amount = 3500
+        case "com.priyash.sweetrealms.lives.pack": lifeGrant += 5; amount = 0
         default: amount = 0
         }
         if amount > 0 { coinGrant += amount }

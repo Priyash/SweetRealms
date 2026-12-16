@@ -10,7 +10,7 @@ final class StoreManager: ObservableObject {
     @Published private(set) var coinGrant = 0
     @Published private(set) var lifeGrant = 0
 
-    static let productIDs: Set<String> = [
+    static let productIDs: [String] = [
         "com.priyash.sweetrealms.coins.small",
         "com.priyash.sweetrealms.coins.medium",
         "com.priyash.sweetrealms.coins.large",

@@ -1,6 +1,8 @@
 import Foundation
 import StoreKit
 import Combine
+import GoogleMobileAds
+import UIKit
 
 @MainActor
 final class StoreManager: ObservableObject {
@@ -107,13 +109,66 @@ final class StoreManager: ObservableObject {
     private enum StoreError: Error { case failedVerification }
 }
 
+@MainActor
 protocol RewardedAdProviding {
     func isReady() -> Bool
     func showRewardedAd(onReward: @escaping () -> Void)
 }
 
-// Connect Google Mobile Ads or another approved SDK here before enabling real ad delivery.
-final class RewardedAdAdapter: RewardedAdProviding {
-    func isReady() -> Bool { false }
-    func showRewardedAd(onReward: @escaping () -> Void) { }
+@MainActor
+final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, FullScreenContentDelegate {
+    @Published private(set) var isLoaded = false
+    private var rewardedAd: RewardedAd?
+    private var rewardHandler: (() -> Void)?
+    private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
+
+    override init() {
+        super.init()
+        Task { await loadAd() }
+    }
+
+    func isReady() -> Bool { isLoaded }
+
+    func loadAd() async {
+        do {
+            let ad = try await RewardedAd.load(with: Self.testAdUnitID, request: Request())
+            ad.fullScreenContentDelegate = self
+            rewardedAd = ad
+            isLoaded = true
+        } catch {
+            rewardedAd = nil
+            isLoaded = false
+        }
+    }
+
+    func showRewardedAd(onReward: @escaping () -> Void) {
+        guard let ad = rewardedAd, let presenter = topViewController() else { return }
+        rewardHandler = onReward
+        isLoaded = false
+        ad.present(from: presenter) { [weak self] in
+            self?.rewardHandler?()
+            self?.rewardHandler = nil
+        }
+    }
+
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        rewardedAd = nil
+        rewardHandler = nil
+        Task { await loadAd() }
+    }
+
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        rewardedAd = nil
+        rewardHandler = nil
+        Task { await loadAd() }
+    }
+
+    private func topViewController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+        var controller = scene?.windows.first(where: \.isKeyWindow)?.rootViewController
+        while let presented = controller?.presentedViewController { controller = presented }
+        return controller
+    }
 }

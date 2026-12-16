@@ -10,8 +10,8 @@ final class GameEngineTests: XCTestCase {
     }
 
     func testFindsExactlyThreeHorizontalGems() {
-        var board = (0..<8).map { row in
-            (0..<8).map { col in Gem?(GemKind(rawValue: (row + col) % 6).map { Gem(kind: $0) } ?? Gem(kind: .pearl)) }
+        var board: [[Gem?]] = (0..<8).map { row in
+            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row + col) % 6) ?? .pearl)) }
         }
         board[2][0] = Gem(kind: .ruby)
         board[2][1] = Gem(kind: .ruby)
@@ -22,7 +22,7 @@ final class GameEngineTests: XCTestCase {
     }
 
     func testNonAdjacentSwapIsRejected() {
-        var engine = GameEngine()
+        let engine = GameEngine()
         let result = engine.swap(GridPoint(row: 0, column: 0), GridPoint(row: 7, column: 7))
         XCTAssertFalse(result.isValid)
     }

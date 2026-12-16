@@ -124,7 +124,7 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
 
     override init() {
         super.init()
-        Task { await loadAd() }
+        Task { _ = await MobileAds.shared.start(); await loadAd() }
     }
 
     func isReady() -> Bool { isLoaded }

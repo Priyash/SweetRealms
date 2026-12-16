@@ -27,9 +27,24 @@ final class GameEngineTests: XCTestCase {
         XCTAssertFalse(result.isValid)
     }
 
+    func testFourInARowCreatesLineBlastGem() {
+        var board: [[Gem?]] = (0..<8).map { row in
+            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row + col) % 6) ?? .pearl)) }
+        }
+        board[2][0] = Gem(kind: .ruby)
+        board[2][1] = Gem(kind: .ruby)
+        board[2][2] = Gem(kind: .sapphire)
+        board[2][3] = Gem(kind: .ruby)
+        board[1][2] = Gem(kind: .ruby)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 2, column: 2), GridPoint(row: 1, column: 2))
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(result.createdPower, .row)
+    }
+
     func testRejectedSwapRestoresOriginalBoard() {
-        var board = (0..<8).map { row in
-            (0..<8).map { col in Gem(kind: GemKind(rawValue: (row * 2 + col) % 6) ?? .pearl) }
+        var board: [[Gem?]] = (0..<8).map { row in
+            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row * 2 + col) % 6) ?? .pearl)) }
         }
         board[0][0] = Gem(kind: .ruby)
         board[0][1] = Gem(kind: .sapphire)

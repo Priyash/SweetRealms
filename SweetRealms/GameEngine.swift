@@ -116,12 +116,26 @@ struct GameEngine {
         }
 
         var result = TurnResult(isValid: true)
+        let anchor = matched.contains(first) ? first : second
+        if let anchorGem = board[anchor.row][anchor.column] {
+            let horizontal = lineLength(at: anchor, kind: anchorGem.kind, horizontal: true)
+            let vertical = lineLength(at: anchor, kind: anchorGem.kind, horizontal: false)
+            let power: GemPower = max(horizontal, vertical) >= 5 ? .prism
+                : horizontal >= 4 ? .row
+                : vertical >= 4 ? .column : .none
+            if power != .none {
+                board[anchor.row][anchor.column] = Gem(kind: anchorGem.kind, power: power)
+                matched.remove(anchor)
+                result.createdPower = power
+            }
+        }
         var chain = 0
         while !matched.isEmpty && chain < 20 {
             chain += 1
             result.cascades = chain
             result.cleared.formUnion(matched)
-            result.score += matched.count * 60 * chain
+            let preservedSpecial = chain == 1 && result.createdPower != .none ? 1 : 0
+            result.score += (matched.count + preservedSpecial) * 60 * chain
             let expanded = expandedClears(for: matched)
             clearAndDrop(expanded)
             refill()
@@ -167,6 +181,23 @@ struct GameEngine {
 
     private func isInside(_ point: GridPoint) -> Bool {
         (0..<Self.size).contains(point.row) && (0..<Self.size).contains(point.column)
+    }
+
+    private func lineLength(at point: GridPoint, kind: GemKind, horizontal: Bool) -> Int {
+        var count = 1
+        let rowStep = horizontal ? 0 : 1
+        let colStep = horizontal ? 1 : 0
+        for direction in [-1, 1] {
+            var row = point.row + rowStep * direction
+            var col = point.column + colStep * direction
+            while (0..<Self.size).contains(row) && (0..<Self.size).contains(col)
+                && board[row][col]?.kind == kind {
+                count += 1
+                row += rowStep * direction
+                col += colStep * direction
+            }
+        }
+        return count
     }
 
     private func expandedClears(for matched: Set<GridPoint>) -> Set<GridPoint> {

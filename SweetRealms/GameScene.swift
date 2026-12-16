@@ -59,6 +59,16 @@ final class GameScene: SKScene {
         facet.fillColor = UIColor.white.withAlphaComponent(0.22); facet.strokeColor = .clear; facet.zPosition = 2; addChild(facet)
         body.setScale(0.01)
         body.run(.sequence([.wait(forDuration: Double(row) * 0.012), .scale(to: 1, duration: 0.16)]))
+        if gem.power != .none {
+            let badge = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            badge.text = gem.power == .prism ? "✦" : "✧"
+            badge.fontSize = radius * 0.9
+            badge.fontColor = .white
+            badge.position = CGPoint(x: center.x, y: center.y - radius * 0.28)
+            badge.verticalAlignmentMode = .center
+            badge.zPosition = 4
+            addChild(badge)
+        }
     }
 
     private func gemPath(radius: CGFloat) -> CGPath {

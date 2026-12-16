@@ -180,7 +180,7 @@ struct ShopView: View {
     @EnvironmentObject private var store: StoreManager
     @EnvironmentObject private var game: GameSession
     @Environment(\.dismiss) private var dismiss
-    private let rewardedAds = RewardedAdAdapter()
+    @StateObject private var rewardedAds = RewardedAdAdapter()
     private let coinPacks: [(String, String, String, Int)] = [
         ("Pocket of Stardust", "A little sparkle for your journey", "coins.small", 500),
         ("Chest of Crystals", "For the bold jewel keeper", "coins.medium", 1400),
@@ -218,7 +218,7 @@ struct ShopView: View {
                             Button { rewardedAds.showRewardedAd { Task { @MainActor in game.grantRewardedLife() } } } label: {
                                 Label("Watch a short video for 1 life", systemImage: "play.rectangle.fill").font(.subheadline.bold()).frame(maxWidth: .infinity).padding(12).background(.white.opacity(0.1), in: Capsule()).foregroundStyle(.white)
                             }.disabled(!rewardedAds.isReady())
-                            Text("Rewarded videos become available after ad-network setup.").font(.caption2).foregroundStyle(.white.opacity(0.5))
+                            Text("Development uses Google test ads. Replace test IDs before release.").font(.caption2).foregroundStyle(.white.opacity(0.5))
                         }
                         Button("Restore purchases") { Task { await store.restore() } }.font(.footnote.bold()).foregroundStyle(.white.opacity(0.8))
                         Text("Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.").font(.caption2).foregroundStyle(.white.opacity(0.45)).multilineTextAlignment(.center)

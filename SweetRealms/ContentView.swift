@@ -32,6 +32,7 @@ struct ContentView: View {
         .onAppear { scene.session = game; scene.scaleMode = .resizeFill }
         .onChange(of: game.score) { _, _ in scene.drawBoard() }
         .onChange(of: store.coinGrant) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
+        .onChange(of: store.lifeGrant) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
     }
 
     private var header: some View {
@@ -209,6 +210,7 @@ struct ShopView: View {
                                 }.padding(12).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
                             }
                         }
+                        lifeRefillCard
                         Button("Restore purchases") { Task { await store.restore() } }.font(.footnote.bold()).foregroundStyle(.white.opacity(0.8))
                         Text("Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.").font(.caption2).foregroundStyle(.white.opacity(0.45)).multilineTextAlignment(.center)
                     }.padding(18)
@@ -221,6 +223,17 @@ struct ShopView: View {
                 Button("OK") { store.message = nil }
             } message: { Text(store.message ?? "") }
         }.preferredColorScheme(.dark)
+    }
+
+    private var lifeRefillCard: some View {
+        let product = store.products.first { $0.id.hasSuffix("lives.pack") }
+        return HStack(spacing: 12) {
+            Image(systemName: "heart.fill").foregroundStyle(.pink).font(.title2).frame(width: 48, height: 48).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 13))
+            VStack(alignment: .leading, spacing: 3) { Text("Life Elixir").font(.headline).foregroundStyle(.white); Text("Restore up to five lives").font(.caption).foregroundStyle(.white.opacity(0.65)) }
+            Spacer()
+            Button(product?.displayPrice ?? "Unavailable") { if let product { Task { await store.purchase(product) } } }
+                .font(.caption.bold()).padding(10).background(Color.pink, in: Capsule()).foregroundStyle(.white).disabled(product == nil)
+        }.padding(12).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
     }
 
     private var premiumCard: some View {

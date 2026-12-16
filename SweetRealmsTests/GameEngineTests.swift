@@ -1,0 +1,42 @@
+import XCTest
+@testable import SweetRealms
+
+final class GameEngineTests: XCTestCase {
+    func testNewBoardIsEightByEightAndStartsWithoutMatches() {
+        let engine = GameEngine()
+        XCTAssertEqual(engine.board.count, 8)
+        XCTAssertTrue(engine.board.allSatisfy { $0.count == 8 })
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+    }
+
+    func testFindsExactlyThreeHorizontalGems() {
+        var board = (0..<8).map { row in
+            (0..<8).map { col in Gem?(GemKind(rawValue: (row + col) % 6).map { Gem(kind: $0) } ?? Gem(kind: .pearl)) }
+        }
+        board[2][0] = Gem(kind: .ruby)
+        board[2][1] = Gem(kind: .ruby)
+        board[2][2] = Gem(kind: .ruby)
+        let engine = GameEngine(seedBoard: board)
+        let matches = engine.matches(in: board)
+        XCTAssertEqual(matches, Set([GridPoint(row: 2, column: 0), GridPoint(row: 2, column: 1), GridPoint(row: 2, column: 2)]))
+    }
+
+    func testNonAdjacentSwapIsRejected() {
+        var engine = GameEngine()
+        let result = engine.swap(GridPoint(row: 0, column: 0), GridPoint(row: 7, column: 7))
+        XCTAssertFalse(result.isValid)
+    }
+
+    func testRejectedSwapRestoresOriginalBoard() {
+        var board = (0..<8).map { row in
+            (0..<8).map { col in Gem(kind: GemKind(rawValue: (row * 2 + col) % 6) ?? .pearl) }
+        }
+        board[0][0] = Gem(kind: .ruby)
+        board[0][1] = Gem(kind: .sapphire)
+        let engine = GameEngine(seedBoard: board)
+        var mutable = engine
+        let before = mutable.board
+        _ = mutable.swap(GridPoint(row: 0, column: 0), GridPoint(row: 0, column: 1))
+        XCTAssertEqual(mutable.board, before)
+    }
+}

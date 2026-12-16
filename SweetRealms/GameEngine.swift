@@ -106,7 +106,9 @@ struct GameEngine {
               abs(first.row - second.row) + abs(first.column - second.column) == 1 else { return TurnResult() }
 
         let original = board
-        board[first.row][first.column].swapAtOptional(&board[second.row][second.column])
+        let temporary = board[first.row][first.column]
+        board[first.row][first.column] = board[second.row][second.column]
+        board[second.row][second.column] = temporary
         var matched = matches(in: board)
         if matched.isEmpty {
             board = original
@@ -120,8 +122,8 @@ struct GameEngine {
             result.cascades = chain
             result.cleared.formUnion(matched)
             result.score += matched.count * 60 * chain
-            applySpecialEffects(at: matched, into: &matched)
-            clearAndDrop(matched)
+            let expanded = expandedClears(for: matched)
+            clearAndDrop(expanded)
             refill()
             matched = matches(in: board)
         }
@@ -167,7 +169,8 @@ struct GameEngine {
         (0..<Self.size).contains(point.row) && (0..<Self.size).contains(point.column)
     }
 
-    private mutating func applySpecialEffects(at matched: Set<GridPoint>, into cleared: inout Set<GridPoint>) {
+    private func expandedClears(for matched: Set<GridPoint>) -> Set<GridPoint> {
+        var cleared = matched
         for point in matched {
             guard let gem = board[point.row][point.column] else { continue }
             switch gem.power {
@@ -184,6 +187,7 @@ struct GameEngine {
                 }
             }
         }
+        return cleared
     }
 
     private mutating func clearAndDrop(_ points: Set<GridPoint>) {
@@ -214,18 +218,11 @@ struct GameEngine {
         var safety = 0
         while !next.isEmpty && safety < 20 {
             safety += 1
-            applySpecialEffects(at: next, into: &next)
-            clearAndDrop(next)
+            let expanded = expandedClears(for: next)
+            clearAndDrop(expanded)
             refill()
             next = matches(in: board)
         }
     }
 }
 
-private extension Optional {
-    mutating func swapAtOptional(_ other: inout Wrapped?) {
-        let temporary = self
-        self = other
-        other = temporary
-    }
-}

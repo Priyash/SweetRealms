@@ -26,7 +26,7 @@ final class GameSession: ObservableObject {
         if score > bestScore { bestScore = score; UserDefaults.standard.set(bestScore, forKey: "sr.best") }
         if result.cascades >= 2 { toast = "✨ \(result.cascades)x cascade!" }
         if score >= targetScore { status = .won; coins += 80; persistCoins() }
-        else if moves <= 0 { status = .lost }
+        else if moves <= 0 { status = .lost; lives = max(0, lives - 1); UserDefaults.standard.set(lives, forKey: "sr.lives") }
     }
 
     func use(_ booster: Booster, at point: GridPoint? = nil) {
@@ -52,7 +52,8 @@ final class GameSession: ObservableObject {
     func nextLevel() { level += 1; score = 0; moves = max(18, 24 - level / 5); engine = GameEngine(); status = .playing }
     func retry() { score = 0; moves = 24; engine = GameEngine(); status = .playing }
     func addCoins(_ amount: Int) { coins = min(999999, coins + amount); persistCoins() }
-    func grantRewardedLife() { lives = min(5, lives + 1); UserDefaults.standard.set(lives, forKey: "sr.lives"); toast = "A life has been restored!" }
+    func grantRewardedLife() { addLives(1); toast = "A life has been restored!" }
+    func addLives(_ amount: Int) { lives = min(5, lives + amount); UserDefaults.standard.set(lives, forKey: "sr.lives") }
     private func persistCoins() { UserDefaults.standard.set(coins, forKey: "sr.coins") }
 }
 

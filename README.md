@@ -1,3 +1,50 @@
 # Sweet Realms
 
-A fantasy match-3 game for iOS.
+An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and StoreKit 2.
+
+## Current implementation
+- 8×8 jewel board with six jewel types, polished procedural facets, gloss, glow and entrance animation.
+- Match detection, adjacent swaps, safe gravity/refill and cascading chains.
+- Four-in-a-row creates a line-blast gem; five-in-a-row creates a prism gem.
+- Score targets, move limits, level progression, win/lose states and local progress.
+- Hammer, Prism and Shuffle boosters with a coin wallet.
+- Fantasy-themed HUD, animated jewel board, level feedback and treasure shop.
+- StoreKit 2 purchase verification, deduplicated consumable coin/life grants, subscription entitlement refresh and restore purchases.
+- Rewarded-ad adapter interface; real ad delivery requires an ad SDK and account configuration.
+
+## Build
+Requirements: Xcode 16+, iOS 17+ and XcodeGen.
+
+\`\`\`sh
+brew install xcodegen
+xcodegen generate
+open SweetRealms.xcodeproj
+\`\`\`
+
+Select an iOS simulator or device and build the SweetRealms scheme. Run the GameEngineTests test target.
+
+## App Store Connect products
+Create these identifiers exactly:
+- \`com.priyash.sweetrealms.coins.small\` — consumable, 500 coins
+- \`com.priyash.sweetrealms.coins.medium\` — consumable, 1,400 coins
+- \`com.priyash.sweetrealms.coins.large\` — consumable, 3,500 coins
+- \`com.priyash.sweetrealms.lives.pack\` — consumable, five lives
+- \`com.priyash.sweetrealms.premium.monthly\` — auto-renewable subscription
+- \`com.priyash.sweetrealms.premium.yearly\` — auto-renewable subscription
+
+Configure subscription groups, localizations, prices, tax/banking and review metadata in App Store Connect. Test with StoreKit Configuration and sandbox accounts.
+
+## Monetisation status
+StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. The rewarded-ad interface is present; connect an approved ad SDK, configure app/ad-unit identifiers, consent flow and privacy disclosures before enabling rewarded ads. The current adapter does not simulate ad views or grant rewards without a completed ad.
+
+## Production checklist
+- [ ] Add original app icon, launch art, sound and haptic assets.
+- [ ] Integrate a rewarded-ad SDK and consent management.
+- [ ] Complete StoreKit sandbox tests for consumables, subscriptions, restores and interrupted purchases.
+- [ ] Add server-side transaction/wallet recovery and account/cloud save.
+- [ ] Add daily quests, level map, blockers, timed events and deeper level-specific objectives.
+- [ ] Run unit/UI tests on simulator and physical devices.
+- [ ] Add privacy policy, support URL, age rating, App Privacy details and App Store screenshots.
+- [ ] Test accessibility, performance, localization and App Review flows.
+
+This is an active development build, not yet an App Store release candidate.

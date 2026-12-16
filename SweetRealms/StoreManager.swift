@@ -20,7 +20,8 @@ final class StoreManager: ObservableObject {
     private var updatesTask: Task<Void, Never>?
 
     init() {
-        updatesTask = Task { await observeTransactions(); await refreshEntitlements(); await loadProducts() }
+        updatesTask = Task { await observeTransactions() }
+        Task { await refreshEntitlements(); await loadProducts() }
     }
 
     deinit { updatesTask?.cancel() }

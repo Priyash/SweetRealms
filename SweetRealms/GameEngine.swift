@@ -133,10 +133,10 @@ struct GameEngine {
         while !matched.isEmpty && chain < 20 {
             chain += 1
             result.cascades = chain
-            result.cleared.formUnion(matched)
-            let preservedSpecial = chain == 1 && result.createdPower != .none ? 1 : 0
-            result.score += (matched.count + preservedSpecial) * 60 * chain
             let expanded = expandedClears(for: matched)
+            result.cleared.formUnion(expanded)
+            let preservedSpecial = chain == 1 && result.createdPower != .none ? 1 : 0
+            result.score += (expanded.count + preservedSpecial) * 60 * chain
             clearAndDrop(expanded)
             refill()
             matched = matches(in: board)

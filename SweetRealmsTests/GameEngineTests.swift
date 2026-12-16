@@ -35,6 +35,7 @@ final class GameEngineTests: XCTestCase {
         board[2][1] = Gem(kind: .ruby)
         board[2][2] = Gem(kind: .sapphire)
         board[2][3] = Gem(kind: .ruby)
+        board[2][4] = Gem(kind: .sapphire)
         board[1][2] = Gem(kind: .ruby)
         var engine = GameEngine(seedBoard: board)
         let result = engine.swap(GridPoint(row: 2, column: 2), GridPoint(row: 1, column: 2))

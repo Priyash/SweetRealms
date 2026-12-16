@@ -31,6 +31,7 @@ struct ContentView: View {
         .sheet(isPresented: $showingSettings) { settingsSheet }
         .onAppear { scene.session = game; scene.scaleMode = .resizeFill }
         .onChange(of: game.score) { _, _ in scene.drawBoard() }
+        .onChange(of: store.coinGrant) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
     }
 
     private var header: some View {
@@ -203,7 +204,7 @@ struct ShopView: View {
                                     }
                                     Spacer()
                                     Button(product?.displayPrice ?? "Unavailable") {
-                                        if let product { Task { await store.purchase(product); game.addCoins(pack.3) } }
+                                        if let product { Task { await store.purchase(product) } }
                                     }.font(.system(.caption, design: .rounded).bold()).padding(.horizontal, 13).padding(.vertical, 10).background(Color.orange, in: Capsule()).foregroundStyle(.black).disabled(product == nil)
                                 }.padding(12).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
                             }

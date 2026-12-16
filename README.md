@@ -13,7 +13,7 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - Rewarded-ad adapter interface; real ad delivery requires an ad SDK and account configuration.
 
 ## Build
-Requirements: Xcode 16+, iOS 17+ and XcodeGen.
+Requirements: Xcode 26.2+, iOS 17+ and XcodeGen. Google Mobile Ads 13.13.0 is installed through Swift Package Manager.
 
 \`\`\`sh
 brew install xcodegen
@@ -35,7 +35,7 @@ Create these identifiers exactly:
 Configure subscription groups, localizations, prices, tax/banking and review metadata in App Store Connect. Test with StoreKit Configuration and sandbox accounts.
 
 ## Monetisation status
-StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. The rewarded-ad interface is present; connect an approved ad SDK, configure app/ad-unit identifiers, consent flow and privacy disclosures before enabling rewarded ads. The current adapter does not simulate ad views or grant rewards without a completed ad.
+StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. Google Mobile Ads 13.13.0 is integrated with Google's official test app/ad-unit IDs. Replace both test IDs with your own AdMob IDs before release, add a User Messaging Platform consent flow for applicable regions, and complete privacy disclosures. Test ads are not revenue-generating production inventory.
 
 ## Production checklist
 - [ ] Add original app icon, launch art, sound and haptic assets.

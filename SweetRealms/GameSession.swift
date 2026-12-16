@@ -11,11 +11,14 @@ final class GameSession: ObservableObject {
     @Published private(set) var lives = UserDefaults.standard.object(forKey: "sr.lives") as? Int ?? 5
     @Published private(set) var bestScore = UserDefaults.standard.integer(forKey: "sr.best")
     @Published private(set) var status: LevelStatus = .playing
+    @Published private(set) var isPremium = false
     @Published var selectedBooster: Booster?
     @Published var toast: String?
 
     var progress: Double { min(1, Double(score) / Double(targetScore)) }
     var targetScore: Int { 2500 + (level - 1) * 650 }
+    var maxLives: Int { isPremium ? 8 : 5 }
+    var canClaimDailyReward: Bool { UserDefaults.standard.string(forKey: "sr.dailyRewardDate") != Self.todayKey }
 
     func swap(_ a: GridPoint, _ b: GridPoint) {
         guard status == .playing else { return }
@@ -50,10 +53,20 @@ final class GameSession: ObservableObject {
         if booster == .shuffle { use(.shuffle) }
     }
     func nextLevel() { level += 1; score = 0; moves = max(18, 24 - level / 5); engine = GameEngine(); status = .playing }
-    func retry() { score = 0; moves = 24; engine = GameEngine(); status = .playing }
+    func retry() { guard lives > 0 else { toast = "Restore a life to continue"; return }; score = 0; moves = 24; engine = GameEngine(); status = .playing }
     func addCoins(_ amount: Int) { coins = min(999999, coins + amount); persistCoins() }
     func grantRewardedLife() { addLives(1); toast = "A life has been restored!" }
-    func addLives(_ amount: Int) { lives = min(5, lives + amount); UserDefaults.standard.set(lives, forKey: "sr.lives") }
+    func addLives(_ amount: Int) { lives = min(maxLives, lives + amount); UserDefaults.standard.set(lives, forKey: "sr.lives") }
+    func setPremium(_ enabled: Bool) { isPremium = enabled; lives = min(maxLives, lives); UserDefaults.standard.set(lives, forKey: "sr.lives") }
+    func claimDailyReward() {
+        guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
+        UserDefaults.standard.set(Self.todayKey, forKey: "sr.dailyRewardDate")
+        addCoins(50); toast = "Daily treasure claimed! +50 coins"
+    }
+    private static var todayKey: String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+    }
     private func persistCoins() { UserDefaults.standard.set(coins, forKey: "sr.coins") }
 }
 

@@ -29,7 +29,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
         .sheet(isPresented: $showingSettings) { settingsSheet }
-        .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium) }
+        .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard() }
         .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
         .onChange(of: game.score) { _, _ in scene.drawBoard() }
         .onChange(of: store.coinGrant) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }

@@ -29,7 +29,8 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
         .sheet(isPresented: $showingSettings) { settingsSheet }
-        .onAppear { scene.session = game; scene.scaleMode = .resizeFill }
+        .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium) }
+        .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
         .onChange(of: game.score) { _, _ in scene.drawBoard() }
         .onChange(of: store.coinGrant) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
         .onChange(of: store.lifeGrant) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
@@ -121,8 +122,8 @@ struct ContentView: View {
                     .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
                     .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
             }
-            Button { game.addCoins(20); game.toast = "+20 welcome coins" } label: {
-                Image(systemName: "gift.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(.white.opacity(0.12), in: Capsule()).foregroundStyle(.white)
+            Button { game.claimDailyReward() } label: {
+                Image(systemName: "gift.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(game.canClaimDailyReward ? Color.pink.opacity(0.7) : .white.opacity(0.12), in: Capsule()).foregroundStyle(.white)
             }
         }
     }
@@ -133,9 +134,9 @@ struct ContentView: View {
             VStack(spacing: 14) {
                 Image(systemName: game.status == .won ? "crown.fill" : "sparkles").font(.system(size: 42)).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.3))
                 Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY").font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(.white)
-                Text(game.status == .won ? "The crystal magic shines brighter. +80 coins!" : "Your next great match is waiting.").font(.system(.subheadline, design: .rounded)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
-                Button { if game.status == .won { game.nextLevel() } else { game.retry() }; scene.drawBoard() } label: {
-                    Text(game.status == .won ? "NEXT LEVEL" : "PLAY AGAIN").font(.system(.headline, design: .rounded).bold()).frame(maxWidth: .infinity).padding().background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule()).foregroundStyle(.white)
+                Text(game.status == .won ? "The crystal magic shines brighter. +80 coins!" : (game.lives > 0 ? "Your next great match is waiting." : "You are out of lives. Visit the Treasure Shop to continue.")).font(.system(.subheadline, design: .rounded)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
+                Button { if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { showingShop = true }; scene.drawBoard() } label: {
+                    Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES")).font(.system(.headline, design: .rounded).bold()).frame(maxWidth: .infinity).padding().background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule()).foregroundStyle(.white)
                 }
             }.padding(26).background(Color(red: 0.15, green: 0.12, blue: 0.34), in: RoundedRectangle(cornerRadius: 28)).overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.2), lineWidth: 1)).padding(30)
         }
@@ -179,6 +180,7 @@ struct ShopView: View {
     @EnvironmentObject private var store: StoreManager
     @EnvironmentObject private var game: GameSession
     @Environment(\.dismiss) private var dismiss
+    private let rewardedAds = RewardedAdAdapter()
     private let coinPacks: [(String, String, String, Int)] = [
         ("Pocket of Stardust", "A little sparkle for your journey", "coins.small", 500),
         ("Chest of Crystals", "For the bold jewel keeper", "coins.medium", 1400),
@@ -194,7 +196,8 @@ struct ShopView: View {
                         premiumCard
                         VStack(alignment: .leading, spacing: 10) {
                             Text("COIN TREASURES").font(.system(size: 11, weight: .black, design: .rounded)).tracking(2).foregroundStyle(.white.opacity(0.65))
-                            ForEach(coinPacks, id: \.2) { pack in
+                            ForEach(coinPacks.indices, id: \.self) { index in
+                                let pack = coinPacks[index]
                                 let product = store.products.first { $0.id.hasSuffix(pack.2) }
                                 HStack(spacing: 12) {
                                     Image(systemName: "shippingbox.fill").font(.system(size: 25)).foregroundStyle(Color.yellow).frame(width: 52, height: 52).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
@@ -211,6 +214,12 @@ struct ShopView: View {
                             }
                         }
                         lifeRefillCard
+                        VStack(spacing: 5) {
+                            Button { rewardedAds.showRewardedAd { Task { @MainActor in game.grantRewardedLife() } } } label: {
+                                Label("Watch a short video for 1 life", systemImage: "play.rectangle.fill").font(.subheadline.bold()).frame(maxWidth: .infinity).padding(12).background(.white.opacity(0.1), in: Capsule()).foregroundStyle(.white)
+                            }.disabled(!rewardedAds.isReady())
+                            Text("Rewarded videos become available after ad-network setup.").font(.caption2).foregroundStyle(.white.opacity(0.5))
+                        }
                         Button("Restore purchases") { Task { await store.restore() } }.font(.footnote.bold()).foregroundStyle(.white.opacity(0.8))
                         Text("Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.").font(.caption2).foregroundStyle(.white.opacity(0.45)).multilineTextAlignment(.center)
                     }.padding(18)

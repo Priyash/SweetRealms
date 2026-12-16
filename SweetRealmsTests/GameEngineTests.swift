@@ -43,6 +43,20 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(result.createdPower, .row)
     }
 
+    func testMatchedLineBlastClearsItsEntireRow() {
+        var board: [[Gem?]] = (0..<8).map { row in
+            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row + col) % 6) ?? .pearl)) }
+        }
+        board[2][0] = Gem(kind: .ruby, power: .row)
+        board[2][1] = Gem(kind: .ruby)
+        board[2][2] = Gem(kind: .sapphire)
+        board[1][2] = Gem(kind: .ruby)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 2, column: 2), GridPoint(row: 1, column: 2))
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: 2, column: $0)) })
+    }
+
     func testRejectedSwapRestoresOriginalBoard() {
         var board: [[Gem?]] = (0..<8).map { row in
             (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row * 2 + col) % 6) ?? .pearl)) }

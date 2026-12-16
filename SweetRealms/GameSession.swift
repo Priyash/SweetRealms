@@ -6,7 +6,7 @@ final class GameSession: ObservableObject {
     @Published private(set) var engine = GameEngine()
     @Published private(set) var score = 0
     @Published private(set) var moves = 24
-    @Published private(set) var level = 1
+    @Published private(set) var level = max(1, UserDefaults.standard.integer(forKey: "sr.level"))
     @Published private(set) var coins = UserDefaults.standard.integer(forKey: "sr.coins").clamped(to: 0...999999)
     @Published private(set) var lives = UserDefaults.standard.object(forKey: "sr.lives") as? Int ?? 5
     @Published private(set) var bestScore = UserDefaults.standard.integer(forKey: "sr.best")
@@ -52,7 +52,7 @@ final class GameSession: ObservableObject {
         if booster == .prism { use(.prism) }
         if booster == .shuffle { use(.shuffle) }
     }
-    func nextLevel() { level += 1; score = 0; moves = max(18, 24 - level / 5); engine = GameEngine(); status = .playing }
+    func nextLevel() { level += 1; UserDefaults.standard.set(level, forKey: "sr.level"); score = 0; moves = max(18, 24 - level / 5); engine = GameEngine(); status = .playing }
     func retry() { guard lives > 0 else { toast = "Restore a life to continue"; return }; score = 0; moves = 24; engine = GameEngine(); status = .playing }
     func addCoins(_ amount: Int) { coins = min(999999, coins + amount); persistCoins() }
     func grantRewardedLife() { addLives(1); toast = "A life has been restored!" }

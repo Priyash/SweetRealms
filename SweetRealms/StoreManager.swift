@@ -21,9 +21,30 @@ final class StoreManager: ObservableObject {
         "com.priyash.sweetrealms.premium.yearly"
     ]
 
+    private struct PurchaseGrant: Codable {
+        let coins: Int
+        let lives: Int
+    }
+
+    private struct PurchaseGrantLedger: Codable {
+        var grantsByTransaction: [String: PurchaseGrant] = [:]
+        var consumedTransactionIDs: Set<String> = []
+    }
+
+    private static let grantLedgerKey = "sr.purchaseGrantLedger.v1"
+    private var grantLedger: PurchaseGrantLedger
     private var updatesTask: Task<Void, Never>?
 
     init() {
+        if let data = UserDefaults.standard.data(forKey: Self.grantLedgerKey),
+           let ledger = try? JSONDecoder().decode(PurchaseGrantLedger.self, from: data) {
+            grantLedger = ledger
+        } else {
+            grantLedger = PurchaseGrantLedger()
+        }
+        let pending = grantLedger.grantsByTransaction.filter { !grantLedger.consumedTransactionIDs.contains($0.key) }
+        coinGrant = pending.values.reduce(0) { $0 + $1.coins }
+        lifeGrant = pending.values.reduce(0) { $0 + $1.lives }
         updatesTask = Task { await observeTransactions() }
         Task { await refreshEntitlements(); await loadProducts() }
     }
@@ -62,22 +83,58 @@ final class StoreManager: ObservableObject {
         || purchasedProductIDs.contains("com.priyash.sweetrealms.premium.yearly")
     }
 
-    func consumeCoinGrant() { coinGrant = 0 }
-    func consumeLifeGrant() { lifeGrant = 0 }
+    func consumeCoinGrant() {
+        markPendingGrantsConsumed(where: { $0.coins > 0 })
+        coinGrant = 0
+    }
 
+    func consumeLifeGrant() {
+        markPendingGrantsConsumed(where: { $0.lives > 0 })
+        lifeGrant = 0
+    }
+
+    /// Persist transaction identity and its unclaimed grant together so a relaunch
+    /// can replay a verified purchase without losing or duplicating the grant.
     private func process(_ transaction: Transaction) {
-        let key = "sr.processed.transaction.\(transaction.id)"
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
-        let amount: Int
+        let key = String(transaction.id)
+        guard grantLedger.grantsByTransaction[key] == nil else { return }
+
+        let grant: PurchaseGrant
         switch transaction.productID {
-        case "com.priyash.sweetrealms.coins.small": amount = 500
-        case "com.priyash.sweetrealms.coins.medium": amount = 1400
-        case "com.priyash.sweetrealms.coins.large": amount = 3500
-        case "com.priyash.sweetrealms.lives.pack": lifeGrant += 5; amount = 0
-        default: amount = 0
+        case "com.priyash.sweetrealms.coins.small": grant = PurchaseGrant(coins: 500, lives: 0)
+        case "com.priyash.sweetrealms.coins.medium": grant = PurchaseGrant(coins: 1400, lives: 0)
+        case "com.priyash.sweetrealms.coins.large": grant = PurchaseGrant(coins: 3500, lives: 0)
+        case "com.priyash.sweetrealms.lives.pack": grant = PurchaseGrant(coins: 0, lives: 5)
+        default: grant = PurchaseGrant(coins: 0, lives: 0)
         }
-        if amount > 0 { coinGrant += amount }
-        UserDefaults.standard.set(true, forKey: key)
+
+        grantLedger.grantsByTransaction[key] = grant
+        persistGrantLedger()
+        refreshPendingGrants()
+    }
+
+    private func markPendingGrantsConsumed(where predicate: (PurchaseGrant) -> Bool) {
+        for (transactionID, grant) in grantLedger.grantsByTransaction
+        where !grantLedger.consumedTransactionIDs.contains(transactionID) && predicate(grant) {
+            grantLedger.consumedTransactionIDs.insert(transactionID)
+        }
+        persistGrantLedger()
+    }
+
+    private func refreshPendingGrants() {
+        let pending = grantLedger.grantsByTransaction.filter {
+            !grantLedger.consumedTransactionIDs.contains($0.key)
+        }
+        coinGrant = pending.values.reduce(0) { $0 + $1.coins }
+        lifeGrant = pending.values.reduce(0) { $0 + $1.lives }
+    }
+
+    private func persistGrantLedger() {
+        guard let data = try? JSONEncoder().encode(grantLedger) else {
+            assertionFailure("Unable to encode verified purchase grant ledger")
+            return
+        }
+        UserDefaults.standard.set(data, forKey: Self.grantLedgerKey)
     }
 
     private func refreshEntitlements() async {

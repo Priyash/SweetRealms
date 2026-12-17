@@ -355,7 +355,7 @@ struct GameEngine {
     }
 
     private mutating func ensurePlayable() {
-        guard !hasPossibleMoves() else { return }
+        guard !matches(in: board).isEmpty || !hasPossibleMoves() else { return }
         for _ in 0..<100 {
             let movable = (0..<Self.size).flatMap { row in
                 (0..<Self.size).compactMap { col -> GridPoint? in

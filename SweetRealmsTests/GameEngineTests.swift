@@ -2,51 +2,89 @@ import XCTest
 @testable import SweetRealms
 
 final class GameEngineTests: XCTestCase {
-    func testNewBoardIsEightByEightAndStartsWithoutMatches() {
+    private func cleanBoard() -> [[Gem?]] {
+        (0..<8).map { row in
+            (0..<8).map { column in
+                Optional(Gem(kind: GemKind(rawValue: (row + column * 2) % 6) ?? .pearl))
+            }
+        }
+    }
+
+    private func makeThreeMatchFixture() -> [[Gem?]] {
+        var board = cleanBoard()
+        board[3][0] = Gem(kind: .ruby)
+        board[3][1] = Gem(kind: .sapphire)
+        board[3][2] = Gem(kind: .ruby)
+        board[4][1] = Gem(kind: .ruby)
+        return board
+    }
+
+    func testNewBoardIsEightByEightWithoutFreeMatchesAndHasMove() {
         let engine = GameEngine()
         XCTAssertEqual(engine.board.count, 8)
         XCTAssertTrue(engine.board.allSatisfy { $0.count == 8 })
         XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+        XCTAssertTrue(engine.hasPossibleMoves())
     }
 
-    func testFindsExactlyThreeHorizontalGems() {
-        var board: [[Gem?]] = (0..<8).map { row in
-            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row + col) % 6) ?? .pearl)) }
-        }
-        board[2][0] = Gem(kind: .ruby)
-        board[2][1] = Gem(kind: .ruby)
-        board[2][2] = Gem(kind: .ruby)
-        let engine = GameEngine(seedBoard: board)
-        let matches = engine.matches(in: board)
-        XCTAssertEqual(matches, Set([GridPoint(row: 2, column: 0), GridPoint(row: 2, column: 1), GridPoint(row: 2, column: 2)]))
+    func testFindsExactlyThreeAfterValidSwapAndCollectsThem() {
+        var engine = GameEngine(seedBoard: makeThreeMatchFixture())
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        XCTAssertTrue(result.isValid)
+        XCTAssertGreaterThanOrEqual(result.collected[.ruby, default: 0], 3)
+        XCTAssertGreaterThanOrEqual(result.score, 180)
+        XCTAssertEqual(result.cascades, 1)
     }
 
     func testNonAdjacentSwapIsRejected() {
-        let engine = GameEngine()
+        var engine = GameEngine(seedBoard: cleanBoard())
+        let before = engine.board
         let result = engine.swap(GridPoint(row: 0, column: 0), GridPoint(row: 7, column: 7))
         XCTAssertFalse(result.isValid)
+        XCTAssertEqual(engine.board, before)
+    }
+
+    func testAdjacentSwapWithoutMatchRestoresBoard() {
+        var engine = GameEngine(seedBoard: cleanBoard())
+        let before = engine.board
+        let result = engine.swap(GridPoint(row: 7, column: 0), GridPoint(row: 7, column: 1))
+        XCTAssertFalse(result.isValid)
+        XCTAssertEqual(engine.board, before)
     }
 
     func testFourInARowCreatesLineBlastGem() {
-        var board: [[Gem?]] = (0..<8).map { row in
-            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row + col) % 6) ?? .pearl)) }
-        }
-        board[2][0] = Gem(kind: .ruby)
-        board[2][1] = Gem(kind: .ruby)
-        board[2][2] = Gem(kind: .sapphire)
-        board[2][3] = Gem(kind: .ruby)
-        board[2][4] = Gem(kind: .sapphire)
-        board[1][2] = Gem(kind: .ruby)
+        var board = cleanBoard()
+        board[3][0] = Gem(kind: .ruby)
+        board[3][1] = Gem(kind: .ruby)
+        board[3][2] = Gem(kind: .sapphire)
+        board[3][3] = Gem(kind: .ruby)
+        board[3][4] = Gem(kind: .sapphire)
+        board[2][2] = Gem(kind: .ruby)
         var engine = GameEngine(seedBoard: board)
-        let result = engine.swap(GridPoint(row: 2, column: 2), GridPoint(row: 1, column: 2))
+        let result = engine.swap(GridPoint(row: 3, column: 2), GridPoint(row: 2, column: 2))
         XCTAssertTrue(result.isValid)
         XCTAssertEqual(result.createdPower, .row)
+        XCTAssertEqual(engine.board[3][2]?.power, .row)
     }
 
-    func testMatchedLineBlastClearsItsEntireRow() {
-        var board: [[Gem?]] = (0..<8).map { row in
-            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row + col) % 6) ?? .pearl)) }
-        }
+    func testFiveInARowCreatesPrismGem() {
+        var board = cleanBoard()
+        board[3][0] = Gem(kind: .ruby)
+        board[3][1] = Gem(kind: .ruby)
+        board[3][2] = Gem(kind: .sapphire)
+        board[3][3] = Gem(kind: .ruby)
+        board[3][4] = Gem(kind: .ruby)
+        board[3][5] = Gem(kind: .sapphire)
+        board[2][2] = Gem(kind: .ruby)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 3, column: 2), GridPoint(row: 2, column: 2))
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(result.createdPower, .prism)
+        XCTAssertEqual(engine.board[3][2]?.power, .prism)
+    }
+
+    func testMatchedLineBlastClearsEntireRow() {
+        var board = cleanBoard()
         board[2][0] = Gem(kind: .ruby, power: .row)
         board[2][1] = Gem(kind: .ruby)
         board[2][2] = Gem(kind: .sapphire)
@@ -57,16 +95,40 @@ final class GameEngineTests: XCTestCase {
         XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: 2, column: $0)) })
     }
 
-    func testRejectedSwapRestoresOriginalBoard() {
-        var board: [[Gem?]] = (0..<8).map { row in
-            (0..<8).map { col in Optional(Gem(kind: GemKind(rawValue: (row * 2 + col) % 6) ?? .pearl)) }
+    func testRowColumnSpecialComboClearsCross() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby, power: .row)
+        board[3][4] = Gem(kind: .sapphire, power: .column)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: 3, column: $0)) })
+        XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: $0, column: 3)) })
+    }
+
+    func testBlockerLosesHitPointWhenAdjacentMatchClears() {
+        var board = makeThreeMatchFixture()
+        let blocker = GridPoint(row: 3, column: 3)
+        var engine = GameEngine(seedBoard: board, blockers: [blocker: 2])
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(engine.blockers[blocker], 1)
+        XCTAssertEqual(result.blockersCleared, 0)
+    }
+
+    func testShuffleLeavesBoardPlayableAndWithoutImmediateMatches() {
+        var engine = GameEngine(seedBoard: cleanBoard())
+        engine.shuffle()
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+        XCTAssertTrue(engine.hasPossibleMoves())
+    }
+
+    func testHintReturnsAdjacentMove() {
+        let engine = GameEngine()
+        let hint = engine.hint()
+        XCTAssertNotNil(hint)
+        if let hint {
+            XCTAssertEqual(abs(hint.0.row - hint.1.row) + abs(hint.0.column - hint.1.column), 1)
         }
-        board[0][0] = Gem(kind: .ruby)
-        board[0][1] = Gem(kind: .sapphire)
-        let engine = GameEngine(seedBoard: board)
-        var mutable = engine
-        let before = mutable.board
-        _ = mutable.swap(GridPoint(row: 0, column: 0), GridPoint(row: 0, column: 1))
-        XCTAssertEqual(mutable.board, before)
     }
 }

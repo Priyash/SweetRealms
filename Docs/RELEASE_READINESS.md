@@ -1,0 +1,64 @@
+# Sweet Realms — Production Release Readiness
+
+**Assessment date:** 2026-12-17  
+**Release status:** Not approved for App Store submission. The repository builds in CI, but a green simulator build is not a production certification.
+
+## Evidence-based status
+
+| Area | Current evidence | Release status |
+|---|---|---|
+| GameCore rules | Seeded Swift package tests; match, special-gem, blocker and shuffle regressions | In progress; cascade-cutoff and exhaustive interaction coverage remain |
+| iOS build | Six iOS 27.2 simulator jobs build, install and launch | Passing in CI; physical devices not verified |
+| SpriteKit rendering | Static geometry persists; dynamic gem/blocker nodes are recreated at checkpoints | Not complete; identity-preserving gravity/refill and interruption recovery remain |
+| Progress persistence | Coins, lives and level metadata use local UserDefaults | Not complete; active board/turn resume, migration and cloud recovery are absent |
+| StoreKit | StoreKit 2 verification, entitlement refresh and restore plumbing | Not release-verified; sandbox matrix and server transaction recovery required |
+| Purchase grants | Verified grants now have a persisted transaction ledger and pending-grant replay | Improved local crash recovery; not a server-authoritative wallet or exactly-once cross-store credit guarantee |
+| Advertising | Google Mobile Ads SDK with official test application/ad-unit IDs | Test-only; production IDs, UMP consent, privacy disclosures and region/device validation required |
+| Privacy | No analytics provider is enabled by the product spec | Not complete; privacy manifest, policy, App Privacy answers and SDK data review required |
+| Content | Procedural gem/board textures and initial level definitions | Not complete; authored, simulated and human-playtested level campaign required |
+| Accessibility | No completed VoiceOver/contrast/dynamic type acceptance evidence | Not complete |
+| Art/audio | No final app icon, launch art, character/world art or production audio pack | Not complete |
+| Release operations | CI exists; no release signing, TestFlight, crash monitoring or support operations evidence | Not complete |
+
+## P0 — Required before external TestFlight
+
+- [ ] Run the complete GameCore suite and iOS UI automation on every pull request.
+- [ ] Add deterministic scripted refill/cascade-cutoff tests and assert the final-board invariant.
+- [ ] Complete special-power × blocker × booster interaction coverage.
+- [ ] Preserve dynamic SpriteKit node identity across gravity/refill; recover deterministically after scene interruption, backgrounding, resize and re-entry.
+- [ ] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption recovery.
+- [ ] Add UI tests for first launch/tutorial, valid and invalid swaps, win/loss, boosters, shop, interrupted purchase and relaunch/resume.
+- [ ] Add VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification.
+- [ ] Profile frame time, memory, node count, thermal behaviour and animation completion on supported physical iPhones.
+- [ ] Configure release signing, bundle metadata, versioning, TestFlight distribution and crash diagnostics.
+
+## P0 — Required before monetisation is enabled
+
+- [ ] Create and configure the six App Store Connect products documented in the README, including subscription groups, pricing, localization and review metadata.
+- [ ] Run StoreKit sandbox tests for success, cancellation, pending/Ask to Buy, interrupted purchase, duplicate transaction delivery, refund/revocation, expiration, renewal, restore and family/account changes.
+- [ ] Implement a server-authoritative transaction verification and wallet ledger with idempotency, replay/recovery and reconciliation. Local UserDefaults is not an authoritative store of paid currency.
+- [ ] Replace Google sample IDs with the publisher's production AdMob application and rewarded-ad unit IDs using release configuration; fail closed if missing.
+- [ ] Integrate Google User Messaging Platform (UMP) or the appropriate consent solution, gate ad requests on consent/privacy state, and validate reset/withdrawal and applicable regional flows.
+- [ ] Verify reward callback semantics: grant only on the SDK's earned-reward callback; never grant on dismissal or failed presentation.
+- [ ] Complete ATT decision (only if tracking is actually performed), privacy manifest and third-party SDK data-use review.
+
+## P1 — Required before App Store submission
+
+- [ ] Commission/approve original app icon, launch presentation, world/character/level-map art, sound effects and music with documented usage rights.
+- [ ] Author and simulate the first 30 levels across representative deterministic seeds; conduct moderated human playtests and record difficulty/recovery findings.
+- [ ] Complete localization and right-to-left layout review for selected launch languages.
+- [ ] Publish privacy policy and support URL; complete App Privacy, age rating, export compliance, content rights and review notes.
+- [ ] Capture current-device App Store screenshots, preview video if used, description, keywords and localized metadata.
+- [ ] Run accessibility audit, security/privacy review, dependency/license review and release regression suite.
+- [ ] Define operational ownership for crash triage, customer support, refunds, account deletion, incident response and rollback.
+
+## P2 — Post-launch quality and scale
+
+- [ ] Add privacy-reviewed, consent-aware analytics only after event purpose, retention and deletion rules are approved.
+- [ ] Establish dashboards/alerts for crash-free sessions, ANR/hangs, purchase failures/refunds, level fail spikes and ad reward delivery.
+- [ ] Use cohort and playtest evidence to tune D1/D7/D30, tutorial completion, move surplus and retry distribution; do not optimize for session length at the expense of player trust.
+- [ ] Add optional live events/social features only after the core campaign, save system and support operations are stable.
+
+## Release decision rule
+
+A release gate is complete only when there is reproducible evidence (automated test, device test report, configuration validation, approved asset/license record or operational runbook). A checked source-code task is not proof of App Store compliance. Never ship with sample ad IDs, unverified purchase products, placeholder legal URLs, missing privacy disclosures or untested purchase recovery.

@@ -2,24 +2,10 @@ import Foundation
 
 enum GemKind: Int, CaseIterable, Codable {
     case ruby, sapphire, emerald, citrine, amethyst, pearl
-
-    var title: String {
-        switch self {
-        case .ruby: return "Ruby"
-        case .sapphire: return "Sapphire"
-        case .emerald: return "Emerald"
-        case .citrine: return "Citrine"
-        case .amethyst: return "Amethyst"
-        case .pearl: return "Pearl"
-        }
-    }
 }
 
-enum GemPower: Codable, Equatable {
-    case none
-    case row
-    case column
-    case prism
+enum GemPower: String, Codable, Equatable {
+    case none, row, column, prism, bomb
 }
 
 struct Gem: Codable, Equatable {
@@ -34,45 +20,48 @@ struct GridPoint: Hashable, Codable {
 
 struct TurnResult {
     var cleared: Set<GridPoint> = []
-    var score: Int = 0
-    var cascades: Int = 0
+    var collected: [GemKind: Int] = [:]
+    var blockersCleared = 0
+    var score = 0
+    var cascades = 0
     var createdPower: GemPower = .none
-    var isValid: Bool = false
+    var isValid = false
 }
 
 struct GameEngine {
     static let size = 8
     private(set) var board: [[Gem?]]
-    private var generator: SystemRandomNumberGenerator
+    private(set) var blockers: [GridPoint: Int]
+    private var generator = SystemRandomNumberGenerator()
 
-    init() {
-        generator = SystemRandomNumberGenerator()
+    init(blockers initialBlockers: [GridPoint: Int] = [:]) {
+        blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         for row in 0..<Self.size {
-            for column in 0..<Self.size {
-                board[row][column] = Gem(kind: availableKinds(for: row, column).randomElement(using: &generator) ?? .ruby)
+            for column in 0..<Self.size where blockers[GridPoint(row: row, column: column)] == nil {
+                let choices = GemKind.allCases.filter { kind in
+                    let horizontal = column >= 2 && board[row][column - 1]?.kind == kind && board[row][column - 2]?.kind == kind
+                    let vertical = row >= 2 && board[row - 1][column]?.kind == kind && board[row - 2][column]?.kind == kind
+                    return !horizontal && !vertical
+                }
+                board[row][column] = Gem(kind: choices.randomElement(using: &generator) ?? .ruby)
             }
         }
+        ensurePlayable()
     }
 
-    init(seedBoard: [[Gem?]]) {
+    init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:]) {
         generator = SystemRandomNumberGenerator()
-        board = seedBoard
-    }
-
-    private func availableKinds(for row: Int, _ column: Int) -> [GemKind] {
-        GemKind.allCases.filter { kind in
-            let horizontal = column >= 2
-                && board[row][column - 1]?.kind == kind
-                && board[row][column - 2]?.kind == kind
-            let vertical = row >= 2
-                && board[row - 1][column]?.kind == kind
-                && board[row - 2][column]?.kind == kind
-            return !horizontal && !vertical
+        self.blockers = blockers.filter { Self.isInside($0.key) && $0.value > 0 }
+        if seedBoard.count == Self.size && seedBoard.allSatisfy({ $0.count == Self.size }) {
+            board = seedBoard
+        } else {
+            board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         }
     }
 
     func matches(in grid: [[Gem?]]) -> Set<GridPoint> {
+        guard grid.count == Self.size, grid.allSatisfy({ $0.count == Self.size }) else { return [] }
         var found = Set<GridPoint>()
         for row in 0..<Self.size {
             var start = 0
@@ -81,19 +70,19 @@ struct GameEngine {
                 var end = start + 1
                 while end < Self.size && grid[row][end]?.kind == kind { end += 1 }
                 if end - start >= 3 {
-                    for column in start..<end { found.insert(GridPoint(row: row, column: column)) }
+                    for col in start..<end { found.insert(GridPoint(row: row, column: col)) }
                 }
                 start = end
             }
         }
-        for column in 0..<Self.size {
+        for col in 0..<Self.size {
             var start = 0
             while start < Self.size {
-                guard let kind = grid[start][column]?.kind else { start += 1; continue }
+                guard let kind = grid[start][col]?.kind else { start += 1; continue }
                 var end = start + 1
-                while end < Self.size && grid[end][column]?.kind == kind { end += 1 }
+                while end < Self.size && grid[end][col]?.kind == kind { end += 1 }
                 if end - start >= 3 {
-                    for row in start..<end { found.insert(GridPoint(row: row, column: column)) }
+                    for row in start..<end { found.insert(GridPoint(row: row, column: col)) }
                 }
                 start = end
             }
@@ -102,85 +91,289 @@ struct GameEngine {
     }
 
     mutating func swap(_ first: GridPoint, _ second: GridPoint) -> TurnResult {
-        guard isInside(first), isInside(second),
-              abs(first.row - second.row) + abs(first.column - second.column) == 1 else { return TurnResult() }
+        guard Self.isInside(first), Self.isInside(second),
+              abs(first.row - second.row) + abs(first.column - second.column) == 1,
+              blockers[first] == nil, blockers[second] == nil,
+              let firstGem = board[first.row][first.column],
+              let secondGem = board[second.row][second.column] else { return TurnResult() }
 
         let original = board
-        let temporary = board[first.row][first.column]
-        board[first.row][first.column] = board[second.row][second.column]
-        board[second.row][second.column] = temporary
-        var matched = matches(in: board)
-        if matched.isEmpty {
+        board[first.row][first.column] = secondGem
+        board[second.row][second.column] = firstGem
+
+        if firstGem.power != .none || secondGem.power != .none {
+            var seeds = Set<GridPoint>()
+            if firstGem.power == .prism || secondGem.power == .prism {
+                let target = firstGem.power == .prism ? secondGem.kind : firstGem.kind
+                for row in 0..<Self.size {
+                    for col in 0..<Self.size where board[row][col]?.kind == target {
+                        seeds.insert(GridPoint(row: row, column: col))
+                    }
+                }
+            } else if firstGem.power != .none && secondGem.power != .none {
+                seeds.formUnion(comboArea(first, second, firstGem.power, secondGem.power))
+            } else {
+                let specialPoint = firstGem.power != .none ? second : first
+                seeds.insert(specialPoint)
+            }
+            return resolve(seeds: seeds, anchor: nil, original: original)
+        }
+
+        let found = matches(in: board)
+        guard !found.isEmpty else {
             board = original
             return TurnResult()
         }
 
         var result = TurnResult(isValid: true)
-        let anchor = matched.contains(first) ? first : second
-        if let anchorGem = board[anchor.row][anchor.column] {
-            let horizontal = lineLength(at: anchor, kind: anchorGem.kind, horizontal: true)
-            let vertical = lineLength(at: anchor, kind: anchorGem.kind, horizontal: false)
-            let power: GemPower = max(horizontal, vertical) >= 5 ? .prism
+        var seeds = found
+        let anchor = found.contains(second) ? second : first
+        if let gem = board[anchor.row][anchor.column] {
+            let horizontal = lineLength(at: anchor, kind: gem.kind, horizontal: true)
+            let vertical = lineLength(at: anchor, kind: gem.kind, horizontal: false)
+            let power: GemPower = horizontal >= 3 && vertical >= 3 ? .bomb
+                : max(horizontal, vertical) >= 5 ? .prism
                 : horizontal >= 4 ? .row
                 : vertical >= 4 ? .column : .none
             if power != .none {
-                board[anchor.row][anchor.column] = Gem(kind: anchorGem.kind, power: power)
-                matched.remove(anchor)
+                board[anchor.row][anchor.column] = Gem(kind: gem.kind, power: power)
+                seeds.remove(anchor)
                 result.createdPower = power
             }
         }
-        var chain = 0
-        while !matched.isEmpty && chain < 20 {
-            chain += 1
-            result.cascades = chain
-            let expanded = expandedClears(for: matched)
-            result.cleared.formUnion(expanded)
-            let preservedSpecial = chain == 1 && result.createdPower != .none ? 1 : 0
-            result.score += (expanded.count + preservedSpecial) * 60 * chain
-            clearAndDrop(expanded)
-            refill()
-            matched = matches(in: board)
-        }
+        let resolved = resolve(seeds: seeds, anchor: anchor, original: original)
+        result.cleared = resolved.cleared
+        result.collected = resolved.collected
+        result.blockersCleared = resolved.blockersCleared
+        result.score = resolved.score
+        result.cascades = resolved.cascades
+        result.isValid = true
+        result.createdPower = result.createdPower
         return result
     }
 
-    mutating func activateHammer(at point: GridPoint) -> Int {
-        guard isInside(point) else { return 0 }
-        board[point.row][point.column] = nil
-        clearAndDrop([point])
-        refill()
-        let chain = matches(in: board)
-        if !chain.isEmpty { resolveFreeCascade() }
-        return 180
-    }
-
-    mutating func activatePrism(kind: GemKind) -> Int {
+    private func comboArea(_ first: GridPoint, _ second: GridPoint, _ a: GemPower, _ b: GemPower) -> Set<GridPoint> {
         var points = Set<GridPoint>()
-        for row in 0..<Self.size {
-            for column in 0..<Self.size where board[row][column]?.kind == kind {
-                points.insert(GridPoint(row: row, column: column))
+        let center = GridPoint(row: (first.row + second.row) / 2, column: (first.column + second.column) / 2)
+        if (a == .row && b == .column) || (a == .column && b == .row) {
+            for col in 0..<Self.size { points.insert(GridPoint(row: center.row, column: col)) }
+            for row in 0..<Self.size { points.insert(GridPoint(row: row, column: center.column)) }
+        } else if a == .bomb || b == .bomb {
+            for row in max(0, center.row - 2)...min(Self.size - 1, center.row + 2) {
+                for col in max(0, center.column - 2)...min(Self.size - 1, center.column + 2) {
+                    points.insert(GridPoint(row: row, column: col))
+                }
+            }
+        } else {
+            for row in max(0, center.row - 1)...min(Self.size - 1, center.row + 1) {
+                for col in 0..<Self.size { points.insert(GridPoint(row: row, column: col)) }
             }
         }
-        let count = points.count
-        clearAndDrop(points)
-        refill()
-        resolveFreeCascade()
-        return count * 100
+        points.insert(first); points.insert(second)
+        return points
+    }
+
+    private mutating func resolve(seeds: Set<GridPoint>, anchor: GridPoint?, original: [[Gem?]]) -> TurnResult {
+        var result = TurnResult(isValid: true)
+        var pending = seeds
+        var chain = 0
+        while !pending.isEmpty && chain < 30 {
+            chain += 1
+            result.cascades = chain
+            let expanded = expandSpecials(pending)
+            for point in expanded {
+                guard let gem = board[point.row][point.column] else { continue }
+                result.collected[gem.kind, default: 0] += 1
+            }
+            result.cleared.formUnion(expanded)
+            result.score += expanded.count * 60 * chain
+            result.blockersCleared += damageAdjacentBlockers(to: expanded)
+            clearAndDrop(expanded)
+            refill()
+            pending = matches(in: board)
+        }
+        ensurePlayable()
+        return result
+    }
+
+    private func expandSpecials(_ seeds: Set<GridPoint>) -> Set<GridPoint> {
+        var expanded = seeds
+        var queue = Array(seeds)
+        while let point = queue.popLast() {
+            guard Self.isInside(point), let gem = board[point.row][point.column] else { continue }
+            var extra = Set<GridPoint>()
+            switch gem.power {
+            case .none: break
+            case .row:
+                for col in 0..<Self.size { extra.insert(GridPoint(row: point.row, column: col)) }
+            case .column:
+                for row in 0..<Self.size { extra.insert(GridPoint(row: row, column: point.column)) }
+            case .prism:
+                for row in 0..<Self.size {
+                    for col in 0..<Self.size where board[row][col]?.kind == gem.kind {
+                        extra.insert(GridPoint(row: row, column: col))
+                    }
+                }
+            case .bomb:
+                for row in max(0, point.row - 1)...min(Self.size - 1, point.row + 1) {
+                    for col in max(0, point.column - 1)...min(Self.size - 1, point.column + 1) {
+                        extra.insert(GridPoint(row: row, column: col))
+                    }
+                }
+            }
+            for next in extra where !expanded.contains(next) {
+                expanded.insert(next)
+                queue.append(next)
+            }
+        }
+        return expanded
+    }
+
+    private mutating func damageAdjacentBlockers(to cleared: Set<GridPoint>) -> Int {
+        var hit = Set<GridPoint>()
+        for point in cleared {
+            for delta in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                let neighbor = GridPoint(row: point.row + delta.0, column: point.column + delta.1)
+                if blockers[neighbor] != nil { hit.insert(neighbor) }
+            }
+        }
+        var removed = 0
+        for point in hit {
+            guard let hp = blockers[point] else { continue }
+            if hp <= 1 { blockers.removeValue(forKey: point); removed += 1 }
+            else { blockers[point] = hp - 1 }
+        }
+        return removed
+    }
+
+    private mutating func clearAndDrop(_ points: Set<GridPoint>) {
+        for point in points where Self.isInside(point) && blockers[point] == nil {
+            board[point.row][point.column] = nil
+        }
+        for col in 0..<Self.size {
+            var segment: [Int] = []
+            for row in (0..<Self.size).reversed() {
+                let point = GridPoint(row: row, column: col)
+                if blockers[point] != nil {
+                    compact(segment, column: col)
+                    segment.removeAll(keepingCapacity: true)
+                } else {
+                    segment.append(row)
+                }
+            }
+            compact(segment, column: col)
+        }
+    }
+
+    private mutating func compact(_ rows: [Int], column: Int) {
+        let survivors = rows.compactMap { board[$0][column] }
+        for row in rows { board[row][column] = nil }
+        for (index, gem) in survivors.enumerated() {
+            board[rows[index]][column] = gem
+        }
+    }
+
+    private mutating func refill() {
+        for row in 0..<Self.size {
+            for col in 0..<Self.size {
+                let point = GridPoint(row: row, column: col)
+                if blockers[point] == nil && board[row][col] == nil {
+                    board[row][col] = Gem(kind: GemKind.allCases.randomElement(using: &generator) ?? .ruby)
+                }
+            }
+        }
+    }
+
+    mutating func activateHammer(at point: GridPoint) -> TurnResult {
+        guard Self.isInside(point), blockers[point] == nil, board[point.row][point.column] != nil else { return TurnResult() }
+        let result = resolve(seeds: [point], anchor: nil, original: board)
+        return result
+    }
+
+    mutating func activatePrism(kind: GemKind) -> TurnResult {
+        var seeds = Set<GridPoint>()
+        for row in 0..<Self.size {
+            for col in 0..<Self.size where board[row][col]?.kind == kind {
+                seeds.insert(GridPoint(row: row, column: col))
+            }
+        }
+        return resolve(seeds: seeds, anchor: nil, original: board)
     }
 
     mutating func shuffle() {
-        var gems = board.flatMap { $0 }.compactMap { $0 }
-        gems.shuffle(using: &generator)
-        for row in 0..<Self.size {
-            for column in 0..<Self.size {
-                board[row][column] = gems.removeLast()
+        let movable = (0..<Self.size).flatMap { row in
+            (0..<Self.size).compactMap { col -> GridPoint? in
+                let point = GridPoint(row: row, column: col)
+                return blockers[point] == nil ? point : nil
             }
         }
-        if !matches(in: board).isEmpty { shuffle() }
+        let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
+        for (index, point) in movable.enumerated() { board[point.row][point.column] = gems[index] }
+        ensurePlayable()
     }
 
-    private func isInside(_ point: GridPoint) -> Bool {
-        (0..<Self.size).contains(point.row) && (0..<Self.size).contains(point.column)
+    func hasPossibleMoves() -> Bool {
+        for row in 0..<Self.size {
+            for col in 0..<Self.size {
+                let point = GridPoint(row: row, column: col)
+                for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
+                    if blockers[point] != nil || blockers[next] != nil { continue }
+                    if board[row][col]?.power != .none || board[next.row][next.column]?.power != .none { return true }
+                    var candidate = board
+                    let temp = candidate[row][col]
+                    candidate[row][col] = candidate[next.row][next.column]
+                    candidate[next.row][next.column] = temp
+                    if !matches(in: candidate).isEmpty { return true }
+                }
+            }
+        }
+        return false
+    }
+
+    func hint() -> (GridPoint, GridPoint)? {
+        for row in 0..<Self.size {
+            for col in 0..<Self.size {
+                let point = GridPoint(row: row, column: col)
+                for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
+                    if blockers[point] != nil || blockers[next] != nil { continue }
+                    if board[row][col]?.power != .none || board[next.row][next.column]?.power != .none { return (point, next) }
+                    var candidate = board
+                    let temp = candidate[row][col]
+                    candidate[row][col] = candidate[next.row][next.column]
+                    candidate[next.row][next.column] = temp
+                    if !matches(in: candidate).isEmpty { return (point, next) }
+                }
+            }
+        }
+        return nil
+    }
+
+    private mutating func ensurePlayable() {
+        guard !hasPossibleMoves() else { return }
+        for _ in 0..<100 {
+            let movable = (0..<Self.size).flatMap { row in
+                (0..<Self.size).compactMap { col -> GridPoint? in
+                    let point = GridPoint(row: row, column: col)
+                    return blockers[point] == nil ? point : nil
+                }
+            }
+            let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
+            for (index, point) in movable.enumerated() { board[point.row][point.column] = gems[index] }
+            if matches(in: board).isEmpty && hasPossibleMoves() { return }
+        }
+        for row in 0..<Self.size {
+            for col in 0..<Self.size {
+                let point = GridPoint(row: row, column: col)
+                if blockers[point] == nil {
+                    let options = GemKind.allCases.filter { kind in
+                        let h = col >= 2 && board[row][col - 1]?.kind == kind && board[row][col - 2]?.kind == kind
+                        let v = row >= 2 && board[row - 1][col]?.kind == kind && board[row - 2][col]?.kind == kind
+                        return !h && !v
+                    }
+                    board[row][col] = Gem(kind: options.randomElement(using: &generator) ?? .ruby)
+                }
+            }
+        }
     }
 
     private func lineLength(at point: GridPoint, kind: GemKind, horizontal: Bool) -> Int {
@@ -190,8 +383,7 @@ struct GameEngine {
         for direction in [-1, 1] {
             var row = point.row + rowStep * direction
             var col = point.column + colStep * direction
-            while (0..<Self.size).contains(row) && (0..<Self.size).contains(col)
-                && board[row][col]?.kind == kind {
+            while (0..<Self.size).contains(row) && (0..<Self.size).contains(col) && board[row][col]?.kind == kind {
                 count += 1
                 row += rowStep * direction
                 col += colStep * direction
@@ -200,60 +392,7 @@ struct GameEngine {
         return count
     }
 
-    private func expandedClears(for matched: Set<GridPoint>) -> Set<GridPoint> {
-        var cleared = matched
-        for point in matched {
-            guard let gem = board[point.row][point.column] else { continue }
-            switch gem.power {
-            case .none: break
-            case .row:
-                for column in 0..<Self.size { cleared.insert(GridPoint(row: point.row, column: column)) }
-            case .column:
-                for row in 0..<Self.size { cleared.insert(GridPoint(row: row, column: point.column)) }
-            case .prism:
-                for row in 0..<Self.size {
-                    for column in 0..<Self.size where board[row][column]?.kind == gem.kind {
-                        cleared.insert(GridPoint(row: row, column: column))
-                    }
-                }
-            }
-        }
-        return cleared
-    }
-
-    private mutating func clearAndDrop(_ points: Set<GridPoint>) {
-        for point in points where isInside(point) {
-            board[point.row][point.column] = nil
-        }
-        for column in 0..<Self.size {
-            let survivors = (0..<Self.size).reversed().compactMap { row -> Gem? in
-                board[row][column]
-            }
-            for row in 0..<Self.size { board[row][column] = nil }
-            for (offset, gem) in survivors.enumerated() {
-                board[Self.size - 1 - offset][column] = gem
-            }
-        }
-    }
-
-    private mutating func refill() {
-        for row in 0..<Self.size {
-            for column in 0..<Self.size where board[row][column] == nil {
-                board[row][column] = Gem(kind: GemKind.allCases.randomElement(using: &generator) ?? .ruby)
-            }
-        }
-    }
-
-    private mutating func resolveFreeCascade() {
-        var next = matches(in: board)
-        var safety = 0
-        while !next.isEmpty && safety < 20 {
-            safety += 1
-            let expanded = expandedClears(for: next)
-            clearAndDrop(expanded)
-            refill()
-            next = matches(in: board)
-        }
+    private static func isInside(_ point: GridPoint) -> Bool {
+        (0..<Self.size).contains(point.row) && (0..<Self.size).contains(point.column)
     }
 }
-

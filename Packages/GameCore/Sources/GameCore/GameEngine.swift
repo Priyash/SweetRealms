@@ -190,6 +190,9 @@ public struct GameEngine {
         result.blockersCleared = resolved.blockersCleared
         result.score = resolved.score
         result.cascades = resolved.cascades
+        result.resolutionLimitReached = resolved.resolutionLimitReached
+        result.boardPlayable = resolved.boardPlayable
+        result.events = resolved.events
         result.isValid = true
         return result
     }

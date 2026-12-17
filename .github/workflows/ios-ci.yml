@@ -16,45 +16,72 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: macos-26
-    timeout-minutes: 45
+    name: iOS 27.2 / ${{ matrix.device }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device:
+          - iPhone 17
+          - iPhone 17e
+          - iPhone Air
+          - iPhone 18 Pro
+          - iPhone 18 Pro Max
+          - iPhone Duo
     steps:
       - uses: actions/checkout@v5
-      - name: Select Xcode 26.2
+
+      - name: Select Xcode 27.3
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_27.3.app/Contents/Developer
           xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
       - name: Install XcodeGen
         run: brew install xcodegen
+
       - name: Generate Xcode project
         run: xcodegen generate
+
       - name: Run GameCore unit tests
         run: swift test --package-path Packages/GameCore
+
       - name: Resolve app packages
         run: xcodebuild -resolvePackageDependencies -project SweetRealms.xcodeproj -scheme SweetRealms
-      - name: Build iOS app
+
+      - name: Build for selected iPhone simulator
         run: |
           xcodebuild build \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
+            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Install and launch in iPhone simulator
+      - name: Install and launch on selected iPhone simulator
+        env:
+          SIMULATOR_NAME: ${{ matrix.device }}
         run: |
-          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone 17 \(/ { print $2; exit }')"
-          test -n "$DEVICE_ID"
+          DEVICE_ID="$(xcrun simctl list devices available | awk -v name="$SIMULATOR_NAME" '
+            /-- iOS 27.2 --/ { runtime=1; next }
+            /^-- / { runtime=0 }
+            runtime && index($0, name) { if (match($0, /\\([0-9A-F-]+\\)/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit } }
+          ')"
+          if [ -z "$DEVICE_ID" ]; then
+            echo "Could not find $SIMULATOR_NAME on iOS 27.2."
+            xcrun simctl list devices available
+            exit 1
+          fi
           xcrun simctl boot "$DEVICE_ID" || true
           xcrun simctl bootstatus "$DEVICE_ID" -b
           APP_PATH="$(find build/DerivedData/Build/Products/Debug-iphonesimulator -maxdepth 1 -type d -name '*.app' -print -quit)"
           if [ -z "$APP_PATH" ]; then
-            echo "No built .app bundle found. Available build products:"
+            echo "No built .app bundle found."
             find build/DerivedData/Build/Products -maxdepth 3 -print
             exit 1
           fi
-          echo "Installing app bundle: $APP_PATH"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
+          echo "Installing $APP_PATH on $SIMULATOR_NAME ($DEVICE_ID)"
           xcrun simctl install "$DEVICE_ID" "$APP_PATH"
           xcrun simctl launch "$DEVICE_ID" com.priyash.sweetrealms
           sleep 5

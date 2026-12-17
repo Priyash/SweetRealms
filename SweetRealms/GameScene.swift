@@ -354,6 +354,7 @@ final class GameScene: SKScene {
     private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat, startPosition: CGPoint? = nil) {
         let center = centerPoint(for: point, cell: cell)
         let node: SKNode
+        let isNew = gemNodes[point] == nil
         if let existing = gemNodes[point] {
             node = existing
             let oldKind = node.userData?["gemKind"] as? Int
@@ -364,7 +365,7 @@ final class GameScene: SKScene {
             }
         } else {
             node = SKNode()
-            node.name = "gem-node-\\(point.row)-\\(point.column)"
+            node.name = "gem-\\(point.row)-\\(point.column)"
             node.userData = NSMutableDictionary()
             configureGemNode(node, gem: gem, cell: cell)
             addChild(node)
@@ -382,6 +383,10 @@ final class GameScene: SKScene {
             node.run(fall, withKey: "fall")
         } else {
             node.position = center
+            if isNew {
+                node.setScale(0.82)
+                node.run(.sequence([.scale(to: 1.06, duration: 0.12), .scale(to: 1.0, duration: 0.08)]), withKey: "entrance")
+            }
         }
     }
 

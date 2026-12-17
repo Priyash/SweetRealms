@@ -186,6 +186,7 @@ private enum GemTextureFactory {
 final class GameScene: SKScene {
     var session: GameSession?
     private var firstTouch: GridPoint?
+    private var isAnimatingTurn = false
     private var boardRect = CGRect.zero
     private var hintNodes: [SKShapeNode] = []
     private let palette: [GemKind: UIColor] = [
@@ -200,6 +201,7 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         backgroundColor = .clear
         scaleMode = .resizeFill
+        physicsWorld.gravity = CGVector(dx: 0, dy: -2.8)
         drawBoard()
     }
 
@@ -387,7 +389,7 @@ final class GameScene: SKScene {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, let point = gridPoint(from: touch.location(in: self)), let session else { return }
+        guard !isAnimatingTurn, let touch = touches.first, let point = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = point
         if session.selectedBooster == .hammer {
             let result = session.use(.hammer, at: point)
@@ -399,17 +401,23 @@ final class GameScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, let first = firstTouch, let second = gridPoint(from: touch.location(in: self)), let session else { return }
+        guard !isAnimatingTurn, let touch = touches.first, let first = firstTouch, let second = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = nil
         guard first != second else { return }
         let result = session.swap(first, second)
         if result.isValid {
+            isAnimatingTurn = true
             UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
             animateSwap(from: first, to: second, returning: false) { [weak self] in
-                self?.drawBoard(lastTurn: result)
+                guard let self else { return }
+                self.drawBoard(lastTurn: result)
+                self.isAnimatingTurn = false
             }
         } else {
-            animateSwap(from: first, to: second, returning: true) { }
+            isAnimatingTurn = true
+            animateSwap(from: first, to: second, returning: true) { [weak self] in
+                self?.isAnimatingTurn = false
+            }
         }
     }
 

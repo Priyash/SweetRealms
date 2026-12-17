@@ -551,6 +551,7 @@ final class GameScene: SKScene {
             }
             isAnimatingTurn = true
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            GameAudioManager.shared.play(.hammer)
             playResolutionEvents(result.events)
         } else {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -563,6 +564,7 @@ final class GameScene: SKScene {
         guard first != second else { return }
         let result = session.swap(first, second)
         if result.isValid {
+            GameAudioManager.shared.play(.swap)
             isAnimatingTurn = true
             UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
             animateSwap(from: first, to: second, returning: false) { [weak self] in
@@ -570,6 +572,7 @@ final class GameScene: SKScene {
                 self.playResolutionEvents(result.events)
             }
         } else {
+            GameAudioManager.shared.play(.invalidMove)
             isAnimatingTurn = true
             animateSwap(from: first, to: second, returning: true) { [weak self] in
                 self?.isAnimatingTurn = false
@@ -587,6 +590,7 @@ final class GameScene: SKScene {
         let event = events[index]
         switch event.phase {
         case .matchCleared:
+            GameAudioManager.shared.playMatch(gemCount: event.affected.count, cascade: event.cascadeIndex)
             for point in event.affected {
                 childNode(withName: "gem-\\(point.row)-\\(point.column)")?.run(.group([
                     .scale(to: 0.72, duration: 0.10), .fadeOut(withDuration: 0.10)
@@ -603,6 +607,8 @@ final class GameScene: SKScene {
                 .run { [weak self] in self?.playResolutionEvents(events, index: index + 1) }
             ]))
         case .turnCompleted:
+            if session?.status == .won { GameAudioManager.shared.play(.victory) }
+            else if session?.status == .lost { GameAudioManager.shared.play(.defeat) }
             drawBoard()
             isAnimatingTurn = false
         }

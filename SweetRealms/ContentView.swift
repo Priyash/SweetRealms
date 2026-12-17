@@ -44,7 +44,7 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
             .sheet(isPresented: $showingSettings) { settingsSheet }
-            .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard() }
+            .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard(); GameAudioManager.shared.startMusic(named: "realm_theme") }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active: scene.recoverToAuthoritativeState()
@@ -178,6 +178,21 @@ struct ContentView: View {
     private var settingsSheet: some View {
         NavigationStack {
             List {
+                Section("Audio") {
+                    Toggle("Background music", isOn: Binding(get: { GameAudioManager.shared.musicEnabled }, set: { enabled in
+                        GameAudioManager.shared.musicEnabled = enabled
+                        if enabled { GameAudioManager.shared.startMusic(named: "realm_theme") }
+                    }))
+                    Toggle("Sound effects", isOn: Binding(get: { GameAudioManager.shared.effectsEnabled }, set: { GameAudioManager.shared.effectsEnabled = $0 }))
+                    VStack(alignment: .leading) {
+                        Text("Music volume")
+                        Slider(value: Binding(get: { Double(GameAudioManager.shared.musicVolume) }, set: { GameAudioManager.shared.musicVolume = Float($0) }), in: 0...1)
+                    }
+                    VStack(alignment: .leading) {
+                        Text("Effects volume")
+                        Slider(value: Binding(get: { Double(GameAudioManager.shared.effectsVolume) }, set: { GameAudioManager.shared.effectsVolume = Float($0) }), in: 0...1)
+                    }
+                }
                 Section("Your adventure") {
                     LabeledContent("Best score", value: "\(game.bestScore)")
                     LabeledContent("Current level", value: "\(game.level)")
@@ -185,7 +200,7 @@ struct ContentView: View {
                 }
                 Section("About") {
                     Text("Sweet Realms is an original fantasy jewel-matching adventure. Your progress is stored on this device.")
-                    Text("Sound, cloud saves and seasonal live events are planned for future updates.")
+                    Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }

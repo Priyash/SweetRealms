@@ -282,9 +282,9 @@ final class GameScene: SKScene {
                 let segment = segmentStart..<row
                 let oldItems = previous
                     .filter { $0.0.column == column && segment.contains($0.0.row) && !cleared.contains($0.0) }
-                    .sorted { $0.0.row < $1.0.row }
+                    .sorted { $0.0.row > $1.0.row }
                 var oldCursor = 0
-                for destinationRow in segment {
+                for destinationRow in segment.reversed() {
                     let destination = GridPoint(row: destinationRow, column: column)
                     guard let gem = engine.board[destinationRow][column] else { continue }
                     if let matchIndex = oldItems[oldCursor...].firstIndex(where: { $0.1 == gem }) {

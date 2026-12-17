@@ -114,6 +114,51 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(result.blockersCleared, 0)
     }
 
+    func testBombGemClearsThreeByThreeArea() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby, power: .bomb)
+        board[3][4] = Gem(kind: .sapphire)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+        XCTAssertTrue(result.isValid)
+        for row in 2...4 {
+            for col in 3...5 {
+                XCTAssertTrue(result.cleared.contains(GridPoint(row: row, column: col)))
+            }
+        }
+    }
+
+    func testPrismAndColourGemClearEveryGemOfThatColour() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .pearl, power: .prism)
+        board[3][4] = Gem(kind: .ruby)
+        let rubyPositions = Set((0..<8).flatMap { row in
+            (0..<8).compactMap { col in board[row][col]?.kind == .ruby ? GridPoint(row: row, column: col) : nil }
+        })
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue(rubyPositions.isSubset(of: result.cleared))
+    }
+
+    func testDoublePrismClearsEntireBoard() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby, power: .prism)
+        board[3][4] = Gem(kind: .sapphire, power: .prism)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(result.cleared.count, 64)
+    }
+
+    func testOneHitBreaksCrystalLock() {
+        var engine = GameEngine(seedBoard: makeThreeMatchFixture(), blockers: [GridPoint(row: 3, column: 3): 1])
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(result.blockersCleared, 1)
+        XCTAssertNil(engine.blockers[GridPoint(row: 3, column: 3)])
+    }
+
     func testShuffleLeavesBoardPlayableAndWithoutImmediateMatches() {
         var engine = GameEngine(seedBoard: cleanBoard())
         engine.shuffle()

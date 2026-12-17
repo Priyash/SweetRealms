@@ -346,6 +346,8 @@ final class GameScene: SKScene {
     }
 
     func showHint(_ move: (GridPoint, GridPoint)) {
+        hintNodes.forEach { $0.removeFromParent() }
+        hintNodes.removeAll()
         let cell = boardRect.width / CGFloat(GameEngine.size)
         for point in [move.0, move.1] {
             let ring = SKShapeNode(circleOfRadius: cell * 0.43)

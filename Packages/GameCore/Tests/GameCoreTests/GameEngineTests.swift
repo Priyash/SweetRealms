@@ -242,4 +242,45 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(a.cascades, b.cascades)
     }
 
+    func testGeneratedBoardsRemainPlayableAcrossManySeedsAndBlockerLayouts() {
+        let blockerLayouts: [[GridPoint: Int]] = [
+            [:],
+            [GridPoint(row: 3, column: 3): 1],
+            [GridPoint(row: 1, column: 2): 2, GridPoint(row: 5, column: 5): 1],
+            [GridPoint(row: 2, column: 2): 1, GridPoint(row: 2, column: 5): 1,
+             GridPoint(row: 5, column: 2): 1, GridPoint(row: 5, column: 5): 1]
+        ]
+
+        for seed in 0..<64 {
+            for blockers in blockerLayouts {
+                let engine = GameEngine(blockers: blockers, seed: UInt64(seed))
+                XCTAssertTrue(engine.matches(in: engine.board).isEmpty,
+                              "Seed \\(seed) produced a starting match with blockers \\(blockers)")
+                XCTAssertTrue(engine.hasPossibleMoves(),
+                              "Seed \\(seed) produced an unplayable board with blockers \\(blockers)")
+            }
+        }
+    }
+
+    func testResolutionRemainsDeterministicAcrossSeededRefillStressCases() {
+        let fixture = makeThreeMatchFixture()
+        for seed in 0..<64 {
+            var first = GameEngine(seedBoard: fixture, seed: UInt64(seed))
+            var second = GameEngine(seedBoard: fixture, seed: UInt64(seed))
+            let moveA = first.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+            let moveB = second.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+            XCTAssertEqual(first.board, second.board, "Final board diverged for seed \\(seed)")
+            XCTAssertEqual(moveA.score, moveB.score, "Score diverged for seed \\(seed)")
+            XCTAssertEqual(moveA.events.map(\\.phase), moveB.events.map(\\.phase),
+                           "Resolution phases diverged for seed \\(seed)")
+            XCTAssertTrue(first.matches(in: first.board).isEmpty,
+                          "Resolution left a match for seed \\(seed)")
+            XCTAssertTrue(moveA.boardPlayable,
+                          "Resolution did not recover a playable board for seed \\(seed)")
+            XCTAssertTrue(first.hasPossibleMoves(),
+                          "Resolution left no legal move for seed \\(seed)")
+        }
+    }
+
 }

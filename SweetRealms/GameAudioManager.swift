@@ -1,0 +1,131 @@
+import AVFoundation
+import Foundation
+
+enum GameAudioEvent: String {
+    case swap = "swap"
+    case invalidMove = "invalid_move"
+    case matchThree = "match_3"
+    case matchFour = "match_4"
+    case matchFive = "match_5"
+    case cascade = "cascade"
+    case blockerHit = "blocker_hit"
+    case blockerBreak = "blocker_break"
+    case hammer = "hammer"
+    case prism = "prism"
+    case shuffle = "shuffle"
+    case victory = "victory"
+    case defeat = "defeat"
+    case reward = "reward"
+}
+
+@MainActor
+final class GameAudioManager {
+    static let shared = GameAudioManager()
+
+    private let defaults = UserDefaults.standard
+    private var players: [String: AVAudioPlayer] = [:]
+    private var musicPlayer: AVAudioPlayer?
+    private var interruptionObserver: NSObjectProtocol?
+
+    var effectsEnabled: Bool {
+        get { defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "sr.audio.effects.enabled") }
+    }
+
+    var musicEnabled: Bool {
+        get { defaults.object(forKey: "sr.audio.music.enabled") as? Bool ?? true }
+        set {
+            defaults.set(newValue, forKey: "sr.audio.music.enabled")
+            if newValue { resumeMusicIfAvailable() } else { musicPlayer?.pause() }
+        }
+    }
+
+    var effectsVolume: Float {
+        get { defaults.object(forKey: "sr.audio.effects.volume") as? Float ?? 0.8 }
+        set { defaults.set(min(1, max(0, newValue)), forKey: "sr.audio.effects.volume") }
+    }
+
+    var musicVolume: Float {
+        get { defaults.object(forKey: "sr.audio.music.volume") as? Float ?? 0.45 }
+        set {
+            let value = min(1, max(0, newValue))
+            defaults.set(value, forKey: "sr.audio.music.volume")
+            musicPlayer?.volume = value
+        }
+    }
+
+    private init() {
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            Task { @MainActor in
+                if type == .ended { self?.resumeMusicIfAvailable() }
+                else { self?.musicPlayer?.pause() }
+            }
+        }
+    }
+
+    deinit {
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+    }
+
+    func play(_ event: GameAudioEvent) {
+        guard effectsEnabled else { return }
+        playFile(event.rawValue, volume: effectsVolume)
+    }
+
+    func playMatch(gemCount: Int, cascade: Int) {
+        if cascade > 1 { play(.cascade) }
+        play(gemCount >= 5 ? .matchFive : (gemCount == 4 ? .matchFour : .matchThree))
+    }
+
+    func startMusic(named track: String) {
+        guard musicEnabled, let url = audioURL(named: track) else { return }
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.numberOfLoops = -1
+            player.volume = musicVolume
+            player.prepareToPlay()
+            player.play()
+            musicPlayer = player
+        } catch {
+            musicPlayer = nil
+        }
+    }
+
+    func stopMusic() {
+        musicPlayer?.stop()
+        musicPlayer = nil
+    }
+
+    private func resumeMusicIfAvailable() {
+        guard musicEnabled else { return }
+        if let musicPlayer { musicPlayer.volume = musicVolume; musicPlayer.play() }
+    }
+
+    private func playFile(_ name: String, volume: Float) {
+        guard let url = audioURL(named: name) else { return }
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.volume = volume
+            player.prepareToPlay()
+            player.play()
+            players[name] = player
+        } catch {
+            players.removeValue(forKey: name)
+        }
+    }
+
+    private func audioURL(named name: String) -> URL? {
+        for ext in ["m4a", "caf", "wav", "mp3"] {
+            if let url = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Audio") {
+                return url
+            }
+        }
+        return nil
+    }
+}

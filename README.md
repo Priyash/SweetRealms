@@ -17,7 +17,7 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - [Product specification](Docs/PRODUCT_SPEC.md) — core loop, onboarding, first-30-level curriculum, fair monetisation, analytics and release gates.
 - [Engineering roadmap](Docs/ENGINEERING_ROADMAP.md) — confirmed architecture risks and phased correctness, event-driven animation and rendering work.
 - [Level authoring guide](Docs/LEVEL_AUTHORING_GUIDE.md) — level design constraints and validation checklist.
-- [Player satisfaction framework](Docs/PLAYER_SATISFACTION_FRAMEWORK.md) — immediate, mastery, progression and optional social satisfaction, with design checks and ethical measurement.
+- [Player satisfaction framework](Docs/PLAYER_SATISFACTION_FRAMEWORK.md) — immediate, mastery, progression and optional social satisfaction, with design checks and ethical measurement.\n- [Production release readiness](Docs/RELEASE_READINESS.md) — evidence-based P0/P1/P2 release gates and external dependencies.
 
 ## Build
 Requirements: Xcode 26.2+, iOS 17+ and XcodeGen. Google Mobile Ads 13.13.0 is installed through Swift Package Manager. The pure Swift puzzle engine and its tests live in `Packages/GameCore`.
@@ -53,15 +53,6 @@ Configure subscription groups, localizations, prices, tax/banking and review met
 ## Monetisation status
 StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. Google Mobile Ads 13.13.0 is integrated with Google's official test app/ad-unit IDs. Replace both test IDs with your own AdMob IDs before release, add a User Messaging Platform consent flow for applicable regions, and complete privacy disclosures. Test ads are not revenue-generating production inventory.
 
-## Production checklist
-- [ ] Add original app icon, launch art, sound and haptic assets.
-- [ ] Integrate a rewarded-ad SDK and consent management.
-- [ ] Complete StoreKit sandbox tests for consumables, subscriptions, restores and interrupted purchases.
-- [ ] Add server-side transaction/wallet recovery and account/cloud save.
-- [ ] Add daily quests, level map, blockers, timed events and deeper level-specific objectives.
-- [ ] Complete CI verification for the merged gameplay-engine refactor and hardening branch.
-- [ ] Add UI tests and verify gameplay on simulator and physical devices, including interrupted animations and scene re-entry.
-- [ ] Add privacy policy, support URL, age rating, App Privacy details and App Store screenshots.
-- [ ] Test accessibility, performance, localization and App Review flows.
+## Production release status
 
-This is an active development build, not yet an App Store release candidate.
+Sweet Realms is an active development build, not an App Store release candidate. See the [Production Release Readiness](Docs/RELEASE_READINESS.md) document for the evidence-based release gates. Simulator CI passing does not certify physical-device performance, accessibility, privacy compliance, purchase recovery, or App Review readiness.

@@ -162,7 +162,6 @@ public struct GameEngine {
         result.score = resolved.score
         result.cascades = resolved.cascades
         result.isValid = true
-        result.createdPower = result.createdPower
         return result
     }
 

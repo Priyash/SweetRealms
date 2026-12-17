@@ -166,6 +166,39 @@ final class GameEngineTests: XCTestCase {
         XCTAssertTrue(engine.hasPossibleMoves())
     }
 
+
+    func testSingleRowSpecialActivatesWhenSwappedWithNormalGem() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby, power: .row)
+        board[3][4] = Gem(kind: .sapphire)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: 3, column: $0)) })
+    }
+
+    func testSingleColumnSpecialActivatesWhenSwappedFromSecondPosition() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby)
+        board[3][4] = Gem(kind: .sapphire, power: .column)
+        var engine = GameEngine(seedBoard: board)
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: $0, column: 3)) })
+    }
+
+    func testBlastDirectlyDamagesBlockerOnItsPath() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby, power: .row)
+        board[3][4] = Gem(kind: .sapphire)
+        let blocker = GridPoint(row: 3, column: 6)
+        var engine = GameEngine(seedBoard: board, blockers: [blocker: 2])
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(engine.blockers[blocker], 1)
+        XCTAssertEqual(result.blockersCleared, 0)
+    }
+
     func testHintReturnsAdjacentMove() {
         let engine = GameEngine()
         let hint = engine.hint()

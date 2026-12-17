@@ -208,6 +208,30 @@ final class GameEngineTests: XCTestCase {
         }
     }
 
+
+    func testImpossibleBlockerTopologyIsReportedAsUnplayable() {
+        let blockers = Dictionary(
+            (0..<GameEngine.size).flatMap { row in
+                (0..<GameEngine.size).map { column in
+                    (GridPoint(row: row, column: column), 1)
+                }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var engine = GameEngine(blockers: blockers, seed: 99)
+        XCTAssertFalse(engine.isPlayable)
+        XCTAssertFalse(engine.shuffle())
+        XCTAssertFalse(engine.isPlayable)
+    }
+
+    func testShuffleReportsSuccessfulStablePlayableRecovery() {
+        var engine = GameEngine(seedBoard: cleanBoard(), seed: 123)
+        XCTAssertTrue(engine.shuffle())
+        XCTAssertTrue(engine.isPlayable)
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+        XCTAssertTrue(engine.hasPossibleMoves())
+    }
+
     func testSeededBoardGenerationIsReproducible() {
         let first = GameEngine(blockers: [:], seed: 42)
         let second = GameEngine(blockers: [:], seed: 42)

@@ -518,7 +518,10 @@ final class GameScene: SKScene {
         firstTouch = point
         if session.selectedBooster == .hammer {
             let result = session.use(.hammer, at: point)
-            guard result.isValid else { return }
+            guard result.isValid else {
+                firstTouch = nil
+                return
+            }
             isAnimatingTurn = true
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             playResolutionEvents(result.events)

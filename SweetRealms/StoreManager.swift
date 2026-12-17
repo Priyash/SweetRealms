@@ -94,7 +94,7 @@ final class StoreManager: ObservableObject {
     }
 
     /// Persist transaction identity and its unclaimed grant together so a relaunch
-    /// can replay a verified purchase without losing or duplicating the grant.
+    /// can replay a verified purchase that has not yet been delivered to the game session.
     private func process(_ transaction: Transaction) {
         let key = String(transaction.id)
         guard grantLedger.grantsByTransaction[key] == nil else { return }
@@ -179,6 +179,19 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     private var rewardHandler: (() -> Void)?
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
 
+    private static var configuredAdUnitID: String? {
+        if let configured = Bundle.main.object(forInfoDictionaryKey: "SweetRealmsRewardedAdUnitID") as? String,
+           !configured.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           configured != testAdUnitID {
+            return configured
+        }
+        #if DEBUG
+        return testAdUnitID
+        #else
+        return nil
+        #endif
+    }
+
     override init() {
         super.init()
         Task { _ = await MobileAds.shared.start(); await loadAd() }
@@ -187,8 +200,13 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     func isReady() -> Bool { isLoaded }
 
     func loadAd() async {
+        guard let adUnitID = Self.configuredAdUnitID else {
+            rewardedAd = nil
+            isLoaded = false
+            return
+        }
         do {
-            let ad = try await RewardedAd.load(with: Self.testAdUnitID, request: Request())
+            let ad = try await RewardedAd.load(with: adUnitID, request: Request())
             ad.fullScreenContentDelegate = self
             rewardedAd = ad
             isLoaded = true

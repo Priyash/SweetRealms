@@ -31,8 +31,8 @@ struct ContentView: View {
         .sheet(isPresented: $showingSettings) { settingsSheet }
         .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard() }
         .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
-        .onChange(of: store.coinGrant) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
-        .onChange(of: store.lifeGrant) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
+        .onChange(of: store.coinGrant, initial: true) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
+        .onChange(of: store.lifeGrant, initial: true) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
     }
 
     private var header: some View {

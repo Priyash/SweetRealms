@@ -44,6 +44,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SweetRealms.app/SweetRealms"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 
 schemes:
   SweetRealms:

@@ -114,6 +114,8 @@ public struct GameEngine {
                 }
             } else if firstGem.power == .prism || secondGem.power == .prism {
                 let target = firstGem.power == .prism ? secondGem.kind : firstGem.kind
+                let prismPoint = firstGem.power == .prism ? second : first
+                board[prismPoint.row][prismPoint.column] = Gem(kind: target)
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col]?.kind == target {
                         seeds.insert(GridPoint(row: row, column: col))
@@ -173,9 +175,19 @@ public struct GameEngine {
                     points.insert(GridPoint(row: row, column: col))
                 }
             }
-        } else {
+        } else if a == .column && b == .column {
+            for col in max(0, center.column - 1)...min(Self.size - 1, center.column + 1) {
+                for row in 0..<Self.size { points.insert(GridPoint(row: row, column: col)) }
+            }
+        } else if a == .row && b == .row {
             for row in max(0, center.row - 1)...min(Self.size - 1, center.row + 1) {
                 for col in 0..<Self.size { points.insert(GridPoint(row: row, column: col)) }
+            }
+        } else {
+            for row in max(0, center.row - 1)...min(Self.size - 1, center.row + 1) {
+                for col in max(0, center.column - 1)...min(Self.size - 1, center.column + 1) {
+                    points.insert(GridPoint(row: row, column: col))
+                }
             }
         }
         points.insert(first); points.insert(second)

@@ -5,20 +5,33 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
-    runs-on: macos-26
+    runs-on: macos-15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Select available Xcode
+        run: |
+          ls -1 /Applications | grep Xcode
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer || sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Generate project
+      - name: Generate Xcode project
         run: xcodegen generate
-      - name: Build and test
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project SweetRealms.xcodeproj -scheme SweetRealms
+      - name: Build and run unit tests
         run: |
           xcodebuild test \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
-            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO

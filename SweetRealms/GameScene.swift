@@ -305,10 +305,10 @@ final class GameScene: SKScene {
                 }
             }
         }
-        for point in gemNodes.keys where !visibleGems.contains(point) {
+        for point in Array(gemNodes.keys) where !visibleGems.contains(point) {
             gemNodes.removeValue(forKey: point)?.removeFromParent()
         }
-        for point in blockerNodes.keys where !visibleBlockers.contains(point) {
+        for point in Array(blockerNodes.keys) where !visibleBlockers.contains(point) {
             blockerNodes.removeValue(forKey: point)?.removeFromParent()
         }
         if let lastTurn { addClearBurst(for: lastTurn.cleared, cell: cell) }

@@ -12,15 +12,15 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: macos-15
-    timeout-minutes: 35
+    runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Select available Xcode
+      - name: Select Xcode 26.2
         run: |
-          ls -1 /Applications | grep Xcode
-          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer || sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
           xcodebuild -version
+          xcrun simctl list devices available
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -32,6 +32,6 @@ jobs:
           xcodebuild test \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
-            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO

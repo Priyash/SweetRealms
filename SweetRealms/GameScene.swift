@@ -267,11 +267,18 @@ final class GameScene: SKScene {
         sprite.name = "gem-\(point.row)-\(point.column)"
         sprite.zPosition = 1
         sprite.setScale(0.02)
+        sprite.zRotation = point.column.isMultiple(of: 2) ? -0.10 : 0.10
         addChild(sprite)
-        sprite.run(.sequence([
-            .wait(forDuration: Double(point.row) * 0.012),
-            .scale(to: 1.0, duration: 0.18)
-        ]))
+        let entrance = SKAction.sequence([
+            .wait(forDuration: Double(point.row) * 0.009 + Double(point.column) * 0.003),
+            .group([
+                .scale(to: 1.10, duration: 0.15),
+                .rotate(toAngle: 0, duration: 0.18, shortestUnitArc: true)
+            ]),
+            .scale(to: 1.0, duration: 0.09)
+        ])
+        entrance.timingMode = .easeOut
+        sprite.run(entrance)
 
         if gem.power != .none {
             let badge = SKShapeNode(circleOfRadius: cell * 0.13)
@@ -333,12 +340,23 @@ final class GameScene: SKScene {
                 spark.strokeColor = .clear
                 spark.glowWidth = 5
                 spark.zPosition = 9
+                let body = SKPhysicsBody(circleOfRadius: max(2, cell * 0.035))
+                body.affectedByGravity = true
+                body.allowsRotation = true
+                body.linearDamping = 2.2
+                body.angularDamping = 2.0
+                body.restitution = 0.42
+                body.friction = 0.25
+                body.collisionBitMask = 0
+                body.contactTestBitMask = 0
+                spark.physicsBody = body
                 addChild(spark)
                 let angle = CGFloat(index) * .pi / 2 + CGFloat(point.row + point.column) * 0.2
-                let distance = cell * CGFloat(0.45 + Double(index) * 0.08)
-                let destination = CGPoint(x: center.x + cos(angle) * distance, y: center.y + sin(angle) * distance)
+                let impulse = CGFloat(0.030 + Double(index) * 0.006) * cell
+                body.applyImpulse(CGVector(dx: cos(angle) * impulse, dy: sin(angle) * impulse))
                 spark.run(.sequence([
-                    .group([.move(to: destination, duration: 0.32), .scale(to: 0.1, duration: 0.32), .fadeOut(withDuration: 0.32)]),
+                    .wait(forDuration: 0.20),
+                    .group([.scale(to: 0.08, duration: 0.34), .fadeOut(withDuration: 0.34)]),
                     .removeFromParent()
                 ]))
             }
@@ -383,12 +401,47 @@ final class GameScene: SKScene {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first, let first = firstTouch, let second = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = nil
-        if first != second {
-            let result = session.swap(first, second)
-            if result.isValid {
-                UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
+        guard first != second else { return }
+        let result = session.swap(first, second)
+        if result.isValid {
+            UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
+            animateSwap(from: first, to: second, returning: false) { [weak self] in
+                self?.drawBoard(lastTurn: result)
             }
-            drawBoard(lastTurn: result)
+        } else {
+            animateSwap(from: first, to: second, returning: true) { }
+        }
+    }
+
+    private func animateSwap(from first: GridPoint, to second: GridPoint, returning: Bool, completion: @escaping () -> Void) {
+        let cell = boardRect.width / CGFloat(GameEngine.size)
+        guard let firstNode = childNode(withName: "gem-\\(first.row)-\\(first.column)"),
+              let secondNode = childNode(withName: "gem-\\(second.row)-\\(second.column)") else {
+            completion()
+            return
+        }
+        let firstStart = firstNode.position
+        let secondStart = secondNode.position
+        let firstEnd = returning ? firstStart : centerPoint(for: second, cell: cell)
+        let secondEnd = returning ? secondStart : centerPoint(for: first, cell: cell)
+        let firstMove = SKAction.move(to: firstEnd, duration: returning ? 0.12 : 0.16)
+        let secondMove = SKAction.move(to: secondEnd, duration: returning ? 0.12 : 0.16)
+        firstMove.timingMode = .easeInEaseOut
+        secondMove.timingMode = .easeInEaseOut
+
+        if returning {
+            let firstOut = SKAction.move(to: centerPoint(for: second, cell: cell), duration: 0.10)
+            let secondOut = SKAction.move(to: centerPoint(for: first, cell: cell), duration: 0.10)
+            firstOut.timingMode = .easeOut
+            secondOut.timingMode = .easeOut
+            firstNode.run(.sequence([firstOut, firstMove]))
+            secondNode.run(.sequence([secondOut, secondMove, .run(completion)]))
+        } else {
+            firstNode.run(.group([firstMove, .rotate(byAngle: .pi * 0.08, duration: 0.16)]))
+            secondNode.run(.sequence([
+                .group([secondMove, .rotate(byAngle: -.pi * 0.08, duration: 0.16)]),
+                .run(completion)
+            ]))
         }
     }
 

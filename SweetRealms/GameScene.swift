@@ -1,10 +1,188 @@
 import SpriteKit
 import UIKit
 
+private enum GemTextureFactory {
+    static let textures: [GemKind: SKTexture] = {
+        Dictionary(uniqueKeysWithValues: GemKind.allCases.map { kind in
+            let image = renderGem(kind)
+            let texture = SKTexture(image: image)
+            texture.filteringMode = .linear
+            texture.usesMipmaps = true
+            return (kind, texture)
+        })
+    }()
+
+    static let boardTexture: SKTexture = {
+        let size = CGSize(width: 1024, height: 1024)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let image = renderer.image { context in
+            let cg = context.cgContext
+            let colors = [
+                UIColor(red: 0.08, green: 0.06, blue: 0.20, alpha: 1).cgColor,
+                UIColor(red: 0.15, green: 0.09, blue: 0.31, alpha: 1).cgColor,
+                UIColor(red: 0.06, green: 0.12, blue: 0.26, alpha: 1).cgColor
+            ] as CFArray
+            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.52, 1])!
+            cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 1024, y: 1024), options: [])
+            for index in 0..<150 {
+                let x = CGFloat((index * 137) % 1024)
+                let y = CGFloat((index * 251) % 1024)
+                let radius = CGFloat(index.isMultiple(of: 9) ? 3 : 1.3)
+                cg.setFillColor(UIColor.white.withAlphaComponent(index.isMultiple(of: 9) ? 0.45 : 0.18).cgColor)
+                cg.fillEllipse(in: CGRect(x: x, y: y, width: radius, height: radius))
+            }
+            for (x, y, radius, color) in [
+                (180.0, 190.0, 180.0, UIColor.systemPurple.withAlphaComponent(0.13)),
+                (820.0, 790.0, 210.0, UIColor.systemTeal.withAlphaComponent(0.10))
+            ] {
+                cg.setFillColor(color.cgColor)
+                cg.fillEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
+            }
+        }
+        let texture = SKTexture(image: image)
+        texture.filteringMode = .linear
+        texture.usesMipmaps = true
+        return texture
+    }()
+
+    private static func renderGem(_ kind: GemKind) -> UIImage {
+        let side: CGFloat = 512
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+        return renderer.image { context in
+            let cg = context.cgContext
+            let base: UIColor
+            let light: UIColor
+            let deep: UIColor
+            switch kind {
+            case .ruby:
+                base = UIColor(red: 0.94, green: 0.12, blue: 0.30, alpha: 1)
+                light = UIColor(red: 1, green: 0.60, blue: 0.68, alpha: 1)
+                deep = UIColor(red: 0.38, green: 0.015, blue: 0.12, alpha: 1)
+            case .sapphire:
+                base = UIColor(red: 0.10, green: 0.42, blue: 0.96, alpha: 1)
+                light = UIColor(red: 0.62, green: 0.88, blue: 1, alpha: 1)
+                deep = UIColor(red: 0.025, green: 0.12, blue: 0.48, alpha: 1)
+            case .emerald:
+                base = UIColor(red: 0.04, green: 0.70, blue: 0.39, alpha: 1)
+                light = UIColor(red: 0.60, green: 1, blue: 0.76, alpha: 1)
+                deep = UIColor(red: 0.015, green: 0.25, blue: 0.15, alpha: 1)
+            case .citrine:
+                base = UIColor(red: 1, green: 0.63, blue: 0.08, alpha: 1)
+                light = UIColor(red: 1, green: 0.95, blue: 0.57, alpha: 1)
+                deep = UIColor(red: 0.48, green: 0.20, blue: 0.015, alpha: 1)
+            case .amethyst:
+                base = UIColor(red: 0.55, green: 0.23, blue: 0.90, alpha: 1)
+                light = UIColor(red: 0.88, green: 0.68, blue: 1, alpha: 1)
+                deep = UIColor(red: 0.20, green: 0.045, blue: 0.46, alpha: 1)
+            case .pearl:
+                base = UIColor(red: 0.20, green: 0.75, blue: 0.90, alpha: 1)
+                light = UIColor(red: 0.92, green: 1, blue: 1, alpha: 1)
+                deep = UIColor(red: 0.035, green: 0.28, blue: 0.50, alpha: 1)
+            }
+
+            let path = gemShape(kind)
+            cg.saveGState()
+            cg.setShadow(offset: CGSize(width: 0, height: -12), blur: 30, color: base.withAlphaComponent(0.48).cgColor)
+            cg.addPath(path.cgPath)
+            cg.setFillColor(base.cgColor)
+            cg.fillPath()
+            cg.restoreGState()
+
+            cg.saveGState()
+            cg.addPath(path.cgPath)
+            cg.clip()
+            let colors = [light.cgColor, base.cgColor, deep.cgColor] as CFArray
+            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.48, 1])!
+            cg.drawLinearGradient(gradient, start: CGPoint(x: 100, y: 50), end: CGPoint(x: 420, y: 470), options: [])
+
+            let facets: [[CGPoint]] = [
+                [CGPoint(x: 256, y: 70), CGPoint(x: 90, y: 185), CGPoint(x: 256, y: 250)],
+                [CGPoint(x: 256, y: 70), CGPoint(x: 422, y: 185), CGPoint(x: 256, y: 250)],
+                [CGPoint(x: 90, y: 185), CGPoint(x: 256, y: 250), CGPoint(x: 160, y: 420)],
+                [CGPoint(x: 422, y: 185), CGPoint(x: 256, y: 250), CGPoint(x: 352, y: 420)],
+                [CGPoint(x: 160, y: 420), CGPoint(x: 256, y: 250), CGPoint(x: 352, y: 420)]
+            ]
+            for (index, triangle) in facets.enumerated() {
+                let facet = UIBezierPath()
+                facet.move(to: triangle[0]); facet.addLine(to: triangle[1]); facet.addLine(to: triangle[2]); facet.close()
+                cg.setFillColor((index.isMultiple(of: 2) ? light : deep).withAlphaComponent(index.isMultiple(of: 2) ? 0.20 : 0.15).cgColor)
+                cg.addPath(facet.cgPath); cg.fillPath()
+                cg.setStrokeColor(UIColor.white.withAlphaComponent(0.22).cgColor)
+                cg.setLineWidth(3)
+                cg.addPath(facet.cgPath); cg.strokePath()
+            }
+
+            let highlight = UIBezierPath(ovalIn: CGRect(x: 145, y: 105, width: 170, height: 54))
+            cg.setFillColor(UIColor.white.withAlphaComponent(0.50).cgColor)
+            cg.addPath(highlight.cgPath); cg.fillPath()
+            let glint = UIBezierPath()
+            glint.move(to: CGPoint(x: 255, y: 48))
+            glint.addLine(to: CGPoint(x: 267, y: 82))
+            glint.addLine(to: CGPoint(x: 302, y: 94))
+            glint.addLine(to: CGPoint(x: 267, y: 106))
+            glint.addLine(to: CGPoint(x: 255, y: 140))
+            glint.addLine(to: CGPoint(x: 243, y: 106))
+            glint.addLine(to: CGPoint(x: 208, y: 94))
+            glint.addLine(to: CGPoint(x: 243, y: 82))
+            glint.close()
+            cg.setFillColor(UIColor.white.withAlphaComponent(0.85).cgColor)
+            cg.addPath(glint.cgPath); cg.fillPath()
+            cg.restoreGState()
+
+            cg.addPath(path.cgPath)
+            cg.setStrokeColor(light.withAlphaComponent(0.9).cgColor)
+            cg.setLineWidth(9)
+            cg.strokePath()
+        }
+    }
+
+    private static func gemShape(_ kind: GemKind) -> UIBezierPath {
+        let path = UIBezierPath()
+        switch kind {
+        case .ruby:
+            path.move(to: CGPoint(x: 256, y: 430))
+            path.addCurve(to: CGPoint(x: 75, y: 205), controlPoint1: CGPoint(x: 45, y: 340), controlPoint2: CGPoint(x: 35, y: 220))
+            path.addCurve(to: CGPoint(x: 256, y: 130), controlPoint1: CGPoint(x: 90, y: 70), controlPoint2: CGPoint(x: 205, y: 80))
+            path.addCurve(to: CGPoint(x: 437, y: 205), controlPoint1: CGPoint(x: 307, y: 80), controlPoint2: CGPoint(x: 422, y: 70))
+            path.addCurve(to: CGPoint(x: 256, y: 430), controlPoint1: CGPoint(x: 477, y: 340), controlPoint2: CGPoint(x: 467, y: 220))
+        case .sapphire:
+            path.move(to: CGPoint(x: 256, y: 65))
+            path.addLine(to: CGPoint(x: 455, y: 185))
+            path.addLine(to: CGPoint(x: 256, y: 448))
+            path.addLine(to: CGPoint(x: 57, y: 185))
+        case .emerald:
+            path.move(to: CGPoint(x: 150, y: 70))
+            path.addLine(to: CGPoint(x: 362, y: 70))
+            path.addLine(to: CGPoint(x: 455, y: 256))
+            path.addLine(to: CGPoint(x: 362, y: 442))
+            path.addLine(to: CGPoint(x: 150, y: 442))
+            path.addLine(to: CGPoint(x: 57, y: 256))
+        case .citrine:
+            for index in 0..<10 {
+                let angle = CGFloat(index) * .pi / 5 - .pi / 2
+                let radius: CGFloat = index.isMultiple(of: 2) ? 220 : 100
+                let point = CGPoint(x: 256 + cos(angle) * radius, y: 256 + sin(angle) * radius)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+        case .amethyst:
+            path.move(to: CGPoint(x: 256, y: 55))
+            path.addCurve(to: CGPoint(x: 430, y: 235), controlPoint1: CGPoint(x: 410, y: 95), controlPoint2: CGPoint(x: 455, y: 170))
+            path.addCurve(to: CGPoint(x: 256, y: 455), controlPoint1: CGPoint(x: 400, y: 385), controlPoint2: CGPoint(x: 320, y: 455))
+            path.addCurve(to: CGPoint(x: 82, y: 235), controlPoint1: CGPoint(x: 192, y: 455), controlPoint2: CGPoint(x: 112, y: 385))
+            path.addCurve(to: CGPoint(x: 256, y: 55), controlPoint1: CGPoint(x: 57, y: 170), controlPoint2: CGPoint(x: 102, y: 95))
+        case .pearl:
+            path.append(UIBezierPath(ovalIn: CGRect(x: 60, y: 60, width: 392, height: 392)))
+        }
+        path.close()
+        return path
+    }
+}
+
 final class GameScene: SKScene {
     var session: GameSession?
     private var firstTouch: GridPoint?
     private var boardRect = CGRect.zero
+    private var hintNodes: [SKShapeNode] = []
     private let palette: [GemKind: UIColor] = [
         .ruby: UIColor(red: 1, green: 0.22, blue: 0.38, alpha: 1),
         .sapphire: UIColor(red: 0.20, green: 0.56, blue: 1, alpha: 1),
@@ -14,84 +192,198 @@ final class GameScene: SKScene {
         .pearl: UIColor(red: 0.52, green: 0.91, blue: 0.96, alpha: 1)
     ]
 
-    override func didMove(to view: SKView) { backgroundColor = .clear; scaleMode = .resizeFill; drawBoard() }
+    override func didMove(to view: SKView) {
+        backgroundColor = .clear
+        scaleMode = .resizeFill
+        drawBoard()
+    }
+
     override func didChangeSize(_ oldSize: CGSize) { drawBoard() }
 
-    func drawBoard() {
+    func drawBoard(lastTurn: TurnResult? = nil) {
         removeAllChildren()
+        hintNodes.removeAll()
         guard let session else { return }
         let side = min(size.width - 12, size.height - 12)
         let cell = side / CGFloat(GameEngine.size)
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
+
+        let boardBackground = SKSpriteNode(texture: GemTextureFactory.boardTexture, size: boardRect.size)
+        boardBackground.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
+        boardBackground.zPosition = -3
+        addChild(boardBackground)
+
         let frame = SKShapeNode(rect: boardRect.insetBy(dx: -5, dy: -5), cornerRadius: 24)
         frame.fillColor = UIColor(red: 0.11, green: 0.08, blue: 0.25, alpha: 0.94)
         frame.strokeColor = UIColor(red: 0.83, green: 0.68, blue: 1, alpha: 0.8)
-        frame.lineWidth = 2.5; frame.glowWidth = 10; addChild(frame)
+        frame.lineWidth = 2.5
+        frame.glowWidth = 10
+        frame.zPosition = -2
+        addChild(frame)
 
         for row in 0..<GameEngine.size {
             for col in 0..<GameEngine.size {
+                let point = GridPoint(row: row, column: col)
                 let rect = CGRect(x: boardRect.minX + CGFloat(col) * cell + 2,
                                   y: boardRect.maxY - CGFloat(row + 1) * cell + 2,
                                   width: cell - 4, height: cell - 4)
                 let tile = SKShapeNode(rect: rect, cornerRadius: 8)
-                tile.fillColor = UIColor(red: 0.20, green: 0.15, blue: 0.36, alpha: 0.75)
-                tile.strokeColor = UIColor.white.withAlphaComponent(0.06); tile.lineWidth = 1; addChild(tile)
-                if let gem = session.engine.board[row][col] { addGem(gem, row: row, col: col, cell: cell) }
+                tile.fillColor = UIColor(red: 0.20, green: 0.15, blue: 0.36, alpha: 0.50)
+                tile.strokeColor = UIColor.white.withAlphaComponent(0.08)
+                tile.lineWidth = 1
+                tile.zPosition = -1
+                addChild(tile)
+
+                if let gem = session.engine.board[row][col] {
+                    addGem(gem, at: point, cell: cell)
+                }
+                if let hitPoints = session.engine.blockers[point] {
+                    addBlocker(hitPoints, at: point, rect: rect)
+                }
+            }
+        }
+        if let lastTurn { addClearBurst(for: lastTurn.cleared, cell: cell) }
+    }
+
+    private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat) {
+        let center = centerPoint(for: point, cell: cell)
+        let color = palette[gem.kind] ?? .white
+        let aura = SKShapeNode(circleOfRadius: cell * 0.43)
+        aura.position = center
+        aura.fillColor = color.withAlphaComponent(0.12)
+        aura.strokeColor = .clear
+        aura.glowWidth = 9
+        aura.zPosition = 0
+        addChild(aura)
+
+        let sprite = SKSpriteNode(texture: GemTextureFactory.textures[gem.kind])
+        sprite.position = center
+        sprite.size = CGSize(width: cell * 0.84, height: cell * 0.84)
+        sprite.name = "gem-\(point.row)-\(point.column)"
+        sprite.zPosition = 1
+        sprite.setScale(0.02)
+        addChild(sprite)
+        sprite.run(.sequence([
+            .wait(forDuration: Double(point.row) * 0.012),
+            .scale(to: 1.0, duration: 0.18),
+            .easeOut
+        ]))
+
+        if gem.power != .none {
+            let badge = SKShapeNode(circleOfRadius: cell * 0.13)
+            badge.position = CGPoint(x: center.x + cell * 0.24, y: center.y - cell * 0.25)
+            badge.fillColor = UIColor(red: 1, green: 0.88, blue: 0.35, alpha: 1)
+            badge.strokeColor = UIColor.white
+            badge.lineWidth = 1.5
+            badge.glowWidth = 5
+            badge.zPosition = 3
+            addChild(badge)
+            let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
+            label.fontSize = cell * 0.18
+            label.fontColor = .white
+            label.verticalAlignmentMode = .center
+            label.position = badge.position
+            label.zPosition = 4
+            addChild(label)
+        }
+    }
+
+    private func addBlocker(_ hitPoints: Int, at point: GridPoint, rect: CGRect) {
+        let ice = SKShapeNode(rect: rect.insetBy(dx: 3, dy: 3), cornerRadius: 8)
+        ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
+        ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
+        ice.lineWidth = 2.2
+        ice.glowWidth = 5
+        ice.zPosition = 5
+        addChild(ice)
+
+        let crack = SKShapeNode()
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.minX + 8, y: rect.midY + 8))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.midY - 4))
+        path.addLine(to: CGPoint(x: rect.maxX - 8, y: rect.minY + 9))
+        crack.path = path
+        crack.strokeColor = UIColor.white.withAlphaComponent(0.7)
+        crack.lineWidth = 2
+        crack.zPosition = 6
+        addChild(crack)
+
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        label.text = "\(hitPoints)"
+        label.fontSize = rect.width * 0.28
+        label.fontColor = UIColor(red: 0.08, green: 0.25, blue: 0.45, alpha: 1)
+        label.verticalAlignmentMode = .center
+        label.position = CGPoint(x: rect.midX, y: rect.midY)
+        label.zPosition = 7
+        addChild(label)
+    }
+
+    private func addClearBurst(for points: Set<GridPoint>, cell: CGFloat) {
+        for point in points.prefix(24) {
+            let center = centerPoint(for: point, cell: cell)
+            for index in 0..<4 {
+                let spark = SKShapeNode(circleOfRadius: max(2, cell * 0.035))
+                spark.position = center
+                spark.fillColor = [UIColor.white, .systemYellow, .systemCyan, .systemPink][index]
+                spark.strokeColor = .clear
+                spark.glowWidth = 5
+                spark.zPosition = 9
+                addChild(spark)
+                let angle = CGFloat(index) * .pi / 2 + CGFloat(point.row + point.column) * 0.2
+                let distance = cell * CGFloat(0.45 + Double(index) * 0.08)
+                let destination = CGPoint(x: center.x + cos(angle) * distance, y: center.y + sin(angle) * distance)
+                spark.run(.sequence([
+                    .group([.move(to: destination, duration: 0.32), .scale(to: 0.1, duration: 0.32), .fadeOut(withDuration: 0.32)]),
+                    .removeFromParent()
+                ]))
             }
         }
     }
 
-    private func addGem(_ gem: Gem, row: Int, col: Int, cell: CGFloat) {
-        let center = CGPoint(x: boardRect.minX + (CGFloat(col) + 0.5) * cell,
-                             y: boardRect.maxY - (CGFloat(row) + 0.5) * cell)
-        let radius = cell * 0.37
-        let color = palette[gem.kind] ?? .white
-        let aura = SKShapeNode(circleOfRadius: radius * 1.18)
-        aura.position = center; aura.fillColor = color.withAlphaComponent(0.18); aura.strokeColor = .clear; aura.glowWidth = 7; addChild(aura)
-        let body = SKShapeNode(path: gemPath(radius: radius))
-        body.position = center; body.fillColor = color; body.strokeColor = color.withAlphaComponent(0.95)
-        body.lineWidth = 1.4; body.glowWidth = 3; body.name = "gem-\(row)-\(col)"; addChild(body)
-        let shine = SKShapeNode(ellipseOf: CGSize(width: radius * 0.78, height: radius * 0.28))
-        shine.position = CGPoint(x: center.x - radius * 0.04, y: center.y + radius * 0.43)
-        shine.fillColor = UIColor.white.withAlphaComponent(0.58); shine.strokeColor = .clear; shine.zPosition = 2; addChild(shine)
-        let facet = SKShapeNode(circleOfRadius: radius * 0.16)
-        facet.position = CGPoint(x: center.x + radius * 0.28, y: center.y - radius * 0.2)
-        facet.fillColor = UIColor.white.withAlphaComponent(0.22); facet.strokeColor = .clear; facet.zPosition = 2; addChild(facet)
-        body.setScale(0.01)
-        body.run(.sequence([.wait(forDuration: Double(row) * 0.012), .scale(to: 1, duration: 0.16)]))
-        if gem.power != .none {
-            let badge = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-            badge.text = gem.power == .prism ? "✦" : "✧"
-            badge.fontSize = radius * 0.9
-            badge.fontColor = .white
-            badge.position = CGPoint(x: center.x, y: center.y - radius * 0.28)
-            badge.verticalAlignmentMode = .center
-            badge.zPosition = 4
-            addChild(badge)
+    func showHint(_ move: (GridPoint, GridPoint)) {
+        let cell = boardRect.width / CGFloat(GameEngine.size)
+        for point in [move.0, move.1] {
+            let ring = SKShapeNode(circleOfRadius: cell * 0.43)
+            ring.position = centerPoint(for: point, cell: cell)
+            ring.strokeColor = UIColor(red: 1, green: 0.91, blue: 0.35, alpha: 1)
+            ring.fillColor = .clear
+            ring.lineWidth = 4
+            ring.glowWidth = 10
+            ring.zPosition = 10
+            addChild(ring)
+            ring.run(.repeatForever(.sequence([.fadeAlpha(to: 0.25, duration: 0.42), .fadeAlpha(to: 1, duration: 0.42)])))
+            hintNodes.append(ring)
         }
     }
 
-    private func gemPath(radius: CGFloat) -> CGPath {
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: 0, y: radius))
-        path.addLine(to: CGPoint(x: radius * 0.78, y: radius * 0.36))
-        path.addLine(to: CGPoint(x: radius * 0.68, y: -radius * 0.58))
-        path.addLine(to: CGPoint(x: 0, y: -radius))
-        path.addLine(to: CGPoint(x: -radius * 0.68, y: -radius * 0.58))
-        path.addLine(to: CGPoint(x: -radius * 0.78, y: radius * 0.36))
-        path.closeSubpath(); return path
+    private func centerPoint(for point: GridPoint, cell: CGFloat) -> CGPoint {
+        CGPoint(x: boardRect.minX + (CGFloat(point.column) + 0.5) * cell,
+                y: boardRect.maxY - (CGFloat(point.row) + 0.5) * cell)
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, let point = gridPoint(from: touch.location(in: self)) else { return }
+        guard let touch = touches.first, let point = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = point
-        if session?.selectedBooster == .hammer { session?.use(.hammer, at: point); drawBoard() }
+        if session.selectedBooster == .hammer {
+            let result = session.use(.hammer, at: point)
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            drawBoard(lastTurn: result)
+        } else {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, let first = firstTouch, let second = gridPoint(from: touch.location(in: self)) else { return }
+        guard let touch = touches.first, let first = firstTouch, let second = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = nil
-        if first != second { session?.swap(first, second); drawBoard() }
+        if first != second {
+            let result = session.swap(first, second)
+            if result.isValid {
+                UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
+            }
+            drawBoard(lastTurn: result)
+        }
     }
 
     private func gridPoint(from location: CGPoint) -> GridPoint? {

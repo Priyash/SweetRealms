@@ -312,7 +312,7 @@ final class GameEngineTests: XCTestCase {
 
             XCTAssertEqual(first.board, second.board, "Final board diverged for seed \\(seed)")
             XCTAssertEqual(moveA.score, moveB.score, "Score diverged for seed \\(seed)")
-            XCTAssertEqual(moveA.events.map(\\.phase), moveB.events.map(\\.phase),
+            XCTAssertEqual(moveA.events.map(\.phase), moveB.events.map(\.phase),
                            "Resolution phases diverged for seed \\(seed)")
             XCTAssertTrue(first.matches(in: first.board).isEmpty,
                           "Resolution left a match for seed \\(seed)")

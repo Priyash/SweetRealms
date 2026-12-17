@@ -336,7 +336,7 @@ final class GameEngineTests: XCTestCase {
 
     func testLaunchCampaignContainsThirtyDistinctAuthoredStages() {
         XCTAssertEqual(LevelDesign.campaign.count, 30)
-        XCTAssertEqual(Set(LevelDesign.campaign.map(\\.name)).count, 30)
+        XCTAssertEqual(Set(LevelDesign.campaign.map(\.name)).count, 30)
         XCTAssertEqual(LevelDesign.definition(for: 1).name, "Crystal Grove")
         XCTAssertEqual(LevelDesign.definition(for: 30).name, "The Enchanted Crown")
     }

@@ -103,7 +103,13 @@ struct GameEngine {
 
         if firstGem.power != .none || secondGem.power != .none {
             var seeds = Set<GridPoint>()
-            if firstGem.power == .prism || secondGem.power == .prism {
+            if firstGem.power == .prism && secondGem.power == .prism {
+                for row in 0..<Self.size {
+                    for col in 0..<Self.size where board[row][col] != nil {
+                        seeds.insert(GridPoint(row: row, column: col))
+                    }
+                }
+            } else if firstGem.power == .prism || secondGem.power == .prism {
                 let target = firstGem.power == .prism ? secondGem.kind : firstGem.kind
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col]?.kind == target {
@@ -318,7 +324,7 @@ struct GameEngine {
                 let point = GridPoint(row: row, column: col)
                 for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
                     if blockers[point] != nil || blockers[next] != nil { continue }
-                    if board[row][col]?.power != .none || board[next.row][next.column]?.power != .none { return true }
+                    if board[row][col].map({ $0.power != .none }) == true || board[next.row][next.column].map({ $0.power != .none }) == true { return true }
                     var candidate = board
                     let temp = candidate[row][col]
                     candidate[row][col] = candidate[next.row][next.column]
@@ -336,7 +342,7 @@ struct GameEngine {
                 let point = GridPoint(row: row, column: col)
                 for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
                     if blockers[point] != nil || blockers[next] != nil { continue }
-                    if board[row][col]?.power != .none || board[next.row][next.column]?.power != .none { return (point, next) }
+                    if board[row][col].map({ $0.power != .none }) == true || board[next.row][next.column].map({ $0.power != .none }) == true { return (point, next) }
                     var candidate = board
                     let temp = candidate[row][col]
                     candidate[row][col] = candidate[next.row][next.column]

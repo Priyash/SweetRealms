@@ -333,4 +333,39 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(original.board, restored.board,
                        "Restored random-generator state must produce the same subsequent shuffle.")
     }
+
+    func testLaunchCampaignContainsThirtyDistinctAuthoredStages() {
+        XCTAssertEqual(LevelDesign.campaign.count, 30)
+        XCTAssertEqual(Set(LevelDesign.campaign.map(\\.name)).count, 30)
+        XCTAssertEqual(LevelDesign.definition(for: 1).name, "Crystal Grove")
+        XCTAssertEqual(LevelDesign.definition(for: 30).name, "The Enchanted Crown")
+    }
+
+    func testEveryCampaignLevelHasValidObjectivesAndBlockerCoordinates() {
+        for (index, level) in LevelDesign.campaign.enumerated() {
+            XCTAssertFalse(level.name.isEmpty, "Level \\(index + 1) needs a name")
+            XCTAssertFalse(level.region.isEmpty, "Level \\(index + 1) needs a region")
+            XCTAssertGreaterThan(level.moves, 0, "Level \\(index + 1) needs moves")
+            XCTAssertGreaterThan(level.scoreTarget, 0, "Level \\(index + 1) needs a score target")
+            XCTAssertGreaterThanOrEqual(level.collectionTarget, 0)
+            XCTAssertTrue(level.blockers.allSatisfy { point, hitPoints in
+                (0..<GameEngine.size).contains(point.row) &&
+                (0..<GameEngine.size).contains(point.column) &&
+                hitPoints > 0
+            }, "Level \\(index + 1) has invalid blocker coordinates")
+            if level.collectionKind == nil {
+                XCTAssertEqual(level.collectionTarget, 0)
+            } else {
+                XCTAssertGreaterThan(level.collectionTarget, 0)
+            }
+        }
+    }
+
+    func testCampaignProgressionRemainsDefinedBeyondAuthoredStages() {
+        let level31 = LevelDesign.definition(for: 31)
+        let level60 = LevelDesign.definition(for: 60)
+        XCTAssertTrue(level31.name.contains("31"))
+        XCTAssertTrue(level60.name.contains("60"))
+        XCTAssertGreaterThan(level60.scoreTarget, level31.scoreTarget)
+    }
 }

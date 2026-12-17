@@ -368,4 +368,23 @@ final class GameEngineTests: XCTestCase {
         XCTAssertTrue(level60.name.contains("60"))
         XCTAssertGreaterThan(level60.scoreTarget, level31.scoreTarget)
     }
+    func testCampaignLayoutsRemainPlayableAcrossDeterministicSeedsAndTurns() {
+        for levelNumber in 1...30 {
+            let definition = LevelDesign.definition(for: levelNumber)
+            for seed in 1...8 {
+                var engine = GameEngine(blockers: definition.blockers, seed: UInt64(seed))
+                XCTAssertTrue(engine.isPlayable, "Level \(levelNumber), seed \(seed) must start playable")
+                for turn in 0..<12 {
+                    guard let move = engine.hint() else {
+                        XCTFail("Level \(levelNumber), seed \(seed), turn \(turn) has no legal move")
+                        break
+                    }
+                    let result = engine.swap(move.0, move.1)
+                    XCTAssertTrue(result.isValid)
+                    XCTAssertFalse(result.resolutionLimitReached, "Level \(levelNumber), seed \(seed), turn \(turn) hit cascade cutoff")
+                    XCTAssertTrue(engine.isPlayable, "Level \(levelNumber), seed \(seed), turn \(turn) ended unstable")
+                }
+            }
+        }
+    }
 }

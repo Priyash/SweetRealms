@@ -46,7 +46,14 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 
 **Target:** measure frame time, node count, memory and animation completion; cap/aggregate particles on large clears; consider lightweight emitters or pooled sprites only if measured beneficial.
 
-## Current implementation status (2026-12-17)\n\n- **Completed:** seeded random generation, immutable turn checkpoints, cascade-budget reporting, post-resolution playability reporting, seeded regression stress tests, and sequential SpriteKit checkpoint consumption.\n- **Completed in hardening branch:** persistent backdrop/frame/tile nodes across normal checkpoints; explicit `GameEngine.isPlayable`; `shuffle()` now reports recovery success; regression tests cover a fully blocked impossible topology and successful shuffle recovery.\n- **Still open:** persistent dynamic gem/blocker node maps; true diff-driven survivor gravity and refill entrance animation; deterministic scripted cascade-cutoff tests; exhaustive blocker/power interaction matrix; scene interruption/background recovery; physical-device profiling and UI/accessibility tests.\n- **Validation caveat:** CI run for the PR #3 merge commit was queued when this status was written. Do not treat it as passed until GitHub reports success.\n\n## Implementation sequence
+## Current implementation status (2026-12-17)
+
+- **Completed:** seeded random generation, immutable turn checkpoints, cascade-budget reporting, post-resolution playability reporting, seeded regression stress tests, and sequential SpriteKit checkpoint consumption.
+- **Completed in hardening branch:** persistent backdrop/frame/tile nodes across normal checkpoints; explicit `GameEngine.isPlayable`; `shuffle()` now reports recovery success; regression tests cover a fully blocked impossible topology and successful shuffle recovery.
+- **Still open:** persistent dynamic gem/blocker node maps; true diff-driven survivor gravity and refill entrance animation; deterministic scripted cascade-cutoff tests; exhaustive blocker/power interaction matrix; scene interruption/background recovery; physical-device profiling and UI/accessibility tests.
+- **Validation caveat:** The PR #3 merge-commit CI run was cancelled; rerun validation before treating that merge as verified. PR #4 CI is running on its current head.
+
+## Implementation sequence
 
 ### Phase A — correctness and observability
 - Add seeded/reproducible GameCore tests.

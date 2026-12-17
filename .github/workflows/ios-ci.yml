@@ -25,13 +25,14 @@ jobs:
         run: brew install xcodegen
       - name: Generate Xcode project
         run: xcodegen generate
-      - name: Resolve Swift packages
+      - name: Run GameCore unit tests
+        run: swift test --package-path Packages/GameCore
+      - name: Resolve app packages
         run: xcodebuild -resolvePackageDependencies -project SweetRealms.xcodeproj -scheme SweetRealms
-      - name: Build and run unit tests
+      - name: Build iOS app
         run: |
-          xcodebuild test \
+          xcodebuild build \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
-            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO

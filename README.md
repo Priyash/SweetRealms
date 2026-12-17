@@ -3,23 +3,32 @@
 An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and StoreKit 2.
 
 ## Current implementation
-- 8×8 jewel board with six jewel types, polished procedural facets, gloss, glow and entrance animation.
+- 8×8 jewel board with six jewel types, procedurally rendered 1,024×1,024 jewel textures and a 1,536×1,536 board backdrop (2× raster scale), plus mipmapping and entrance animation.
 - Match detection, adjacent swaps, safe gravity/refill and cascading chains.
-- Four-in-a-row creates a line-blast gem; five-in-a-row creates a prism gem.
+- Four-in-a-row creates a line-blast gem; five-in-a-row creates a prism gem; T/L intersections create bombs. Special swaps support row+column crosses, bomb blasts, prism+colour clears and prism+prism board clears.
 - Score targets, move limits, level progression, win/lose states and local progress.
-- Hammer, Prism and Shuffle boosters with a coin wallet.
+- Hammer, Prism and Shuffle boosters with a coin wallet; free move hints, crystal-lock blockers with hit points, collection objectives, score goals, daily rewards and 30-minute life regeneration.
 - Fantasy-themed HUD, animated jewel board, level feedback and treasure shop.
 - StoreKit 2 purchase verification, deduplicated consumable coin/life grants, subscription entitlement refresh and restore purchases.
 - Rewarded-ad adapter interface; real ad delivery requires an ad SDK and account configuration.
 
 ## Build
-Requirements: Xcode 26.2+, iOS 17+ and XcodeGen. Google Mobile Ads 13.13.0 is installed through Swift Package Manager.
+Requirements: Xcode 26.2+, iOS 17+ and XcodeGen. Google Mobile Ads 13.13.0 is installed through Swift Package Manager. The pure Swift puzzle engine and its tests live in `Packages/GameCore`.
 
 \`\`\`sh
 brew install xcodegen
 xcodegen generate
 open SweetRealms.xcodeproj
 \`\`\`
+
+Run the core engine regression suite, then generate and build the iOS app:
+
+```sh
+swift test --package-path Packages/GameCore
+xcodegen generate
+xcodebuild -resolvePackageDependencies -project SweetRealms.xcodeproj -scheme SweetRealms
+xcodebuild build -project SweetRealms.xcodeproj -scheme SweetRealms -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
+```
 
 Select an iOS simulator or device and build the SweetRealms scheme. Run the GameEngineTests test target.
 
@@ -43,7 +52,7 @@ StoreKit 2 purchase plumbing is implemented, but App Store products must be crea
 - [ ] Complete StoreKit sandbox tests for consumables, subscriptions, restores and interrupted purchases.
 - [ ] Add server-side transaction/wallet recovery and account/cloud save.
 - [ ] Add daily quests, level map, blockers, timed events and deeper level-specific objectives.
-- [ ] Run unit/UI tests on simulator and physical devices.
+- [ ] Run the GameCore regression suite, add UI tests, and verify gameplay on simulator and physical devices.
 - [ ] Add privacy policy, support URL, age rating, App Privacy details and App Store screenshots.
 - [ ] Test accessibility, performance, localization and App Review flows.
 

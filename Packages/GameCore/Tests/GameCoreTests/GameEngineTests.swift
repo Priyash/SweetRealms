@@ -105,7 +105,7 @@ final class GameEngineTests: XCTestCase {
     }
 
     func testBlockerLosesHitPointWhenAdjacentMatchClears() {
-        var board = makeThreeMatchFixture()
+        let board = makeThreeMatchFixture()
         let blocker = GridPoint(row: 3, column: 3)
         var engine = GameEngine(seedBoard: board, blockers: [blocker: 2])
         let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
@@ -217,7 +217,7 @@ final class GameEngineTests: XCTestCase {
     }
 
     func testResolutionEmitsOrderedCheckpointsAndPlayableFinalBoard() {
-        var board = makeThreeMatchFixture()
+        let board = makeThreeMatchFixture()
         var engine = GameEngine(seedBoard: board, seed: 7)
         let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
         XCTAssertTrue(result.isValid)

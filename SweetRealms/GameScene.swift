@@ -282,9 +282,9 @@ final class GameScene: SKScene {
                 let segment = segmentStart..<row
                 let oldItems = previous
                     .filter { $0.0.column == column && segment.contains($0.0.row) && !cleared.contains($0.0) }
-                    .sorted { $0.0.row < $1.0.row }
+                    .sorted { $0.0.row > $1.0.row }
                 var oldCursor = 0
-                for destinationRow in segment {
+                for destinationRow in segment.reversed() {
                     let destination = GridPoint(row: destinationRow, column: column)
                     guard let gem = engine.board[destinationRow][column] else { continue }
                     if let matchIndex = oldItems[oldCursor...].firstIndex(where: { $0.1 == gem }) {
@@ -316,6 +316,9 @@ final class GameScene: SKScene {
         sprite.position = center
         sprite.size = CGSize(width: cell * 0.84, height: cell * 0.84)
         sprite.name = "gem-\(point.row)-\(point.column)"
+        sprite.userData = NSMutableDictionary()
+        sprite.userData?["gemKind"] = gem.kind.rawValue
+        sprite.userData?["gemPower"] = gem.power.rawValue
         sprite.zPosition = 1
         sprite.setScale(0.02)
         sprite.zRotation = point.column.isMultiple(of: 2) ? -0.10 : 0.10

@@ -1,0 +1,91 @@
+# Sweet Realms — Engineering Architecture and Roadmap
+
+## Current architecture
+- **GameCore:** board state, matching, swaps, specials, blockers, gravity/refill, scoring and playable-board checks.
+- **GameSession:** level state, objectives, lives, coins, boosters and local persistence.
+- **GameScene:** SpriteKit input, rendering, animation and haptics.
+- **SwiftUI:** app shell and HUD.
+- **StoreKit 2 / ads adapter:** commerce and optional rewarded-ad integration.
+
+Dependency direction is UI → session → GameCore. GameCore must remain deterministic, platform-independent and free of UIKit, SpriteKit and StoreKit dependencies.
+
+## Confirmed engineering risks
+
+### 1. Synchronous resolution hides animation phases
+GameEngine resolves all cascades/refills before the renderer receives a final TurnResult. SpriteKit cannot faithfully animate match-clear → drop → refill → next cascade as separate states.
+
+**Target:** introduce an immutable ordered turn-event stream: swap, match found, special activated, gems cleared, blockers damaged, gems fell, gems spawned, cascade started and turn completed. Each event contains stable coordinates and minimal render data. Keep an aggregate result API during migration.
+
+### 2. SpriteKit node churn
+GameScene.drawBoard calls removeAllChildren and rebuilds tiles, gems, auras and blockers after turns and size changes. This allocates unnecessarily, loses node identity and can interrupt animations.
+
+**Target:** create persistent board/tile nodes once; index gem, aura, blocker and badge nodes by GridPoint. Update, move, replace or remove only affected nodes. Rebuild only when geometry changes. Consider particle pooling only if profiling justifies it.
+
+### 3. Cascade safety cutoff
+resolve stops after 30 chains, then calls ensurePlayable. The cutoff is silent: callers cannot distinguish a naturally completed turn from safety recovery.
+
+**Target:** expose a resolution safety outcome, retain a hard budget, explicitly recover to a stable match-free board, and add an injectable seeded RNG/scripted refill seam so cutoff recovery is testable.
+
+### 4. Playable-board fallback
+ensurePlayable retries random shuffles and has a final greedy fill, but the final fallback does not assert a legal move exists.
+
+**Target:** enforce the invariant: no immediate matches and at least one legal move, or return a recoverable no-move state if blocker topology makes a legal move impossible. Validate after every fallback.
+
+### 5. Blocker/objective semantics
+Blockers occupy cells and segment gravity. Damage must be consistent across matches, line blasts, bombs, prisms and boosters. Scoring/collection must count gems, not blocker cells.
+
+**Target:** one tested contract: each affected blocker takes at most one hit per resolution wave; define direct intersection and orthogonal adjacency consistently across powers. Keep gem scoring/collection separate from blocker damage.
+
+### 6. Randomness and reproducibility
+The engine uses SystemRandomNumberGenerator, making failures difficult to reproduce.
+
+**Target:** inject a seedable random source while preserving a convenient production initializer. Keep seed/version in local diagnostics or consented analytics only.
+
+### 7. Rendering/performance
+A large clear can create up to 96 physics nodes, and each gem uses multiple SpriteKit nodes. Profile on supported physical devices before tuning effects.
+
+**Target:** measure frame time, node count, memory and animation completion; cap/aggregate particles on large clears; consider lightweight emitters or pooled sprites only if measured beneficial.
+
+## Implementation sequence
+
+### Phase A — correctness and observability
+- Add seeded/reproducible GameCore tests.
+- Add explicit resolution safety status and stable-board recovery.
+- Enforce the post-resolution board invariant.
+- Expand special-combo, blocker, gravity and objective tests.
+- Add a simulation harness for level seeds and move availability.
+
+### Phase B — event-driven resolution
+- Define immutable event types and stable ordering.
+- Emit events while preserving final state/result APIs.
+- Test event order and board snapshots at each phase.
+- Consume events sequentially in GameScene; lock input until the queue drains.
+- On resize/backgrounding, snap to authoritative final state.
+
+### Phase C — persistent SpriteKit scene graph
+- Separate static geometry from dynamic gem/blocker layers.
+- Index nodes by GridPoint and update only changed positions.
+- Preserve gem identity through gravity and special transformations.
+- Make resize a geometry update, not a full scene teardown.
+- Verify interrupted animations and scene re-entry.
+
+### Phase D — level content and progression
+- Author and validate first 30 levels using the product curriculum.
+- Simulate multiple seeds and playtest before tuning targets.
+- Build realm map, chapter rewards and character/story progression.
+- Add optional daily/weekly content only after core stability is measured.
+
+### Phase E — release hardening
+- UI tests, accessibility, localization and physical-device profiling.
+- StoreKit sandbox and transaction recovery.
+- Ad consent and privacy compliance.
+- Production art/audio and App Store metadata.
+
+## Engineering acceptance criteria
+- No unresolved matches after a completed turn.
+- Playability is guaranteed where blocker topology permits; otherwise return a clear recoverable state.
+- Every resolution has a traceable ordered event sequence.
+- Model and rendered board converge after completion, resize, backgrounding and interruption.
+- GameCore tests are deterministic and reproduce failing boards.
+- Frame time/node count are measured on physical devices before performance claims.
+- Purchases/ads are not called production-ready until sandbox, consent and recovery checks pass.

@@ -209,8 +209,11 @@ public struct GameEngine {
                 result.collected[gem.kind, default: 0] += 1
             }
             result.cleared.formUnion(expanded)
-            result.score += expanded.count * 60 * chain
-            result.blockersCleared += damageAdjacentBlockers(to: expanded)
+            let gemCount = expanded.reduce(into: 0) { count, point in
+                if board[point.row][point.column] != nil { count += 1 }
+            }
+            result.score += gemCount * 60 * chain
+            result.blockersCleared += damageBlockers(affectedBy: expanded)
             clearAndDrop(expanded)
             refill()
             pending = matches(in: board)
@@ -252,9 +255,10 @@ public struct GameEngine {
         return expanded
     }
 
-    private mutating func damageAdjacentBlockers(to cleared: Set<GridPoint>) -> Int {
+    private mutating func damageBlockers(affectedBy cleared: Set<GridPoint>) -> Int {
         var hit = Set<GridPoint>()
         for point in cleared {
+            if blockers[point] != nil { hit.insert(point) }
             for delta in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
                 let neighbor = GridPoint(row: point.row + delta.0, column: point.column + delta.1)
                 if blockers[neighbor] != nil { hit.insert(neighbor) }

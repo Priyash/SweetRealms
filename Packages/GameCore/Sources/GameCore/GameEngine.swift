@@ -26,8 +26,9 @@ public struct TurnResult {
     public var blockersCleared = 0
     public var score = 0
     public var cascades = 0
-    var createdPower: GemPower = .none
+    public var createdPower: GemPower = .none
     public var isValid = false
+    public init() {}
 }
 
 public struct GameEngine {

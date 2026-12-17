@@ -28,7 +28,7 @@ public struct TurnResult {
     public var cascades = 0
     public var createdPower: GemPower = .none
     public var isValid = false
-    public init() {}
+    public init(isValid: Bool = false) { self.isValid = isValid }
 }
 
 public struct GameEngine {

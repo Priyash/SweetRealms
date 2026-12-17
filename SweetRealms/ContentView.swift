@@ -4,6 +4,7 @@ import StoreKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: StoreManager
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var game = GameSession()
     @State private var showingShop = false
     @State private var showingSettings = false
@@ -30,6 +31,16 @@ struct ContentView: View {
         .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
         .sheet(isPresented: $showingSettings) { settingsSheet }
         .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard() }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                scene.recoverToAuthoritativeState()
+            case .inactive, .background:
+                scene.pauseForInterruption()
+            @unknown default:
+                scene.pauseForInterruption()
+            }
+        }
         .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
         .onChange(of: store.coinGrant, initial: true) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
         .onChange(of: store.lifeGrant, initial: true) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }

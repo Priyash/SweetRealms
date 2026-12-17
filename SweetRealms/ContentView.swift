@@ -162,7 +162,7 @@ struct ContentView: View {
                 }
                 Section("About") {
                     Text("Sweet Realms is an original fantasy jewel-matching adventure. Your progress is stored on this device.")
-                    Text("Sound, haptics and cloud saves will be added in a later production pass.")
+                    Text("Sound, cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }
@@ -259,7 +259,7 @@ struct ShopView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack { Label("ROYAL PASS", systemImage: "crown.fill").font(.system(size: 11, weight: .black, design: .rounded)).tracking(1).foregroundStyle(Color.yellow); Spacer(); Text("PREMIUM").font(.system(size: 9, weight: .black)).padding(6).background(Color.yellow.opacity(0.2), in: Capsule()).foregroundStyle(.yellow) }
             Text("A more magical adventure").font(.system(.title2, design: .rounded).bold()).foregroundStyle(.white)
-            Text("More daily lives, exclusive royal rewards and a little extra sparkle.").font(.caption).foregroundStyle(.white.opacity(0.7))
+            Text("A higher life cap, daily treasure bonuses and a little extra sparkle.").font(.caption).foregroundStyle(.white.opacity(0.7))
             ForEach(store.products.filter { $0.id.contains("premium") }) { product in
                 Button { Task { await store.purchase(product) } } label: {
                     HStack { Text(product.displayName.isEmpty ? "Royal Pass" : product.displayName); Spacer(); Text(product.displayPrice) }

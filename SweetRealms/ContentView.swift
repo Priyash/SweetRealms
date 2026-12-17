@@ -59,8 +59,8 @@ struct ContentView: View {
         VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("THE CRYSTAL GROVE").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(Color(red: 0.74, green: 0.86, blue: 1))
-                    Text("Level \(game.level) · Jewel Keeper").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
+                    Text(game.regionTitle).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(Color(red: 0.74, green: 0.86, blue: 1))
+                    Text("Level \(game.level) · \(game.levelTitle)").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
@@ -78,6 +78,11 @@ struct ContentView: View {
                 }.frame(height: 10)
                 Text("\(game.score)").font(.system(.caption, design: .rounded).bold()).monospacedDigit().foregroundStyle(.white)
             }
+            Text(game.objectiveSummary)
+                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.72))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .padding(14)
         .background(LinearGradient(colors: [Color(red: 0.27, green: 0.20, blue: 0.48), Color(red: 0.13, green: 0.13, blue: 0.33)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
@@ -121,6 +126,12 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
                     .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
+            }
+            Button {
+                if let move = game.hint() { scene.showHint(move) }
+                else { scene.drawBoard() }
+            } label: {
+                Image(systemName: "lightbulb.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(.white.opacity(0.12), in: Capsule()).foregroundStyle(Color.yellow)
             }
             Button { game.claimDailyReward() } label: {
                 Image(systemName: "gift.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(game.canClaimDailyReward ? Color.pink.opacity(0.7) : .white.opacity(0.12), in: Capsule()).foregroundStyle(.white)

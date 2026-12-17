@@ -17,17 +17,17 @@ GameEngine resolves all cascades/refills before the renderer receives a final Tu
 **Target:** introduce an immutable ordered turn-event stream: swap, match found, special activated, gems cleared, blockers damaged, gems fell, gems spawned, cascade started and turn completed. Each event contains stable coordinates and minimal render data. Keep an aggregate result API during migration.
 
 ### 2. SpriteKit node churn
-GameScene.drawBoard calls removeAllChildren and rebuilds tiles, gems, auras and blockers after turns and size changes. This allocates unnecessarily, loses node identity and can interrupt animations.
+The original full-scene teardown has been removed from normal turn rendering. Board backdrop, frame and 64 tile nodes now persist across checkpoints and are rebuilt only when geometry changes. Gem, aura, badge and blocker nodes are still recreated per checkpoint; persistent per-cell dynamic nodes remain unfinished.
 
-**Target:** create persistent board/tile nodes once; index gem, aura, blocker and badge nodes by GridPoint. Update, move, replace or remove only affected nodes. Rebuild only when geometry changes. Consider particle pooling only if profiling justifies it.
+**Remaining target:** index gem, aura, blocker and badge nodes by GridPoint. Update, move, replace or remove only affected nodes, preserving identity through gravity and special transformations. Consider particle pooling only if profiling justifies it.
 
 ### 3. Cascade safety cutoff
-resolve stops after 30 chains, then calls ensurePlayable. The cutoff is silent: callers cannot distinguish a naturally completed turn from safety recovery.
+resolve stops after 30 chains, then calls ensurePlayable. The engine reports `resolutionLimitReached` on `TurnResult`; the 30-wave budget remains a safety stop. The exact recovery policy for a cutoff still needs explicit tests and product behavior.
 
 **Target:** expose a resolution safety outcome, retain a hard budget, explicitly recover to a stable match-free board, and add an injectable seeded RNG/scripted refill seam so cutoff recovery is testable.
 
 ### 4. Playable-board fallback
-ensurePlayable retries random shuffles and has a final greedy fill, but the final fallback does not assert a legal move exists.
+`GameEngine.isPlayable` now exposes the stable-board invariant, and `shuffle()` returns whether recovery succeeded. Impossible blocker layouts are reported as unplayable instead of silently succeeding. The fallback algorithm still needs scripted refill/cutoff tests and bounded-recovery review.
 
 **Target:** enforce the invariant: no immediate matches and at least one legal move, or return a recoverable no-move state if blocker topology makes a legal move impossible. Validate after every fallback.
 
@@ -46,7 +46,7 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 
 **Target:** measure frame time, node count, memory and animation completion; cap/aggregate particles on large clears; consider lightweight emitters or pooled sprites only if measured beneficial.
 
-## Implementation sequence
+## Current implementation status (2026-12-17)\n\n- **Completed:** seeded random generation, immutable turn checkpoints, cascade-budget reporting, post-resolution playability reporting, seeded regression stress tests, and sequential SpriteKit checkpoint consumption.\n- **Completed in hardening branch:** persistent backdrop/frame/tile nodes across normal checkpoints; explicit `GameEngine.isPlayable`; `shuffle()` now reports recovery success; regression tests cover a fully blocked impossible topology and successful shuffle recovery.\n- **Still open:** persistent dynamic gem/blocker node maps; true diff-driven survivor gravity and refill entrance animation; deterministic scripted cascade-cutoff tests; exhaustive blocker/power interaction matrix; scene interruption/background recovery; physical-device profiling and UI/accessibility tests.\n- **Validation caveat:** CI run for the PR #3 merge commit was queued when this status was written. Do not treat it as passed until GitHub reports success.\n\n## Implementation sequence
 
 ### Phase A — correctness and observability
 - Add seeded/reproducible GameCore tests.

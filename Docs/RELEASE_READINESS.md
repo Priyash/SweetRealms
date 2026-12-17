@@ -37,7 +37,7 @@
 - [ ] Create and configure the six App Store Connect products documented in the README, including subscription groups, pricing, localization and review metadata.
 - [ ] Run StoreKit sandbox tests for success, cancellation, pending/Ask to Buy, interrupted purchase, duplicate transaction delivery, refund/revocation, expiration, renewal, restore and family/account changes.
 - [ ] Implement a server-authoritative transaction verification and wallet ledger with idempotency, replay/recovery and reconciliation. Local UserDefaults is not an authoritative store of paid currency.
-- [ ] Replace Google sample IDs with the publisher's production AdMob application and rewarded-ad unit IDs using release configuration; fail closed if missing.
+- [ ] Replace the Google sample application ID in `SweetRealms/Info.plist` and set the `SweetRealmsRewardedAdUnitID` Info.plist key to the publisher's production rewarded-ad unit ID in Release configuration; the app now uses the sample rewarded unit only in Debug and fails closed when the Release unit is absent.
 - [ ] Integrate Google User Messaging Platform (UMP) or the appropriate consent solution, gate ad requests on consent/privacy state, and validate reset/withdrawal and applicable regional flows.
 - [ ] Verify reward callback semantics: grant only on the SDK's earned-reward callback; never grant on dismissal or failed presentation.
 - [ ] Complete ATT decision (only if tracking is actually performed), privacy manifest and third-party SDK data-use review.

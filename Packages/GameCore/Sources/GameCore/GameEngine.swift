@@ -61,6 +61,9 @@ public struct GameEngine {
         } else {
             board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         }
+        for point in self.blockers.keys {
+            board[point.row][point.column] = nil
+        }
     }
 
     public func matches(in grid: [[Gem?]]) -> Set<GridPoint> {

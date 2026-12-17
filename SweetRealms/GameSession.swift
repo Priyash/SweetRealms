@@ -21,6 +21,7 @@ final class GameSession: ObservableObject {
 
     private var definition: LevelDefinition
     private struct ActiveLevelSave: Codable {
+        let schemaVersion: Int
         let engine: GameEngine
         let score: Int
         let moves: Int
@@ -32,8 +33,9 @@ final class GameSession: ObservableObject {
     private var lifeTask: Task<Void, Never>?
 
     init() {
-        let restored = UserDefaults.standard.data(forKey: Self.activeLevelSaveKey)
+        let decodedSave = UserDefaults.standard.data(forKey: Self.activeLevelSaveKey)
             .flatMap { try? JSONDecoder().decode(ActiveLevelSave.self, from: $0) }
+        let restored = decodedSave.flatMap { Self.isValid($0) ? $0 : nil }
         let savedLevel = max(1, restored?.level ?? UserDefaults.standard.integer(forKey: "sr.level"))
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
@@ -44,7 +46,7 @@ final class GameSession: ObservableObject {
         status = LevelStatus(rawValue: restored?.status ?? "playing") ?? .playing
         engine = restored?.engine ?? GameEngine(blockers: levelDefinition.blockers)
         blockersRemaining = engine.blockers.count
-        if engine.board.count != GameEngine.size || !engine.isPlayable {
+        if restored == nil {
             engine = GameEngine(blockers: levelDefinition.blockers)
             score = 0
             moves = levelDefinition.moves
@@ -235,8 +237,31 @@ final class GameSession: ObservableObject {
         persistProgress()
     }
 
+    private static func isValid(_ save: ActiveLevelSave) -> Bool {
+        guard save.schemaVersion == 1,
+              save.level > 0, save.score >= 0, save.moves >= 0,
+              save.collectedCount >= 0,
+              LevelStatus(rawValue: save.status) != nil,
+              save.engine.board.count == GameEngine.size,
+              save.engine.board.allSatisfy({ $0.count == GameEngine.size }),
+              save.engine.blockers.allSatisfy({ point, hitPoints in
+                  (0..<GameEngine.size).contains(point.row) &&
+                  (0..<GameEngine.size).contains(point.column) &&
+                  hitPoints > 0 && save.engine.board[point.row][point.column] == nil
+              }) else { return false }
+        for row in 0..<GameEngine.size {
+            for column in 0..<GameEngine.size {
+                let point = GridPoint(row: row, column: column)
+                if save.engine.blockers[point] == nil && save.engine.board[row][column] == nil {
+                    return false
+                }
+            }
+        }
+        return save.status != LevelStatus.playing.rawValue || save.engine.isPlayable
+    }
+
     private func persistProgress() {
-        let save = ActiveLevelSave(engine: engine, score: score, moves: moves,
+        let save = ActiveLevelSave(schemaVersion: 1, engine: engine, score: score,
                                    level: level, collectedCount: collectedCount,
                                    status: status.rawValue)
         guard let data = try? JSONEncoder().encode(save) else { return }

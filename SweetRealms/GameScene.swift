@@ -227,6 +227,13 @@ final class GameScene: SKScene {
         frame.glowWidth = 10
         frame.zPosition = -2
         addChild(frame)
+        if let lastTurn {
+            frame.run(.sequence([
+                .scale(to: 1.018, duration: 0.08),
+                .scale(to: 1.0, duration: 0.18)
+            ]))
+            addTurnFeedback(lastTurn, cell: cell)
+        }
 
         for row in 0..<GameEngine.size {
             for col in 0..<GameEngine.size {
@@ -330,6 +337,37 @@ final class GameScene: SKScene {
         label.position = CGPoint(x: rect.midX, y: rect.midY)
         label.zPosition = 7
         addChild(label)
+    }
+
+    private func addTurnFeedback(_ result: TurnResult, cell: CGFloat) {
+        guard result.score > 0 else { return }
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        if result.cascades > 1 {
+            label.text = "CASCADE x\\(result.cascades)  +\\(result.score)"
+        } else {
+            label.text = "+\\(result.score)"
+        }
+        label.fontSize = result.cascades > 1 ? cell * 0.30 : cell * 0.26
+        label.fontColor = result.cascades > 1 ? UIColor(red: 1, green: 0.88, blue: 0.38, alpha: 1) : .white
+        label.verticalAlignmentMode = .center
+        label.horizontalAlignmentMode = .center
+        label.position = CGPoint(x: boardRect.midX, y: boardRect.maxY + cell * 0.28)
+        label.zPosition = 20
+        label.alpha = 0
+        label.setScale(0.72)
+        addChild(label)
+        let appear = SKAction.group([
+            .fadeIn(withDuration: 0.12),
+            .scale(to: 1.0, duration: 0.16),
+            .moveBy(x: 0, y: cell * 0.18, duration: 0.52)
+        ])
+        appear.timingMode = .easeOut
+        label.run(.sequence([
+            appear,
+            .wait(forDuration: 0.18),
+            .fadeOut(withDuration: 0.24),
+            .removeFromParent()
+        ]))
     }
 
     private func addClearBurst(for points: Set<GridPoint>, cell: CGFloat) {

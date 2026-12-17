@@ -329,9 +329,8 @@ final class GameEngineTests: XCTestCase {
         var restored = try JSONDecoder().decode(GameEngine.self, from: encoded)
         XCTAssertEqual(original.board, restored.board)
         XCTAssertEqual(original.blockers, restored.blockers)
-        let firstMove = original.hint()
-        let secondMove = restored.hint()
-        XCTAssertEqual(firstMove?.0, secondMove?.0)
-        XCTAssertEqual(firstMove?.1, secondMove?.1)
+        XCTAssertEqual(original.shuffle(), restored.shuffle())
+        XCTAssertEqual(original.board, restored.board,
+                       "Restored random-generator state must produce the same subsequent shuffle.")
     }
 }

@@ -3,81 +3,251 @@ import Combine
 
 @MainActor
 final class GameSession: ObservableObject {
-    @Published private(set) var engine = GameEngine()
+    @Published private(set) var engine: GameEngine
     @Published private(set) var score = 0
-    @Published private(set) var moves = 24
-    @Published private(set) var level = max(1, UserDefaults.standard.integer(forKey: "sr.level"))
+    @Published private(set) var moves: Int
+    @Published private(set) var level: Int
     @Published private(set) var coins = UserDefaults.standard.integer(forKey: "sr.coins").clamped(to: 0...999999)
     @Published private(set) var lives = UserDefaults.standard.object(forKey: "sr.lives") as? Int ?? 5
     @Published private(set) var bestScore = UserDefaults.standard.integer(forKey: "sr.best")
     @Published private(set) var status: LevelStatus = .playing
     @Published private(set) var isPremium = false
+    @Published private(set) var collectedCount = 0
+    @Published private(set) var blockersRemaining = 0
+    @Published private(set) var lastTurn: TurnResult?
     @Published var selectedBooster: Booster?
     @Published var toast: String?
 
-    var progress: Double { min(1, Double(score) / Double(targetScore)) }
-    var targetScore: Int { 2500 + (level - 1) * 650 }
-    var maxLives: Int { isPremium ? 8 : 5 }
-    var canClaimDailyReward: Bool { UserDefaults.standard.string(forKey: "sr.dailyRewardDate") != Self.todayKey }
+    private var definition: LevelDefinition
+    private var lifeTask: Task<Void, Never>?
 
-    func swap(_ a: GridPoint, _ b: GridPoint) {
-        guard status == .playing else { return }
-        let result = engine.swap(a, b)
-        guard result.isValid else { toast = "Try a move that makes a match"; return }
-        moves -= 1
-        score += result.score
-        if score > bestScore { bestScore = score; UserDefaults.standard.set(bestScore, forKey: "sr.best") }
-        if result.cascades >= 2 { toast = "✨ \(result.cascades)x cascade!" }
-        if score >= targetScore { status = .won; coins += 80; persistCoins() }
-        else if moves <= 0 { status = .lost; lives = max(0, lives - 1); UserDefaults.standard.set(lives, forKey: "sr.lives") }
+    init() {
+        let savedLevel = max(1, UserDefaults.standard.integer(forKey: "sr.level"))
+        let levelDefinition = LevelDesign.definition(for: savedLevel)
+        level = savedLevel
+        definition = levelDefinition
+        moves = levelDefinition.moves
+        engine = GameEngine(blockers: levelDefinition.blockers)
+        blockersRemaining = levelDefinition.blockers.count
+        tickLives()
+        lifeTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                self?.tickLives()
+            }
+        }
     }
 
-    func use(_ booster: Booster, at point: GridPoint? = nil) {
-        guard status == .playing else { return }
-        if booster == .hammer, let point {
-            guard coins >= booster.cost else { toast = "Not enough coins"; return }
-            coins -= booster.cost; score += engine.activateHammer(at: point); persistCoins(); selectedBooster = nil
-        } else if booster == .prism {
-            guard coins >= booster.cost else { toast = "Not enough coins"; return }
-            coins -= booster.cost; score += engine.activatePrism(kind: .ruby); persistCoins(); selectedBooster = nil
-        } else if booster == .shuffle {
-            guard coins >= booster.cost else { toast = "Not enough coins"; return }
-            coins -= booster.cost; engine.shuffle(); persistCoins(); selectedBooster = nil
+    deinit { lifeTask?.cancel() }
+
+    var targetScore: Int { definition.scoreTarget }
+    var regionTitle: String { definition.region }
+    var levelTitle: String { definition.name }
+    var progress: Double {
+        let scoreProgress = min(1, Double(score) / Double(targetScore))
+        let collectionProgress = definition.collectionTarget == 0 ? 1 :
+            min(1, Double(collectedCount) / Double(definition.collectionTarget))
+        let blockerProgress = definition.blockers.isEmpty ? 1 :
+            1 - min(1, Double(blockersRemaining) / Double(definition.blockers.count))
+        return (scoreProgress + collectionProgress + blockerProgress) / 3
+    }
+    var objectiveSummary: String {
+        var items = ["Score \(score)/\(targetScore)"]
+        if let kind = definition.collectionKind, definition.collectionTarget > 0 {
+            items.append("\(kind) \(collectedCount)/\(definition.collectionTarget)")
         }
-        if score >= targetScore { status = .won; coins += 80; persistCoins() }
+        if !definition.blockers.isEmpty { items.append("Locks \(blockersRemaining) left") }
+        return items.joined(separator: "  ·  ")
+    }
+    var maxLives: Int { isPremium ? 8 : 5 }
+    var canClaimDailyReward: Bool { UserDefaults.standard.string(forKey: "sr.dailyRewardDate") != Self.todayKey }
+    var nextLifeSeconds: Int {
+        guard lives < maxLives else { return 0 }
+        let last = UserDefaults.standard.double(forKey: "sr.life.last")
+        return max(0, Int(30 * 60 - (Date().timeIntervalSince1970 - last)))
+    }
+
+    @discardableResult
+    func swap(_ first: GridPoint, _ second: GridPoint) -> TurnResult {
+        guard status == .playing else { return TurnResult() }
+        let result = engine.swap(first, second)
+        guard result.isValid else { toast = "Try a move that makes a match"; return result }
+        moves -= 1
+        apply(result)
+        finishTurn()
+        return result
+    }
+
+    @discardableResult
+    func use(_ booster: Booster, at point: GridPoint? = nil) -> TurnResult {
+        guard status == .playing else { return TurnResult() }
+        guard coins >= booster.cost else { toast = "Not enough coins"; return TurnResult() }
+        let result: TurnResult
+        switch booster {
+        case .hammer:
+            guard let point else { return TurnResult() }
+            result = engine.activateHammer(at: point)
+        case .prism:
+            let counts = GemKind.allCases.map { kind in
+                (kind, engine.board.flatMap { $0 }.compactMap { $0 }.filter { $0.kind == kind }.count)
+            }
+            let mostCommon = counts.max { $0.1 < $1.1 }?.0 ?? .ruby
+            result = engine.activatePrism(kind: mostCommon)
+        case .shuffle:
+            engine.shuffle()
+            coins -= booster.cost
+            persistCoins()
+            selectedBooster = nil
+            toast = "The jewels have been reshuffled"
+            return TurnResult(isValid: true)
+        }
+        guard result.isValid else { toast = "That booster can't be used there"; return result }
+        coins -= booster.cost
+        persistCoins()
+        selectedBooster = nil
+        apply(result)
+        finishTurn()
+        return result
     }
 
     func select(_ booster: Booster) {
         selectedBooster = selectedBooster == booster ? nil : booster
-        if booster == .prism { use(.prism) }
-        if booster == .shuffle { use(.shuffle) }
+        if booster == .prism || booster == .shuffle {
+            _ = use(booster)
+        }
     }
-    func nextLevel() { level += 1; UserDefaults.standard.set(level, forKey: "sr.level"); score = 0; moves = max(18, 24 - level / 5); engine = GameEngine(); status = .playing }
-    func retry() { guard lives > 0 else { toast = "Restore a life to continue"; return }; score = 0; moves = 24; engine = GameEngine(); status = .playing }
-    func addCoins(_ amount: Int) { coins = min(999999, coins + amount); persistCoins() }
+
+    func hint() -> (GridPoint, GridPoint)? {
+        guard let move = engine.hint() else {
+            engine.shuffle()
+            toast = "No moves left — the board has been refreshed"
+            return nil
+        }
+        toast = "A little hint from the realm ✨"
+        return move
+    }
+
+    func nextLevel() {
+        level += 1
+        UserDefaults.standard.set(level, forKey: "sr.level")
+        beginLevel()
+    }
+
+    func retry() {
+        guard lives > 0 else { toast = "Restore a life to continue"; return }
+        beginLevel()
+    }
+
+    func addCoins(_ amount: Int) {
+        coins = min(999999, max(0, coins + amount))
+        persistCoins()
+    }
+
     func grantRewardedLife() { addLives(1); toast = "A life has been restored!" }
-    func addLives(_ amount: Int) { lives = min(maxLives, lives + amount); UserDefaults.standard.set(lives, forKey: "sr.lives") }
-    func setPremium(_ enabled: Bool) { isPremium = enabled; lives = min(maxLives, lives); UserDefaults.standard.set(lives, forKey: "sr.lives") }
+
+    func addLives(_ amount: Int) {
+        lives = min(maxLives, lives + max(0, amount))
+        UserDefaults.standard.set(lives, forKey: "sr.lives")
+        if lives < maxLives { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "sr.life.last") }
+    }
+
+    func setPremium(_ enabled: Bool) {
+        isPremium = enabled
+        lives = min(maxLives, lives)
+        UserDefaults.standard.set(lives, forKey: "sr.lives")
+    }
+
     func claimDailyReward() {
         guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
         UserDefaults.standard.set(Self.todayKey, forKey: "sr.dailyRewardDate")
-        addCoins(50); toast = "Daily treasure claimed! +50 coins"
+        addCoins(50)
+        toast = "Daily treasure claimed! +50 coins"
     }
+
+    private func apply(_ result: TurnResult) {
+        score += result.score
+        if score > bestScore {
+            bestScore = score
+            UserDefaults.standard.set(bestScore, forKey: "sr.best")
+        }
+        if let kind = definition.collectionKind {
+            collectedCount += result.collected[kind, default: 0]
+        }
+        blockersRemaining = engine.blockers.count
+        lastTurn = result
+        if result.cascades >= 2 { toast = "✨ \(result.cascades)x cascade!" }
+        else if result.blockersCleared > 0 { toast = "Crystal lock shattered! 💎" }
+        else if result.createdPower != .none { toast = "A powerful \(result.createdPower) gem was created!" }
+    }
+
+    private func finishTurn() {
+        if score >= targetScore,
+           collectedCount >= definition.collectionTarget,
+           blockersRemaining == 0 {
+            status = .won
+            coins += 80
+            persistCoins()
+            toast = "Realm restored! +80 coins"
+        } else if moves <= 0 {
+            status = .lost
+            lives = max(0, lives - 1)
+            UserDefaults.standard.set(lives, forKey: "sr.lives")
+            if lives < maxLives { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "sr.life.last") }
+        }
+    }
+
+    private func beginLevel() {
+        definition = LevelDesign.definition(for: level)
+        engine = GameEngine(blockers: definition.blockers)
+        score = 0
+        moves = definition.moves
+        collectedCount = 0
+        blockersRemaining = definition.blockers.count
+        status = .playing
+        selectedBooster = nil
+        lastTurn = nil
+    }
+
+    private func tickLives() {
+        guard lives < maxLives else {
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "sr.life.last")
+            return
+        }
+        let now = Date().timeIntervalSince1970
+        var last = UserDefaults.standard.double(forKey: "sr.life.last")
+        if last <= 0 { last = now; UserDefaults.standard.set(last, forKey: "sr.life.last") }
+        let restored = Int((now - last) / (30 * 60))
+        guard restored > 0 else { return }
+        lives = min(maxLives, lives + restored)
+        UserDefaults.standard.set(lives, forKey: "sr.lives")
+        if lives == maxLives { UserDefaults.standard.set(now, forKey: "sr.life.last") }
+        else { UserDefaults.standard.set(last + Double(restored) * 30 * 60, forKey: "sr.life.last") }
+    }
+
+    private func persistCoins() { UserDefaults.standard.set(coins, forKey: "sr.coins") }
+
     private static var todayKey: String {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: Date())
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
-    private func persistCoins() { UserDefaults.standard.set(coins, forKey: "sr.coins") }
 }
 
 enum LevelStatus { case playing, won, lost }
+
 enum Booster: String, CaseIterable, Identifiable {
     case hammer, prism, shuffle
     var id: String { rawValue }
-    var title: String { switch self { case .hammer: return "Hammer"; case .prism: return "Prism"; case .shuffle: return "Shuffle" } }
-    var symbol: String { switch self { case .hammer: return "hammer.fill"; case .prism: return "sparkles"; case .shuffle: return "shuffle" } }
-    var cost: Int { switch self { case .hammer: return 90; case .prism: return 160; case .shuffle: return 60 } }
+    var title: String {
+        switch self { case .hammer: return "Hammer"; case .prism: return "Prism"; case .shuffle: return "Shuffle" }
+    }
+    var symbol: String {
+        switch self { case .hammer: return "hammer.fill"; case .prism: return "sparkles"; case .shuffle: return "shuffle" }
+    }
+    var cost: Int {
+        switch self { case .hammer: return 90; case .prism: return 160; case .shuffle: return 60 }
+    }
 }
+
 private extension Int {
     func clamped(to range: ClosedRange<Int>) -> Int { min(max(self, range.lowerBound), range.upperBound) }
 }

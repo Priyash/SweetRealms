@@ -50,8 +50,9 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 
 - **Completed:** seeded random generation, immutable turn checkpoints, cascade-budget reporting, post-resolution playability reporting, seeded regression stress tests, and sequential SpriteKit checkpoint consumption.
 - **Completed in hardening branch:** persistent backdrop/frame/tile nodes across normal checkpoints; explicit `GameEngine.isPlayable`; `shuffle()` now reports recovery success; regression tests cover a fully blocked impossible topology and successful shuffle recovery.
-- **Still open:** persistent dynamic gem/blocker node maps; true diff-driven survivor gravity and refill entrance animation; deterministic scripted cascade-cutoff tests; exhaustive blocker/power interaction matrix; scene interruption/background recovery; physical-device profiling and UI/accessibility tests.
-- **Validation caveat:** The PR #3 merge-commit CI run was cancelled; rerun validation before treating that merge as verified. PR #4 CI is running on its current head.
+- **Completed in release-hardening branch:** verified StoreKit purchase grants are recorded in a persisted transaction ledger and replayed after relaunch until consumed; SpriteKit can pause on app interruption and reconcile to the authoritative GameCore board on foregrounding; an evidence-based release-readiness matrix is published in `Docs/RELEASE_READINESS.md`.
+- **Still open:** persistent dynamic gem/blocker node maps; true diff-driven survivor gravity and refill entrance animation; deterministic scripted cascade-cutoff tests; exhaustive blocker/power interaction matrix; full active-level save/resume and migration; StoreKit sandbox/server-authoritative wallet; UMP consent and production ad configuration; UI/accessibility tests; physical-device profiling; final art/audio and App Store operations.
+- **Validation caveat:** PR #4 CI passed all six iOS 27.2 simulator jobs and PR #4 was merged. The release-hardening changes are pending their own pull-request CI. Simulator validation does not replace physical-device testing.
 
 ## Implementation sequence
 

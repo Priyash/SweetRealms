@@ -365,7 +365,7 @@ final class GameScene: SKScene {
             }
         } else {
             node = SKNode()
-            node.name = "gem-\\(point.row)-\\(point.column)"
+            node.name = "gem-\(point.row)-\(point.column)"
             node.userData = NSMutableDictionary()
             configureGemNode(node, gem: gem, cell: cell)
             addChild(node)
@@ -428,10 +428,10 @@ final class GameScene: SKScene {
         let node: SKNode
         if let existing = blockerNodes[point] {
             node = existing
-            if let label = node.childNode(withName: "blocker-hit-points") as? SKLabelNode { label.text = "\\(hitPoints)" }
+            if let label = node.childNode(withName: "blocker-hit-points") as? SKLabelNode { label.text = "\(hitPoints)" }
         } else {
             node = SKNode()
-            node.name = "blocker-\\(point.row)-\\(point.column)"
+            node.name = "blocker-\(point.row)-\(point.column)"
             let ice = SKShapeNode(rect: CGRect(x: -rect.width / 2 + 3, y: -rect.height / 2 + 3, width: rect.width - 6, height: rect.height - 6), cornerRadius: 8)
             ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
             ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
@@ -451,7 +451,7 @@ final class GameScene: SKScene {
             node.addChild(crack)
             let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             label.name = "blocker-hit-points"
-            label.text = "\\(hitPoints)"
+            label.text = "\(hitPoints)"
             label.fontSize = rect.width * 0.28
             label.fontColor = UIColor(red: 0.08, green: 0.25, blue: 0.45, alpha: 1)
             label.verticalAlignmentMode = .center
@@ -467,9 +467,9 @@ final class GameScene: SKScene {
         guard result.score > 0 else { return }
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         if result.cascades > 1 {
-            label.text = "CASCADE x\\(result.cascades)  +\\(result.score)"
+            label.text = "CASCADE x\(result.cascades)  +\(result.score)"
         } else {
-            label.text = "+\\(result.score)"
+            label.text = "+\(result.score)"
         }
         label.fontSize = result.cascades > 1 ? cell * 0.30 : cell * 0.26
         label.fontColor = result.cascades > 1 ? UIColor(red: 1, green: 0.88, blue: 0.38, alpha: 1) : .white
@@ -622,7 +622,7 @@ final class GameScene: SKScene {
         case .matchCleared:
             GameAudioManager.shared.playMatch(gemCount: event.affected.count, cascade: event.cascadeIndex)
             for point in event.affected {
-                childNode(withName: "gem-\\(point.row)-\\(point.column)")?.run(.group([
+                childNode(withName: "gem-\(point.row)-\(point.column)")?.run(.group([
                     .scale(to: 0.72, duration: 0.10), .fadeOut(withDuration: 0.10)
                 ]))
             }
@@ -646,8 +646,8 @@ final class GameScene: SKScene {
 
     private func animateSwap(from first: GridPoint, to second: GridPoint, returning: Bool, completion: @escaping () -> Void) {
         let cell = boardRect.width / CGFloat(GameEngine.size)
-        guard let firstNode = childNode(withName: "gem-\\(first.row)-\\(first.column)"),
-              let secondNode = childNode(withName: "gem-\\(second.row)-\\(second.column)") else {
+        guard let firstNode = childNode(withName: "gem-\(first.row)-\(first.column)"),
+              let secondNode = childNode(withName: "gem-\(second.row)-\(second.column)") else {
             completion()
             return
         }

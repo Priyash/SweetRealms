@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import GameCore
 
 @MainActor
 final class GameSession: ObservableObject {

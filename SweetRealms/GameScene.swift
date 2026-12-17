@@ -520,6 +520,26 @@ final class GameScene: SKScene {
                 y: boardRect.maxY - (CGFloat(point.row) + 0.5) * cell)
     }
 
+    /// Stop transient SpriteKit actions while the app is inactive. GameCore remains
+    /// authoritative; no partially animated board is persisted as game state.
+    func pauseForInterruption() {
+        firstTouch = nil
+        isAnimatingTurn = false
+        isPaused = true
+    }
+
+    /// Reconcile the scene with the authoritative engine after foregrounding.
+    /// Cancelling queued checkpoint actions prevents stale snapshots from replaying.
+    func recoverToAuthoritativeState() {
+        firstTouch = nil
+        isAnimatingTurn = false
+        removeAllActions()
+        children.forEach { $0.removeAllActions() }
+        isPaused = false
+        view?.isPaused = false
+        drawBoard()
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard !isAnimatingTurn, let touch = touches.first, let point = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = point

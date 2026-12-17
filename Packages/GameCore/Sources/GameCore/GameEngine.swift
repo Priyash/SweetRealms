@@ -20,6 +20,20 @@ public struct GridPoint: Hashable, Codable {
     public init(row: Int, column: Int) { self.row = row; self.column = column }
 }
 
+public enum TurnEventPhase: String {
+    case matchCleared, boardRefilled, turnCompleted
+}
+
+/// Immutable board checkpoint emitted during a turn. Renderers can animate phases
+/// in order without becoming authoritative for game state.
+public struct TurnEvent {
+    public let phase: TurnEventPhase
+    public let cascadeIndex: Int
+    public let affected: Set<GridPoint>
+    public let board: [[Gem?]]
+    public let blockers: [GridPoint: Int]
+}
+
 public struct TurnResult {
     public var cleared: Set<GridPoint> = []
     public var collected: [GemKind: Int] = [:]
@@ -28,16 +42,31 @@ public struct TurnResult {
     public var cascades = 0
     public var createdPower: GemPower = .none
     public var isValid = false
+    public var resolutionLimitReached = false
+    public var boardPlayable = true
+    public var events: [TurnEvent] = []
     public init(isValid: Bool = false) { self.isValid = isValid }
+}
+
+private struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed == 0 ? 0x9E3779B97F4A7C15 : seed }
+    mutating func next() -> UInt64 {
+        state ^= state >> 12
+        state ^= state << 25
+        state ^= state >> 27
+        return state &* 0x2545F4914F6CDD1D
+    }
 }
 
 public struct GameEngine {
     public static let size = 8
     public private(set) var board: [[Gem?]]
     public private(set) var blockers: [GridPoint: Int]
-    private var generator = SystemRandomNumberGenerator()
+    private var generator: SeededGenerator
 
-    public init(blockers initialBlockers: [GridPoint: Int] = [:]) {
+    public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
+        generator = SeededGenerator(seed: seed)
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         for row in 0..<Self.size {
@@ -53,8 +82,8 @@ public struct GameEngine {
         ensurePlayable()
     }
 
-    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:]) {
-        generator = SystemRandomNumberGenerator()
+    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64 = 0xA11CE) {
+        generator = SeededGenerator(seed: seed)
         self.blockers = blockers.filter { Self.isInside($0.key) && $0.value > 0 }
         if seedBoard.count == Self.size && seedBoard.allSatisfy({ $0.count == Self.size }) {
             board = seedBoard
@@ -161,6 +190,9 @@ public struct GameEngine {
         result.blockersCleared = resolved.blockersCleared
         result.score = resolved.score
         result.cascades = resolved.cascades
+        result.resolutionLimitReached = resolved.resolutionLimitReached
+        result.boardPlayable = resolved.boardPlayable
+        result.events = resolved.events
         result.isValid = true
         return result
     }
@@ -214,11 +246,15 @@ public struct GameEngine {
             }
             result.score += gemCount * 60 * chain
             result.blockersCleared += damageBlockers(affectedBy: expanded)
+            result.events.append(TurnEvent(phase: .matchCleared, cascadeIndex: chain, affected: expanded, board: board, blockers: blockers))
             clearAndDrop(expanded)
             refill()
+            result.events.append(TurnEvent(phase: .boardRefilled, cascadeIndex: chain, affected: expanded, board: board, blockers: blockers))
             pending = matches(in: board)
         }
-        ensurePlayable()
+        result.resolutionLimitReached = !pending.isEmpty
+        result.boardPlayable = ensurePlayable()
+        result.events.append(TurnEvent(phase: .turnCompleted, cascadeIndex: chain, affected: [], board: board, blockers: blockers))
         return result
     }
 
@@ -375,8 +411,9 @@ public struct GameEngine {
         return nil
     }
 
-    private mutating func ensurePlayable() {
-        if matches(in: board).isEmpty && hasPossibleMoves() { return }
+    @discardableResult
+    private mutating func ensurePlayable() -> Bool {
+        if matches(in: board).isEmpty && hasPossibleMoves() { return true }
         for _ in 0..<100 {
             let movable = (0..<Self.size).flatMap { row in
                 (0..<Self.size).compactMap { col -> GridPoint? in
@@ -386,7 +423,7 @@ public struct GameEngine {
             }
             let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
             for (index, point) in movable.enumerated() { board[point.row][point.column] = gems[index] }
-            if matches(in: board).isEmpty && hasPossibleMoves() { return }
+            if matches(in: board).isEmpty && hasPossibleMoves() { return true }
         }
         for row in 0..<Self.size {
             for col in 0..<Self.size {
@@ -401,6 +438,7 @@ public struct GameEngine {
                 }
             }
         }
+        return matches(in: board).isEmpty && hasPossibleMoves()
     }
 
     private func lineLength(at point: GridPoint, kind: GemKind, horizontal: Bool) -> Int {

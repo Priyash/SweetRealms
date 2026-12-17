@@ -17,6 +17,7 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - [Product specification](Docs/PRODUCT_SPEC.md) — core loop, onboarding, first-30-level curriculum, fair monetisation, analytics and release gates.
 - [Engineering roadmap](Docs/ENGINEERING_ROADMAP.md) — confirmed architecture risks and phased correctness, event-driven animation and rendering work.
 - [Level authoring guide](Docs/LEVEL_AUTHORING_GUIDE.md) — level design constraints and validation checklist.
+- [Player satisfaction framework](Docs/PLAYER_SATISFACTION_FRAMEWORK.md) — immediate, mastery, progression and optional social satisfaction, with design checks and ethical measurement.
 
 ## Build
 Requirements: Xcode 26.2+, iOS 17+ and XcodeGen. Google Mobile Ads 13.13.0 is installed through Swift Package Manager. The pure Swift puzzle engine and its tests live in `Packages/GameCore`.

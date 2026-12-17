@@ -25,10 +25,8 @@ jobs:
         device:
           - iPhone 17
           - iPhone 17e
-          - iPhone Air
           - iPhone 18 Pro
           - iPhone 18 Pro Max
-          - iPhone Duo
     steps:
       - uses: actions/checkout@v5
 

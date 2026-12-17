@@ -5,31 +5,54 @@ import GameCore
 @MainActor
 final class GameSession: ObservableObject {
     @Published private(set) var engine: GameEngine
-    @Published private(set) var score = 0
+    @Published private(set) var score: Int
     @Published private(set) var moves: Int
     @Published private(set) var level: Int
     @Published private(set) var coins = UserDefaults.standard.integer(forKey: "sr.coins").clamped(to: 0...999999)
     @Published private(set) var lives = UserDefaults.standard.object(forKey: "sr.lives") as? Int ?? 5
     @Published private(set) var bestScore = UserDefaults.standard.integer(forKey: "sr.best")
-    @Published private(set) var status: LevelStatus = .playing
+    @Published private(set) var status: LevelStatus
     @Published private(set) var isPremium = false
-    @Published private(set) var collectedCount = 0
+    @Published private(set) var collectedCount: Int
     @Published private(set) var blockersRemaining = 0
     @Published private(set) var lastTurn: TurnResult?
     @Published var selectedBooster: Booster?
     @Published var toast: String?
 
     private var definition: LevelDefinition
+    private struct ActiveLevelSave: Codable {
+        let engine: GameEngine
+        let score: Int
+        let moves: Int
+        let level: Int
+        let collectedCount: Int
+        let status: String
+    }
+    private static let activeLevelSaveKey = "sr.activeLevel.v1"
     private var lifeTask: Task<Void, Never>?
 
     init() {
-        let savedLevel = max(1, UserDefaults.standard.integer(forKey: "sr.level"))
+        let restored = UserDefaults.standard.data(forKey: Self.activeLevelSaveKey)
+            .flatMap { try? JSONDecoder().decode(ActiveLevelSave.self, from: $0) }
+        let savedLevel = max(1, restored?.level ?? UserDefaults.standard.integer(forKey: "sr.level"))
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition
-        moves = levelDefinition.moves
-        engine = GameEngine(blockers: levelDefinition.blockers)
-        blockersRemaining = levelDefinition.blockers.count
+        moves = restored?.moves ?? levelDefinition.moves
+        score = restored?.score ?? 0
+        collectedCount = restored?.collectedCount ?? 0
+        status = LevelStatus(rawValue: restored?.status ?? "playing") ?? .playing
+        engine = restored?.engine ?? GameEngine(blockers: levelDefinition.blockers)
+        blockersRemaining = engine.blockers.count
+        if engine.board.count != GameEngine.size || !engine.isPlayable {
+            engine = GameEngine(blockers: levelDefinition.blockers)
+            score = 0
+            moves = levelDefinition.moves
+            collectedCount = 0
+            status = .playing
+            blockersRemaining = levelDefinition.blockers.count
+        }
+        persistProgress()
         tickLives()
         lifeTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -100,6 +123,7 @@ final class GameSession: ObservableObject {
             persistCoins()
             selectedBooster = nil
             toast = "The jewels have been reshuffled"
+            persistProgress()
             return TurnResult(isValid: true)
         }
         guard result.isValid else { toast = "That booster can't be used there"; return result }
@@ -195,6 +219,7 @@ final class GameSession: ObservableObject {
             UserDefaults.standard.set(lives, forKey: "sr.lives")
             if lives < maxLives { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "sr.life.last") }
         }
+        persistProgress()
     }
 
     private func beginLevel() {
@@ -207,6 +232,16 @@ final class GameSession: ObservableObject {
         status = .playing
         selectedBooster = nil
         lastTurn = nil
+        persistProgress()
+    }
+
+    private func persistProgress() {
+        let save = ActiveLevelSave(engine: engine, score: score, moves: moves,
+                                   level: level, collectedCount: collectedCount,
+                                   status: status.rawValue)
+        guard let data = try? JSONEncoder().encode(save) else { return }
+        UserDefaults.standard.set(data, forKey: Self.activeLevelSaveKey)
+        UserDefaults.standard.set(level, forKey: "sr.level")
     }
 
     private func tickLives() {
@@ -233,7 +268,7 @@ final class GameSession: ObservableObject {
     }
 }
 
-enum LevelStatus { case playing, won, lost }
+enum LevelStatus: String { case playing, won, lost }
 
 enum Booster: String, CaseIterable, Identifiable {
     case hammer, prism, shuffle

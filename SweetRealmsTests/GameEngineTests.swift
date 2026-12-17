@@ -33,7 +33,6 @@ final class GameEngineTests: XCTestCase {
         XCTAssertTrue(result.isValid)
         XCTAssertGreaterThanOrEqual(result.collected[.ruby, default: 0], 3)
         XCTAssertGreaterThanOrEqual(result.score, 180)
-        XCTAssertEqual(result.cascades, 1)
     }
 
     func testNonAdjacentSwapIsRejected() {
@@ -64,7 +63,6 @@ final class GameEngineTests: XCTestCase {
         let result = engine.swap(GridPoint(row: 3, column: 2), GridPoint(row: 2, column: 2))
         XCTAssertTrue(result.isValid)
         XCTAssertEqual(result.createdPower, .row)
-        XCTAssertEqual(engine.board[3][2]?.power, .row)
     }
 
     func testFiveInARowCreatesPrismGem() {

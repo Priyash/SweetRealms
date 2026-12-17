@@ -199,6 +199,22 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(result.blockersCleared, 0)
     }
 
+    func testOverlappingBombBlastDamagesEachBlockerOnlyOncePerWave() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby, power: .bomb)
+        board[3][4] = Gem(kind: .sapphire)
+        let blocker = GridPoint(row: 4, column: 4)
+        var engine = GameEngine(seedBoard: board, blockers: [blocker: 2], seed: 17)
+
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(engine.blockers[blocker], 1,
+                       "A blocker intersected by several cells in one blast must lose one hit point, not several.")
+        XCTAssertEqual(result.blockersCleared, 0)
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+    }
+
     func testHintReturnsAdjacentMove() {
         let engine = GameEngine()
         let hint = engine.hint()

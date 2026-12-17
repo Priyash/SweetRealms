@@ -207,4 +207,39 @@ final class GameEngineTests: XCTestCase {
             XCTAssertEqual(abs(hint.0.row - hint.1.row) + abs(hint.0.column - hint.1.column), 1)
         }
     }
+
+    func testSeededBoardGenerationIsReproducible() {
+        let first = GameEngine(blockers: [:], seed: 42)
+        let second = GameEngine(blockers: [:], seed: 42)
+        XCTAssertEqual(first.board, second.board)
+        XCTAssertTrue(first.matches(in: first.board).isEmpty)
+        XCTAssertTrue(first.hasPossibleMoves())
+    }
+
+    func testResolutionEmitsOrderedCheckpointsAndPlayableFinalBoard() {
+        var board = makeThreeMatchFixture()
+        var engine = GameEngine(seedBoard: board, seed: 7)
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        XCTAssertTrue(result.isValid)
+        XCTAssertFalse(result.events.isEmpty)
+        XCTAssertEqual(result.events.first?.phase, .matchCleared)
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertTrue(result.events.contains { $0.phase == .boardRefilled })
+        XCTAssertTrue(result.boardPlayable)
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+        XCTAssertTrue(engine.hasPossibleMoves())
+    }
+
+    func testSeededRefillsProduceSameFinalBoardForSameInput() {
+        let fixture = makeThreeMatchFixture()
+        var first = GameEngine(seedBoard: fixture, seed: 1234)
+        var second = GameEngine(seedBoard: fixture, seed: 1234)
+        let a = first.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        let b = second.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        XCTAssertEqual(first.board, second.board)
+        XCTAssertEqual(a.score, b.score)
+        XCTAssertEqual(a.collected, b.collected)
+        XCTAssertEqual(a.cascades, b.cascades)
+    }
+
 }

@@ -1,5 +1,6 @@
 import SpriteKit
 import UIKit
+import GameCore
 
 private enum GemTextureFactory {
     static let textures: [GemKind: SKTexture] = {

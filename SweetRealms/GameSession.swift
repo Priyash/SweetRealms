@@ -148,6 +148,7 @@ final class GameSession: ObservableObject {
         guard let move = engine.hint() else {
             engine.shuffle()
             toast = "No moves left — the board has been refreshed"
+            persistProgress()
             return nil
         }
         toast = "A little hint from the realm ✨"
@@ -262,7 +263,7 @@ final class GameSession: ObservableObject {
 
     private func persistProgress() {
         let save = ActiveLevelSave(schemaVersion: 1, engine: engine, score: score,
-                                   level: level, collectedCount: collectedCount,
+                                   moves: moves, level: level, collectedCount: collectedCount,
                                    status: status.rawValue)
         guard let data = try? JSONEncoder().encode(save) else { return }
         UserDefaults.standard.set(data, forKey: Self.activeLevelSaveKey)

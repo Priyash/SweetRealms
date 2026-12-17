@@ -14,7 +14,9 @@ private enum GemTextureFactory {
 
     static let boardTexture: SKTexture = {
         let size = CGSize(width: 1024, height: 1024)
-        let renderer = UIGraphicsImageRenderer(size: size)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
         let image = renderer.image { context in
             let cg = context.cgContext
             let colors = [
@@ -47,7 +49,9 @@ private enum GemTextureFactory {
 
     private static func renderGem(_ kind: GemKind) -> UIImage {
         let side: CGFloat = 512
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
         return renderer.image { context in
             let cg = context.cgContext
             let base: UIColor
@@ -265,8 +269,7 @@ final class GameScene: SKScene {
         addChild(sprite)
         sprite.run(.sequence([
             .wait(forDuration: Double(point.row) * 0.012),
-            .scale(to: 1.0, duration: 0.18),
-            .easeOut
+            .scale(to: 1.0, duration: 0.18)
         ]))
 
         if gem.power != .none {

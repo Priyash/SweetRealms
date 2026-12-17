@@ -114,12 +114,14 @@ final class GameSession: ObservableObject {
             guard let point else { return TurnResult() }
             result = engine.activateHammer(at: point)
         case .prism:
+            GameAudioManager.shared.play(.prism)
             let counts = GemKind.allCases.map { kind in
                 (kind, engine.board.flatMap { $0 }.compactMap { $0 }.filter { $0.kind == kind }.count)
             }
             let mostCommon = counts.max { $0.1 < $1.1 }?.0 ?? .ruby
             result = engine.activatePrism(kind: mostCommon)
         case .shuffle:
+            GameAudioManager.shared.play(.shuffle)
             engine.shuffle()
             coins -= booster.cost
             persistCoins()

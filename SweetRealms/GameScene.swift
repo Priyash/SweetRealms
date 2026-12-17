@@ -35,7 +35,7 @@ private enum GemTextureFactory {
             }
             for (x, y, radius, color) in [
                 (180.0, 190.0, 180.0, UIColor.systemPurple.withAlphaComponent(0.13)),
-                (820.0, 790.0, 210.0, UIColor.systemTeal.withAlphaComponent(0.10))
+                (620.0, 610.0, 170.0, UIColor.systemTeal.withAlphaComponent(0.10))
             ] {
                 cg.setFillColor(color.cgColor)
                 cg.fillEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))

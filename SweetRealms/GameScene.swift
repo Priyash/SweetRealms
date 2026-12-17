@@ -13,7 +13,7 @@ private enum GemTextureFactory {
     }()
 
     static let boardTexture: SKTexture = {
-        let size = CGSize(width: 1024, height: 1024)
+        let size = CGSize(width: 768, height: 768)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let renderer = UIGraphicsImageRenderer(size: size, format: format)
@@ -25,10 +25,10 @@ private enum GemTextureFactory {
                 UIColor(red: 0.06, green: 0.12, blue: 0.26, alpha: 1).cgColor
             ] as CFArray
             let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.52, 1])!
-            cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 1024, y: 1024), options: [])
+            cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 768, y: 768), options: [])
             for index in 0..<150 {
-                let x = CGFloat((index * 137) % 1024)
-                let y = CGFloat((index * 251) % 1024)
+                let x = CGFloat((index * 137) % 768)
+                let y = CGFloat((index * 251) % 768)
                 let radius = CGFloat(index.isMultiple(of: 9) ? 3 : 1.3)
                 cg.setFillColor(UIColor.white.withAlphaComponent(index.isMultiple(of: 9) ? 0.45 : 0.18).cgColor)
                 cg.fillEllipse(in: CGRect(x: x, y: y, width: radius, height: radius))
@@ -50,7 +50,7 @@ private enum GemTextureFactory {
     private static func renderGem(_ kind: GemKind) -> UIImage {
         let side: CGFloat = 512
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 3
+        format.scale = 2
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
         return renderer.image { context in
             let cg = context.cgContext

@@ -316,6 +316,9 @@ final class GameScene: SKScene {
         sprite.position = center
         sprite.size = CGSize(width: cell * 0.84, height: cell * 0.84)
         sprite.name = "gem-\(point.row)-\(point.column)"
+        sprite.userData = NSMutableDictionary()
+        sprite.userData?["gemKind"] = gem.kind.rawValue
+        sprite.userData?["gemPower"] = gem.power.rawValue
         sprite.zPosition = 1
         sprite.setScale(0.02)
         sprite.zRotation = point.column.isMultiple(of: 2) ? -0.10 : 0.10

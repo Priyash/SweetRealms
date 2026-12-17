@@ -323,4 +323,15 @@ final class GameEngineTests: XCTestCase {
         }
     }
 
+    func testEngineCodableRoundTripPreservesBoardBlockersAndRandomGenerator() throws {
+        var original = GameEngine(blockers: [GridPoint(row: 2, column: 2): 2], seed: 20261217)
+        let encoded = try JSONEncoder().encode(original)
+        var restored = try JSONDecoder().decode(GameEngine.self, from: encoded)
+        XCTAssertEqual(original.board, restored.board)
+        XCTAssertEqual(original.blockers, restored.blockers)
+        let firstMove = original.hint()
+        let secondMove = restored.hint()
+        XCTAssertEqual(firstMove?.0, secondMove?.0)
+        XCTAssertEqual(firstMove?.1, secondMove?.1)
+    }
 }

@@ -1,6 +1,10 @@
 # Adaptive iPhone Layout and Device Validation
 
-**Status:** Required engineering and release gate. Supplements VISUAL_DIRECTION.md.
+**Status:** Phase 1 release target is the conventional iPhone 17 and iPhone 18 families. Supplements VISUAL_DIRECTION.md.
+
+## Current device scope (Phase 1)
+
+Prioritize iPhone 17, iPhone 17e, iPhone 17 Pro / Pro Max, iPhone 18 Pro and iPhone 18 Pro Max. Validate portrait first, then landscape and accessibility/resizing behavior. Treat the iPhone Duo, Air and other form factors as follow-on compatibility work; do not let them delay the 17/18-focused gameplay and release milestones. The CI matrix may continue building additional simulators as regression coverage, but product acceptance and hands-on QA should prioritize the named 17/18 models.
 
 ## Objective
 Preserve Sweet Realms' enchanted purple, jewel-rich visual identity while adapting to the available app window, not a hard-coded iPhone model, aspect ratio, orientation, or physical screen size.

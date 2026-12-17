@@ -199,6 +199,22 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(result.blockersCleared, 0)
     }
 
+    func testOverlappingBombBlastDamagesEachBlockerOnlyOncePerWave() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .ruby, power: .bomb)
+        board[3][4] = Gem(kind: .sapphire)
+        let blocker = GridPoint(row: 4, column: 4)
+        var engine = GameEngine(seedBoard: board, blockers: [blocker: 2], seed: 17)
+
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(engine.blockers[blocker], 1,
+                       "A blocker intersected by several cells in one blast must lose one hit point, not several.")
+        XCTAssertEqual(result.blockersCleared, 0)
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+    }
+
     func testHintReturnsAdjacentMove() {
         let engine = GameEngine()
         let hint = engine.hint()
@@ -206,6 +222,30 @@ final class GameEngineTests: XCTestCase {
         if let hint {
             XCTAssertEqual(abs(hint.0.row - hint.1.row) + abs(hint.0.column - hint.1.column), 1)
         }
+    }
+
+
+    func testImpossibleBlockerTopologyIsReportedAsUnplayable() {
+        let blockers = Dictionary(
+            (0..<GameEngine.size).flatMap { row in
+                (0..<GameEngine.size).map { column in
+                    (GridPoint(row: row, column: column), 1)
+                }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var engine = GameEngine(blockers: blockers, seed: 99)
+        XCTAssertFalse(engine.isPlayable)
+        XCTAssertFalse(engine.shuffle())
+        XCTAssertFalse(engine.isPlayable)
+    }
+
+    func testShuffleReportsSuccessfulStablePlayableRecovery() {
+        var engine = GameEngine(seedBoard: cleanBoard(), seed: 123)
+        XCTAssertTrue(engine.shuffle())
+        XCTAssertTrue(engine.isPlayable)
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+        XCTAssertTrue(engine.hasPossibleMoves())
     }
 
     func testSeededBoardGenerationIsReproducible() {
@@ -272,7 +312,7 @@ final class GameEngineTests: XCTestCase {
 
             XCTAssertEqual(first.board, second.board, "Final board diverged for seed \\(seed)")
             XCTAssertEqual(moveA.score, moveB.score, "Score diverged for seed \\(seed)")
-            XCTAssertEqual(moveA.events.map(\\.phase), moveB.events.map(\\.phase),
+            XCTAssertEqual(moveA.events.map(\.phase), moveB.events.map(\.phase),
                            "Resolution phases diverged for seed \\(seed)")
             XCTAssertTrue(first.matches(in: first.board).isEmpty,
                           "Resolution left a match for seed \\(seed)")

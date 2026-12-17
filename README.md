@@ -59,7 +59,8 @@ StoreKit 2 purchase plumbing is implemented, but App Store products must be crea
 - [ ] Complete StoreKit sandbox tests for consumables, subscriptions, restores and interrupted purchases.
 - [ ] Add server-side transaction/wallet recovery and account/cloud save.
 - [ ] Add daily quests, level map, blockers, timed events and deeper level-specific objectives.
-- [ ] Run the GameCore regression suite, add UI tests, and verify gameplay on simulator and physical devices.
+- [ ] Complete CI verification for the merged gameplay-engine refactor and hardening branch.
+- [ ] Add UI tests and verify gameplay on simulator and physical devices, including interrupted animations and scene re-entry.
 - [ ] Add privacy policy, support URL, age rating, App Privacy details and App Store screenshots.
 - [ ] Test accessibility, performance, localization and App Review flows.
 

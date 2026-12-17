@@ -21,6 +21,26 @@ A polished, readable, one-handed puzzle experience with satisfying cascades, lea
 5. Present score/objective progress and cascade feedback.
 6. Continue, win, or lose with a clear explanation and fair next action.
 
+## Cognitive design and player motivation
+
+Match-3 should reward learnable in-game skills, not make claims about raising general intelligence or improving memory outside play.
+
+- **Fast visual scanning:** make gem silhouettes, colours and legal swaps easy to parse at a glance.
+- **Deliberate planning:** create optional deeper decisions around L/T setups, special-gem creation, cascades and blocker sequencing.
+- **Working-memory support:** keep move counts, objectives, booster charges and blocker health visible; do not force players to memorize hidden state.
+- **Spatial reasoning:** use gravity lanes and blocker-separated segments only when their rules are visually legible.
+- **Player variety:** support quick intuitive clears, thoughtful multi-move planning and mastery challenges. Do not assume unverified market archetype percentages are universal audience facts.
+
+Use variable outcomes only as a by-product of transparent board rules and seeded/random refill. Cascades and lucky drops may delight, but never tune the generator to manufacture repeated near-wins or disguise a loss. Difficulty should follow teach → practice → combine → challenge → recovery, with breathing-room levels after demanding sequences.
+
+Self-Determination Theory is a useful design lens: build competence through understandable early wins and mastery feedback; autonomy through optional boosters, hints and rewarded ads; relatedness through later opt-in social features. Do not penalize players for declining social features or missing daily attendance.
+
+## Engagement and retention measurement
+
+The first-session goal is a playable board immediately, with in-board teaching and no front-loaded walls of text. Optimize for portrait ergonomics, fast restart/resume and a complete short-session unit of progress. Realm restoration, collections and story milestones should provide long-horizon meaning; daily/weekly events are optional layers after core gameplay is robust.
+
+Measure D1/D7/D30 cohorts, tutorial completion, level-fail spikes, session duration, move surplus, retries, objective progress, voluntary ad opt-in and crash-free sessions. A D7 retention figure above 20% may be used as an external stretch reference for mature match-3 products, not a guaranteed benchmark, universal pass/fail threshold or reason to add pressure mechanics. Segment by acquisition source, geography, platform/version and cohort maturity; interpret retention alongside player-reported fairness and qualitative playtests.
+
 ## First 60 seconds / onboarding
 - Start directly in a playable, low-complexity level.
 - Teach one action at a time: swap adjacent gems, make three, observe gravity/refill.

@@ -188,6 +188,11 @@ final class GameScene: SKScene {
     private var firstTouch: GridPoint?
     private var isAnimatingTurn = false
     private var boardRect = CGRect.zero
+    private var renderedGeometrySize = CGSize.zero
+    private var boardBackgroundNode: SKSpriteNode?
+    private var boardFrameNode: SKShapeNode?
+    private var tileNodes: [GridPoint: SKShapeNode] = [:]
+    private var renderedBoardNodes: [SKNode] = []
     private var hintNodes: [SKShapeNode] = []
     private let palette: [GemKind: UIColor] = [
         .ruby: UIColor(red: 1, green: 0.22, blue: 0.38, alpha: 1),
@@ -210,32 +215,70 @@ final class GameScene: SKScene {
     func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil) {
         guard let session else {
             removeAllChildren()
+            tileNodes.removeAll()
+            renderedBoardNodes.removeAll()
+            boardBackgroundNode = nil
+            boardFrameNode = nil
             hintNodes.removeAll()
+            renderedGeometrySize = .zero
             return
         }
-        let side = min(size.width - 12, size.height - 12)
+        let side = max(0, min(size.width - 12, size.height - 12))
         let cell = side / CGFloat(GameEngine.size)
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
         let renderBoard = boardSnapshot ?? session.engine.board
         let renderBlockers = blockerSnapshot ?? session.engine.blockers
         let motionStarts = lastTurn.map { captureGemMotionStarts(for: session.engine, cleared: $0.cleared, cell: cell) } ?? [:]
-        removeAllChildren()
-        hintNodes.removeAll()
 
-        let boardBackground = SKSpriteNode(texture: GemTextureFactory.boardTexture, size: boardRect.size)
-        boardBackground.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
-        boardBackground.zPosition = -3
-        addChild(boardBackground)
+        // Keep static board geometry and tile identity alive across turns. Only
+        // transient gem/blocker nodes are replaced when a checkpoint is rendered.
+        renderedBoardNodes.forEach { $0.removeFromParent() }
+        renderedBoardNodes.removeAll(keepingCapacity: true)
+        hintNodes.forEach { $0.removeFromParent() }
+        hintNodes.removeAll(keepingCapacity: true)
 
-        let frame = SKShapeNode(rect: boardRect.insetBy(dx: -5, dy: -5), cornerRadius: 24)
-        frame.fillColor = UIColor(red: 0.11, green: 0.08, blue: 0.25, alpha: 0.94)
-        frame.strokeColor = UIColor(red: 0.83, green: 0.68, blue: 1, alpha: 0.8)
-        frame.lineWidth = 2.5
-        frame.glowWidth = 10
-        frame.zPosition = -2
-        addChild(frame)
+        let geometryChanged = renderedGeometrySize != size || boardBackgroundNode == nil || boardFrameNode == nil
+        if geometryChanged {
+            boardBackgroundNode?.removeFromParent()
+            boardFrameNode?.removeFromParent()
+            tileNodes.values.forEach { $0.removeFromParent() }
+            tileNodes.removeAll(keepingCapacity: true)
+
+            let background = SKSpriteNode(texture: GemTextureFactory.boardTexture, size: boardRect.size)
+            background.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
+            background.zPosition = -3
+            addChild(background)
+            boardBackgroundNode = background
+
+            let frame = SKShapeNode(rect: boardRect.insetBy(dx: -5, dy: -5), cornerRadius: 24)
+            frame.fillColor = UIColor(red: 0.11, green: 0.08, blue: 0.25, alpha: 0.94)
+            frame.strokeColor = UIColor(red: 0.83, green: 0.68, blue: 1, alpha: 0.8)
+            frame.lineWidth = 2.5
+            frame.glowWidth = 10
+            frame.zPosition = -2
+            addChild(frame)
+            boardFrameNode = frame
+
+            for row in 0..<GameEngine.size {
+                for col in 0..<GameEngine.size {
+                    let point = GridPoint(row: row, column: col)
+                    let rect = CGRect(x: boardRect.minX + CGFloat(col) * cell + 2,
+                                      y: boardRect.maxY - CGFloat(row + 1) * cell + 2,
+                                      width: cell - 4, height: cell - 4)
+                    let tile = SKShapeNode(rect: rect, cornerRadius: 8)
+                    tile.fillColor = UIColor(red: 0.20, green: 0.15, blue: 0.36, alpha: 0.50)
+                    tile.strokeColor = UIColor.white.withAlphaComponent(0.08)
+                    tile.lineWidth = 1
+                    tile.zPosition = -1
+                    addChild(tile)
+                    tileNodes[point] = tile
+                }
+            }
+            renderedGeometrySize = size
+        }
+
         if let lastTurn {
-            frame.run(.sequence([
+            boardFrameNode?.run(.sequence([
                 .scale(to: 1.018, duration: 0.08),
                 .scale(to: 1.0, duration: 0.18)
             ]))
@@ -248,13 +291,6 @@ final class GameScene: SKScene {
                 let rect = CGRect(x: boardRect.minX + CGFloat(col) * cell + 2,
                                   y: boardRect.maxY - CGFloat(row + 1) * cell + 2,
                                   width: cell - 4, height: cell - 4)
-                let tile = SKShapeNode(rect: rect, cornerRadius: 8)
-                tile.fillColor = UIColor(red: 0.20, green: 0.15, blue: 0.36, alpha: 0.50)
-                tile.strokeColor = UIColor.white.withAlphaComponent(0.08)
-                tile.lineWidth = 1
-                tile.zPosition = -1
-                addChild(tile)
-
                 if let gem = renderBoard[row][col] {
                     addGem(gem, at: point, cell: cell, startPosition: motionStarts[point])
                 }
@@ -313,6 +349,7 @@ final class GameScene: SKScene {
         aura.glowWidth = 9
         aura.zPosition = 0
         addChild(aura)
+        renderedBoardNodes.append(aura)
 
         let sprite = SKSpriteNode(texture: GemTextureFactory.textures[gem.kind])
         sprite.position = center
@@ -325,6 +362,7 @@ final class GameScene: SKScene {
         sprite.setScale(0.02)
         sprite.zRotation = point.column.isMultiple(of: 2) ? -0.10 : 0.10
         addChild(sprite)
+        renderedBoardNodes.append(sprite)
         let travelDuration = startPosition.map { min(0.38, max(0.14, Double(abs($0.y - center.y) / max(1, cell)) * 0.065)) } ?? 0.18
         let travel = SKAction.move(to: center, duration: travelDuration)
         travel.timingMode = .easeIn
@@ -349,6 +387,7 @@ final class GameScene: SKScene {
             badge.glowWidth = 5
             badge.zPosition = 3
             addChild(badge)
+            renderedBoardNodes.append(badge)
             let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
             label.fontSize = cell * 0.18
@@ -357,6 +396,7 @@ final class GameScene: SKScene {
             label.position = badge.position
             label.zPosition = 4
             addChild(label)
+            renderedBoardNodes.append(label)
         }
     }
 
@@ -368,6 +408,7 @@ final class GameScene: SKScene {
         ice.glowWidth = 5
         ice.zPosition = 5
         addChild(ice)
+        renderedBoardNodes.append(ice)
 
         let crack = SKShapeNode()
         let path = CGMutablePath()
@@ -379,6 +420,7 @@ final class GameScene: SKScene {
         crack.lineWidth = 2
         crack.zPosition = 6
         addChild(crack)
+        renderedBoardNodes.append(crack)
 
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.text = "\(hitPoints)"
@@ -388,6 +430,7 @@ final class GameScene: SKScene {
         label.position = CGPoint(x: rect.midX, y: rect.midY)
         label.zPosition = 7
         addChild(label)
+        renderedBoardNodes.append(label)
     }
 
     private func addTurnFeedback(_ result: TurnResult, cell: CGFloat) {
@@ -482,7 +525,10 @@ final class GameScene: SKScene {
         firstTouch = point
         if session.selectedBooster == .hammer {
             let result = session.use(.hammer, at: point)
-            guard result.isValid else { return }
+            guard result.isValid else {
+                firstTouch = nil
+                return
+            }
             isAnimatingTurn = true
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             playResolutionEvents(result.events)

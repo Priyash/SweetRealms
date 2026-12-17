@@ -363,7 +363,10 @@ public struct GameEngine {
         return resolve(seeds: seeds, anchor: nil, original: board)
     }
 
-    public mutating func shuffle() {
+    /// Shuffles the movable cells and reports whether a playable stable board
+    /// could be produced for the current blocker topology.
+    @discardableResult
+    public mutating func shuffle() -> Bool {
         let movable = (0..<Self.size).flatMap { row in
             (0..<Self.size).compactMap { col -> GridPoint? in
                 let point = GridPoint(row: row, column: col)
@@ -372,7 +375,14 @@ public struct GameEngine {
         }
         let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
         for (index, point) in movable.enumerated() { board[point.row][point.column] = gems[index] }
-        ensurePlayable()
+        return ensurePlayable()
+    }
+
+    /// True only when the board is stable (no automatic matches) and at least one
+    /// legal move exists. Blocker layouts that make play impossible are reported,
+    /// never silently described as playable.
+    public var isPlayable: Bool {
+        matches(in: board).isEmpty && hasPossibleMoves()
     }
 
     public func hasPossibleMoves() -> Bool {

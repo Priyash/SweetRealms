@@ -11,39 +11,51 @@ struct ContentView: View {
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
 
     var body: some View {
-        ZStack {
-            FantasyBackdrop()
-            VStack(spacing: 12) {
-                header
-                levelCard
-                board
-                boosterBar
-                footer
+        GeometryReader { viewport in
+            let compactHeight = viewport.size.height < 760
+            let horizontalInset = max(12, min(24, viewport.safeAreaInsets.leading + 8))
+            let boardLimit = min(viewport.size.width - horizontalInset * 2,
+                                 viewport.size.height * (compactHeight ? 0.46 : 0.54))
+            ZStack {
+                FantasyBackdrop()
+                ScrollView(.vertical) {
+                    VStack(spacing: compactHeight ? 8 : 12) {
+                        header
+                        levelCard
+                        board
+                            .frame(maxWidth: max(220, boardLimit))
+                            .frame(maxWidth: .infinity)
+                        boosterBar
+                        footer
+                    }
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, horizontalInset)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                }
+                .scrollIndicators(.hidden)
+                if game.status != .playing { resultOverlay }
+                if let toast = game.toast {
+                    VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 96) }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
+                }
             }
-            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 10)
-            if game.status != .playing { resultOverlay }
-            if let toast = game.toast {
-                VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 96) }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
+            .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
+            .sheet(isPresented: $showingSettings) { settingsSheet }
+            .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard() }
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .active: scene.recoverToAuthoritativeState()
+                case .inactive, .background: scene.pauseForInterruption()
+                @unknown default: scene.pauseForInterruption()
+                }
             }
+            .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
+            .onChange(of: store.coinGrant, initial: true) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
+            .onChange(of: store.lifeGrant, initial: true) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
         }
-        .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
-        .sheet(isPresented: $showingSettings) { settingsSheet }
-        .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard() }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active:
-                scene.recoverToAuthoritativeState()
-            case .inactive, .background:
-                scene.pauseForInterruption()
-            @unknown default:
-                scene.pauseForInterruption()
-            }
-        }
-        .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
-        .onChange(of: store.coinGrant, initial: true) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
-        .onChange(of: store.lifeGrant, initial: true) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
     }
 
     private var header: some View {

@@ -48,7 +48,7 @@ public struct TurnResult {
     public init(isValid: Bool = false) { self.isValid = isValid }
 }
 
-private struct SeededGenerator: RandomNumberGenerator {
+private struct SeededGenerator: RandomNumberGenerator, Codable {
     private var state: UInt64
     init(seed: UInt64) { state = seed == 0 ? 0x9E3779B97F4A7C15 : seed }
     mutating func next() -> UInt64 {
@@ -59,7 +59,7 @@ private struct SeededGenerator: RandomNumberGenerator {
     }
 }
 
-public struct GameEngine {
+public struct GameEngine: Codable {
     public static let size = 8
     public private(set) var board: [[Gem?]]
     public private(set) var blockers: [GridPoint: Int]

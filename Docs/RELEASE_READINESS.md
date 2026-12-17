@@ -1,7 +1,7 @@
 # Sweet Realms — Production Release Readiness
 
 **Assessment date:** 2026-12-17  
-**Release status:** Not approved for App Store submission. The repository builds in CI, but a green simulator build is not a production certification.
+**Release status:** Not approved for App Store submission. Phase 1 device priority is iPhone 17 / 17e and iPhone 18 Pro / Pro Max. Simulator CI is not physical-device certification.
 
 ## Evidence-based status
 
@@ -10,7 +10,7 @@
 | GameCore rules | Seeded Swift package tests; match, special-gem, blocker and shuffle regressions | In progress; cascade-cutoff and exhaustive interaction coverage remain |
 | iOS build | Six iOS 27.2 simulator jobs build, install and launch | Passing in CI; physical devices not verified |
 | SpriteKit rendering | Static geometry persists; dynamic gem/blocker nodes are recreated at checkpoints | Not complete; identity-preserving gravity/refill and interruption recovery remain |
-| Progress persistence | Coins, lives and level metadata use local UserDefaults | Not complete; active board/turn resume, migration and cloud recovery are absent |
+| Progress persistence | Active board, blockers, score, moves, level, objectives, status and seeded RNG are now encoded in a versioned local save; existing coins/lives remain local | Local relaunch recovery implemented in PR #8; awaiting CI and regression verification. Cloud/cross-device recovery and migration policy remain outstanding |
 | StoreKit | StoreKit 2 verification, entitlement refresh and restore plumbing | Not release-verified; sandbox matrix and server transaction recovery required |
 | Purchase grants | Verified grants now have a persisted transaction ledger and pending-grant replay | Improved local crash recovery; not a server-authoritative wallet or exactly-once cross-store credit guarantee |
 | Advertising | Google Mobile Ads SDK with official test application/ad-unit IDs | Test-only; production IDs, UMP consent, privacy disclosures and region/device validation required |

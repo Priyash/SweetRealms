@@ -349,6 +349,7 @@ final class GameScene: SKScene {
         aura.glowWidth = 9
         aura.zPosition = 0
         addChild(aura)
+        renderedBoardNodes.append(aura)
 
         let sprite = SKSpriteNode(texture: GemTextureFactory.textures[gem.kind])
         sprite.position = center
@@ -361,6 +362,7 @@ final class GameScene: SKScene {
         sprite.setScale(0.02)
         sprite.zRotation = point.column.isMultiple(of: 2) ? -0.10 : 0.10
         addChild(sprite)
+        renderedBoardNodes.append(sprite)
         let travelDuration = startPosition.map { min(0.38, max(0.14, Double(abs($0.y - center.y) / max(1, cell)) * 0.065)) } ?? 0.18
         let travel = SKAction.move(to: center, duration: travelDuration)
         travel.timingMode = .easeIn
@@ -385,6 +387,7 @@ final class GameScene: SKScene {
             badge.glowWidth = 5
             badge.zPosition = 3
             addChild(badge)
+            renderedBoardNodes.append(badge)
             let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
             label.fontSize = cell * 0.18
@@ -393,6 +396,7 @@ final class GameScene: SKScene {
             label.position = badge.position
             label.zPosition = 4
             addChild(label)
+            renderedBoardNodes.append(label)
         }
     }
 
@@ -404,6 +408,7 @@ final class GameScene: SKScene {
         ice.glowWidth = 5
         ice.zPosition = 5
         addChild(ice)
+        renderedBoardNodes.append(ice)
 
         let crack = SKShapeNode()
         let path = CGMutablePath()
@@ -415,6 +420,7 @@ final class GameScene: SKScene {
         crack.lineWidth = 2
         crack.zPosition = 6
         addChild(crack)
+        renderedBoardNodes.append(crack)
 
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.text = "\(hitPoints)"
@@ -424,6 +430,7 @@ final class GameScene: SKScene {
         label.position = CGPoint(x: rect.midX, y: rect.midY)
         label.zPosition = 7
         addChild(label)
+        renderedBoardNodes.append(label)
     }
 
     private func addTurnFeedback(_ result: TurnResult, cell: CGFloat) {

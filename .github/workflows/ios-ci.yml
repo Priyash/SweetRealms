@@ -38,4 +38,16 @@ jobs:
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
+            -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Install and launch in iPhone simulator
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone 17 \(/ { print $2; exit }')"
+          test -n "$DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" build/DerivedData/Build/Products/Debug-iphonesimulator/SweetRealms.app
+          xcrun simctl launch "$DEVICE_ID" com.priyash.sweetrealms
+          sleep 5
+          xcrun simctl terminate "$DEVICE_ID" com.priyash.sweetrealms

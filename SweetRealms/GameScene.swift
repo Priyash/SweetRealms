@@ -192,7 +192,6 @@ final class GameScene: SKScene {
     private var boardBackgroundNode: SKSpriteNode?
     private var boardFrameNode: SKShapeNode?
     private var tileNodes: [GridPoint: SKShapeNode] = [:]
-    private var renderedBoardNodes: [SKNode] = []
     private var gemNodes: [GridPoint: SKNode] = [:]
     private var blockerNodes: [GridPoint: SKNode] = [:]
     private var hintNodes: [SKShapeNode] = []
@@ -218,7 +217,6 @@ final class GameScene: SKScene {
         guard let session else {
             removeAllChildren()
             tileNodes.removeAll()
-            renderedBoardNodes.removeAll()
             gemNodes.removeAll()
             blockerNodes.removeAll()
             boardBackgroundNode = nil
@@ -316,12 +314,13 @@ final class GameScene: SKScene {
 
     private func captureGemMotionStarts(for engine: GameEngine, cleared: Set<GridPoint>, cell: CGFloat) -> [GridPoint: CGPoint] {
         let previous = gemNodes.values.compactMap { node -> (GridPoint, Gem, CGPoint)? in
-            guard let point = gridPoint(from: node.position),
+            guard let row = node.userData?["gridRow"] as? Int,
+                  let column = node.userData?["gridColumn"] as? Int,
                   let kindRaw = node.userData?["gemKind"] as? Int,
                   let kind = GemKind(rawValue: kindRaw),
                   let powerRaw = node.userData?["gemPower"] as? String,
                   let power = GemPower(rawValue: powerRaw) else { return nil }
-            return (point, Gem(kind: kind, power: power), node.position)
+            return (GridPoint(row: row, column: column), Gem(kind: kind, power: power), node.position)
         }
         var starts: [GridPoint: CGPoint] = [:]
         for column in 0..<GameEngine.size {
@@ -373,6 +372,8 @@ final class GameScene: SKScene {
         }
         node.userData?["gemKind"] = gem.kind.rawValue
         node.userData?["gemPower"] = gem.power.rawValue
+        node.userData?["gridRow"] = point.row
+        node.userData?["gridColumn"] = point.column
         node.removeAction(forKey: "fall")
         if let startPosition, startPosition != center {
             node.position = startPosition

@@ -208,12 +208,17 @@ final class GameScene: SKScene {
     override func didChangeSize(_ oldSize: CGSize) { drawBoard() }
 
     func drawBoard(lastTurn: TurnResult? = nil) {
-        removeAllChildren()
-        hintNodes.removeAll()
-        guard let session else { return }
+        guard let session else {
+            removeAllChildren()
+            hintNodes.removeAll()
+            return
+        }
         let side = min(size.width - 12, size.height - 12)
         let cell = side / CGFloat(GameEngine.size)
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
+        let motionStarts = lastTurn.map { captureGemMotionStarts(for: session.engine, cleared: $0.cleared, cell: cell) } ?? [:]
+        removeAllChildren()
+        hintNodes.removeAll()
 
         let boardBackground = SKSpriteNode(texture: GemTextureFactory.boardTexture, size: boardRect.size)
         boardBackground.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
@@ -249,7 +254,7 @@ final class GameScene: SKScene {
                 addChild(tile)
 
                 if let gem = session.engine.board[row][col] {
-                    addGem(gem, at: point, cell: cell)
+                    addGem(gem, at: point, cell: cell, startPosition: motionStarts[point])
                 }
                 if let hitPoints = session.engine.blockers[point] {
                     addBlocker(hitPoints, at: point, rect: rect)
@@ -259,7 +264,44 @@ final class GameScene: SKScene {
         if let lastTurn { addClearBurst(for: lastTurn.cleared, cell: cell) }
     }
 
-    private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat) {
+    private func captureGemMotionStarts(for engine: GameEngine, cleared: Set<GridPoint>, cell: CGFloat) -> [GridPoint: CGPoint] {
+        let previous = children.compactMap { $0 as? SKSpriteNode }.compactMap { node -> (GridPoint, Gem, CGPoint)? in
+            guard let point = gridPoint(from: node.position),
+                  let kindRaw = node.userData?["gemKind"] as? Int,
+                  let kind = GemKind(rawValue: kindRaw),
+                  let powerRaw = node.userData?["gemPower"] as? String,
+                  let power = GemPower(rawValue: powerRaw) else { return nil }
+            return (point, Gem(kind: kind, power: power), node.position)
+        }
+        var starts: [GridPoint: CGPoint] = [:]
+        for column in 0..<GameEngine.size {
+            var segmentStart = 0
+            for row in 0...GameEngine.size {
+                let isBoundary = row == GameEngine.size || engine.blockers[GridPoint(row: row, column: column)] != nil
+                guard isBoundary else { continue }
+                let segment = segmentStart..<row
+                let oldItems = previous
+                    .filter { $0.0.column == column && segment.contains($0.0.row) && !cleared.contains($0.0) }
+                    .sorted { $0.0.row < $1.0.row }
+                var oldCursor = 0
+                for destinationRow in segment {
+                    let destination = GridPoint(row: destinationRow, column: column)
+                    guard let gem = engine.board[destinationRow][column] else { continue }
+                    if let matchIndex = oldItems[oldCursor...].firstIndex(where: { $0.1 == gem }) {
+                        starts[destination] = oldItems[matchIndex].2
+                        oldCursor = matchIndex + 1
+                    } else {
+                        let segmentTop = centerPoint(for: GridPoint(row: segmentStart, column: column), cell: cell)
+                        starts[destination] = CGPoint(x: segmentTop.x, y: segmentTop.y + cell * 0.95)
+                    }
+                }
+                segmentStart = row + 1
+            }
+        }
+        return starts
+    }
+
+    private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat, startPosition: CGPoint? = nil) {
         let center = centerPoint(for: point, cell: cell)
         let color = palette[gem.kind] ?? .white
         let aura = SKShapeNode(circleOfRadius: cell * 0.43)
@@ -278,13 +320,17 @@ final class GameScene: SKScene {
         sprite.setScale(0.02)
         sprite.zRotation = point.column.isMultiple(of: 2) ? -0.10 : 0.10
         addChild(sprite)
+        let travelDuration = startPosition.map { min(0.38, max(0.14, Double(abs($0.y - center.y) / max(1, cell)) * 0.065)) } ?? 0.18
+        let travel = SKAction.move(to: center, duration: travelDuration)
+        travel.timingMode = .easeIn
         let entrance = SKAction.sequence([
-            .wait(forDuration: Double(point.row) * 0.009 + Double(point.column) * 0.003),
+            .wait(forDuration: Double(point.row) * 0.006 + Double(point.column) * 0.002),
             .group([
-                .scale(to: 1.10, duration: 0.15),
-                .rotate(toAngle: 0, duration: 0.18, shortestUnitArc: true)
+                travel,
+                .scale(to: 1.08, duration: travelDuration),
+                .rotate(toAngle: 0, duration: travelDuration, shortestUnitArc: true)
             ]),
-            .scale(to: 1.0, duration: 0.09)
+            .scale(to: 1.0, duration: 0.08)
         ])
         entrance.timingMode = .easeOut
         sprite.run(entrance)

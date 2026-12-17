@@ -207,7 +207,7 @@ final class GameScene: SKScene {
 
     override func didChangeSize(_ oldSize: CGSize) { drawBoard() }
 
-    func drawBoard(lastTurn: TurnResult? = nil) {
+    func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil) {
         guard let session else {
             removeAllChildren()
             hintNodes.removeAll()
@@ -216,6 +216,8 @@ final class GameScene: SKScene {
         let side = min(size.width - 12, size.height - 12)
         let cell = side / CGFloat(GameEngine.size)
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
+        let renderBoard = boardSnapshot ?? session.engine.board
+        let renderBlockers = blockerSnapshot ?? session.engine.blockers
         let motionStarts = lastTurn.map { captureGemMotionStarts(for: session.engine, cleared: $0.cleared, cell: cell) } ?? [:]
         removeAllChildren()
         hintNodes.removeAll()
@@ -253,10 +255,10 @@ final class GameScene: SKScene {
                 tile.zPosition = -1
                 addChild(tile)
 
-                if let gem = session.engine.board[row][col] {
+                if let gem = renderBoard[row][col] {
                     addGem(gem, at: point, cell: cell, startPosition: motionStarts[point])
                 }
-                if let hitPoints = session.engine.blockers[point] {
+                if let hitPoints = renderBlockers[point] {
                     addBlocker(hitPoints, at: point, rect: rect)
                 }
             }
@@ -480,8 +482,10 @@ final class GameScene: SKScene {
         firstTouch = point
         if session.selectedBooster == .hammer {
             let result = session.use(.hammer, at: point)
+            guard result.isValid else { return }
+            isAnimatingTurn = true
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-            drawBoard(lastTurn: result)
+            playResolutionEvents(result.events)
         } else {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
@@ -497,14 +501,44 @@ final class GameScene: SKScene {
             UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
             animateSwap(from: first, to: second, returning: false) { [weak self] in
                 guard let self else { return }
-                self.drawBoard(lastTurn: result)
-                self.isAnimatingTurn = false
+                self.playResolutionEvents(result.events)
             }
         } else {
             isAnimatingTurn = true
             animateSwap(from: first, to: second, returning: true) { [weak self] in
                 self?.isAnimatingTurn = false
             }
+        }
+    }
+
+
+    private func playResolutionEvents(_ events: [TurnEvent], index: Int = 0) {
+        guard index < events.count else {
+            drawBoard()
+            isAnimatingTurn = false
+            return
+        }
+        let event = events[index]
+        switch event.phase {
+        case .matchCleared:
+            for point in event.affected {
+                childNode(withName: "gem-\\(point.row)-\\(point.column)")?.run(.group([
+                    .scale(to: 0.72, duration: 0.10), .fadeOut(withDuration: 0.10)
+                ]))
+            }
+            run(.sequence([
+                .wait(forDuration: 0.12),
+                .run { [weak self] in self?.playResolutionEvents(events, index: index + 1) }
+            ]))
+        case .boardRefilled:
+            drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
+            run(.sequence([
+                .wait(forDuration: 0.22),
+                .run { [weak self] in self?.playResolutionEvents(events, index: index + 1) }
+            ]))
+        case .turnCompleted:
+            drawBoard()
+            isAnimatingTurn = false
         }
     }
 

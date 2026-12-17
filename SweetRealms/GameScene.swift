@@ -193,6 +193,8 @@ final class GameScene: SKScene {
     private var boardFrameNode: SKShapeNode?
     private var tileNodes: [GridPoint: SKShapeNode] = [:]
     private var renderedBoardNodes: [SKNode] = []
+    private var gemNodes: [GridPoint: SKNode] = [:]
+    private var blockerNodes: [GridPoint: SKNode] = [:]
     private var hintNodes: [SKShapeNode] = []
     private let palette: [GemKind: UIColor] = [
         .ruby: UIColor(red: 1, green: 0.22, blue: 0.38, alpha: 1),
@@ -217,6 +219,8 @@ final class GameScene: SKScene {
             removeAllChildren()
             tileNodes.removeAll()
             renderedBoardNodes.removeAll()
+            gemNodes.removeAll()
+            blockerNodes.removeAll()
             boardBackgroundNode = nil
             boardFrameNode = nil
             hintNodes.removeAll()
@@ -230,10 +234,8 @@ final class GameScene: SKScene {
         let renderBlockers = blockerSnapshot ?? session.engine.blockers
         let motionStarts = lastTurn.map { captureGemMotionStarts(for: session.engine, cleared: $0.cleared, cell: cell) } ?? [:]
 
-        // Keep static board geometry and tile identity alive across turns. Only
-        // transient gem/blocker nodes are replaced when a checkpoint is rendered.
-        renderedBoardNodes.forEach { $0.removeFromParent() }
-        renderedBoardNodes.removeAll(keepingCapacity: true)
+        // Keep static geometry and keyed gem/blocker nodes alive across checkpoints.
+        // Only short-lived feedback and hint nodes are replaced.
         hintNodes.forEach { $0.removeFromParent() }
         hintNodes.removeAll(keepingCapacity: true)
 
@@ -285,6 +287,8 @@ final class GameScene: SKScene {
             addTurnFeedback(lastTurn, cell: cell)
         }
 
+        var visibleGems = Set<GridPoint>()
+        var visibleBlockers = Set<GridPoint>()
         for row in 0..<GameEngine.size {
             for col in 0..<GameEngine.size {
                 let point = GridPoint(row: row, column: col)
@@ -292,18 +296,26 @@ final class GameScene: SKScene {
                                   y: boardRect.maxY - CGFloat(row + 1) * cell + 2,
                                   width: cell - 4, height: cell - 4)
                 if let gem = renderBoard[row][col] {
+                    visibleGems.insert(point)
                     addGem(gem, at: point, cell: cell, startPosition: motionStarts[point])
                 }
                 if let hitPoints = renderBlockers[point] {
+                    visibleBlockers.insert(point)
                     addBlocker(hitPoints, at: point, rect: rect)
                 }
             }
+        }
+        for point in gemNodes.keys where !visibleGems.contains(point) {
+            gemNodes.removeValue(forKey: point)?.removeFromParent()
+        }
+        for point in blockerNodes.keys where !visibleBlockers.contains(point) {
+            blockerNodes.removeValue(forKey: point)?.removeFromParent()
         }
         if let lastTurn { addClearBurst(for: lastTurn.cleared, cell: cell) }
     }
 
     private func captureGemMotionStarts(for engine: GameEngine, cleared: Set<GridPoint>, cell: CGFloat) -> [GridPoint: CGPoint] {
-        let previous = children.compactMap { $0 as? SKSpriteNode }.compactMap { node -> (GridPoint, Gem, CGPoint)? in
+        let previous = gemNodes.values.compactMap { node -> (GridPoint, Gem, CGPoint)? in
             guard let point = gridPoint(from: node.position),
                   let kindRaw = node.userData?["gemKind"] as? Int,
                   let kind = GemKind(rawValue: kindRaw),
@@ -341,53 +353,61 @@ final class GameScene: SKScene {
 
     private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat, startPosition: CGPoint? = nil) {
         let center = centerPoint(for: point, cell: cell)
+        let node: SKNode
+        if let existing = gemNodes[point] {
+            node = existing
+            let oldKind = node.userData?["gemKind"] as? Int
+            let oldPower = node.userData?["gemPower"] as? String
+            if oldKind != gem.kind.rawValue || oldPower != gem.power.rawValue {
+                node.removeAllChildren()
+                configureGemNode(node, gem: gem, cell: cell)
+            }
+        } else {
+            node = SKNode()
+            node.name = "gem-node-\\(point.row)-\\(point.column)"
+            node.userData = NSMutableDictionary()
+            configureGemNode(node, gem: gem, cell: cell)
+            addChild(node)
+            gemNodes[point] = node
+        }
+        node.userData?["gemKind"] = gem.kind.rawValue
+        node.userData?["gemPower"] = gem.power.rawValue
+        node.removeAction(forKey: "fall")
+        if let startPosition, startPosition != center {
+            node.position = startPosition
+            let distance = abs(startPosition.y - center.y)
+            let duration = min(0.38, max(0.12, Double(distance / max(1, cell)) * 0.065))
+            let fall = SKAction.move(to: center, duration: duration)
+            fall.timingMode = .easeIn
+            node.run(fall, withKey: "fall")
+        } else {
+            node.position = center
+        }
+    }
+
+    private func configureGemNode(_ node: SKNode, gem: Gem, cell: CGFloat) {
         let color = palette[gem.kind] ?? .white
         let aura = SKShapeNode(circleOfRadius: cell * 0.43)
-        aura.position = center
         aura.fillColor = color.withAlphaComponent(0.12)
         aura.strokeColor = .clear
         aura.glowWidth = 9
         aura.zPosition = 0
-        addChild(aura)
-        renderedBoardNodes.append(aura)
+        node.addChild(aura)
 
         let sprite = SKSpriteNode(texture: GemTextureFactory.textures[gem.kind])
-        sprite.position = center
         sprite.size = CGSize(width: cell * 0.84, height: cell * 0.84)
-        sprite.name = "gem-\(point.row)-\(point.column)"
-        sprite.userData = NSMutableDictionary()
-        sprite.userData?["gemKind"] = gem.kind.rawValue
-        sprite.userData?["gemPower"] = gem.power.rawValue
         sprite.zPosition = 1
-        sprite.setScale(0.02)
-        sprite.zRotation = point.column.isMultiple(of: 2) ? -0.10 : 0.10
-        addChild(sprite)
-        renderedBoardNodes.append(sprite)
-        let travelDuration = startPosition.map { min(0.38, max(0.14, Double(abs($0.y - center.y) / max(1, cell)) * 0.065)) } ?? 0.18
-        let travel = SKAction.move(to: center, duration: travelDuration)
-        travel.timingMode = .easeIn
-        let entrance = SKAction.sequence([
-            .wait(forDuration: Double(point.row) * 0.006 + Double(point.column) * 0.002),
-            .group([
-                travel,
-                .scale(to: 1.08, duration: travelDuration),
-                .rotate(toAngle: 0, duration: travelDuration, shortestUnitArc: true)
-            ]),
-            .scale(to: 1.0, duration: 0.08)
-        ])
-        entrance.timingMode = .easeOut
-        sprite.run(entrance)
+        node.addChild(sprite)
 
         if gem.power != .none {
             let badge = SKShapeNode(circleOfRadius: cell * 0.13)
-            badge.position = CGPoint(x: center.x + cell * 0.24, y: center.y - cell * 0.25)
+            badge.position = CGPoint(x: cell * 0.24, y: -cell * 0.25)
             badge.fillColor = UIColor(red: 1, green: 0.88, blue: 0.35, alpha: 1)
-            badge.strokeColor = UIColor.white
+            badge.strokeColor = .white
             badge.lineWidth = 1.5
             badge.glowWidth = 5
             badge.zPosition = 3
-            addChild(badge)
-            renderedBoardNodes.append(badge)
+            node.addChild(badge)
             let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
             label.fontSize = cell * 0.18
@@ -395,42 +415,47 @@ final class GameScene: SKScene {
             label.verticalAlignmentMode = .center
             label.position = badge.position
             label.zPosition = 4
-            addChild(label)
-            renderedBoardNodes.append(label)
+            node.addChild(label)
         }
     }
 
     private func addBlocker(_ hitPoints: Int, at point: GridPoint, rect: CGRect) {
-        let ice = SKShapeNode(rect: rect.insetBy(dx: 3, dy: 3), cornerRadius: 8)
-        ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
-        ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
-        ice.lineWidth = 2.2
-        ice.glowWidth = 5
-        ice.zPosition = 5
-        addChild(ice)
-        renderedBoardNodes.append(ice)
-
-        let crack = SKShapeNode()
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: rect.minX + 8, y: rect.midY + 8))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.midY - 4))
-        path.addLine(to: CGPoint(x: rect.maxX - 8, y: rect.minY + 9))
-        crack.path = path
-        crack.strokeColor = UIColor.white.withAlphaComponent(0.7)
-        crack.lineWidth = 2
-        crack.zPosition = 6
-        addChild(crack)
-        renderedBoardNodes.append(crack)
-
-        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        label.text = "\(hitPoints)"
-        label.fontSize = rect.width * 0.28
-        label.fontColor = UIColor(red: 0.08, green: 0.25, blue: 0.45, alpha: 1)
-        label.verticalAlignmentMode = .center
-        label.position = CGPoint(x: rect.midX, y: rect.midY)
-        label.zPosition = 7
-        addChild(label)
-        renderedBoardNodes.append(label)
+        let node: SKNode
+        if let existing = blockerNodes[point] {
+            node = existing
+            if let label = node.childNode(withName: "blocker-hit-points") as? SKLabelNode { label.text = "\\(hitPoints)" }
+        } else {
+            node = SKNode()
+            node.name = "blocker-\\(point.row)-\\(point.column)"
+            let ice = SKShapeNode(rect: CGRect(x: -rect.width / 2 + 3, y: -rect.height / 2 + 3, width: rect.width - 6, height: rect.height - 6), cornerRadius: 8)
+            ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
+            ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
+            ice.lineWidth = 2.2
+            ice.glowWidth = 5
+            ice.zPosition = 5
+            node.addChild(ice)
+            let crack = SKShapeNode()
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: -rect.width / 2 + 8, y: 8))
+            path.addLine(to: CGPoint(x: 0, y: -4))
+            path.addLine(to: CGPoint(x: rect.width / 2 - 8, y: -rect.height / 2 + 9))
+            crack.path = path
+            crack.strokeColor = UIColor.white.withAlphaComponent(0.7)
+            crack.lineWidth = 2
+            crack.zPosition = 6
+            node.addChild(crack)
+            let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            label.name = "blocker-hit-points"
+            label.text = "\\(hitPoints)"
+            label.fontSize = rect.width * 0.28
+            label.fontColor = UIColor(red: 0.08, green: 0.25, blue: 0.45, alpha: 1)
+            label.verticalAlignmentMode = .center
+            label.zPosition = 7
+            node.addChild(label)
+            addChild(node)
+            blockerNodes[point] = node
+        }
+        node.position = CGPoint(x: rect.midX, y: rect.midY)
     }
 
     private func addTurnFeedback(_ result: TurnResult, cell: CGFloat) {

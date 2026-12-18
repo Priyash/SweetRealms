@@ -115,7 +115,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(firstCell.exists)
         firstCell.tap()
         let selectedLabel = expectation(
-            for: NSPredicate(format: "label CONTAINS[cd] %@", "selected"),
+            for: NSPredicate(format: "value == %@", "Selected"),
             evaluatedWith: firstCell
         )
         wait(for: [selectedLabel], timeout: 5)

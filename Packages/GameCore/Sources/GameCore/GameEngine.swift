@@ -115,7 +115,7 @@ public struct GameEngine: Codable {
         return Gem(kind: kind, power: power, id: identity)
     }
 
-    private mutating func advanceIdentityCounter(past identity: UInt64) {
+    private mutating func advanceIdentityCounter(past identity: GemIdentity) {
         guard identity.namespace == identityNamespace else { return }
         if identity.sequence >= nextGemIdentity {
             nextGemIdentity = identity.sequence == UInt64.max ? 1 : identity.sequence + 1
@@ -126,7 +126,7 @@ public struct GameEngine: Codable {
     private mutating func normalizeGemIdentities() {
         guard board.count == Self.size, board.allSatisfy({ $0.count == Self.size }) else { return }
         let reserved = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != .legacy })
-        var seen = Set<UInt64>()
+        var seen = Set<GemIdentity>()
         for row in 0..<Self.size {
             for column in 0..<Self.size {
                 guard let gem = board[row][column] else { continue }

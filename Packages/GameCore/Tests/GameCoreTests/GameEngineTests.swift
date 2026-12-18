@@ -401,7 +401,7 @@ final class GameEngineTests: XCTestCase {
     func testEveryGemReceivesUniqueStableIdentityIncludingLegacyFixtureCells() {
         let engine = GameEngine(seedBoard: cleanBoard(), seed: 31415)
         let gems = engine.board.flatMap { $0 }.compactMap { $0 }
-        let identities = gems.map(\\.id)
+        let identities = gems.map(\.id)
         XCTAssertEqual(identities.count, 64)
         XCTAssertFalse(identities.contains(.legacy))
         XCTAssertEqual(Set(identities).count, identities.count)
@@ -442,7 +442,7 @@ final class GameEngineTests: XCTestCase {
                       "Gravity must move surviving gems without changing their identities")
         let spawnedIDs = finalIDs.subtracting(originalIDs)
         let originalNamespace = originalIDs.first?.namespace ?? 0
-        let highestOriginalSequence = originalIDs.map(\\.sequence).max() ?? 0
+        let highestOriginalSequence = originalIDs.map(\.sequence).max() ?? 0
         XCTAssertTrue(spawnedIDs.allSatisfy { $0.namespace == originalNamespace && $0.sequence > highestOriginalSequence },
                       "Refill must allocate fresh monotonically increasing identities within the engine namespace")
         XCTAssertEqual(finalIDs.count, 64)
@@ -524,9 +524,9 @@ final class GameEngineTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(originalResult.cascades, 2)
         XCTAssertFalse(originalResult.resolutionLimitReached)
         XCTAssertEqual(original.board, restored.board)
-        XCTAssertEqual(originalResult.events.map(\\.phase), restoredResult.events.map(\\.phase))
-        XCTAssertEqual(originalResult.events.map(\\.affected), restoredResult.events.map(\\.affected))
-        XCTAssertEqual(originalResult.events.map(\\.board), restoredResult.events.map(\\.board))
+        XCTAssertEqual(originalResult.events.map(\.phase), restoredResult.events.map(\.phase))
+        XCTAssertEqual(originalResult.events.map(\.affected), restoredResult.events.map(\.affected))
+        XCTAssertEqual(originalResult.events.map(\.board), restoredResult.events.map(\.board))
 
         guard let firstRefill = originalResult.events.first(where: {
             $0.phase == .boardRefilled && $0.cascadeIndex == 1

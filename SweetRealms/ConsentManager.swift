@@ -12,10 +12,13 @@ final class ConsentManager: ObservableObject {
     @Published private(set) var lastError: String?
 
     private var didGatherConsent = false
+    private var hasStartedGatheringConsent = false
 
     /// Refresh consent on every app launch and present any required form before
     /// an ad adapter is allowed to initialize or request an ad.
     func gatherConsent() async {
+        guard !hasStartedGatheringConsent else { return }
+        hasStartedGatheringConsent = true
         guard hasConfiguredPublisherApplicationID else {
             // Fail closed: the repository currently contains Google's test app ID.
             // Release ads remain disabled until a real publisher app ID is supplied.

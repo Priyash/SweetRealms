@@ -179,16 +179,21 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     private var rewardHandler: (() -> Void)?
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
 
+    private static let testApplicationID = "ca-app-pub-3940256099942544~1458002511"
+
     private static var configuredAdUnitID: String? {
-        if let configured = Bundle.main.object(forInfoDictionaryKey: "SweetRealmsRewardedAdUnitID") as? String,
-           !configured.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           configured != testAdUnitID {
-            return configured
-        }
         #if DEBUG
         return testAdUnitID
         #else
-        return nil
+        guard let applicationID = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String,
+              !applicationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              applicationID != testApplicationID,
+              let configured = Bundle.main.object(forInfoDictionaryKey: "SweetRealmsRewardedAdUnitID") as? String,
+              !configured.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              configured != testAdUnitID else {
+            return nil
+        }
+        return configured
         #endif
     }
 

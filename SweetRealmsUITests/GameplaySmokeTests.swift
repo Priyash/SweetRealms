@@ -5,8 +5,9 @@ final class GameplaySmokeTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false) {
+    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false, voiceOver: Bool = false) {
         app.launchArguments = [firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
+        if voiceOver { app.launchArguments.append("--uitesting-voiceover") }
         app.launch()
     }
 
@@ -97,6 +98,29 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
     }
 
+
+    func testVoiceOverBoardExposesAllCellsAndSelectionState() {
+        let app = XCUIApplication()
+        launchApp(app, voiceOver: true)
+
+        let board = app.descendants(matching: .any)["game.board"]
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+
+        let cells = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "game.cell.")
+        )
+        XCTAssertEqual(cells.count, 64, "VoiceOver mode must expose all 64 board cells.")
+
+        let firstCell = app.buttons["game.cell.0.0"]
+        XCTAssertTrue(firstCell.exists)
+        firstCell.tap()
+        XCTAssertTrue(firstCell.label.contains("selected"),
+                      "The selected cell must be announced in its accessibility label.")
+
+        let adjacentCell = app.buttons["game.cell.0.1"]
+        XCTAssertTrue(adjacentCell.exists)
+        adjacentCell.tap()
+    }
 
     func testBoardAndBoostersExposeAccessibleControls() {
         let app = XCUIApplication()

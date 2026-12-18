@@ -263,8 +263,9 @@ final class GameSessionTests: XCTestCase {
                 for second in [GridPoint(row: row + 1, column: column),
                                GridPoint(row: row, column: column + 1)]
                 where second.row < GameEngine.size && second.column < GameEngine.size {
-                    let result = session.engine.swapped(first, second)
-                    if result.matches(in: result.board).isEmpty {
+                    var candidate = session.engine
+                    let result = candidate.swap(first, second)
+                    if !result.isValid {
                         invalidPair = (first, second)
                         break
                     }

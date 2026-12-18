@@ -100,3 +100,10 @@ The concept mockup's glossy faceted gems, softly glowing board frame and starry 
 - The Realm Atlas should use vivid but semantically consistent realm colours, a winding route, readable jewel nodes, locked future stages and an unmistakable active-level marker.
 - Keep all level names visible, make milestone stages 10/20/30 visually distinct, and scroll the current stage into view on entry.
 - Use vector terrain, lighting and map landmarks as an extensible first pass; replace or supplement them with original commissioned realm art only when usage rights are documented.
+
+
+## Selection and reduced-motion implementation — 2026-12-18
+
+- Selected jewels now receive a high-contrast cyan outline with a restrained pulse; the cue is removed on release, cancellation, interruption and authoritative scene recovery.
+- Reduce Motion disables repeated selection/hint pulsing, gem entrance/fall choreography, board bounce and clear particles. Swaps and resolution beats use shorter, simpler transitions while keeping state changes visible.
+- Simulator and physical-device visual checks remain required; code implementation alone does not certify accessibility or perceived motion comfort.

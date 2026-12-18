@@ -47,6 +47,8 @@ targets:
       - path: SweetRealmsTests
     dependencies:
       - target: SweetRealms
+      - package: GameCore
+        product: GameCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.tests

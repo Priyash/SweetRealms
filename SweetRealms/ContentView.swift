@@ -73,6 +73,14 @@ struct ContentView: View {
                 scene.session = game
                 scene.scaleMode = .resizeFill
                 game.setPremium(store.isPremium)
+                #if DEBUG
+                let testArguments = ProcessInfo.processInfo.arguments
+                if testArguments.contains("--uitesting-win") {
+                    game.configureTerminalStateForUITesting(.won)
+                } else if testArguments.contains("--uitesting-loss") {
+                    game.configureTerminalStateForUITesting(.lost)
+                }
+                #endif
                 scene.drawBoard()
                 GameAudioManager.shared.startMusic(named: "realm_theme")
                 if !tutorialCompleted { showingTutorial = true }

@@ -256,6 +256,65 @@ final class GameEngineTests: XCTestCase {
         XCTAssertTrue(first.hasPossibleMoves())
     }
 
+    func testInvalidOutOfBoundsAndBlockedSwapsAreNoOps() {
+        let fixture = cleanBoard()
+        let blocked = GridPoint(row: 3, column: 3)
+        var engine = GameEngine(seedBoard: fixture, blockers: [blocked: 2], seed: 91)
+        let originalBoard = engine.board
+        let originalBlockers = engine.blockers
+
+        let outOfBounds = engine.swap(GridPoint(row: -1, column: 0), GridPoint(row: 0, column: 0))
+        let blockedSwap = engine.swap(GridPoint(row: 3, column: 2), blocked)
+
+        XCTAssertFalse(outOfBounds.isValid)
+        XCTAssertFalse(blockedSwap.isValid)
+        XCTAssertEqual(engine.board, originalBoard)
+        XCTAssertEqual(engine.blockers, originalBlockers)
+        XCTAssertTrue(outOfBounds.events.isEmpty)
+        XCTAssertTrue(blockedSwap.events.isEmpty)
+    }
+
+    func testEveryTurnCheckpointContainsAValidBoardAndBlockerSnapshot() {
+        let fixture = makeThreeMatchFixture()
+        let blocker = GridPoint(row: 3, column: 3)
+        var engine = GameEngine(seedBoard: fixture, blockers: [blocker: 2], seed: 314)
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertFalse(result.events.isEmpty)
+        for event in result.events {
+            XCTAssertEqual(event.board.count, GameEngine.size)
+            XCTAssertTrue(event.board.allSatisfy { $0.count == GameEngine.size })
+            XCTAssertTrue(event.blockers.allSatisfy { point, hitPoints in
+                (0..<GameEngine.size).contains(point.row) &&
+                (0..<GameEngine.size).contains(point.column) &&
+                hitPoints > 0
+            })
+            XCTAssertEqual(event.blockers[blocker], 1,
+                           "Each checkpoint must expose the blocker damage applied in that resolution wave.")
+        }
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertEqual(result.events.last?.board, engine.board)
+        XCTAssertEqual(result.events.last?.blockers, engine.blockers)
+    }
+
+    func testClearAndRefillEventsAlternateInCascadeOrder() {
+        var engine = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 20261218)
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        let resolutionEvents = result.events.filter { $0.phase != .turnCompleted }
+
+        XCTAssertEqual(resolutionEvents.count, result.cascades * 2)
+        for cascade in 0..<result.cascades {
+            XCTAssertEqual(resolutionEvents[cascade * 2].phase, .matchCleared)
+            XCTAssertEqual(resolutionEvents[cascade * 2 + 1].phase, .boardRefilled)
+            XCTAssertEqual(resolutionEvents[cascade * 2].cascadeIndex, cascade + 1)
+            XCTAssertEqual(resolutionEvents[cascade * 2 + 1].cascadeIndex, cascade + 1)
+        }
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertFalse(result.resolutionLimitReached)
+        XCTAssertTrue(result.boardPlayable)
+    }
+
     func testResolutionEmitsOrderedCheckpointsAndPlayableFinalBoard() {
         let board = makeThreeMatchFixture()
         var engine = GameEngine(seedBoard: board, seed: 7)

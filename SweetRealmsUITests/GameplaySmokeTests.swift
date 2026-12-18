@@ -96,7 +96,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(restoreLives.exists)
         restoreLives.tap()
 
-        XCTAssertTrue(app.navigationBars["Treasure Shop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 5))
     }
 
     func testSettingsCanOpenAndDismiss() {
@@ -107,7 +107,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
         settingsButton.tap()
 
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.sheet"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
         XCTAssertTrue(doneButton.exists)
         doneButton.tap()

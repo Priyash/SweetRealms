@@ -48,8 +48,9 @@ final class GameSession: ObservableObject {
             .flatMap { try? JSONDecoder().decode(ActiveLevelSave.self, from: $0) }
         let restored = decodedSave.flatMap { Self.isValid($0) ? $0 : nil }
         let savedLevel = max(1, restored?.level ?? defaults.integer(forKey: "sr.level"))
-        highestUnlockedLevel = max(savedLevel, max(1, defaults.integer(forKey: "sr.highestUnlockedLevel")))
-        defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
+        let unlockedLevel = max(savedLevel, max(1, defaults.integer(forKey: "sr.highestUnlockedLevel")))
+        highestUnlockedLevel = unlockedLevel
+        defaults.set(unlockedLevel, forKey: "sr.highestUnlockedLevel")
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition

@@ -353,9 +353,10 @@ final class GameScene: SKScene {
         let node: SKNode
         if let occupant = gemNodes[point],
            (occupant.userData?["gemID"] as? NSNumber)?.uint64Value != gem.id {
+            // The occupant may be a survivor that will be re-keyed at a later
+            // destination in this same board diff. Detach only the coordinate
+            // mapping; the identity index remains authoritative.
             gemNodes.removeValue(forKey: point)
-            // Keep the displaced node indexed by identity: it may move to a
-            // different destination later in this same board diff.
         }
 
         if let existing = gemIdentityNodes[gem.id] {

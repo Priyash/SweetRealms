@@ -57,7 +57,17 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
+      - name: Run gameplay UI smoke tests
+        if: matrix.device == 'iPhone 18 Pro'
+        run: |
+          xcodebuild test \
+            -project SweetRealms.xcodeproj \
+            -scheme SweetRealms \
+            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
       - name: Install and launch on selected iPhone simulator
+        if: matrix.device != 'iPhone 18 Pro'
         env:
           SIMULATOR_NAME: ${{ matrix.device }}
         run: |
@@ -73,10 +83,16 @@ jobs:
           fi
           xcrun simctl boot "$DEVICE_ID" || true
           xcrun simctl bootstatus "$DEVICE_ID" -b
-          APP_PATH="$(find build/DerivedData/Build/Products/Debug-iphonesimulator -maxdepth 1 -type d -name '*.app' -print -quit)"
-          if [ -z "$APP_PATH" ]; then
-            echo "No built .app bundle found."
-            find build/DerivedData/Build/Products -maxdepth 3 -print
+          PRODUCTS_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator"
+          APP_PATH="$(find "$PRODUCTS_PATH" -maxdepth 2 -type d -name '*.app' -print -quit)"
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "No built .app bundle found in $PRODUCTS_PATH."
+            find "$PRODUCTS_PATH" -maxdepth 3 -print
+            exit 1
+          fi
+          APP_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          if [ "$APP_BUNDLE_ID" != "com.priyash.sweetrealms" ]; then
+            echo "Unexpected app bundle identifier: $APP_BUNDLE_ID ($APP_PATH)"
             exit 1
           fi
           echo "Installing $APP_PATH on $SIMULATOR_NAME ($DEVICE_ID)"

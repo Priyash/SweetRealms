@@ -40,8 +40,24 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+  SweetRealmsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SweetRealmsUITests
+    dependencies:
+      - target: SweetRealms
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SweetRealms
 schemes:
   SweetRealms:
     build:
       targets:
         SweetRealms: all
+        SweetRealmsUITests: [test]
+    test:
+      targets:
+        - SweetRealmsUITests

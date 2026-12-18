@@ -142,4 +142,5 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 
 - GameSession now accepts an injected UserDefaults store and clock, and can disable its background life-regeneration task for deterministic tests. Production defaults and the periodic timer remain unchanged.
 - Added a dedicated iOS unit-test target with coverage for active-level save/restore (including gem identities), corrupt-save fallback, retry reset, level progression persistence, clock-driven life regeneration and currency persistence/clamping.
+- Terminal-state regression found and fixed a persistence edge case: a final move is now clamped to zero so a loss save remains valid on relaunch; victory currency uses the same capped persistence path as ordinary coin grants.
 - The tests must pass alongside the existing GameCore and gameplay UI suites on the iPhone 18 Pro simulator before this batch is considered complete.

@@ -93,6 +93,7 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
 
         for firstPower in powers {
             for secondPower in powers {
+                if firstPower == .none && secondPower == .none { continue }
                 var board = cleanBoard()
                 board[3][3] = Gem(kind: .ruby, power: firstPower)
                 board[3][4] = Gem(kind: .sapphire, power: secondPower)

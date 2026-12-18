@@ -194,6 +194,10 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
 
     override init() {
         super.init()
+        // Do not initialize the ads SDK in Release unless a real publisher
+        // rewarded-unit ID has been supplied. Debug continues to use Google's
+        // official test unit; missing production configuration fails closed.
+        guard Self.configuredAdUnitID != nil else { return }
         Task { _ = await MobileAds.shared.start(); await loadAd() }
     }
 

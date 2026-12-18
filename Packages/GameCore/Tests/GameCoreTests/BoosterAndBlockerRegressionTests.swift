@@ -232,4 +232,5 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
                 }
             }
         }
-    }}
+    }
+}

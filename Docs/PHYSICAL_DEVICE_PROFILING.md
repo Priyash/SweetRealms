@@ -4,6 +4,10 @@
 
 SpriteKit retains static board geometry and keyed gem/blocker nodes, preserves gem identity through gravity/refill, and reconciles to authoritative GameCore state after interruption and resize. These are architectural improvements, not measured performance claims.
 
+## CI microbenchmarks
+
+GameCore CI now records deterministic XCTest performance baselines for legal-move enumeration, seeded turn resolution and playable-board shuffle/recovery. These are engine-only simulator baselines; they do not measure SpriteKit frame pacing, GPU, thermal or battery behaviour.
+
 ## Device matrix
 
 Profile physical iPhone 17, 17e, 18 Pro and 18 Pro Max on release configuration. Record model identifier, iOS build, app build SHA, battery state, thermal state, Low Power Mode and Reduce Motion setting. Simulators cannot certify GPU, thermal, memory or battery behaviour.

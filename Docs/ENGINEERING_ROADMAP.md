@@ -144,3 +144,13 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Added a dedicated iOS unit-test target with coverage for active-level save/restore (including gem identities), corrupt-save fallback, retry reset, level progression persistence, clock-driven life regeneration, currency persistence/clamping, one-time daily rewards, booster charge semantics and terminal win/loss recovery.
 - Terminal-state regression found and fixed a persistence edge case: a final move is now clamped to zero so a loss save remains valid on relaunch; victory currency uses the same capped persistence path as ordinary coin grants.
 - The tests must pass alongside the existing GameCore and gameplay UI suites on the iPhone 18 Pro simulator before this batch is considered complete.
+## Gameplay invariant matrix — follow-on batch
+
+- Added corner/edge resolution coverage for row, column, bomb and prism powers at all four board corners.
+- Added a blocker-separated gravity regression proving survivor identities cannot cross between vertical gravity segments.
+- Added explicit clear/refill event-pair ordering checks and authoritative terminal snapshot assertions.
+- Added a six-seed × 30-level initial-board identity/playability matrix to catch duplicate or legacy identities in authored campaign starts.
+- These are deterministic engine invariants, not human difficulty or win-rate evidence.
+
+**Next remaining work:** finish the expanded GameCore interaction matrix for special-power × blocker × booster semantics; add deterministic session-level tests for win/loss, retry and save corruption recovery; complete first-launch/tutorial and full gameplay UI journeys; then conduct human campaign playtests and tune levels from observed outcomes. Production commerce, consent, privacy, accessibility and physical-device profiling remain release gates.
+

@@ -250,4 +250,56 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(session.coins, startingCoins + 50)
     }
 
+    func testInvalidSwapDoesNotConsumeMoveOrMutateBoard() throws {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+        let originalBoard = session.engine.board
+        let originalMoves = session.moves
+        let originalScore = session.score
+        var invalidPair: (GridPoint, GridPoint)?
+        for row in 0..<GameEngine.size {
+            for column in 0..<GameEngine.size {
+                let first = GridPoint(row: row, column: column)
+                for second in [GridPoint(row: row + 1, column: column),
+                               GridPoint(row: row, column: column + 1)]
+                where second.row < GameEngine.size && second.column < GameEngine.size {
+                    let result = session.engine.swapped(first, second)
+                    if result.matches(in: result.board).isEmpty {
+                        invalidPair = (first, second)
+                        break
+                    }
+                }
+                if invalidPair != nil { break }
+            }
+            if invalidPair != nil { break }
+        }
+        let pair = try XCTUnwrap(invalidPair, "Fixture must contain at least one non-matching adjacent swap")
+        let result = session.swap(pair.0, pair.1)
+
+        XCTAssertFalse(result.isValid)
+        XCTAssertEqual(session.moves, originalMoves)
+        XCTAssertEqual(session.score, originalScore)
+        XCTAssertEqual(session.engine.board, originalBoard)
+        XCTAssertEqual(session.status, .playing)
+    }
+
+    func testPrismAndShuffleBoostersChargeExactlyOnceWithoutSpendingMoves() {
+        let defaults = isolatedDefaults()
+        defaults.set(500, forKey: "sr.coins")
+        let session = makeSession(defaults: defaults)
+        let originalMoves = session.moves
+
+        let prism = session.use(.prism)
+        XCTAssertTrue(prism.isValid)
+        XCTAssertEqual(session.coins, 340)
+        XCTAssertEqual(session.moves, originalMoves)
+
+        let shuffle = session.use(.shuffle)
+        XCTAssertTrue(shuffle.isValid)
+        XCTAssertEqual(session.coins, 280)
+        XCTAssertEqual(defaults.integer(forKey: "sr.coins"), 280)
+        XCTAssertEqual(session.moves, originalMoves)
+        XCTAssertTrue(session.engine.isPlayable)
+    }
+
 }

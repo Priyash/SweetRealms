@@ -17,6 +17,16 @@ final class GameSessionTests: XCTestCase {
         GameSession(defaults: defaults, now: { now }, startsLifeTimer: false)
     }
 
+    private func overwriteActiveSave(
+        defaults: UserDefaults,
+        fields: [String: Any]
+    ) throws {
+        let data = try XCTUnwrap(defaults.data(forKey: "sr.activeLevel.v1"))
+        var save = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        fields.forEach { save[$0.key] = $0.value }
+        defaults.set(try JSONSerialization.data(withJSONObject: save), forKey: "sr.activeLevel.v1")
+    }
+
     func testActiveLevelRoundTripsBoardCountersAndGemIdentities() throws {
         let defaults = isolatedDefaults()
         let session = makeSession(defaults: defaults)

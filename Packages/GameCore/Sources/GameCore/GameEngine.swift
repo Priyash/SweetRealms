@@ -175,7 +175,7 @@ public struct GameEngine: Codable {
     }
 
     /// Internal deterministic seam for exercising safety-cutoff recovery.
-    init(seedBoard: [[Gem?]], blockers: [GridPoint: Int], seed: UInt64, resolutionWaveLimit: Int) {
+    init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64, resolutionWaveLimit: Int) {
         generator = SeededGenerator(seed: seed)
         self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
         nextGemIdentity = 1

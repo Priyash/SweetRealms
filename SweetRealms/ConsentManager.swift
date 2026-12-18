@@ -26,9 +26,11 @@ final class ConsentManager: ObservableObject {
 
         let parameters = RequestParameters()
         #if DEBUG
-        let debugSettings = DebugSettings()
-        debugSettings.geography = .EEA
-        parameters.debugSettings = debugSettings
+        if ProcessInfo.processInfo.arguments.contains("--uitesting-ump-eea") {
+            let debugSettings = DebugSettings()
+            debugSettings.geography = .EEA
+            parameters.debugSettings = debugSettings
+        }
         #endif
 
         await withCheckedContinuation { continuation in

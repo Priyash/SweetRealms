@@ -484,6 +484,23 @@ final class GameEngineTests: XCTestCase {
     }
 
 
+
+    func testPrismColourTransformationRetainsPrismIdentityInEventSnapshot() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .pearl, power: .prism)
+        board[3][4] = Gem(kind: .ruby)
+        var engine = GameEngine(seedBoard: board, seed: 616)
+        let prismIdentity = engine.board[3][3]?.id
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+
+        XCTAssertTrue(result.isValid)
+        guard let clearEvent = result.events.first(where: { $0.phase == .matchCleared }) else {
+            return XCTFail("Expected prism activation clear checkpoint")
+        }
+        XCTAssertEqual(clearEvent.board[3][4]?.id, prismIdentity)
+        XCTAssertEqual(clearEvent.board[3][4]?.power, .none)
+    }
+
     func testResolutionCutoffRecoversToStablePlayableBoard() {
         var engine = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 414,
                                 resolutionWaveLimit: 0)

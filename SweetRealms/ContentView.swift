@@ -8,6 +8,7 @@ struct ContentView: View {
     @StateObject private var game = GameSession()
     @State private var showingShop = false
     @State private var showingSettings = false
+    @State private var showingCampaignMap = false
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
@@ -56,6 +57,14 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
             .sheet(isPresented: $showingSettings) { settingsSheet }
+            .sheet(isPresented: $showingCampaignMap) {
+                CampaignMapView { selectedLevel in
+                    game.selectLevel(selectedLevel)
+                    scene.recoverToAuthoritativeState()
+                    showingCampaignMap = false
+                }
+                .environmentObject(game)
+            }
             .onAppear {
                 scene.session = game
                 scene.scaleMode = .resizeFill
@@ -177,6 +186,24 @@ struct ContentView: View {
                     .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
                     .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
             }
+            Button { showingCampaignMap = true } label: {
+                Image(systemName: "map.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(width: 48, height: 44)
+                    .background(
+                        LinearGradient(
+                            colors: [Color(red: 0.28, green: 0.88, blue: 0.78),
+                                     Color(red: 0.25, green: 0.62, blue: 0.93)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: Capsule()
+                    )
+                    .foregroundStyle(Color(red: 0.07, green: 0.16, blue: 0.28))
+                    .shadow(color: .cyan.opacity(0.24), radius: 8, y: 3)
+            }
+            .accessibilityLabel("Open campaign world map")
+            .accessibilityIdentifier("campaign.map.open")
             Button {
                 if let move = game.hint() { scene.showHint(move) }
                 else { scene.drawBoard() }

@@ -187,6 +187,7 @@ final class GameScene: SKScene {
     var session: GameSession?
     private var firstTouch: GridPoint?
     private var isAnimatingTurn = false
+    private var animationGeneration: UInt64 = 0
     private var boardRect = CGRect.zero
     private var renderedGeometrySize = CGSize.zero
     private var boardBackgroundNode: SKSpriteNode?
@@ -211,7 +212,9 @@ final class GameScene: SKScene {
         drawBoard()
     }
 
-    override func didChangeSize(_ oldSize: CGSize) { drawBoard() }
+    override func didChangeSize(_ oldSize: CGSize) {
+        if isAnimatingTurn { recoverToAuthoritativeState() } else { drawBoard() }
+    }
 
     func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil) {
         guard let session else {
@@ -555,7 +558,10 @@ final class GameScene: SKScene {
     /// authoritative; no partially animated board is persisted as game state.
     func pauseForInterruption() {
         firstTouch = nil
+        animationGeneration &+= 1
         isAnimatingTurn = false
+        removeAllActions()
+        cancelActionsRecursively(in: self)
         isPaused = true
     }
 
@@ -563,12 +569,31 @@ final class GameScene: SKScene {
     /// Cancelling queued checkpoint actions prevents stale snapshots from replaying.
     func recoverToAuthoritativeState() {
         firstTouch = nil
+        animationGeneration &+= 1
         isAnimatingTurn = false
         removeAllActions()
-        children.forEach { $0.removeAllActions() }
+        cancelActionsRecursively(in: self)
         isPaused = false
         view?.isPaused = false
         drawBoard()
+    }
+
+    private func cancelActionsRecursively(in node: SKNode) {
+        node.removeAllActions()
+        for child in node.children { cancelActionsRecursively(in: child) }
+    }
+
+    @discardableResult
+    private func beginTurnAnimation() -> UInt64 {
+        animationGeneration &+= 1
+        isAnimatingTurn = true
+        return animationGeneration
+    }
+
+    private func finishTurnAnimation(generation: UInt64) {
+        guard generation == animationGeneration else { return }
+        drawBoard()
+        isAnimatingTurn = false
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -580,10 +605,10 @@ final class GameScene: SKScene {
                 firstTouch = nil
                 return
             }
-            isAnimatingTurn = true
+            let generation = beginTurnAnimation()
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             GameAudioManager.shared.play(.hammer)
-            playResolutionEvents(result.events)
+            playResolutionEvents(result.events, generation: generation)
         } else {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
@@ -596,26 +621,27 @@ final class GameScene: SKScene {
         let result = session.swap(first, second)
         if result.isValid {
             GameAudioManager.shared.play(.swap)
-            isAnimatingTurn = true
+            let generation = beginTurnAnimation()
             UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
-            animateSwap(from: first, to: second, returning: false) { [weak self] in
-                guard let self else { return }
-                self.playResolutionEvents(result.events)
+            animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
+                guard let self, generation == self.animationGeneration else { return }
+                self.playResolutionEvents(result.events, generation: generation)
             }
         } else {
             GameAudioManager.shared.play(.invalidMove)
-            isAnimatingTurn = true
-            animateSwap(from: first, to: second, returning: true) { [weak self] in
-                self?.isAnimatingTurn = false
+            let generation = beginTurnAnimation()
+            animateSwap(from: first, to: second, returning: true, generation: generation) { [weak self] in
+                guard let self else { return }
+                self.finishTurnAnimation(generation: generation)
             }
         }
     }
 
 
-    private func playResolutionEvents(_ events: [TurnEvent], index: Int = 0) {
+    private func playResolutionEvents(_ events: [TurnEvent], index: Int = 0, generation: UInt64) {
+        guard generation == animationGeneration, isAnimatingTurn else { return }
         guard index < events.count else {
-            drawBoard()
-            isAnimatingTurn = false
+            finishTurnAnimation(generation: generation)
             return
         }
         let event = events[index]
@@ -625,27 +651,27 @@ final class GameScene: SKScene {
             for point in event.affected {
                 childNode(withName: "gem-\(point.row)-\(point.column)")?.run(.group([
                     .scale(to: 0.72, duration: 0.10), .fadeOut(withDuration: 0.10)
-                ]))
+                ]), withKey: "turn-clear")
             }
             run(.sequence([
                 .wait(forDuration: 0.12),
-                .run { [weak self] in self?.playResolutionEvents(events, index: index + 1) }
-            ]))
+                .run { [weak self] in self?.playResolutionEvents(events, index: index + 1, generation: generation) }
+            ]), withKey: "turn-resolution")
         case .boardRefilled:
             drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
             run(.sequence([
                 .wait(forDuration: 0.22),
-                .run { [weak self] in self?.playResolutionEvents(events, index: index + 1) }
-            ]))
+                .run { [weak self] in self?.playResolutionEvents(events, index: index + 1, generation: generation) }
+            ]), withKey: "turn-resolution")
         case .turnCompleted:
             if session?.status == .won { GameAudioManager.shared.play(.victory) }
             else if session?.status == .lost { GameAudioManager.shared.play(.defeat) }
-            drawBoard()
-            isAnimatingTurn = false
+            finishTurnAnimation(generation: generation)
         }
     }
 
-    private func animateSwap(from first: GridPoint, to second: GridPoint, returning: Bool, completion: @escaping () -> Void) {
+    private func animateSwap(from first: GridPoint, to second: GridPoint, returning: Bool, generation: UInt64, completion: @escaping () -> Void) {
+        guard generation == animationGeneration else { return }
         let cell = boardRect.width / CGFloat(GameEngine.size)
         guard let firstNode = childNode(withName: "gem-\(first.row)-\(first.column)"),
               let secondNode = childNode(withName: "gem-\(second.row)-\(second.column)") else {
@@ -666,14 +692,20 @@ final class GameScene: SKScene {
             let secondOut = SKAction.move(to: centerPoint(for: first, cell: cell), duration: 0.10)
             firstOut.timingMode = .easeOut
             secondOut.timingMode = .easeOut
-            firstNode.run(.sequence([firstOut, firstMove]))
-            secondNode.run(.sequence([secondOut, secondMove, .run(completion)]))
+            firstNode.run(.sequence([firstOut, firstMove]), withKey: "turn-swap")
+            secondNode.run(.sequence([secondOut, secondMove, .run {
+                guard generation == self.animationGeneration else { return }
+                completion()
+            }]), withKey: "turn-swap")
         } else {
-            firstNode.run(.group([firstMove, .rotate(byAngle: .pi * 0.08, duration: 0.16)]))
+            firstNode.run(.group([firstMove, .rotate(byAngle: .pi * 0.08, duration: 0.16)]), withKey: "turn-swap")
             secondNode.run(.sequence([
                 .group([secondMove, .rotate(byAngle: -.pi * 0.08, duration: 0.16)]),
-                .run(completion)
-            ]))
+                .run {
+                    guard generation == self.animationGeneration else { return }
+                    completion()
+                }
+            ]), withKey: "turn-swap")
         }
     }
 

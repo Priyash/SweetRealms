@@ -37,6 +37,23 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
     }
 
+    func testCampaignMapShowsThirtyStagesAndLockedProgression() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["campaign.map.open"].tap()
+        XCTAssertTrue(app.staticTexts["campaign.map.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["campaign.level.30"].exists,
+                      "The atlas must contain all thirty authored campaign stages.")
+        XCTAssertTrue(app.buttons["campaign.level.1"].isEnabled)
+        XCTAssertFalse(app.buttons["campaign.level.2"].isEnabled,
+                       "Stages beyond the unlocked frontier must not be selectable.")
+
+        app.buttons["campaign.map.close"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 5))
+    }
+
     func testCampaignHomeRendersCoreHUD() {
         let app = XCUIApplication()
         launchApp(app)

@@ -8,6 +8,7 @@ final class GameSession: ObservableObject {
     @Published private(set) var score: Int
     @Published private(set) var moves: Int
     @Published private(set) var level: Int
+    @Published private(set) var highestUnlockedLevel: Int
     @Published private(set) var coins: Int
     @Published private(set) var lives: Int
     @Published private(set) var bestScore: Int
@@ -47,6 +48,8 @@ final class GameSession: ObservableObject {
             .flatMap { try? JSONDecoder().decode(ActiveLevelSave.self, from: $0) }
         let restored = decodedSave.flatMap { Self.isValid($0) ? $0 : nil }
         let savedLevel = max(1, restored?.level ?? defaults.integer(forKey: "sr.level"))
+        highestUnlockedLevel = max(savedLevel, max(1, defaults.integer(forKey: "sr.highestUnlockedLevel")))
+        defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition
@@ -174,6 +177,21 @@ final class GameSession: ObservableObject {
 
     func nextLevel() {
         level += 1
+        highestUnlockedLevel = max(highestUnlockedLevel, level)
+        defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
+        defaults.set(level, forKey: "sr.level")
+        beginLevel()
+    }
+
+    /// Start a previously unlocked stage from a fresh board. Choosing the
+    /// in-progress stage keeps its exact saved board and counters intact.
+    func selectLevel(_ requestedLevel: Int) {
+        guard requestedLevel > 0, requestedLevel <= highestUnlockedLevel else {
+            toast = "That realm path is still locked"
+            return
+        }
+        guard requestedLevel != level || status != .playing else { return }
+        level = requestedLevel
         defaults.set(level, forKey: "sr.level")
         beginLevel()
     }
@@ -230,6 +248,8 @@ final class GameSession: ObservableObject {
            collectedCount >= definition.collectionTarget,
            blockersRemaining == 0 {
             status = .won
+            highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
+            defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
             addCoins(80)
             toast = "Realm restored! +80 coins"
         } else if moves <= 0 {

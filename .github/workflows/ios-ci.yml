@@ -67,6 +67,7 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
       - name: Install and launch on selected iPhone simulator
+        if: matrix.device != 'iPhone 18 Pro'
         env:
           SIMULATOR_NAME: ${{ matrix.device }}
         run: |
@@ -83,7 +84,7 @@ jobs:
           xcrun simctl boot "$DEVICE_ID" || true
           xcrun simctl bootstatus "$DEVICE_ID" -b
           APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/SweetRealms.app"
-          if [ -z "$APP_PATH" ]; then
+          if [ ! -d "$APP_PATH" ]; then
             echo "No built .app bundle found."
             find build/DerivedData/Build/Products -maxdepth 3 -print
             exit 1

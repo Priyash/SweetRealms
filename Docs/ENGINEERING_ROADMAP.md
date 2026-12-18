@@ -171,3 +171,11 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Unlock progression follows actual level victories and is persisted independently from the current active save. Selecting a locked stage is rejected; selecting the in-progress stage resumes its saved board rather than resetting it.
 - Add UI coverage for map entry, all thirty stage nodes, locked-stage affordances and returning to the board.
 - The map is a code-rendered first pass using native SwiftUI gradients, trail paths, light and shapes. Original illustrated realm landscapes, character moments and device visual QA remain future art/release work.
+
+
+## Tactile selection and motion accessibility milestone — 2026-12-18
+
+- Add a distinct jewel selection ring and short pulse so touch state is obvious before the second jewel is chosen.
+- Clear transient selection state on touch cancellation and app interruption; do not let stale highlights survive authoritative recovery.
+- Respect the system Reduce Motion setting across gem entrance/fall, hint pulse, swap rotation, clear particles, board impact and cascade timing.
+- Keep a short, direct state transition in reduced-motion mode so moves remain understandable without decorative movement.

@@ -22,14 +22,14 @@ The board backdrop, frame and 64 tile nodes persist across checkpoints. Gem spri
 **Remaining target:** profile the identity-driven diff on physical devices, reduce unnecessary particle/node work only when measurements justify it, and validate resize/re-entry edge cases.
 
 ### 3. Cascade safety cutoff
-resolve stops after 30 chains, then calls ensurePlayable. The engine reports `resolutionLimitReached` on `TurnResult`; the 30-wave budget remains a safety stop. The exact recovery policy for a cutoff still needs explicit tests and product behavior.
+resolve stops after a configurable internal test budget (30 waves in production) and reports `resolutionLimitReached`. It then runs bounded playable-board recovery. The follow-on branch adds a deterministic test-only wave limit and a scripted refill sequence/cursor, with regression coverage for a forced cutoff and a reproducible second cascade.
 
-**Target:** expose a resolution safety outcome, retain a hard budget, explicitly recover to a stable match-free board, and add an injectable seeded RNG/scripted refill seam so cutoff recovery is testable.
+**Remaining target:** broaden cutoff/refill fixtures across blocker-separated gravity segments and verify recovery diagnostics on more pathological boards.
 
 ### 4. Playable-board fallback
-`GameEngine.isPlayable` now exposes the stable-board invariant, and `shuffle()` returns whether recovery succeeded. Impossible blocker layouts are reported as unplayable instead of silently succeeding. The fallback algorithm still needs scripted refill/cutoff tests and bounded-recovery review.
+`GameEngine.isPlayable` exposes the stable-board invariant, and `shuffle()` returns whether recovery succeeded. Impossible blocker layouts are reported as unplayable instead of silently succeeding. The follow-on branch tests forced cutoff recovery to a stable playable board and preserves gem identities through shuffle.
 
-**Target:** enforce the invariant: no immediate matches and at least one legal move, or return a recoverable no-move state if blocker topology makes a legal move impossible. Validate after every fallback.
+**Remaining target:** extend the recovery matrix across more blocker topologies and keep the explicit no-move outcome when topology makes play impossible.
 
 ### 5. Blocker/objective semantics
 Blockers occupy cells and segment gravity. Damage must be consistent across matches, line blasts, bombs, prisms and boosters. Scoring/collection must count gems, not blocker cells.
@@ -37,9 +37,9 @@ Blockers occupy cells and segment gravity. Damage must be consistent across matc
 **Target:** one tested contract: each affected blocker takes at most one hit per resolution wave; define direct intersection and orthogonal adjacency consistently across powers. Keep gem scoring/collection separate from blocker damage.
 
 ### 6. Randomness and reproducibility
-The engine uses SystemRandomNumberGenerator, making failures difficult to reproduce.
+GameEngine uses a Codable seeded generator for deterministic board creation, refill and replay. The follow-on branch also persists a namespaced gem identity allocator and a scripted-refill cursor for exact regression reproduction.
 
-**Target:** inject a seedable random source while preserving a convenient production initializer. Keep seed/version in local diagnostics or consented analytics only.
+**Remaining target:** include a compact seed/engine version in local diagnostics and consented analytics only; never collect board/player data without an approved purpose and retention policy.
 
 ### 7. Rendering/performance
 A large clear can create up to 96 physics nodes, and each gem uses multiple SpriteKit nodes. Profile on supported physical devices before tuning effects.

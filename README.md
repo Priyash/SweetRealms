@@ -19,6 +19,11 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - [Level authoring guide](Docs/LEVEL_AUTHORING_GUIDE.md) — level design constraints and validation checklist.
 - [Player satisfaction framework](Docs/PLAYER_SATISFACTION_FRAMEWORK.md) — immediate, mastery, progression and optional social satisfaction, with design checks and ethical measurement.
 - [Production release readiness](Docs/RELEASE_READINESS.md) — evidence-based P0/P1/P2 release gates and external dependencies.
+- [Player journey acceptance](Docs/PLAYER_JOURNEY_ACCEPTANCE.md) — automated/manual journey matrix and test protocol.
+- [Campaign playtest protocol](Docs/CAMPAIGN_PLAYTEST_PROTOCOL.md) — human cohort design, balancing hypotheses and ethical guardrails.
+- [Physical-device profiling](Docs/PHYSICAL_DEVICE_PROFILING.md) — Instruments workloads and device performance acceptance.
+- [Server-authoritative wallet](Docs/SERVER_AUTHORITATIVE_WALLET.md) — StoreKit transaction verification, ledger and backend API contract.
+- [Privacy, consent and TestFlight](Docs/PRIVACY_CONSENT_AND_TESTFLIGHT.md) — UMP, disclosures, signing, diagnostics and release gates.
 - [Visual direction](Docs/VISUAL_DIRECTION.md) — approved fantasy palette, board-first composition, gem identity, motion and accessibility rules.
 
 ## Build

@@ -404,7 +404,7 @@ struct ContentView: View {
                 }
             }.navigationTitle("Settings")
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { activeSheet = nil } } }
-        }.presentationDetents([.medium, .large])
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("settings.sheet").presentationDetents([.medium, .large])
     }
 }
 
@@ -479,7 +479,7 @@ struct ShopView: View {
             .alert("Shop", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
                 Button("OK") { store.message = nil }
             } message: { Text(store.message ?? "") }
-        }.preferredColorScheme(.dark)
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("shop.sheet").preferredColorScheme(.dark)
     }
 
     private var lifeRefillCard: some View {

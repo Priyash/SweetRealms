@@ -82,9 +82,13 @@ struct ContentView: View {
                 game.setPremium(store.isPremium)
                 scene.drawBoard()
                 GameAudioManager.shared.startMusic(named: "realm_theme")
-                if ProcessInfo.processInfo.arguments.contains("--uitesting-first-launch") {
+                let launchArguments = ProcessInfo.processInfo.arguments
+                if launchArguments.contains("--uitesting-first-launch") {
                     tutorialCompleted = false
                     showingTutorial = true
+                } else if launchArguments.contains("--uitesting-complete-tutorial") {
+                    tutorialCompleted = true
+                    showingTutorial = false
                 } else if !tutorialCompleted {
                     showingTutorial = true
                 }
@@ -191,6 +195,7 @@ struct ContentView: View {
                                     .aspectRatio(1, contentMode: .fit)
                             }
                             .accessibilityLabel(voiceOverLabel(for: point))
+                            .accessibilityValue(voiceOverSelection == point ? "Selected" : "Not selected")
                             .accessibilityHint(voiceOverSelection == point
                                 ? "Selected. Choose an adjacent jewel to swap."
                                 : "Double tap to select this cell.")

@@ -348,6 +348,7 @@ final class GameScene: SKScene {
 
     private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat, startPosition: CGPoint? = nil) {
         let center = centerPoint(for: point, cell: cell)
+        let isNew = gemIdentityNodes[gem.id] == nil
         let node: SKNode
         if let occupant = gemNodes[point],
            (occupant.userData?["gemID"] as? NSNumber)?.uint64Value != gem.id {
@@ -398,7 +399,7 @@ final class GameScene: SKScene {
             node.run(fall, withKey: "fall")
         } else {
             node.position = center
-            if node.action(forKey: "entrance") == nil && startPosition != nil {
+            if isNew {
                 node.setScale(0.82)
                 node.run(.sequence([.scale(to: 1.06, duration: 0.12), .scale(to: 1.0, duration: 0.08)]), withKey: "entrance")
             }

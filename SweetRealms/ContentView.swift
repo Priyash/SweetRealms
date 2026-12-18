@@ -2,6 +2,7 @@ import GameCore
 import SwiftUI
 import SpriteKit
 import StoreKit
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: StoreManager

@@ -166,24 +166,24 @@ struct ContentView: View {
                         columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: GameEngine.size),
                         spacing: 0
                     ) {
-                        ForEach(0..<GameEngine.size, id: \.self) { row in
-                            ForEach(0..<GameEngine.size, id: \.self) { column in
-                                let point = GridPoint(row: row, column: column)
-                                Button {
-                                    handleVoiceOverBoardTap(point)
-                                } label: {
-                                    Color.clear
-                                        .contentShape(Rectangle())
-                                        .frame(maxWidth: .infinity)
-                                        .aspectRatio(1, contentMode: .fit)
-                                }
-                                .accessibilityLabel(voiceOverLabel(for: point))
-                                .accessibilityHint(voiceOverSelection == point
-                                    ? "Selected. Choose an adjacent jewel to swap."
-                                    : "Double tap to select this cell.")
-                                .accessibilityIdentifier("game.cell.\(row).\(column)")
-                                .buttonStyle(.plain)
+                        ForEach(0..<(GameEngine.size * GameEngine.size), id: \.self) { index in
+                            let row = index / GameEngine.size
+                            let column = index % GameEngine.size
+                            let point = GridPoint(row: row, column: column)
+                            Button {
+                                handleVoiceOverBoardTap(point)
+                            } label: {
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .frame(maxWidth: .infinity)
+                                    .aspectRatio(1, contentMode: .fit)
                             }
+                            .accessibilityLabel(voiceOverLabel(for: point))
+                            .accessibilityHint(voiceOverSelection == point
+                                ? "Selected. Choose an adjacent jewel to swap."
+                                : "Double tap to select this cell.")
+                            .accessibilityIdentifier("game.cell.\(row).\(column)")
+                            .buttonStyle(.plain)
                         }
                     }
                     .accessibilityElement(children: .contain)

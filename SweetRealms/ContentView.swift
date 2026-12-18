@@ -170,7 +170,7 @@ struct ContentView: View {
                                 .accessibilityHint(voiceOverSelection == point
                                     ? "Selected. Choose an adjacent jewel to swap."
                                     : "Double tap to select this cell.")
-                                .accessibilityIdentifier("game.cell.\\(row).\\(column)")
+                                .accessibilityIdentifier("game.cell.\(row).\(column)")
                                 .buttonStyle(.plain)
                             }
                         }
@@ -195,13 +195,13 @@ struct ContentView: View {
 
     private func voiceOverLabel(for point: GridPoint) -> String {
         if let hitPoints = game.engine.blockers[point] {
-            return "Row \\(point.row + 1), column \\(point.column + 1), crystal lock, \\(hitPoints) hits remaining"
+            return "Row \(point.row + 1), column \(point.column + 1), crystal lock, \(hitPoints) hits remaining"
         }
         guard let gem = game.engine.board[point.row][point.column] else {
-            return "Row \\(point.row + 1), column \\(point.column + 1), empty cell"
+            return "Row \(point.row + 1), column \(point.column + 1), empty cell"
         }
-        var label = "Row \\(point.row + 1), column \\(point.column + 1), \\(String(describing: gem.kind)) gem"
-        if gem.power != .none { label += ", \\(String(describing: gem.power)) power" }
+        var label = "Row \(point.row + 1), column \(point.column + 1), \(String(describing: gem.kind)) gem"
+        if gem.power != .none { label += ", \(String(describing: gem.power)) power" }
         if voiceOverSelection == point { label += ", selected" }
         return label
     }
@@ -222,7 +222,7 @@ struct ContentView: View {
             voiceOverSelection = point
             UIAccessibility.post(
                 notification: .announcement,
-                argument: "Selected row \\(point.row + 1), column \\(point.column + 1). Choose an adjacent jewel."
+                argument: "Selected row \(point.row + 1), column \(point.column + 1). Choose an adjacent jewel."
             )
             return
         }
@@ -237,7 +237,7 @@ struct ContentView: View {
             voiceOverSelection = point
             UIAccessibility.post(
                 notification: .announcement,
-                argument: "Selection moved to row \\(point.row + 1), column \\(point.column + 1). Choose an adjacent jewel."
+                argument: "Selection moved to row \(point.row + 1), column \(point.column + 1). Choose an adjacent jewel."
             )
             return
         }

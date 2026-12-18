@@ -668,6 +668,40 @@ final class GameScene: SKScene {
         return true
     }
 
+    private func showSelectionFeedback(at point: GridPoint) {
+        removeSelectionFeedback()
+        let cell = boardRect.width / CGFloat(GameEngine.size)
+        let ring = SKShapeNode(circleOfRadius: cell * 0.43)
+        ring.position = centerPoint(for: point, cell: cell)
+        ring.strokeColor = UIColor.systemCyan
+        ring.fillColor = .clear
+        ring.lineWidth = max(3, cell * 0.055)
+        ring.glowWidth = reduceMotionEnabled ? 2 : 7
+        ring.zPosition = 12
+        ring.name = "selection-feedback"
+        addChild(ring)
+        selectionNode = ring
+        if !reduceMotionEnabled {
+            ring.run(.repeatForever(.sequence([
+                .scale(to: 1.08, duration: 0.28),
+                .scale(to: 1.0, duration: 0.28)
+            ])), withKey: "selection-pulse")
+        }
+    }
+
+    private func removeSelectionFeedback() {
+        selectionNode?.removeAllActions()
+        selectionNode?.removeFromParent()
+        selectionNode = nil
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard !isAnimatingTurn, let touch = touches.first,
+              let point = gridPoint(from: touch.location(in: self)) else { return }
+        firstTouch = point
+        showSelectionFeedback(at: point)
+    }
+
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard !isAnimatingTurn, let touch = touches.first, let first = firstTouch else { return }
         firstTouch = nil

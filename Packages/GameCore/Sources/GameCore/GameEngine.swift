@@ -8,13 +8,25 @@ public enum GemPower: String, Codable, Equatable {
     case none, row, column, prism, bomb
 }
 
+public struct GemIdentity: Codable, Hashable {
+    public let namespace: UInt64
+    public let sequence: UInt64
+
+    public init(namespace: UInt64, sequence: UInt64) {
+        self.namespace = namespace
+        self.sequence = sequence
+    }
+
+    public static let legacy = GemIdentity(namespace: 0, sequence: 0)
+}
+
 public struct Gem: Codable, Equatable {
-    /// Stable deterministic identity used by renderers and save/restore.
-    public let id: UInt64
+    /// Stable deterministic identity scoped to one seeded engine instance.
+    public let id: GemIdentity
     public var kind: GemKind
     public var power: GemPower
 
-    public init(kind: GemKind, power: GemPower = .none, id: UInt64 = 0) {
+    public init(kind: GemKind, power: GemPower = .none, id: GemIdentity = .legacy) {
         self.id = id
         self.kind = kind
         self.power = power
@@ -24,7 +36,7 @@ public struct Gem: Codable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        id = try values.decodeIfPresent(UInt64.self, forKey: .id) ?? 0
+        id = try values.decodeIfPresent(GemIdentity.self, forKey: .id) ?? .legacy
         kind = try values.decode(GemKind.self, forKey: .kind)
         power = try values.decodeIfPresent(GemPower.self, forKey: .power) ?? .none
     }
@@ -88,40 +100,46 @@ public struct GameEngine: Codable {
     public private(set) var blockers: [GridPoint: Int]
     private var generator: SeededGenerator
     private var resolutionWaveLimit: Int
+    private var identityNamespace: UInt64
     private var nextGemIdentity: UInt64
 
     private mutating func makeGem(kind: GemKind, power: GemPower = .none) -> Gem {
-        let used = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != 0 })
-        var identity = nextGemIdentity
-        while identity == 0 || used.contains(identity) {
-            identity = identity == UInt64.max ? 1 : identity + 1
+        let used = Set(board.flatMap { $0 }.compactMap { $0?.id })
+        var sequence = nextGemIdentity
+        var identity = GemIdentity(namespace: identityNamespace, sequence: sequence)
+        while sequence == 0 || used.contains(identity) {
+            sequence = sequence == UInt64.max ? 1 : sequence + 1
+            identity = GemIdentity(namespace: identityNamespace, sequence: sequence)
         }
-        nextGemIdentity = identity == UInt64.max ? 1 : identity + 1
+        nextGemIdentity = sequence == UInt64.max ? 1 : sequence + 1
         return Gem(kind: kind, power: power, id: identity)
     }
 
     private mutating func advanceIdentityCounter(past identity: UInt64) {
-        if identity >= nextGemIdentity {
-            nextGemIdentity = identity == UInt64.max ? 1 : identity + 1
+        guard identity.namespace == identityNamespace else { return }
+        if identity.sequence >= nextGemIdentity {
+            nextGemIdentity = identity.sequence == UInt64.max ? 1 : identity.sequence + 1
         }
     }
 
     /// Migrates legacy saves and fixture boards that predate stable gem IDs.
     private mutating func normalizeGemIdentities() {
         guard board.count == Self.size, board.allSatisfy({ $0.count == Self.size }) else { return }
-        let reserved = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != 0 })
+        let reserved = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != .legacy })
         var seen = Set<UInt64>()
         for row in 0..<Self.size {
             for column in 0..<Self.size {
                 guard let gem = board[row][column] else { continue }
-                if gem.id == 0 || seen.contains(gem.id) {
-                    var identity = nextGemIdentity
-                    while identity == 0 || reserved.contains(identity) || seen.contains(identity) {
-                        identity = identity == UInt64.max ? 1 : identity + 1
+                if gem.id == .legacy || seen.contains(gem.id) {
+                    var sequence = nextGemIdentity
+                    var identity = GemIdentity(namespace: identityNamespace, sequence: sequence)
+                    while sequence == 0 || reserved.contains(identity) || seen.contains(identity) {
+                        sequence = sequence == UInt64.max ? 1 : sequence + 1
+                        identity = GemIdentity(namespace: identityNamespace, sequence: sequence)
                     }
                     board[row][column] = Gem(kind: gem.kind, power: gem.power, id: identity)
                     seen.insert(identity)
-                    nextGemIdentity = identity == UInt64.max ? 1 : identity + 1
+                    nextGemIdentity = sequence == UInt64.max ? 1 : sequence + 1
                 } else {
                     seen.insert(gem.id)
                     advanceIdentityCounter(past: gem.id)
@@ -130,7 +148,7 @@ public struct GameEngine: Codable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit, nextGemIdentity }
+    private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit, identityNamespace, nextGemIdentity }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -138,6 +156,7 @@ public struct GameEngine: Codable {
         blockers = try values.decode([GridPoint: Int].self, forKey: .blockers)
         generator = try values.decode(SeededGenerator.self, forKey: .generator)
         resolutionWaveLimit = max(0, min(30, try values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
+        identityNamespace = try values.decodeIfPresent(UInt64.self, forKey: .identityNamespace) ?? 0x5357454554524541
         nextGemIdentity = try values.decodeIfPresent(UInt64.self, forKey: .nextGemIdentity) ?? 1
         normalizeGemIdentities()
     }
@@ -148,12 +167,14 @@ public struct GameEngine: Codable {
         try values.encode(blockers, forKey: .blockers)
         try values.encode(generator, forKey: .generator)
         try values.encode(resolutionWaveLimit, forKey: .resolutionWaveLimit)
+        try values.encode(identityNamespace, forKey: .identityNamespace)
         try values.encode(nextGemIdentity, forKey: .nextGemIdentity)
     }
 
     public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
         generator = SeededGenerator(seed: seed)
         resolutionWaveLimit = 30
+        identityNamespace = seed == 0 ? 0x5357454554524541 : seed
         nextGemIdentity = 1
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
@@ -178,6 +199,7 @@ public struct GameEngine: Codable {
     init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64, resolutionWaveLimit: Int) {
         generator = SeededGenerator(seed: seed)
         self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
+        identityNamespace = seed == 0 ? 0x5357454554524541 : seed
         nextGemIdentity = 1
         self.blockers = blockers.filter { Self.isInside($0.key) && $0.value > 0 }
         if seedBoard.count == Self.size && seedBoard.allSatisfy({ $0.count == Self.size }) {
@@ -244,7 +266,7 @@ public struct GameEngine: Codable {
                 let target = firstGem.power == .prism ? secondGem.kind : firstGem.kind
                 let prismPoint = firstGem.power == .prism ? second : first
                 let prismGem = board[prismPoint.row][prismPoint.column]
-                board[prismPoint.row][prismPoint.column] = Gem(kind: target, id: prismGem?.id ?? 0)
+                board[prismPoint.row][prismPoint.column] = Gem(kind: target, id: prismGem?.id ?? .legacy)
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col]?.kind == target {
                         seeds.insert(GridPoint(row: row, column: col))

@@ -399,13 +399,13 @@ final class GameEngineTests: XCTestCase {
         let gems = engine.board.flatMap { $0 }.compactMap { $0 }
         let identities = gems.map(\\.id)
         XCTAssertEqual(identities.count, 64)
-        XCTAssertFalse(identities.contains(0))
+        XCTAssertFalse(identities.contains(.legacy))
         XCTAssertEqual(Set(identities).count, identities.count)
 
         let generated = GameEngine(seed: 2718)
         let generatedIDs = generated.board.flatMap { $0 }.compactMap { $0?.id }
         XCTAssertEqual(Set(generatedIDs).count, generatedIDs.count)
-        XCTAssertFalse(generatedIDs.contains(0))
+        XCTAssertFalse(generatedIDs.contains(.legacy))
     }
 
     func testGemIdentitySurvivesGravityAndRefillForEveryUnclearedGem() {
@@ -426,8 +426,10 @@ final class GameEngineTests: XCTestCase {
         XCTAssertTrue(expectedSurvivors.isSubset(of: finalIDs),
                       "Gravity must move surviving gems without changing their identities")
         let spawnedIDs = finalIDs.subtracting(originalIDs)
-        XCTAssertTrue(spawnedIDs.allSatisfy { $0 > (originalIDs.max() ?? 0) },
-                      "Refill must allocate fresh monotonically increasing identities")
+        let originalNamespace = originalIDs.first?.namespace ?? 0
+        let highestOriginalSequence = originalIDs.map(\\.sequence).max() ?? 0
+        XCTAssertTrue(spawnedIDs.allSatisfy { $0.namespace == originalNamespace && $0.sequence > highestOriginalSequence },
+                      "Refill must allocate fresh monotonically increasing identities within the engine namespace")
         XCTAssertEqual(finalIDs.count, 64)
         XCTAssertEqual(finalIDs.count, engine.board.flatMap { $0 }.compactMap { $0?.id }.count)
     }
@@ -467,7 +469,7 @@ final class GameEngineTests: XCTestCase {
         let restored = try JSONDecoder().decode(GameEngine.self, from: legacyData)
         let identities = restored.board.flatMap { $0 }.compactMap { $0?.id }
         XCTAssertEqual(identities.count, 64)
-        XCTAssertFalse(identities.contains(0))
+        XCTAssertFalse(identities.contains(.legacy))
         XCTAssertEqual(Set(identities).count, identities.count)
     }
 

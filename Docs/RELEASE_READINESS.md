@@ -48,6 +48,7 @@
 
 - [ ] Commission/approve original app icon, launch presentation, world/character/level-map art, sound effects and music with documented usage rights.
 - [ ] Run deterministic multi-seed campaign simulations for all 30 levels; conduct moderated human playtests and record difficulty/recovery findings.
+- [ ] Validate the 30-level Realm Atlas on supported iPhones for scroll-to-current-level, stage unlock persistence, touch targets, colour contrast, motion and VoiceOver.
 - [ ] Complete localization and right-to-left layout review for selected launch languages.
 - [ ] Publish privacy policy and support URL; complete App Privacy, age rating, export compliance, content rights and review notes.
 - [ ] Capture current-device App Store screenshots, preview video if used, description, keywords and localized metadata.

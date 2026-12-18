@@ -15,6 +15,34 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
     }
 
+    func testSettingsCanOpenAndDismiss() {
+        let app = XCUIApplication()
+        app.launch()
+
+        let settingsButton = app.buttons["settings.open"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
+        settingsButton.tap()
+
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        let doneButton = app.buttons["Done"]
+        XCTAssertTrue(doneButton.exists)
+        doneButton.tap()
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+    }
+
+    func testCampaignCanRelaunchAndRestoreHome() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+
+        app.terminate()
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["MOVES"].exists)
+        XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
+    }
+
     func testTreasureShopCanOpenAndDismiss() {
         let app = XCUIApplication()
         app.launch()

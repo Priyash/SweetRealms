@@ -61,7 +61,34 @@ jobs:
             -scheme SweetRealms \
             -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
             -derivedDataPath build/DerivedData \
+            -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Export visual preview screenshots
+        if: always() && matrix.device == 'iPhone 18 Pro'
+        run: |
+          RESULT_BUNDLE="build/SweetRealms-UI-Tests.xcresult"
+          OUTPUT_DIR="build/visual-previews"
+          mkdir -p "$OUTPUT_DIR"
+          if [ -d "$RESULT_BUNDLE" ]; then
+            xcrun xcresulttool export attachments \
+              --path "$RESULT_BUNDLE" \
+              --output-path "$OUTPUT_DIR"
+            echo "Exported screenshot attachments:"
+            find "$OUTPUT_DIR" -type f -maxdepth 4 -print
+          else
+            echo "No UI test result bundle was produced; there are no screenshots to export."
+          fi
+
+      - name: Upload visual preview artifact
+        if: always() && matrix.device == 'iPhone 18 Pro'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweetrealms-visual-previews-${{ github.run_number }}-${{ github.sha }}
+          path: build/visual-previews/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Install and launch on selected iPhone simulator
         if: matrix.device != 'iPhone 18 Pro'
         env:

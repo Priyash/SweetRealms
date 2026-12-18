@@ -408,6 +408,16 @@ final class GameEngineTests: XCTestCase {
         XCTAssertFalse(generatedIDs.contains(.legacy))
     }
 
+
+    func testGemIdentityNamespacesDoNotAliasAcrossFreshLevelEngines() {
+        let first = GameEngine(seed: 1001)
+        let nextLevel = GameEngine(seed: 1002)
+        let firstIDs = Set(first.board.flatMap { $0 }.compactMap { $0?.id })
+        let nextIDs = Set(nextLevel.board.flatMap { $0 }.compactMap { $0?.id })
+        XCTAssertTrue(firstIDs.isDisjoint(with: nextIDs),
+                      "A new seeded level must not reuse SpriteKit identities from the previous level")
+    }
+
     func testGemIdentitySurvivesGravityAndRefillForEveryUnclearedGem() {
         let fixture = makeThreeMatchFixture()
         var engine = GameEngine(seedBoard: fixture, seed: 20261218)

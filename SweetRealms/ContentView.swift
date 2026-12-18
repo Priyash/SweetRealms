@@ -83,7 +83,12 @@ struct ContentView: View {
                 #endif
                 scene.drawBoard()
                 GameAudioManager.shared.startMusic(named: "realm_theme")
-                if !tutorialCompleted { showingTutorial = true }
+                if ProcessInfo.processInfo.arguments.contains("--uitesting-first-launch") {
+                    tutorialCompleted = false
+                    showingTutorial = true
+                } else if !tutorialCompleted {
+                    showingTutorial = true
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {

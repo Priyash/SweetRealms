@@ -43,6 +43,33 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
     }
 
+
+    func testBoardAndBoostersExposeAccessibleControls() {
+        let app = XCUIApplication()
+        app.launch()
+
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+        XCTAssertTrue(app.buttons["booster.prism"].exists)
+        XCTAssertTrue(app.buttons["booster.shuffle"].exists)
+        XCTAssertTrue(app.buttons["game.hint"].exists)
+    }
+
+    func testForegroundRecoveryRestoresCampaignAfterInterruption() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["MOVES"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+    }
+
     func testTreasureShopCanOpenAndDismiss() {
         let app = XCUIApplication()
         app.launch()

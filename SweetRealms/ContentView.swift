@@ -117,6 +117,10 @@ struct ContentView: View {
             SpriteView(scene: scene, options: [.ignoresSiblingOrder])
                 .frame(width: geo.size.width, height: geo.size.width)
                 .clipShape(RoundedRectangle(cornerRadius: 25))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Match-three game board")
+                .accessibilityHint("An eight by eight grid. Select a jewel and an adjacent jewel to swap.")
+                .accessibilityIdentifier("game.board")
                 .overlay(RoundedRectangle(cornerRadius: 25).stroke(.white.opacity(0.2), lineWidth: 1))
                 .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
         }.aspectRatio(1, contentMode: .fit)
@@ -136,7 +140,12 @@ struct ContentView: View {
                         Text(booster.title).font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.white)
                         Text("\(booster.cost) coins").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.55))
                     }.frame(maxWidth: .infinity)
-                }.buttonStyle(.plain)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(booster.title) booster")
+                .accessibilityValue("\(booster.cost) coins")
+                .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
+                .accessibilityIdentifier("booster.\(booster.rawValue)")
             }
         }.padding(10).background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 18))
     }
@@ -155,6 +164,8 @@ struct ContentView: View {
             } label: {
                 Image(systemName: "lightbulb.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(.white.opacity(0.12), in: Capsule()).foregroundStyle(Color.yellow)
             }
+            .accessibilityLabel("Show a move hint")
+            .accessibilityIdentifier("game.hint")
             Button { game.claimDailyReward() } label: {
                 Image(systemName: "gift.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(game.canClaimDailyReward ? Color.pink.opacity(0.7) : .white.opacity(0.12), in: Capsule()).foregroundStyle(.white)
             }

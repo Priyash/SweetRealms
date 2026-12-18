@@ -194,6 +194,7 @@ final class GameScene: SKScene {
     private var boardFrameNode: SKShapeNode?
     private var tileNodes: [GridPoint: SKShapeNode] = [:]
     private var gemNodes: [GridPoint: SKNode] = [:]
+    private var gemIdentityNodes: [GemIdentity: SKNode] = [:]
     private var blockerNodes: [GridPoint: SKNode] = [:]
     private var hintNodes: [SKShapeNode] = []
     private let palette: [GemKind: UIColor] = [
@@ -216,11 +217,12 @@ final class GameScene: SKScene {
         if isAnimatingTurn { recoverToAuthoritativeState() } else { drawBoard() }
     }
 
-    func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil) {
+    func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil, animateGems: Bool = true) {
         guard let session else {
             removeAllChildren()
             tileNodes.removeAll()
             gemNodes.removeAll()
+            gemIdentityNodes.removeAll()
             blockerNodes.removeAll()
             boardBackgroundNode = nil
             boardFrameNode = nil
@@ -233,7 +235,7 @@ final class GameScene: SKScene {
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
         let renderBoard = boardSnapshot ?? session.engine.board
         let renderBlockers = blockerSnapshot ?? session.engine.blockers
-        let motionStarts = lastTurn.map { captureGemMotionStarts(for: session.engine, cleared: $0.cleared, cell: cell) } ?? [:]
+        let motionStarts = animateGems ? captureGemMotionStarts(for: renderBoard, blockers: renderBlockers, cell: cell) : [:]
 
         // Keep static geometry and keyed gem/blocker nodes alive across checkpoints.
         // Only short-lived feedback and hint nodes are replaced.
@@ -288,7 +290,7 @@ final class GameScene: SKScene {
             addTurnFeedback(lastTurn, cell: cell)
         }
 
-        var visibleGems = Set<GridPoint>()
+        var visibleGemIDs = Set<GemIdentity>()
         var visibleBlockers = Set<GridPoint>()
         for row in 0..<GameEngine.size {
             for col in 0..<GameEngine.size {
@@ -297,8 +299,8 @@ final class GameScene: SKScene {
                                   y: boardRect.maxY - CGFloat(row + 1) * cell + 2,
                                   width: cell - 4, height: cell - 4)
                 if let gem = renderBoard[row][col] {
-                    visibleGems.insert(point)
-                    addGem(gem, at: point, cell: cell, startPosition: motionStarts[point])
+                    visibleGemIDs.insert(gem.id)
+                    addGem(gem, at: point, cell: cell, startPosition: motionStarts[gem.id])
                 }
                 if let hitPoints = renderBlockers[point] {
                     visibleBlockers.insert(point)
@@ -306,45 +308,42 @@ final class GameScene: SKScene {
                 }
             }
         }
-        for point in Array(gemNodes.keys) where !visibleGems.contains(point) {
-            gemNodes.removeValue(forKey: point)?.removeFromParent()
+        for identity in Array(gemIdentityNodes.keys) where !visibleGemIDs.contains(identity) {
+            gemIdentityNodes.removeValue(forKey: identity)?.removeFromParent()
         }
+        gemNodes = gemNodes.filter { visibleGemIDs.contains(Self.gemIdentity(from: $0.value) ?? .legacy) }
         for point in Array(blockerNodes.keys) where !visibleBlockers.contains(point) {
             blockerNodes.removeValue(forKey: point)?.removeFromParent()
         }
         if let lastTurn { addClearBurst(for: lastTurn.cleared, cell: cell) }
     }
 
-    private func captureGemMotionStarts(for engine: GameEngine, cleared: Set<GridPoint>, cell: CGFloat) -> [GridPoint: CGPoint] {
-        let previous = gemNodes.values.compactMap { node -> (GridPoint, Gem, CGPoint)? in
-            guard let row = node.userData?["gridRow"] as? Int,
-                  let column = node.userData?["gridColumn"] as? Int,
-                  let kindRaw = node.userData?["gemKind"] as? Int,
-                  let kind = GemKind(rawValue: kindRaw),
-                  let powerRaw = node.userData?["gemPower"] as? String,
-                  let power = GemPower(rawValue: powerRaw) else { return nil }
-            return (GridPoint(row: row, column: column), Gem(kind: kind, power: power), node.position)
-        }
-        var starts: [GridPoint: CGPoint] = [:]
+    private static func gemIdentity(from node: SKNode) -> GemIdentity? {
+        guard let namespace = (node.userData?["gemIDNamespace"] as? NSNumber)?.uint64Value,
+              let sequence = (node.userData?["gemIDSequence"] as? NSNumber)?.uint64Value else { return nil }
+        return GemIdentity(namespace: namespace, sequence: sequence)
+    }
+
+    /// Resolve animation origins by immutable gem identity, never by matching
+    /// equal colours/powers. This preserves the correct sprite through duplicate
+    /// gems, swaps, segmented gravity and cascaded refill checkpoints.
+    private func captureGemMotionStarts(for board: [[Gem?]], blockers: [GridPoint: Int], cell: CGFloat) -> [GemIdentity: CGPoint] {
+        guard !gemIdentityNodes.isEmpty else { return [:] }
+        let previousPositions = gemIdentityNodes.mapValues { $0.position }
+        var starts: [GemIdentity: CGPoint] = [:]
         for column in 0..<GameEngine.size {
             var segmentStart = 0
             for row in 0...GameEngine.size {
-                let isBoundary = row == GameEngine.size || engine.blockers[GridPoint(row: row, column: column)] != nil
-                guard isBoundary else { continue }
-                let segment = segmentStart..<row
-                let oldItems = previous
-                    .filter { $0.0.column == column && segment.contains($0.0.row) && !cleared.contains($0.0) }
-                    .sorted { $0.0.row > $1.0.row }
-                var oldCursor = 0
-                for destinationRow in segment.reversed() {
-                    let destination = GridPoint(row: destinationRow, column: column)
-                    guard let gem = engine.board[destinationRow][column] else { continue }
-                    if let matchIndex = oldItems[oldCursor...].firstIndex(where: { $0.1 == gem }) {
-                        starts[destination] = oldItems[matchIndex].2
-                        oldCursor = matchIndex + 1
+                let boundary = row == GameEngine.size ||
+                    blockers[GridPoint(row: row, column: column)] != nil
+                guard boundary else { continue }
+                for destinationRow in segmentStart..<row {
+                    guard let gem = board[destinationRow][column] else { continue }
+                    if let previous = previousPositions[gem.id] {
+                        starts[gem.id] = previous
                     } else {
-                        let segmentTop = centerPoint(for: GridPoint(row: segmentStart, column: column), cell: cell)
-                        starts[destination] = CGPoint(x: segmentTop.x, y: segmentTop.y + cell * 0.95)
+                        let top = centerPoint(for: GridPoint(row: segmentStart, column: column), cell: cell)
+                        starts[gem.id] = CGPoint(x: top.x, y: top.y + cell * 0.95)
                     }
                 }
                 segmentStart = row + 1
@@ -355,10 +354,22 @@ final class GameScene: SKScene {
 
     private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat, startPosition: CGPoint? = nil) {
         let center = centerPoint(for: point, cell: cell)
+        let isNew = gemIdentityNodes[gem.id] == nil
         let node: SKNode
-        let isNew = gemNodes[point] == nil
-        if let existing = gemNodes[point] {
+        if let occupant = gemNodes[point],
+           Self.gemIdentity(from: occupant) != gem.id {
+            // The occupant may be a survivor that will be re-keyed at a later
+            // destination in this same board diff. Detach only the coordinate
+            // mapping; the identity index remains authoritative.
+            gemNodes.removeValue(forKey: point)
+        }
+
+        if let existing = gemIdentityNodes[gem.id] {
             node = existing
+            if let oldPoint = gemNodes.first(where: { $0.value === existing })?.key,
+               oldPoint != point {
+                gemNodes.removeValue(forKey: oldPoint)
+            }
             let oldKind = node.userData?["gemKind"] as? Int
             let oldPower = node.userData?["gemPower"] as? String
             if oldKind != gem.kind.rawValue || oldPower != gem.power.rawValue {
@@ -367,22 +378,25 @@ final class GameScene: SKScene {
             }
         } else {
             node = SKNode()
-            node.name = "gem-\(point.row)-\(point.column)"
             node.userData = NSMutableDictionary()
             configureGemNode(node, gem: gem, cell: cell)
             addChild(node)
-            gemNodes[point] = node
+            gemIdentityNodes[gem.id] = node
         }
-        // A cleared cell can be occupied again in the next checkpoint. Reuse the
-        // node, but never carry the previous clear animation's visual state forward.
+
+        node.name = "gem-\(point.row)-\(point.column)"
         node.removeAction(forKey: "turn-clear")
         node.alpha = 1
         node.setScale(1)
+        node.userData?["gemIDNamespace"] = NSNumber(value: gem.id.namespace)
+        node.userData?["gemIDSequence"] = NSNumber(value: gem.id.sequence)
         node.userData?["gemKind"] = gem.kind.rawValue
         node.userData?["gemPower"] = gem.power.rawValue
         node.userData?["gridRow"] = point.row
         node.userData?["gridColumn"] = point.column
         node.removeAction(forKey: "fall")
+        gemNodes[point] = node
+
         if let startPosition, startPosition != center {
             node.position = startPosition
             let distance = abs(startPosition.y - center.y)
@@ -580,7 +594,7 @@ final class GameScene: SKScene {
         cancelActionsRecursively(in: self)
         isPaused = false
         view?.isPaused = false
-        drawBoard()
+        drawBoard(animateGems: false)
     }
 
     private func cancelActionsRecursively(in node: SKNode) {

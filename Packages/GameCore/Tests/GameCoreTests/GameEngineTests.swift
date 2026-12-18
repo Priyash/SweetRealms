@@ -285,6 +285,10 @@ final class GameEngineTests: XCTestCase {
         for event in result.events {
             XCTAssertEqual(event.board.count, GameEngine.size)
             XCTAssertTrue(event.board.allSatisfy { $0.count == GameEngine.size })
+            let snapshotIDs = event.board.flatMap { $0 }.compactMap { $0?.id }
+            XCTAssertEqual(Set(snapshotIDs).count, snapshotIDs.count,
+                           "Every immutable event checkpoint must retain unique gem identities")
+            XCTAssertFalse(snapshotIDs.contains(.legacy))
             XCTAssertTrue(event.blockers.allSatisfy { point, hitPoints in
                 (0..<GameEngine.size).contains(point.row) &&
                 (0..<GameEngine.size).contains(point.column) &&
@@ -391,6 +395,193 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(original.shuffle(), restored.shuffle())
         XCTAssertEqual(original.board, restored.board,
                        "Restored random-generator state must produce the same subsequent shuffle.")
+    }
+
+
+    func testEveryGemReceivesUniqueStableIdentityIncludingLegacyFixtureCells() {
+        let engine = GameEngine(seedBoard: cleanBoard(), seed: 31415)
+        let gems = engine.board.flatMap { $0 }.compactMap { $0 }
+        let identities = gems.map(\.id)
+        XCTAssertEqual(identities.count, 64)
+        XCTAssertFalse(identities.contains(.legacy))
+        XCTAssertEqual(Set(identities).count, identities.count)
+
+        let generated = GameEngine(seed: 2718)
+        let generatedIDs = generated.board.flatMap { $0 }.compactMap { $0?.id }
+        XCTAssertEqual(Set(generatedIDs).count, generatedIDs.count)
+        XCTAssertFalse(generatedIDs.contains(.legacy))
+    }
+
+
+    func testGemIdentityNamespacesDoNotAliasAcrossFreshLevelEngines() {
+        let first = GameEngine(seed: 1001)
+        let nextLevel = GameEngine(seed: 1002)
+        let firstIDs = Set(first.board.flatMap { $0 }.compactMap { $0?.id })
+        let nextIDs = Set(nextLevel.board.flatMap { $0 }.compactMap { $0?.id })
+        XCTAssertTrue(firstIDs.isDisjoint(with: nextIDs),
+                      "A new seeded level must not reuse SpriteKit identities from the previous level")
+    }
+
+    func testGemIdentitySurvivesGravityAndRefillForEveryUnclearedGem() {
+        let fixture = makeThreeMatchFixture()
+        var engine = GameEngine(seedBoard: fixture, seed: 20261218)
+        let originalIDs = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        XCTAssertTrue(result.isValid)
+
+        let clearEvents = result.events.filter { $0.phase == .matchCleared }
+        guard !clearEvents.isEmpty else {
+            return XCTFail("Expected a match-cleared checkpoint")
+        }
+        let clearedIDs = Set(clearEvents.flatMap { event in
+            event.affected.compactMap { point in event.board[point.row][point.column]?.id }
+        })
+        let expectedSurvivors = originalIDs.subtracting(clearedIDs)
+        let finalIDs = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
+        XCTAssertTrue(expectedSurvivors.isSubset(of: finalIDs),
+                      "Gravity must move surviving gems without changing their identities")
+        let spawnedIDs = finalIDs.subtracting(originalIDs)
+        let originalNamespace = originalIDs.first?.namespace ?? 0
+        let highestOriginalSequence = originalIDs.map(\.sequence).max() ?? 0
+        XCTAssertTrue(spawnedIDs.allSatisfy { $0.namespace == originalNamespace && $0.sequence > highestOriginalSequence },
+                      "Refill must allocate fresh monotonically increasing identities within the engine namespace")
+        XCTAssertEqual(finalIDs.count, 64)
+        XCTAssertEqual(finalIDs.count, engine.board.flatMap { $0 }.compactMap { $0?.id }.count)
+    }
+
+
+    func testCodableRoundTripPreservesIdentityAllocatorAcrossFutureRefills() throws {
+        var original = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 9191)
+        let data = try JSONEncoder().encode(original)
+        var restored = try JSONDecoder().decode(GameEngine.self, from: data)
+
+        let originalTurn = original.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        let restoredTurn = restored.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        XCTAssertEqual(originalTurn.score, restoredTurn.score)
+        XCTAssertEqual(originalTurn.cascades, restoredTurn.cascades)
+        XCTAssertEqual(original.board, restored.board)
+        let identities = original.board.flatMap { $0 }.compactMap { $0?.id }
+        XCTAssertEqual(Set(identities).count, identities.count)
+    }
+
+    func testLegacyEngineSaveWithoutGemIDsMigratesToUniqueIdentities() throws {
+        let engine = GameEngine(seed: 8080)
+        let encoded = try JSONEncoder().encode(engine)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        var rows = try XCTUnwrap(object["board"] as? [[Any]])
+        for row in rows.indices {
+            for column in rows[row].indices {
+                guard var gem = rows[row][column] as? [String: Any] else { continue }
+                gem.removeValue(forKey: "id")
+                rows[row][column] = gem
+            }
+        }
+        object["board"] = rows
+        object.removeValue(forKey: "resolutionWaveLimit")
+        object.removeValue(forKey: "identityNamespace")
+        object.removeValue(forKey: "nextGemIdentity")
+        object.removeValue(forKey: "refillScript")
+        object.removeValue(forKey: "refillScriptCursor")
+        let legacyData = try JSONSerialization.data(withJSONObject: object)
+        let restored = try JSONDecoder().decode(GameEngine.self, from: legacyData)
+        let identities = restored.board.flatMap { $0 }.compactMap { $0?.id }
+        XCTAssertEqual(identities.count, 64)
+        XCTAssertFalse(identities.contains(.legacy))
+        XCTAssertEqual(Set(identities).count, identities.count)
+    }
+
+
+
+    func testPrismColourTransformationRetainsPrismIdentityInEventSnapshot() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .pearl, power: .prism)
+        board[3][4] = Gem(kind: .ruby)
+        var engine = GameEngine(seedBoard: board, seed: 616)
+        let prismIdentity = engine.board[3][3]?.id
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+
+        XCTAssertTrue(result.isValid)
+        guard let clearEvent = result.events.first(where: { $0.phase == .matchCleared }) else {
+            return XCTFail("Expected prism activation clear checkpoint")
+        }
+        XCTAssertEqual(clearEvent.board[3][4]?.id, prismIdentity)
+        XCTAssertEqual(clearEvent.board[3][4]?.power, GemPower.none)
+    }
+
+
+    func testScriptedRefillForcesAReproducibleSecondCascade() throws {
+        let script: [GemKind] = [.ruby, .ruby, .ruby]
+        var original = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 717,
+                                  resolutionWaveLimit: 30, refillScript: script)
+        let encoded = try JSONEncoder().encode(original)
+        var restored = try JSONDecoder().decode(GameEngine.self, from: encoded)
+
+        let originalResult = original.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        let restoredResult = restored.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        XCTAssertTrue(originalResult.isValid)
+        XCTAssertGreaterThanOrEqual(originalResult.cascades, 2)
+        XCTAssertFalse(originalResult.resolutionLimitReached)
+        XCTAssertEqual(original.board, restored.board)
+        XCTAssertEqual(originalResult.events.map(\.phase), restoredResult.events.map(\.phase))
+        XCTAssertEqual(originalResult.events.map(\.affected), restoredResult.events.map(\.affected))
+        XCTAssertEqual(originalResult.events.map(\.board), restoredResult.events.map(\.board))
+
+        guard let firstRefill = originalResult.events.first(where: {
+            $0.phase == .boardRefilled && $0.cascadeIndex == 1
+        }) else {
+            return XCTFail("Expected first refill checkpoint")
+        }
+        XCTAssertEqual(firstRefill.board[0][0]?.kind, .ruby)
+        XCTAssertEqual(firstRefill.board[0][1]?.kind, .ruby)
+        XCTAssertEqual(firstRefill.board[0][2]?.kind, .ruby)
+
+        guard let secondClear = originalResult.events.first(where: {
+            $0.phase == .matchCleared && $0.cascadeIndex == 2
+        }) else {
+            return XCTFail("Scripted refill should produce a second cascade")
+        }
+        XCTAssertTrue((0..<3).allSatisfy {
+            secondClear.affected.contains(GridPoint(row: 0, column: $0))
+        })
+    }
+
+    func testResolutionCutoffRecoversToStablePlayableBoard() {
+        var engine = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 414,
+                                resolutionWaveLimit: 0)
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue(result.resolutionLimitReached)
+        XCTAssertEqual(result.cascades, 0)
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty,
+                      "Cutoff recovery must not leave a board with automatic matches")
+        XCTAssertTrue(engine.isPlayable,
+                      "Cutoff recovery must return a stable playable board when topology permits")
+        XCTAssertTrue(result.boardPlayable)
+    }
+
+    func testSpecialGemCreationRetainsTheAnchorGemsIdentity() {
+        var board = cleanBoard()
+        board[3][0] = Gem(kind: .ruby)
+        board[3][1] = Gem(kind: .ruby)
+        board[3][2] = Gem(kind: .sapphire)
+        board[3][3] = Gem(kind: .ruby)
+        board[3][4] = Gem(kind: .sapphire)
+        board[2][2] = Gem(kind: .ruby)
+        var engine = GameEngine(seedBoard: board, seed: 515)
+        let identityMovingIntoAnchor = engine.board[2][2]?.id
+        let result = engine.swap(GridPoint(row: 3, column: 2), GridPoint(row: 2, column: 2))
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(result.createdPower, .row)
+        guard let clearEvent = result.events.first(where: { $0.phase == .matchCleared }) else {
+            return XCTFail("Expected the special-gem creation checkpoint")
+        }
+        XCTAssertEqual(clearEvent.board[3][2]?.id, identityMovingIntoAnchor)
+        XCTAssertEqual(clearEvent.board[3][2]?.power, GemPower.row)
     }
 
     func testLaunchCampaignContainsThirtyDistinctAuthoredStages() {

@@ -180,20 +180,20 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
 
     private static var configuredAdUnitID: String? {
-        if let configured = Bundle.main.object(forInfoDictionaryKey: "SweetRealmsRewardedAdUnitID") as? String,
-           !configured.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           configured != testAdUnitID {
-            return configured
-        }
         #if DEBUG
         return testAdUnitID
         #else
+        // Release ads remain disabled until the UMP consent flow is integrated
+        // and the publisher supplies production application/unit identifiers.
         return nil
         #endif
     }
 
     override init() {
         super.init()
+        // Debug uses Google's official test unit. Release remains disabled
+        // until consent handling and publisher configuration are implemented.
+        guard Self.configuredAdUnitID != nil else { return }
         Task { _ = await MobileAds.shared.start(); await loadAd() }
     }
 

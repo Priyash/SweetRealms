@@ -97,3 +97,12 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - GameCore tests are deterministic and reproduce failing boards.
 - Frame time/node count are measured on physical devices before performance claims.
 - Purchases/ads are not called production-ready until sandbox, consent and recovery checks pass.
+
+
+## Batch milestone — 2026-12-18
+
+- Added the gameplay UI smoke-test target and simulator workflow coverage for campaign HUD, settings navigation, shop navigation and relaunch restoration.
+- Added a deterministic campaign simulation matrix covering all 30 authored stages, eight fixed seeds and each level's full move budget.
+- Added booster and blocker regressions for hammer validation, prism collection, blast damage, blocker-vs-gem scoring and authoritative terminal event snapshots.
+- Added Docs/CAMPAIGN_SIMULATION.md to define what the mechanical metrics mean and prevent first-legal-move results from being mistaken for player difficulty or win-rate data.
+- Pending validation: the complete batch must pass GameCore tests, app builds on all four simulator devices and UI smoke tests before merge.

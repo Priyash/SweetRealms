@@ -5,9 +5,11 @@ final class GameplaySmokeTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false, voiceOver: Bool = false) {
+    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false,
+                           voiceOver: Bool = false, scenario: String? = nil) {
         app.launchArguments = [firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
         if voiceOver { app.launchArguments.append("--uitesting-voiceover") }
+        if let scenario { app.launchArguments.append(scenario) }
         app.launch()
     }
 
@@ -68,6 +70,33 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Level")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
+    }
+
+    func testWinResultCanAdvanceToNextLevel() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-win")
+
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        let nextLevel = app.buttons["NEXT LEVEL"]
+        XCTAssertTrue(nextLevel.exists)
+        nextLevel.tap()
+
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Level 2")
+        ).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+    }
+
+    func testLossWithNoLivesRoutesToTreasureShop() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-loss")
+
+        XCTAssertTrue(app.staticTexts["ONE MORE TRY"].waitForExistence(timeout: 10))
+        let restoreLives = app.buttons["RESTORE LIVES"]
+        XCTAssertTrue(restoreLives.exists)
+        restoreLives.tap()
+
+        XCTAssertTrue(app.navigationBars["Treasure Shop"].waitForExistence(timeout: 5))
     }
 
     func testSettingsCanOpenAndDismiss() {

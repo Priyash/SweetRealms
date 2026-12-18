@@ -106,3 +106,25 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Added booster and blocker regressions for hammer validation, prism collection, blast damage, blocker-vs-gem scoring and authoritative terminal event snapshots.
 - Added Docs/CAMPAIGN_SIMULATION.md to define what the mechanical metrics mean and prevent first-legal-move results from being mistaken for player difficulty or win-rate data.
 - Pending validation: the complete batch must pass GameCore tests, app builds on all four simulator devices and UI smoke tests before merge.
+
+
+## Gem identity and animation recovery batch — 2026-12-18
+
+- Gem identity is now a Codable, immutable namespace/sequence pair. The namespace is derived from the deterministic engine seed; a monotonic per-engine sequence prevents reuse after a gem is cleared and distinguishes newly seeded level engines.
+- Legacy saves and fixture boards without identity metadata are normalized deterministically during engine decoding/initialization. The engine persists its namespace and next identity sequence so future refills continue without aliasing.
+- Special-gem creation and prism transformation retain the identity of the gem being transformed.
+- Turn-event board snapshots carry the identities. SpriteKit now indexes gem nodes by identity and keeps a coordinate index for input/clear feedback. Gravity and refill diffs move the existing survivor node from its prior position; newly spawned gems enter from above their gravity segment.
+- Background/foreground and resize recovery cancel stale actions and snap directly to the authoritative GameCore board.
+- Regression coverage now checks unique IDs, namespace isolation between seeded engines, identity preservation through gravity, allocator continuity after Codable restore, legacy save migration and deterministic forced safety-cutoff recovery.
+- UI smoke coverage adds accessible board/booster/hint identifiers and foreground recovery checks.
+
+**Validation status:** changes are on the follow-on engineering branch and require exact-head four-device simulator CI. No physical-device animation/performance claim is made.
+
+## Remaining after this batch
+
+- Run and review exact-head simulator and UI test results; repair any failures before merge.
+- Extend special-power × blocker × booster and win/loss/save-resume UI coverage.
+- Complete moderated campaign playtests and tune levels from player outcomes, not policy-agent results.
+- Production commerce still requires App Store Connect product configuration, sandbox evidence and a server-authoritative transaction/wallet backend.
+- Ads still require publisher IDs, consent SDK integration/configuration and regional validation.
+- Privacy, VoiceOver/Dynamic Type/contrast audit, physical-device profiling, release signing, crash diagnostics and TestFlight operations remain explicit release gates.

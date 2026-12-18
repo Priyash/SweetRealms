@@ -65,3 +65,11 @@
 ## Release decision rule
 
 A release gate is complete only when there is reproducible evidence (automated test, device test report, configuration validation, approved asset/license record or operational runbook). A checked source-code task is not proof of App Store compliance. Never ship with sample ad IDs, unverified purchase products, placeholder legal URLs, missing privacy disclosures or untested purchase recovery.
+
+
+## Accessibility and interaction validation — 2026-12-18
+
+- [ ] Validate the consolidated 30-level campaign, tutorial, selection/reduced-motion behaviour and VoiceOver board actions together on the exact milestone head.
+- [ ] Complete physical-iPhone VoiceOver testing: 64-cell focus order, spoken labels, two-cell swap, Hammer targeting, focus restoration after cascades, and blocker state updates.
+- [ ] Confirm the board accessibility landmark remains discoverable in both standard and VoiceOver modes; retain UI regression coverage for relaunch and foreground recovery.
+- [ ] Complete Dynamic Type, contrast, colour-independent gem identification and Reduce Motion audits before release.

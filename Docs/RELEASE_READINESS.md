@@ -27,8 +27,8 @@
 - [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
 - [ ] Complete special-power × blocker × booster interaction coverage. Failed shuffle recovery is now transactional and has an impossible-topology rollback regression; exact-head CI remains pending.
 - [ ] Complete exact-head CI validation for identity-preserving SpriteKit gravity/refill, selection feedback, animation-settlement input gating and interruption recovery; profile the animations on physical devices.
-- [x] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption fallback implemented. Automated app-level round-trip/corruption tests are added in the session testability batch and remain pending exact-head CI; cloud/cross-device recovery remains out of scope.
-- [x] Add first-launch guide UI automation for all instructional steps, completion and dismissal persistence after relaunch.
+- [ ] Verify full active-level state persistence (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption fallback. Automated app-level round-trip/corruption tests are added; exact-head CI must pass. Cloud/cross-device recovery remains out of scope.
+- [ ] Pass first-launch guide UI automation for all instructional steps, completion and dismissal persistence after relaunch (test added; exact-head CI pending).
 - [ ] Add the remaining gameplay UI journeys for valid/invalid swaps, win/loss, booster targeting, shop, interrupted purchase and full relaunch/resume. The first-launch guide is a concise primer, not yet an action-reactive tutorial. App-level session tests now cover save/restore, corrupt-save fallback, retry, level progression and life regeneration; exact-head CI is pending.
 - [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification. Selection outline and system Reduce Motion handling are implemented in the follow-on UX branch; verify focus order and actual reduced-motion behaviour on device.
 - [ ] Profile frame time, memory, node count, thermal behaviour and animation completion on supported physical iPhones.
@@ -73,3 +73,13 @@ A release gate is complete only when there is reproducible evidence (automated t
 - [ ] Complete physical-iPhone VoiceOver testing: 64-cell focus order, spoken labels, two-cell swap, Hammer targeting, focus restoration after cascades, and blocker state updates.
 - [ ] Confirm the board accessibility landmark remains discoverable in both standard and VoiceOver modes; retain UI regression coverage for relaunch and foreground recovery.
 - [ ] Complete Dynamic Type, contrast, colour-independent gem identification and Reduce Motion audits before release.
+
+
+## Accelerated milestone evidence added
+
+- Player journey acceptance and automated/manual test matrix: Docs/PLAYER_JOURNEY_ACCEPTANCE.md.
+- Human campaign balancing protocol and ethical thresholds: Docs/CAMPAIGN_PLAYTEST_PROTOCOL.md. Human sessions are not yet performed.
+- Physical-device animation/performance measurement protocol: Docs/PHYSICAL_DEVICE_PROFILING.md. No physical-device traces are yet available.
+- Server-authoritative wallet contract and StoreKit sandbox matrix: Docs/SERVER_AUTHORITATIVE_WALLET.md. Backend and App Store Connect credentials are not present.
+- UMP consent, privacy inventory and TestFlight operations checklist: Docs/PRIVACY_CONSENT_AND_TESTFLIGHT.md. Consent and production release gates remain incomplete.
+- Local consumable grant delivery is transaction-ID idempotent in the player-journey milestone; it does not replace a server-authoritative wallet.

@@ -114,8 +114,11 @@ final class GameplaySmokeTests: XCTestCase {
         let firstCell = app.buttons["game.cell.0.0"]
         XCTAssertTrue(firstCell.exists)
         firstCell.tap()
-        XCTAssertTrue(firstCell.label.contains("selected"),
-                      "The selected cell must be announced in its accessibility label.")
+        let selectedLabel = expectation(
+            for: NSPredicate(format: "label CONTAINS[cd] %@", "selected"),
+            evaluatedWith: firstCell
+        )
+        wait(for: [selectedLabel], timeout: 5)
 
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)

@@ -156,7 +156,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
         let clearedState = expectation(
-            for: NSPredicate(format: "label CONTAINS[c] %@", "selected") .not(),
+            for: NSPredicate(format: "NOT (label CONTAINS[c] %@)", "selected"),
             evaluatedWith: firstCell
         )
         wait(for: [clearedState], timeout: 5)

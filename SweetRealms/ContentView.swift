@@ -1,3 +1,4 @@
+import GameCore
 import SwiftUI
 import SpriteKit
 import StoreKit
@@ -5,6 +6,8 @@ import StoreKit
 struct ContentView: View {
     @EnvironmentObject private var store: StoreManager
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @State private var voiceOverSelection: GridPoint?
     @StateObject private var game = GameSession()
     @State private var showingShop = false
     @State private var showingSettings = false
@@ -142,16 +145,111 @@ struct ContentView: View {
 
     private var board: some View {
         GeometryReader { geo in
-            SpriteView(scene: scene, options: [.ignoresSiblingOrder])
-                .frame(width: geo.size.width, height: geo.size.width)
-                .clipShape(RoundedRectangle(cornerRadius: 25))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Match-three game board")
-                .accessibilityHint("An eight by eight grid. Select a jewel and an adjacent jewel to swap.")
-                .accessibilityIdentifier("game.board")
-                .overlay(RoundedRectangle(cornerRadius: 25).stroke(.white.opacity(0.2), lineWidth: 1))
-                .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
-        }.aspectRatio(1, contentMode: .fit)
+            ZStack {
+                SpriteView(scene: scene, options: [.ignoresSiblingOrder])
+                    .frame(width: geo.size.width, height: geo.size.width)
+                    .accessibilityHidden(voiceOverEnabled)
+
+                if voiceOverEnabled {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: GameEngine.size),
+                        spacing: 0
+                    ) {
+                        ForEach(0..<GameEngine.size, id: \.self) { row in
+                            ForEach(0..<GameEngine.size, id: \.self) { column in
+                                let point = GridPoint(row: row, column: column)
+                                Button {
+                                    handleVoiceOverBoardTap(point)
+                                } label: {
+                                    Color.clear
+                                        .contentShape(Rectangle())
+                                        .frame(maxWidth: .infinity)
+                                        .aspectRatio(1, contentMode: .fit)
+                                }
+                                .accessibilityLabel(voiceOverLabel(for: point))
+                                .accessibilityHint(voiceOverSelection == point
+                                    ? "Selected. Choose an adjacent jewel to swap."
+                                    : "Double tap to select this cell.")
+                                .accessibilityIdentifier("game.cell.\\(row).\\(column)")
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Eight by eight jewel board")
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.width)
+            .clipShape(RoundedRectangle(cornerRadius: 25))
+            .accessibilityElement(children: voiceOverEnabled ? .contain : .ignore)
+            .accessibilityLabel("Match-three game board")
+            .accessibilityHint(voiceOverEnabled
+                ? "An eight by eight grid. Select a jewel, then an adjacent jewel to swap."
+                : "An eight by eight grid. Select a jewel and an adjacent jewel to swap.")
+            .accessibilityIdentifier("game.board")
+            .overlay(RoundedRectangle(cornerRadius: 25).stroke(.white.opacity(0.2), lineWidth: 1))
+            .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+
+    private func voiceOverLabel(for point: GridPoint) -> String {
+        if let hitPoints = game.engine.blockers[point] {
+            return "Row \\(point.row + 1), column \\(point.column + 1), crystal lock, \\(hitPoints) hits remaining"
+        }
+        guard let gem = game.engine.board[point.row][point.column] else {
+            return "Row \\(point.row + 1), column \\(point.column + 1), empty cell"
+        }
+        var label = "Row \\(point.row + 1), column \\(point.column + 1), \\(String(describing: gem.kind)) gem"
+        if gem.power != .none { label += ", \\(String(describing: gem.power)) power" }
+        if voiceOverSelection == point { label += ", selected" }
+        return label
+    }
+
+    private func handleVoiceOverBoardTap(_ point: GridPoint) {
+        if game.selectedBooster == .hammer {
+            let result = game.use(.hammer, at: point)
+            voiceOverSelection = nil
+            if result.isValid {
+                scene.playAccessibleBooster(result)
+            } else {
+                UIAccessibility.post(notification: .announcement, argument: "Hammer cannot be used on that cell.")
+            }
+            return
+        }
+
+        guard let selected = voiceOverSelection else {
+            voiceOverSelection = point
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: "Selected row \\(point.row + 1), column \\(point.column + 1). Choose an adjacent jewel."
+            )
+            return
+        }
+        if selected == point {
+            voiceOverSelection = nil
+            UIAccessibility.post(notification: .announcement, argument: "Selection cleared.")
+            return
+        }
+
+        let adjacent = abs(selected.row - point.row) + abs(selected.column - point.column) == 1
+        guard adjacent else {
+            voiceOverSelection = point
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: "Selection moved to row \\(point.row + 1), column \\(point.column + 1). Choose an adjacent jewel."
+            )
+            return
+        }
+
+        voiceOverSelection = nil
+        let result = game.swap(selected, point)
+        if result.isValid {
+            scene.playAccessibleSwap(from: selected, to: point, result: result)
+            UIAccessibility.post(notification: .announcement, argument: "Swap made.")
+        } else {
+            UIAccessibility.post(notification: .announcement, argument: "That swap does not make a match.")
+        }
     }
 
     private var boosterBar: some View {

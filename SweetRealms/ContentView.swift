@@ -143,6 +143,10 @@ struct ContentView: View {
         .shadow(color: .purple.opacity(0.3), radius: 14, y: 6)
     }
 
+    private var exposesVoiceOverControls: Bool {
+        voiceOverEnabled || ProcessInfo.processInfo.arguments.contains("--uitesting-voiceover")
+    }
+
     private var board: some View {
         GeometryReader { geo in
             ZStack {
@@ -150,7 +154,7 @@ struct ContentView: View {
                     .frame(width: geo.size.width, height: geo.size.width)
                     .accessibilityHidden(voiceOverEnabled)
 
-                if voiceOverEnabled {
+                if exposesVoiceOverControls {
                     LazyVGrid(
                         columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: GameEngine.size),
                         spacing: 0
@@ -181,9 +185,9 @@ struct ContentView: View {
             }
             .frame(width: geo.size.width, height: geo.size.width)
             .clipShape(RoundedRectangle(cornerRadius: 25))
-            .accessibilityElement(children: voiceOverEnabled ? .contain : .ignore)
+            .accessibilityElement(children: exposesVoiceOverControls ? .contain : .ignore)
             .accessibilityLabel("Match-three game board")
-            .accessibilityHint(voiceOverEnabled
+            .accessibilityHint(exposesVoiceOverControls
                 ? "An eight by eight grid. Select a jewel, then an adjacent jewel to swap."
                 : "An eight by eight grid. Select a jewel and an adjacent jewel to swap.")
             .accessibilityIdentifier("game.board")

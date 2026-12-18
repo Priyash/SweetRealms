@@ -475,8 +475,8 @@ final class GameEngineTests: XCTestCase {
         board[3][3] = Gem(kind: .ruby)
         board[3][4] = Gem(kind: .sapphire)
         board[2][2] = Gem(kind: .ruby)
-        let identityMovingIntoAnchor = board[2][2]?.id
         var engine = GameEngine(seedBoard: board, seed: 515)
+        let identityMovingIntoAnchor = engine.board[2][2]?.id
         let result = engine.swap(GridPoint(row: 3, column: 2), GridPoint(row: 2, column: 2))
 
         XCTAssertTrue(result.isValid)

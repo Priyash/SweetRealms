@@ -212,11 +212,8 @@ struct ContentView: View {
 
     private func handleVoiceOverBoardTap(_ point: GridPoint) {
         if game.selectedBooster == .hammer {
-            let result = game.use(.hammer, at: point)
             voiceOverSelection = nil
-            if result.isValid {
-                scene.playAccessibleBooster(result)
-            } else {
+            if !scene.performAccessibleBooster(.hammer, at: point, session: game) {
                 UIAccessibility.post(notification: .announcement, argument: "Hammer cannot be used on that cell.")
             }
             return
@@ -247,9 +244,7 @@ struct ContentView: View {
         }
 
         voiceOverSelection = nil
-        let result = game.swap(selected, point)
-        if result.isValid {
-            scene.playAccessibleSwap(from: selected, to: point, result: result)
+        if scene.performAccessibleSwap(from: selected, to: point, session: game) {
             UIAccessibility.post(notification: .announcement, argument: "Swap made.")
         } else {
             UIAccessibility.post(notification: .announcement, argument: "That swap does not make a match.")

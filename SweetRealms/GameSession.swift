@@ -102,7 +102,7 @@ final class GameSession: ObservableObject {
     var nextLifeSeconds: Int {
         guard lives < maxLives else { return 0 }
         let last = defaults.double(forKey: "sr.life.last")
-        return max(0, Int(30 * 60 - (now().timeIntervalSince1970 - last)))
+        return min(30 * 60, max(0, Int(30 * 60 - (now().timeIntervalSince1970 - last))))
     }
 
     @discardableResult
@@ -110,7 +110,7 @@ final class GameSession: ObservableObject {
         guard status == .playing else { return TurnResult() }
         let result = engine.swap(first, second)
         guard result.isValid else { toast = "Try a move that makes a match"; return result }
-        moves -= 1
+        moves = max(0, moves - 1)
         apply(result)
         finishTurn()
         return result
@@ -134,7 +134,10 @@ final class GameSession: ObservableObject {
             result = engine.activatePrism(kind: mostCommon)
         case .shuffle:
             GameAudioManager.shared.play(.shuffle)
-            engine.shuffle()
+            guard engine.shuffle() else {
+                toast = "The board could not be safely reshuffled"
+                return TurnResult()
+            }
             coins -= booster.cost
             persistCoins()
             selectedBooster = nil
@@ -227,8 +230,7 @@ final class GameSession: ObservableObject {
            collectedCount >= definition.collectionTarget,
            blockersRemaining == 0 {
             status = .won
-            coins += 80
-            persistCoins()
+            addCoins(80)
             toast = "Realm restored! +80 coins"
         } else if moves <= 0 {
             status = .lost

@@ -25,10 +25,10 @@
 - [ ] Run the complete GameCore suite and iOS UI automation on every pull request.
 - [ ] Expand deterministic seeded-refill and forced cutoff-recovery coverage across more blocker layouts; current tests include a scripted second-cascade fixture and assert the final-board invariant.
 - [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
-- [ ] Complete special-power × blocker × booster interaction coverage.
+- [ ] Complete special-power × blocker × booster interaction coverage. Failed shuffle recovery is now transactional and has an impossible-topology rollback regression; exact-head CI remains pending.
 - [ ] Complete exact-head CI validation for identity-preserving SpriteKit gravity/refill and interruption recovery; profile the animations on physical devices.
-- [ ] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption recovery.
-- [ ] Add UI tests for first launch/tutorial, valid and invalid swaps, win/loss, boosters, shop, interrupted purchase and relaunch/resume.
+- [x] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption fallback implemented. Automated app-level round-trip/corruption tests are added in the session testability batch and remain pending exact-head CI; cloud/cross-device recovery remains out of scope.
+- [ ] Add UI tests for first launch/tutorial, valid and invalid swaps, win/loss, boosters, shop, interrupted purchase and relaunch/resume. App-level session tests now cover save/restore, corrupt-save fallback, retry, level progression and life regeneration; exact-head CI is pending.
 - [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification.
 - [ ] Profile frame time, memory, node count, thermal behaviour and animation completion on supported physical iPhones.
 - [ ] Configure release signing, bundle metadata, versioning, TestFlight distribution and crash diagnostics.

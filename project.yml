@@ -34,12 +34,25 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms
-        PRODUCT_NAME: Sweet Realms
+        PRODUCT_NAME: SweetRealms
         INFOPLIST_KEY_CFBundleDisplayName: Sweet Realms
         INFOPLIST_FILE: SweetRealms/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+  SweetRealmsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SweetRealmsTests
+    dependencies:
+      - target: SweetRealms
+      - package: GameCore
+        product: GameCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.tests
+        GENERATE_INFOPLIST_FILE: YES
   SweetRealmsUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -57,7 +70,9 @@ schemes:
     build:
       targets:
         SweetRealms: all
+        SweetRealmsTests: [test]
         SweetRealmsUITests: [test]
     test:
       targets:
+        - SweetRealmsTests
         - SweetRealmsUITests

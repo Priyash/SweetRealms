@@ -125,7 +125,7 @@ public struct GameEngine: Codable {
         board = try values.decode([[Gem?]].self, forKey: .board)
         blockers = try values.decode([GridPoint: Int].self, forKey: .blockers)
         generator = try values.decode(SeededGenerator.self, forKey: .generator)
-        resolutionWaveLimit = max(0, min(30, values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
+        resolutionWaveLimit = max(0, min(30, try values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
         normalizeGemIdentities()
     }
 

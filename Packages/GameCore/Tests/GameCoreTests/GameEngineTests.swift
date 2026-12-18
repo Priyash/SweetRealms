@@ -498,7 +498,7 @@ final class GameEngineTests: XCTestCase {
             return XCTFail("Expected prism activation clear checkpoint")
         }
         XCTAssertEqual(clearEvent.board[3][4]?.id, prismIdentity)
-        XCTAssertEqual(clearEvent.board[3][4]?.power, .none)
+        XCTAssertEqual(clearEvent.board[3][4]?.power, GemPower.none)
     }
 
     func testResolutionCutoffRecoversToStablePlayableBoard() {

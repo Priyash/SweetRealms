@@ -83,9 +83,13 @@ struct ContentView: View {
                 #endif
                 scene.drawBoard()
                 GameAudioManager.shared.startMusic(named: "realm_theme")
-                if ProcessInfo.processInfo.arguments.contains("--uitesting-first-launch") {
+                let launchArguments = ProcessInfo.processInfo.arguments
+                if launchArguments.contains("--uitesting-first-launch") {
                     tutorialCompleted = false
                     showingTutorial = true
+                } else if launchArguments.contains("--uitesting-complete-tutorial") {
+                    tutorialCompleted = true
+                    showingTutorial = false
                 } else if !tutorialCompleted {
                     showingTutorial = true
                 }

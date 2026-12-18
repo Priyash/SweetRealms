@@ -16,7 +16,7 @@ final class GameplaySmokeTests: XCTestCase {
 
         let title = app.staticTexts["tutorial.step.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Make your first match")
+        XCTAssertEqual(title.label, "Try the glowing swap")
 
         app.buttons["tutorial.continue"].tap()
         let specialStep = expectation(for: NSPredicate(format: "label == %@", "Create powerful jewels"), evaluatedWith: title)

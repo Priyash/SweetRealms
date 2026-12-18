@@ -23,7 +23,8 @@
 ## P0 — Required before external TestFlight
 
 - [ ] Run the complete GameCore suite and iOS UI automation on every pull request.
-- [ ] Add deterministic scripted refill/cascade-cutoff tests and assert the final-board invariant.\n- [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
+- [ ] Add deterministic scripted refill/cascade-cutoff tests and assert the final-board invariant.
+- [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
 - [ ] Complete special-power × blocker × booster interaction coverage.
 - [ ] Complete exact-head CI validation for identity-preserving SpriteKit gravity/refill and interruption recovery; profile the animations on physical devices.
 - [ ] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption recovery.

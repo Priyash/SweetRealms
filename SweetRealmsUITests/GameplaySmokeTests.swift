@@ -46,6 +46,11 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["campaign.level.30"].exists,
                       "The atlas must contain all thirty authored campaign stages.")
+        let levelNodes = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "campaign.level.")
+        )
+        XCTAssertEqual(levelNodes.count, 30,
+                       "Every authored stage must be represented by one map node.")
         XCTAssertTrue(app.buttons["campaign.level.1"].isEnabled)
         XCTAssertFalse(app.buttons["campaign.level.2"].isEnabled,
                        "Stages beyond the unlocked frontier must not be selectable.")

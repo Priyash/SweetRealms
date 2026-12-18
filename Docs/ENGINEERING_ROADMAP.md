@@ -187,3 +187,12 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - The ordered turn-event queue waits for that checkpoint's scheduled visuals to settle before advancing and only unlocks player input after the terminal event.
 - Reduce Motion uses the shorter no-travel path; interruption/resize recovery still cancels queued actions and reconciles directly to the authoritative engine state.
 - Exact-head UI tests and physical-device frame/latency profiling remain required.
+
+
+## Consolidated accessibility and campaign milestone — 2026-12-18
+
+- Integrate the Realm Atlas, selection feedback, Reduce Motion, and VoiceOver board navigation on one milestone branch rather than stacked feature PRs.
+- VoiceOver board cells expose row/column, gem kind, special power and crystal-lock hit points; adjacent selection drives the existing GameSession and SpriteKit resolution path.
+- Keep a stable board accessibility container identifier in both VoiceOver and standard accessibility modes so UI automation and assistive-technology grouping do not remove the board landmark.
+- Simulator UI regressions must cover board discoverability and foreground recovery with the accessibility container present. Physical-device VoiceOver focus order, rotor behaviour, touch exploration, contrast and Dynamic Type remain manual release gates.
+- The exact-head four-device iOS simulator matrix is required after the combined branch is complete; no individual feature branch is considered a release candidate.

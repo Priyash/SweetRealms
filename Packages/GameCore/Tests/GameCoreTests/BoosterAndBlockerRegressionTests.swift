@@ -11,11 +11,16 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
     }
 
     func testPrismRejectsAbsentColourWithoutChangingBoardOrRandomState() {
-        let board = (0..<GameEngine.size).map { row in
+        var board = (0..<GameEngine.size).map { row in
             (0..<GameEngine.size).map { column in
                 Optional(Gem(kind: GemKind(rawValue: (row + column * 2) % 5) ?? .ruby))
             }
         }
+        board[3][0] = Gem(kind: .ruby)
+        board[3][1] = Gem(kind: .sapphire)
+        board[3][2] = Gem(kind: .ruby)
+        board[4][1] = Gem(kind: .ruby)
+
         var engine = GameEngine(seedBoard: board, seed: 710)
         var untouchedControl = engine
         let originalBoard = engine.board
@@ -28,11 +33,16 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         XCTAssertEqual(engine.board, originalBoard)
         XCTAssertEqual(engine.blockers, originalBlockers)
 
-        XCTAssertTrue(engine.shuffle())
-        XCTAssertTrue(untouchedControl.shuffle())
+        let move = (GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        let afterNoOp = engine.swap(move.0, move.1)
+        let control = untouchedControl.swap(move.0, move.1)
+        XCTAssertTrue(afterNoOp.isValid)
+        XCTAssertTrue(control.isValid)
         XCTAssertEqual(engine.board, untouchedControl.board,
                        "A rejected no-op booster must not consume seeded random state")
+        XCTAssertEqual(afterNoOp.events.map(\.phase), control.events.map(\.phase))
     }
+
 
     func testHammerClearsSelectedGemAndRestoresStableBoard() {
         let selected = GridPoint(row: 3, column: 3)
@@ -157,33 +167,69 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
 
     func testEverySpecialPairDamagesEachBlockerAtMostOncePerResolutionWave() {
         let powers: [GemPower] = [.none, .row, .column, .bomb, .prism]
-        let initialBlockers: [GridPoint: Int] = [
-            GridPoint(row: 3, column: 2): 10,
-            GridPoint(row: 3, column: 5): 10,
-            GridPoint(row: 2, column: 3): 10,
-            GridPoint(row: 4, column: 4): 10
+        let seeds: [UInt64] = [706, 1_706, 2_706]
+        let blockerLayouts: [[GridPoint: Int]] = [
+            [
+                GridPoint(row: 3, column: 2): 10,
+                GridPoint(row: 3, column: 5): 10,
+                GridPoint(row: 2, column: 3): 10,
+                GridPoint(row: 4, column: 4): 10
+            ],
+            [
+                GridPoint(row: 0, column: 3): 10,
+                GridPoint(row: 7, column: 3): 10,
+                GridPoint(row: 3, column: 0): 10,
+                GridPoint(row: 3, column: 7): 10
+            ],
+            [
+                GridPoint(row: 2, column: 1): 10,
+                GridPoint(row: 2, column: 6): 10,
+                GridPoint(row: 5, column: 1): 10,
+                GridPoint(row: 5, column: 6): 10
+            ]
         ]
-        for firstPower in powers {
-            for secondPower in powers {
-                if firstPower == .none && secondPower == .none { continue }
-                var board = cleanBoard()
-                board[3][3] = Gem(kind: .ruby, power: firstPower)
-                board[3][4] = Gem(kind: .sapphire, power: secondPower)
-                var engine = GameEngine(seedBoard: board, blockers: initialBlockers, seed: 706)
-                let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
-                XCTAssertTrue(result.isValid, "Special pair \(firstPower) + \(secondPower) must resolve")
-                var previousBlockers = initialBlockers
-                for event in result.events where event.phase == .matchCleared {
-                    for (point, previousHitPoints) in previousBlockers {
-                        let currentHitPoints = event.blockers[point] ?? 0
-                        XCTAssertGreaterThanOrEqual(currentHitPoints, previousHitPoints - 1,
-                            "Blocker at \(point) lost more than one hit point in one wave for \(firstPower) + \(secondPower)")
+
+        for seed in seeds {
+            for (layoutIndex, initialBlockers) in blockerLayouts.enumerated() {
+                for firstPower in powers {
+                    for secondPower in powers {
+                        if firstPower == .none && secondPower == .none { continue }
+                        var board = cleanBoard()
+                        board[3][3] = Gem(kind: .ruby, power: firstPower)
+                        board[3][4] = Gem(kind: .sapphire, power: secondPower)
+                        var engine = GameEngine(
+                            seedBoard: board,
+                            blockers: initialBlockers,
+                            seed: seed + UInt64(layoutIndex)
+                        )
+
+                        let result = engine.swap(
+                            GridPoint(row: 3, column: 3),
+                            GridPoint(row: 3, column: 4)
+                        )
+
+                        XCTAssertTrue(result.isValid,
+                                      "Special pair \(firstPower) + \(secondPower) must resolve for seed \(seed), layout \(layoutIndex)")
+                        var previousBlockers = initialBlockers
+                        for event in result.events where event.phase == .matchCleared {
+                            for (point, previousHP) in previousBlockers {
+                                let currentHP = event.blockers[point] ?? 0
+                                XCTAssertLessThanOrEqual(currentHP, previousHP,
+                                                         "Blocker health must never increase during resolution")
+                                XCTAssertLessThanOrEqual(previousHP - currentHP, 1,
+                                    "Blocker at \(point) lost more than one hit point in one wave for \(firstPower) + \(secondPower)")
+                            }
+                            previousBlockers = event.blockers
+                        }
+                        XCTAssertFalse(result.resolutionLimitReached,
+                                       "Special pair \(firstPower) + \(secondPower) hit the safety cutoff")
+                        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+                        XCTAssertEqual(result.events.last?.board, engine.board)
+                        XCTAssertEqual(result.events.last?.blockers, engine.blockers)
+                        XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
+                        XCTAssertTrue(engine.isPlayable)
                     }
-                    previousBlockers = event.blockers
                 }
-                XCTAssertEqual(result.events.last?.phase, .turnCompleted)
-                XCTAssertTrue(engine.isPlayable)
             }
         }
-    }
-}
+    }}

@@ -154,3 +154,12 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 
 **Next remaining work:** finish the expanded GameCore interaction matrix for special-power × blocker × booster semantics; add deterministic session-level tests for win/loss, retry and save corruption recovery; complete first-launch/tutorial and full gameplay UI journeys; then conduct human campaign playtests and tune levels from observed outcomes. Production commerce, consent, privacy, accessibility and physical-device profiling remain release gates.
 
+
+
+## First-launch and booster correctness milestone — 2026-12-18
+
+- Added a lightweight, three-step first-launch guide covering adjacent matches, special jewels, objectives and optional boosters. Completion is persisted locally; players can skip it, and it does not return after relaunch.
+- Added an XCUITest journey for first-launch display, each guide step, completion, and persisted dismissal after app relaunch. Existing simulator smoke tests explicitly start with the guide completed so their outcomes remain isolated.
+- Hardened Prism activation: a requested colour with no matching gems returns an invalid no-op. It no longer enters empty-seed resolution, where board recovery could otherwise change the board and make the activation appear successful.
+- Added a deterministic GameCore regression proving an absent-colour Prism leaves the board, blockers and seeded random stream unchanged.
+- This milestone adds the onboarding entry path, not a live action-reactive tutorial. A future tutorial iteration should teach swaps and special-gem creation in-context without blocking the first playable board.

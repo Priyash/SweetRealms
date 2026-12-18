@@ -353,7 +353,6 @@ final class GameScene: SKScene {
         let node: SKNode
         if let occupant = gemNodes[point],
            (occupant.userData?["gemID"] as? NSNumber)?.uint64Value != gem.id {
-            let oldID = (occupant.userData?["gemID"] as? NSNumber)?.uint64Value ?? 0
             gemNodes.removeValue(forKey: point)
             // Keep the displaced node indexed by identity: it may move to a
             // different destination later in this same board diff.

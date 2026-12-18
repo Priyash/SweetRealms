@@ -10,6 +10,30 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         }
     }
 
+    func testPrismRejectsAbsentColourWithoutChangingBoardOrRandomState() {
+        let board = (0..<GameEngine.size).map { row in
+            (0..<GameEngine.size).map { column in
+                Optional(Gem(kind: GemKind(rawValue: (row + column * 2) % 5) ?? .ruby))
+            }
+        }
+        var engine = GameEngine(seedBoard: board, seed: 710)
+        var untouchedControl = engine
+        let originalBoard = engine.board
+        let originalBlockers = engine.blockers
+
+        let result = engine.activatePrism(kind: .pearl)
+
+        XCTAssertFalse(result.isValid)
+        XCTAssertTrue(result.events.isEmpty)
+        XCTAssertEqual(engine.board, originalBoard)
+        XCTAssertEqual(engine.blockers, originalBlockers)
+
+        XCTAssertTrue(engine.shuffle())
+        XCTAssertTrue(untouchedControl.shuffle())
+        XCTAssertEqual(engine.board, untouchedControl.board,
+                       "A rejected no-op booster must not consume seeded random state")
+    }
+
     func testHammerClearsSelectedGemAndRestoresStableBoard() {
         let selected = GridPoint(row: 3, column: 3)
         var engine = GameEngine(seedBoard: cleanBoard(), seed: 701)

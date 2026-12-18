@@ -4,6 +4,7 @@ import GameCore
 struct CampaignMapView: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onSelectLevel: (Int) -> Void
 
     private let chapters: [(title: String, subtitle: String, tint: Color, deep: Color)] = [
@@ -56,8 +57,12 @@ struct CampaignMapView: View {
                 .scrollIndicators(.hidden)
                 .onAppear {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-                        withAnimation(.easeInOut(duration: 0.45)) {
-                            proxy.scrollTo("campaign.level.\(game.level)", anchor: .center)
+                        if reduceMotion {
+                            proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+                        } else {
+                            withAnimation(.easeInOut(duration: 0.45)) {
+                                proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+                            }
                         }
                     }
                 }

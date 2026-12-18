@@ -81,4 +81,42 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         XCTAssertEqual(result.events.last?.board, engine.board)
         XCTAssertEqual(result.events.last?.blockers, engine.blockers)
     }
+
+    func testEverySpecialPairDamagesEachBlockerAtMostOncePerResolutionWave() {
+        let powers: [GemPower] = [.none, .row, .column, .bomb, .prism]
+        let initialBlockers: [GridPoint: Int] = [
+            GridPoint(row: 3, column: 2): 10,
+            GridPoint(row: 3, column: 5): 10,
+            GridPoint(row: 2, column: 3): 10,
+            GridPoint(row: 4, column: 4): 10
+        ]
+
+        for firstPower in powers {
+            for secondPower in powers {
+                var board = cleanBoard()
+                board[3][3] = Gem(kind: .ruby, power: firstPower)
+                board[3][4] = Gem(kind: .sapphire, power: secondPower)
+                var engine = GameEngine(seedBoard: board, blockers: initialBlockers, seed: 706)
+
+                let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+
+                XCTAssertTrue(result.isValid, "Special pair \(firstPower) + \(secondPower) must resolve")
+                var previousBlockers = initialBlockers
+                for event in result.events where event.phase == .matchCleared {
+                    for (point, previousHitPoints) in previousBlockers {
+                        let currentHitPoints = event.blockers[point] ?? 0
+                        XCTAssertGreaterThanOrEqual(
+                            currentHitPoints,
+                            previousHitPoints - 1,
+                            "Blocker at \(point) lost more than one hit point in one wave for \(firstPower) + \(secondPower)"
+                        )
+                    }
+                    previousBlockers = event.blockers
+                }
+                XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+                XCTAssertTrue(engine.isPlayable)
+            }
+        }
+    }
+
 }

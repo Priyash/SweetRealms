@@ -25,3 +25,20 @@ Booster regressions independently cover hammer target validation, prism collecti
 ## How to use the report
 
 Use the generated XCTest attachment as a deterministic baseline. A level with poor objective progress is a candidate for manual playtesting, not an automatic reason to change its move budget. Tune difficulty only after human playtests record completion rate, retries, moves remaining, objective progress on loss, invalid move rate and time-to-first-valid-move. Do not tune solely to maximise session length or monetisation.
+
+
+## Policy comparison experiment
+
+`CampaignPolicySimulationTests` adds a second, objective-aware move policy alongside the original first-legal stress policy. The engine now exposes `legalMoves()` in stable row-major order, and `hint()` delegates to the first element so hints and simulations share one move-validity implementation.
+
+The objective-greedy policy evaluates each legal move on a copied engine and uses a transparent immediate-value heuristic: score, target-colour collection, blockers cleared, cascade count and special-gem creation. Stable move order breaks ties. It is intentionally a shallow heuristic, not a search algorithm or a model of human decision-making.
+
+The policy report records:
+- Completed objectives per run and normalized objective progress at the end.
+- Remaining moves when a simulated run completes its objectives.
+- Score, target-colour collection, blockers remaining and cascade metrics.
+- Invalid move submissions and cascade safety cutoffs.
+
+The current matrix is four fixed seeds × 30 campaign levels × two policies. The report is useful for comparing deterministic engine behaviour and identifying levels that merit human playtesting. It does **not** estimate real-player completion probability, retry count, retention, or perceived difficulty. The greedy policy has no booster usage and no look-ahead beyond one move.
+
+Before changing campaign targets, collect moderated playtest observations including retries, move surplus on wins, objective progress on losses, booster use, invalid swaps and time-to-first-valid-move.

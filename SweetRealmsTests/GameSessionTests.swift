@@ -303,4 +303,39 @@ final class GameSessionTests: XCTestCase {
         XCTAssertTrue(session.engine.isPlayable)
     }
 
+    func testPurchaseGrantIsIdempotentAcrossReplayAndRelaunch() {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+
+        XCTAssertTrue(session.applyPurchaseGrant(transactionID: "storekit-transaction-1001", coins: 500, lives: 0))
+        XCTAssertFalse(session.applyPurchaseGrant(transactionID: "storekit-transaction-1001", coins: 500, lives: 0))
+        XCTAssertEqual(session.coins, 500)
+
+        let restored = makeSession(defaults: defaults)
+        XCTAssertFalse(restored.applyPurchaseGrant(transactionID: "storekit-transaction-1001", coins: 500, lives: 0))
+        XCTAssertEqual(restored.coins, 500,
+                       "A pending StoreManager replay after a crash must not duplicate wallet credit.")
+
+        XCTAssertTrue(restored.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
+        XCTAssertEqual(restored.lives, 5)
+        let afterLifeGrant = makeSession(defaults: defaults)
+        XCTAssertFalse(afterLifeGrant.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
+        XCTAssertEqual(afterLifeGrant.lives, 5)
+    }
+
+    func testWalletStateMigratesLegacyBalancesIntoAtomicWalletSnapshot() {
+        let defaults = isolatedDefaults()
+        defaults.set(275, forKey: "sr.coins")
+        defaults.set(3, forKey: "sr.lives")
+
+        let session = makeSession(defaults: defaults)
+        XCTAssertEqual(session.coins, 275)
+        XCTAssertEqual(session.lives, 3)
+
+        XCTAssertTrue(session.applyPurchaseGrant(transactionID: "storekit-transaction-migration", coins: 100, lives: 1))
+        let restored = makeSession(defaults: defaults)
+        XCTAssertEqual(restored.coins, 375)
+        XCTAssertEqual(restored.lives, 4)
+    }
+
 }

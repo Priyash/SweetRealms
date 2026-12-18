@@ -190,6 +190,7 @@ final class GameScene: SKScene {
     private var isAnimatingTurn = false
     private var reduceMotionEnabled: Bool { UIAccessibility.isReduceMotionEnabled }
     private var animationGeneration: UInt64 = 0
+    private var pendingBoardMotionDuration: TimeInterval = 0
     private var boardRect = CGRect.zero
     private var renderedGeometrySize = CGSize.zero
     private var boardBackgroundNode: SKSpriteNode?
@@ -232,6 +233,7 @@ final class GameScene: SKScene {
             renderedGeometrySize = .zero
             return
         }
+        pendingBoardMotionDuration = 0
         let side = max(0, min(size.width - 12, size.height - 12))
         let cell = side / CGFloat(GameEngine.size)
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
@@ -405,12 +407,14 @@ final class GameScene: SKScene {
             node.position = startPosition
             let distance = abs(startPosition.y - center.y)
             let duration = min(0.38, max(0.12, Double(distance / max(1, cell)) * 0.065))
+            pendingBoardMotionDuration = max(pendingBoardMotionDuration, duration)
             let fall = SKAction.move(to: center, duration: duration)
             fall.timingMode = .easeIn
             node.run(fall, withKey: "fall")
         } else {
             node.position = center
             if isNew && !reduceMotionEnabled {
+                pendingBoardMotionDuration = max(pendingBoardMotionDuration, 0.20)
                 node.setScale(0.82)
                 node.run(.sequence([.scale(to: 1.06, duration: 0.12), .scale(to: 1.0, duration: 0.08)]), withKey: "entrance")
             }
@@ -731,8 +735,11 @@ final class GameScene: SKScene {
             ]), withKey: "turn-resolution")
         case .boardRefilled:
             drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
+            let settleDuration = reduceMotionEnabled
+                ? 0.10
+                : max(0.22, pendingBoardMotionDuration + 0.04)
             run(.sequence([
-                .wait(forDuration: reduceMotionEnabled ? 0.10 : 0.22),
+                .wait(forDuration: settleDuration),
                 .run { [weak self] in self?.playResolutionEvents(events, index: index + 1, generation: generation) }
             ]), withKey: "turn-resolution")
         case .turnCompleted:

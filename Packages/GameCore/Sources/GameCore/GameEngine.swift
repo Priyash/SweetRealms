@@ -87,6 +87,7 @@ public struct GameEngine: Codable {
     public private(set) var board: [[Gem?]]
     public private(set) var blockers: [GridPoint: Int]
     private var generator: SeededGenerator
+    private var resolutionWaveLimit: Int
 
     private mutating func makeGem(kind: GemKind, power: GemPower = .none) -> Gem {
         let used = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != 0 })
@@ -117,13 +118,14 @@ public struct GameEngine: Codable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case board, blockers, generator }
+    private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         board = try values.decode([[Gem?]].self, forKey: .board)
         blockers = try values.decode([GridPoint: Int].self, forKey: .blockers)
         generator = try values.decode(SeededGenerator.self, forKey: .generator)
+        resolutionWaveLimit = max(0, min(30, values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
         normalizeGemIdentities()
     }
 
@@ -132,10 +134,12 @@ public struct GameEngine: Codable {
         try values.encode(board, forKey: .board)
         try values.encode(blockers, forKey: .blockers)
         try values.encode(generator, forKey: .generator)
+        try values.encode(resolutionWaveLimit, forKey: .resolutionWaveLimit)
     }
 
-    public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
+    public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max), resolutionWaveLimit: Int = 30) {
         generator = SeededGenerator(seed: seed)
+        self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         for row in 0..<Self.size {
@@ -151,8 +155,9 @@ public struct GameEngine: Codable {
         ensurePlayable()
     }
 
-    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64 = 0xA11CE) {
+    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64 = 0xA11CE, resolutionWaveLimit: Int = 30) {
         generator = SeededGenerator(seed: seed)
+        self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
         self.blockers = blockers.filter { Self.isInside($0.key) && $0.value > 0 }
         if seedBoard.count == Self.size && seedBoard.allSatisfy({ $0.count == Self.size }) {
             board = seedBoard
@@ -303,7 +308,7 @@ public struct GameEngine: Codable {
         var result = TurnResult(isValid: true)
         var pending = seeds
         var chain = 0
-        while !pending.isEmpty && chain < 30 {
+        while !pending.isEmpty && chain < resolutionWaveLimit {
             chain += 1
             result.cascades = chain
             let expanded = expandSpecials(pending)

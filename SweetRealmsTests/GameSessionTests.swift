@@ -287,6 +287,8 @@ final class GameSessionTests: XCTestCase {
     func testPrismAndShuffleBoostersChargeExactlyOnceWithoutSpendingMoves() {
         let defaults = isolatedDefaults()
         defaults.set(500, forKey: "sr.coins")
+        // Keep Prism from completing Level 1 and granting the victory coin bonus.
+        defaults.set(11, forKey: "sr.level")
         let session = makeSession(defaults: defaults)
         let originalMoves = session.moves
 

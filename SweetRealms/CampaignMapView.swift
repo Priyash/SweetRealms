@@ -206,6 +206,50 @@ private struct RealmTrailSection: View {
                         .offset(x: geometry.size.width * 0.40, y: height * 0.48)
 
                     Canvas { context, size in
+                        // Layer small realm landmarks behind the route so each act
+                        // reads as a place to explore, not a list of buttons.
+                        for landmark in 0..<5 {
+                            let centerX = CGFloat((landmark * 83 + chapterNumber * 41 + 28) % max(1, Int(size.width)))
+                            let baseY = CGFloat(116 + landmark * 152)
+                            let width = CGFloat(34 + (landmark % 3) * 9)
+                            let height = CGFloat(42 + (landmark % 2) * 22)
+                            var shape = Path()
+
+                            switch chapterNumber {
+                            case 1:
+                                // Layered evergreen canopy.
+                                shape.move(to: CGPoint(x: centerX, y: baseY - height))
+                                shape.addLine(to: CGPoint(x: centerX - width * 0.72, y: baseY - height * 0.42))
+                                shape.addLine(to: CGPoint(x: centerX - width * 0.30, y: baseY - height * 0.42))
+                                shape.addLine(to: CGPoint(x: centerX - width, y: baseY))
+                                shape.addLine(to: CGPoint(x: centerX + width, y: baseY))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.30, y: baseY - height * 0.42))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.72, y: baseY - height * 0.42))
+                                shape.closeSubpath()
+                            case 2:
+                                // Frosted mountain peaks.
+                                shape.move(to: CGPoint(x: centerX - width, y: baseY))
+                                shape.addLine(to: CGPoint(x: centerX - width * 0.18, y: baseY - height))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.12, y: baseY - height * 0.56))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.45, y: baseY - height * 0.82))
+                                shape.addLine(to: CGPoint(x: centerX + width, y: baseY))
+                                shape.closeSubpath()
+                            default:
+                                // Ember citadel towers and battlements.
+                                shape.addRoundedRect(in: CGRect(x: centerX - width, y: baseY - height * 0.72,
+                                                                width: width * 2, height: height * 0.72),
+                                                     cornerSize: CGSize(width: 4, height: 4))
+                                shape.addRect(CGRect(x: centerX - width * 0.92, y: baseY - height,
+                                                     width: width * 0.36, height: height * 0.34))
+                                shape.addRect(CGRect(x: centerX + width * 0.56, y: baseY - height,
+                                                     width: width * 0.36, height: height * 0.34))
+                            }
+
+                            context.fill(shape, with: .color(tint.opacity(0.075)))
+                            context.stroke(shape, with: .color(tint.opacity(0.16)),
+                                           style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
+                        }
+
                         let points = levels.indices.map { index in
                             CGPoint(x: size.width * horizontalTrail[index],
                                      y: 38 + CGFloat(index) * 82)

@@ -92,3 +92,11 @@ The concept mockup's glossy faceted gems, softly glowing board frame and starry 
 - [ ] Reduce Motion, VoiceOver, contrast and Dynamic Type are tested.
 - [ ] Final art/audio has documented ownership and licensing.
 - [ ] App Store screenshots are captured from the actual release candidate, not the concept mockup.
+
+
+## World map and campaign presentation
+
+- Keep the authored thirty-stage campaign connected through three ten-level realm acts.
+- The Realm Atlas should use vivid but semantically consistent realm colours, a winding route, readable jewel nodes, locked future stages and an unmistakable active-level marker.
+- Keep all level names visible, make milestone stages 10/20/30 visually distinct, and scroll the current stage into view on entry.
+- Use vector terrain, lighting and map landmarks as an extensible first pass; replace or supplement them with original commissioned realm art only when usage rights are documented.

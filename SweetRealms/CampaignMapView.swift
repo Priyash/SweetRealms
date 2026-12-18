@@ -181,10 +181,12 @@ private struct RealmTrailSection: View {
 
                 Spacer()
 
-                Text("\(levels.filter { startLevel + levels.firstIndex(where: { $0.name == $0.name })! <= highestUnlockedLevel }.count)/10")
+                Text("\(unlockedCount)/10")
                     .font(.system(size: 9, weight: .black, design: .rounded))
                     .foregroundStyle(tint)
-                    .opacity(0)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(tint.opacity(0.12), in: Capsule())
             }
 
             GeometryReader { geometry in
@@ -309,6 +311,7 @@ private struct RealmTrailSection: View {
     }
 
     private var chapterRange: String { "\(startLevel)–\(startLevel + levels.count - 1)" }
+    private var unlockedCount: Int { levels.indices.filter { startLevel + $0 <= highestUnlockedLevel }.count }
 
     private var chapterSymbol: String {
         switch chapterNumber {

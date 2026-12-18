@@ -373,6 +373,11 @@ final class GameScene: SKScene {
             addChild(node)
             gemNodes[point] = node
         }
+        // A cleared cell can be occupied again in the next checkpoint. Reuse the
+        // node, but never carry the previous clear animation's visual state forward.
+        node.removeAction(forKey: "turn-clear")
+        node.alpha = 1
+        node.setScale(1)
         node.userData?["gemKind"] = gem.kind.rawValue
         node.userData?["gemPower"] = gem.power.rawValue
         node.userData?["gridRow"] = point.row

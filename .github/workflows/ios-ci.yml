@@ -18,6 +18,8 @@ jobs:
   build-and-test:
     name: iOS 27.2 / ${{ matrix.device }}
     runs-on: xcode-27
+    # PRs use one representative simulator; main retains the full four-device matrix.
+    if: github.event_name != 'pull_request' || matrix.device == 'iPhone 18 Pro'
     timeout-minutes: 60
     strategy:
       fail-fast: false

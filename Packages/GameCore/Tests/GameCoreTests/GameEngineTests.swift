@@ -432,6 +432,22 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(finalIDs.count, engine.board.flatMap { $0 }.compactMap { $0?.id }.count)
     }
 
+
+    func testCodableRoundTripPreservesIdentityAllocatorAcrossFutureRefills() throws {
+        var original = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 9191)
+        let data = try JSONEncoder().encode(original)
+        var restored = try JSONDecoder().decode(GameEngine.self, from: data)
+
+        let originalTurn = original.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        let restoredTurn = restored.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        XCTAssertEqual(originalTurn.score, restoredTurn.score)
+        XCTAssertEqual(originalTurn.cascades, restoredTurn.cascades)
+        XCTAssertEqual(original.board, restored.board)
+        let identities = original.board.flatMap { $0 }.compactMap { $0?.id }
+        XCTAssertEqual(Set(identities).count, identities.count)
+    }
+
     func testLegacyEngineSaveWithoutGemIDsMigratesToUniqueIdentities() throws {
         let engine = GameEngine(seed: 8080)
         let encoded = try JSONEncoder().encode(engine)

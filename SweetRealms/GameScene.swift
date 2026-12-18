@@ -664,6 +664,7 @@ final class GameScene: SKScene {
               let point = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = point
         if session.selectedBooster == .hammer {
+            firstTouch = nil
             removeSelectionFeedback()
             let result = session.use(.hammer, at: point)
             guard result.isValid else {
@@ -730,7 +731,7 @@ final class GameScene: SKScene {
                 ]), withKey: "turn-clear")
             }
             run(.sequence([
-                .wait(forDuration: reduceMotionEnabled ? 0.06 : 0.12),
+                .wait(forDuration: reduceMotionEnabled ? 0.08 : 0.12),
                 .run { [weak self] in self?.playResolutionEvents(events, index: index + 1, generation: generation) }
             ]), withKey: "turn-resolution")
         case .boardRefilled:

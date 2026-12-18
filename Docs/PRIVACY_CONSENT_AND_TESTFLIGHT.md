@@ -2,9 +2,9 @@
 
 ## Current state
 
-The app privacy manifest declares no first-party tracking/data collection and includes the UserDefaults required-reason API declaration. Google Mobile Ads uses Google's official test ad unit in Debug; Release ad initialization is disabled until consent and publisher configuration exist. No analytics provider is enabled.
+The app privacy manifest declares no first-party tracking/data collection and includes the UserDefaults required-reason API declaration. Google UMP 3.1.0 is integrated through Swift Package Manager. Consent information is refreshed on app launch, required forms are presented, a privacy-options entry point appears when required, and rewarded-ad startup/load/show paths are gated on UMP canRequestAds. Debug uses Google's official test application ID and rewarded-ad unit; EEA geography is forced only with the explicit --uitesting-ump-eea argument. Release publisher application ID is intentionally empty and rewarded-ad unit configuration is absent, so Release fails closed. No analytics provider is enabled.
 
-This manifest does not certify third-party SDK behaviour. Review privacy manifests and data collection declarations for the exact shipped SDK versions. Production publisher IDs, UMP flow, approved privacy policy, App Store privacy answers, signing assets, crash-monitoring credentials and TestFlight evidence are not present.
+This manifest does not certify third-party SDK behaviour. Review privacy manifests and data collection declarations for the exact shipped SDK versions. Production publisher IDs, approved AdMob privacy messages, regional UMP validation, approved privacy policy, App Store privacy answers, signing assets, crash-monitoring credentials and TestFlight evidence are not present.
 
 ## UMP acceptance
 

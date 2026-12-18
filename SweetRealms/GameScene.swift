@@ -186,7 +186,9 @@ private enum GemTextureFactory {
 final class GameScene: SKScene {
     var session: GameSession?
     private var firstTouch: GridPoint?
+    private var selectionNode: SKShapeNode?
     private var isAnimatingTurn = false
+    private var reduceMotionEnabled: Bool { UIAccessibility.isReduceMotionEnabled }
     private var animationGeneration: UInt64 = 0
     private var boardRect = CGRect.zero
     private var renderedGeometrySize = CGSize.zero
@@ -283,10 +285,12 @@ final class GameScene: SKScene {
         }
 
         if let lastTurn {
-            boardFrameNode?.run(.sequence([
-                .scale(to: 1.018, duration: 0.08),
-                .scale(to: 1.0, duration: 0.18)
-            ]))
+            if !reduceMotionEnabled {
+                boardFrameNode?.run(.sequence([
+                    .scale(to: 1.018, duration: 0.08),
+                    .scale(to: 1.0, duration: 0.18)
+                ]))
+            }
             addTurnFeedback(lastTurn, cell: cell)
         }
 
@@ -397,7 +401,7 @@ final class GameScene: SKScene {
         node.removeAction(forKey: "fall")
         gemNodes[point] = node
 
-        if let startPosition, startPosition != center {
+        if let startPosition, startPosition != center, !reduceMotionEnabled {
             node.position = startPosition
             let distance = abs(startPosition.y - center.y)
             let duration = min(0.38, max(0.12, Double(distance / max(1, cell)) * 0.065))
@@ -406,7 +410,7 @@ final class GameScene: SKScene {
             node.run(fall, withKey: "fall")
         } else {
             node.position = center
-            if isNew {
+            if isNew && !reduceMotionEnabled {
                 node.setScale(0.82)
                 node.run(.sequence([.scale(to: 1.06, duration: 0.12), .scale(to: 1.0, duration: 0.08)]), withKey: "entrance")
             }
@@ -504,9 +508,10 @@ final class GameScene: SKScene {
         label.setScale(0.72)
         addChild(label)
         let appear = SKAction.group([
-            .fadeIn(withDuration: 0.12),
-            .scale(to: 1.0, duration: 0.16),
-            .moveBy(x: 0, y: cell * 0.18, duration: 0.52)
+            .fadeIn(withDuration: reduceMotionEnabled ? 0.08 : 0.12),
+            .scale(to: 1.0, duration: reduceMotionEnabled ? 0.08 : 0.16),
+            .moveBy(x: 0, y: cell * (reduceMotionEnabled ? 0.04 : 0.18),
+                    duration: reduceMotionEnabled ? 0.16 : 0.52)
         ])
         appear.timingMode = .easeOut
         label.run(.sequence([
@@ -518,6 +523,7 @@ final class GameScene: SKScene {
     }
 
     private func addClearBurst(for points: Set<GridPoint>, cell: CGFloat) {
+        guard !reduceMotionEnabled else { return }
         for point in points.prefix(24) {
             let center = centerPoint(for: point, cell: cell)
             for index in 0..<4 {
@@ -560,10 +566,15 @@ final class GameScene: SKScene {
             ring.strokeColor = UIColor(red: 1, green: 0.91, blue: 0.35, alpha: 1)
             ring.fillColor = .clear
             ring.lineWidth = 4
-            ring.glowWidth = 10
+            ring.glowWidth = reduceMotionEnabled ? 3 : 10
             ring.zPosition = 10
             addChild(ring)
-            ring.run(.repeatForever(.sequence([.fadeAlpha(to: 0.25, duration: 0.42), .fadeAlpha(to: 1, duration: 0.42)])))
+            if !reduceMotionEnabled {
+                ring.run(.repeatForever(.sequence([
+                    .fadeAlpha(to: 0.25, duration: 0.42),
+                    .fadeAlpha(to: 1, duration: 0.42)
+                ])))
+            }
             hintNodes.append(ring)
         }
     }
@@ -577,6 +588,7 @@ final class GameScene: SKScene {
     /// authoritative; no partially animated board is persisted as game state.
     func pauseForInterruption() {
         firstTouch = nil
+        removeSelectionFeedback()
         animationGeneration &+= 1
         isAnimatingTurn = false
         removeAllActions()
@@ -588,6 +600,7 @@ final class GameScene: SKScene {
     /// Cancelling queued checkpoint actions prevents stale snapshots from replaying.
     func recoverToAuthoritativeState() {
         firstTouch = nil
+        removeSelectionFeedback()
         animationGeneration &+= 1
         isAnimatingTurn = false
         removeAllActions()
@@ -615,10 +628,39 @@ final class GameScene: SKScene {
         isAnimatingTurn = false
     }
 
+    private func showSelectionFeedback(at point: GridPoint) {
+        removeSelectionFeedback()
+        let cell = boardRect.width / CGFloat(GameEngine.size)
+        let ring = SKShapeNode(circleOfRadius: cell * 0.45)
+        ring.position = centerPoint(for: point, cell: cell)
+        ring.strokeColor = UIColor(red: 0.68, green: 0.98, blue: 1, alpha: 1)
+        ring.fillColor = UIColor(red: 0.35, green: 0.90, blue: 1, alpha: 0.08)
+        ring.lineWidth = 3
+        ring.glowWidth = reduceMotionEnabled ? 2 : 9
+        ring.zPosition = 12
+        addChild(ring)
+        selectionNode = ring
+
+        if !reduceMotionEnabled {
+            ring.run(.repeatForever(.sequence([
+                .group([.scale(to: 1.08, duration: 0.22), .fadeAlpha(to: 0.68, duration: 0.22)]),
+                .group([.scale(to: 1.0, duration: 0.22), .fadeAlpha(to: 1.0, duration: 0.22)])
+            ])), withKey: "selection-pulse")
+        }
+    }
+
+    private func removeSelectionFeedback() {
+        selectionNode?.removeAllActions()
+        selectionNode?.removeFromParent()
+        selectionNode = nil
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !isAnimatingTurn, let touch = touches.first, let point = gridPoint(from: touch.location(in: self)), let session else { return }
+        guard !isAnimatingTurn, let touch = touches.first,
+              let point = gridPoint(from: touch.location(in: self)), let session else { return }
         firstTouch = point
         if session.selectedBooster == .hammer {
+            removeSelectionFeedback()
             let result = session.use(.hammer, at: point)
             guard result.isValid else {
                 firstTouch = nil
@@ -629,14 +671,18 @@ final class GameScene: SKScene {
             GameAudioManager.shared.play(.hammer)
             playResolutionEvents(result.events, generation: generation)
         } else {
+            showSelectionFeedback(at: point)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !isAnimatingTurn, let touch = touches.first, let first = firstTouch, let second = gridPoint(from: touch.location(in: self)), let session else { return }
+        guard !isAnimatingTurn, let touch = touches.first, let first = firstTouch else { return }
         firstTouch = nil
-        guard first != second else { return }
+        removeSelectionFeedback()
+        guard let second = gridPoint(from: touch.location(in: self)), let session,
+              first != second else { return }
+
         let result = session.swap(first, second)
         if result.isValid {
             GameAudioManager.shared.play(.swap)
@@ -656,6 +702,11 @@ final class GameScene: SKScene {
         }
     }
 
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        firstTouch = nil
+        removeSelectionFeedback()
+    }
+
 
     private func playResolutionEvents(_ events: [TurnEvent], index: Int = 0, generation: UInt64) {
         guard generation == animationGeneration, isAnimatingTurn else { return }
@@ -667,19 +718,21 @@ final class GameScene: SKScene {
         switch event.phase {
         case .matchCleared:
             GameAudioManager.shared.playMatch(gemCount: event.affected.count, cascade: event.cascadeIndex)
+            let clearDuration: TimeInterval = reduceMotionEnabled ? 0.06 : 0.10
             for point in event.affected {
                 childNode(withName: "gem-\(point.row)-\(point.column)")?.run(.group([
-                    .scale(to: 0.72, duration: 0.10), .fadeOut(withDuration: 0.10)
+                    .scale(to: reduceMotionEnabled ? 0.92 : 0.72, duration: clearDuration),
+                    .fadeOut(withDuration: clearDuration)
                 ]), withKey: "turn-clear")
             }
             run(.sequence([
-                .wait(forDuration: 0.12),
+                .wait(forDuration: reduceMotionEnabled ? 0.06 : 0.12),
                 .run { [weak self] in self?.playResolutionEvents(events, index: index + 1, generation: generation) }
             ]), withKey: "turn-resolution")
         case .boardRefilled:
             drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
             run(.sequence([
-                .wait(forDuration: 0.22),
+                .wait(forDuration: reduceMotionEnabled ? 0.10 : 0.22),
                 .run { [weak self] in self?.playResolutionEvents(events, index: index + 1, generation: generation) }
             ]), withKey: "turn-resolution")
         case .turnCompleted:
@@ -701,14 +754,16 @@ final class GameScene: SKScene {
         let secondStart = secondNode.position
         let firstEnd = returning ? firstStart : centerPoint(for: second, cell: cell)
         let secondEnd = returning ? secondStart : centerPoint(for: first, cell: cell)
-        let firstMove = SKAction.move(to: firstEnd, duration: returning ? 0.12 : 0.16)
-        let secondMove = SKAction.move(to: secondEnd, duration: returning ? 0.12 : 0.16)
+        let swapDuration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.16
+        let returnDuration: TimeInterval = reduceMotionEnabled ? 0.07 : 0.12
+        let firstMove = SKAction.move(to: firstEnd, duration: returning ? returnDuration : swapDuration)
+        let secondMove = SKAction.move(to: secondEnd, duration: returning ? returnDuration : swapDuration)
         firstMove.timingMode = .easeInEaseOut
         secondMove.timingMode = .easeInEaseOut
 
         if returning {
-            let firstOut = SKAction.move(to: centerPoint(for: second, cell: cell), duration: 0.10)
-            let secondOut = SKAction.move(to: centerPoint(for: first, cell: cell), duration: 0.10)
+            let firstOut = SKAction.move(to: centerPoint(for: second, cell: cell), duration: returnDuration * 0.8)
+            let secondOut = SKAction.move(to: centerPoint(for: first, cell: cell), duration: returnDuration * 0.8)
             firstOut.timingMode = .easeOut
             secondOut.timingMode = .easeOut
             firstNode.run(.sequence([firstOut, firstMove]), withKey: "turn-swap")
@@ -716,6 +771,15 @@ final class GameScene: SKScene {
                 guard generation == self.animationGeneration else { return }
                 completion()
             }]), withKey: "turn-swap")
+        } else if reduceMotionEnabled {
+            firstNode.run(firstMove, withKey: "turn-swap")
+            secondNode.run(.sequence([
+                secondMove,
+                .run {
+                    guard generation == self.animationGeneration else { return }
+                    completion()
+                }
+            ]), withKey: "turn-swap")
         } else {
             firstNode.run(.group([firstMove, .rotate(byAngle: .pi * 0.08, duration: 0.16)]), withKey: "turn-swap")
             secondNode.run(.sequence([

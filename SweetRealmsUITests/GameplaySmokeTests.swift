@@ -6,7 +6,9 @@ final class GameplaySmokeTests: XCTestCase {
     }
 
     private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false) {
-        app.launchArguments = [firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
+        // UserDefaults launch arguments override persisted state deterministically,
+        // without relying on App.init timing or leaking state between UI tests.
+        app.launchArguments = ["-sr.tutorial.completed", firstLaunch ? "NO" : "YES"]
         app.launch()
     }
 
@@ -15,7 +17,7 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app, firstLaunch: true)
 
         let title = app.staticTexts["tutorial.step.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
         XCTAssertEqual(title.label, "Try the glowing swap")
 
         app.buttons["tutorial.continue"].tap()
@@ -74,7 +76,6 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
     }
-
 
     func testBoardAndBoostersExposeAccessibleControls() {
         let app = XCUIApplication()

@@ -285,6 +285,10 @@ final class GameEngineTests: XCTestCase {
         for event in result.events {
             XCTAssertEqual(event.board.count, GameEngine.size)
             XCTAssertTrue(event.board.allSatisfy { $0.count == GameEngine.size })
+            let snapshotIDs = event.board.flatMap { $0 }.compactMap { $0?.id }
+            XCTAssertEqual(Set(snapshotIDs).count, snapshotIDs.count,
+                           "Every immutable event checkpoint must retain unique gem identities")
+            XCTAssertFalse(snapshotIDs.contains(.legacy))
             XCTAssertTrue(event.blockers.allSatisfy { point, hitPoints in
                 (0..<GameEngine.size).contains(point.row) &&
                 (0..<GameEngine.size).contains(point.column) &&

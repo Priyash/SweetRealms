@@ -217,7 +217,7 @@ final class GameScene: SKScene {
         if isAnimatingTurn { recoverToAuthoritativeState() } else { drawBoard() }
     }
 
-    func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil) {
+    func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil, animateGems: Bool = true) {
         guard let session else {
             removeAllChildren()
             tileNodes.removeAll()
@@ -235,7 +235,7 @@ final class GameScene: SKScene {
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
         let renderBoard = boardSnapshot ?? session.engine.board
         let renderBlockers = blockerSnapshot ?? session.engine.blockers
-        let motionStarts = captureGemMotionStarts(for: renderBoard, blockers: renderBlockers, cell: cell)
+        let motionStarts = animateGems ? captureGemMotionStarts(for: renderBoard, blockers: renderBlockers, cell: cell) : [:]
 
         // Keep static geometry and keyed gem/blocker nodes alive across checkpoints.
         // Only short-lived feedback and hint nodes are replaced.
@@ -290,7 +290,6 @@ final class GameScene: SKScene {
             addTurnFeedback(lastTurn, cell: cell)
         }
 
-        var visibleGems = Set<GridPoint>()
         var visibleGemIDs = Set<UInt64>()
         var visibleBlockers = Set<GridPoint>()
         for row in 0..<GameEngine.size {
@@ -300,7 +299,6 @@ final class GameScene: SKScene {
                                   y: boardRect.maxY - CGFloat(row + 1) * cell + 2,
                                   width: cell - 4, height: cell - 4)
                 if let gem = renderBoard[row][col] {
-                    visibleGems.insert(point)
                     visibleGemIDs.insert(gem.id)
                     addGem(gem, at: point, cell: cell, startPosition: motionStarts[gem.id])
                 }
@@ -588,7 +586,7 @@ final class GameScene: SKScene {
         cancelActionsRecursively(in: self)
         isPaused = false
         view?.isPaused = false
-        drawBoard()
+        drawBoard(animateGems: false)
     }
 
     private func cancelActionsRecursively(in node: SKNode) {

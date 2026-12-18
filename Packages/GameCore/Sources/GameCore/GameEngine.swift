@@ -108,6 +108,7 @@ public struct GameEngine: Codable {
 
     /// Migrates legacy saves and fixture boards that predate stable gem IDs.
     private mutating func normalizeGemIdentities() {
+        guard board.count == Self.size, board.allSatisfy({ $0.count == Self.size }) else { return }
         let reserved = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != 0 })
         var seen = Set<UInt64>()
         for row in 0..<Self.size {

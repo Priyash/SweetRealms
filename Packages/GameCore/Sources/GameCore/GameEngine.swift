@@ -503,6 +503,11 @@ public struct GameEngine: Codable {
     /// could be produced for the current blocker topology.
     @discardableResult
     public mutating func shuffle() -> Bool {
+        // Shuffle is transactional: an impossible blocker topology must not
+        // leave a partially randomized board or consume deterministic RNG state.
+        let originalBoard = board
+        let originalGenerator = generator
+        let originalNextGemIdentity = nextGemIdentity
         let movable = (0..<Self.size).flatMap { row in
             (0..<Self.size).compactMap { col -> GridPoint? in
                 let point = GridPoint(row: row, column: col)
@@ -511,7 +516,13 @@ public struct GameEngine: Codable {
         }
         let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
         for (index, point) in movable.enumerated() { board[point.row][point.column] = gems[index] }
-        return ensurePlayable()
+        guard ensurePlayable() else {
+            board = originalBoard
+            generator = originalGenerator
+            nextGemIdentity = originalNextGemIdentity
+            return false
+        }
+        return true
     }
 
     /// True only when the board is stable (no automatic matches) and at least one

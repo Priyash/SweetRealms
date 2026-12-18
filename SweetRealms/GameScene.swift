@@ -194,7 +194,7 @@ final class GameScene: SKScene {
     private var boardFrameNode: SKShapeNode?
     private var tileNodes: [GridPoint: SKShapeNode] = [:]
     private var gemNodes: [GridPoint: SKNode] = [:]
-    private var gemIdentityNodes: [UInt64: SKNode] = [:]
+    private var gemIdentityNodes: [GemIdentity: SKNode] = [:]
     private var blockerNodes: [GridPoint: SKNode] = [:]
     private var hintNodes: [SKShapeNode] = []
     private let palette: [GemKind: UIColor] = [
@@ -290,7 +290,7 @@ final class GameScene: SKScene {
             addTurnFeedback(lastTurn, cell: cell)
         }
 
-        var visibleGemIDs = Set<UInt64>()
+        var visibleGemIDs = Set<GemIdentity>()
         var visibleBlockers = Set<GridPoint>()
         for row in 0..<GameEngine.size {
             for col in 0..<GameEngine.size {
@@ -311,20 +311,26 @@ final class GameScene: SKScene {
         for identity in Array(gemIdentityNodes.keys) where !visibleGemIDs.contains(identity) {
             gemIdentityNodes.removeValue(forKey: identity)?.removeFromParent()
         }
-        gemNodes = gemNodes.filter { visibleGemIDs.contains(($0.value.userData?["gemID"] as? NSNumber)?.uint64Value ?? 0) }
+        gemNodes = gemNodes.filter { visibleGemIDs.contains(Self.gemIdentity(from: $0.value) ?? .legacy) }
         for point in Array(blockerNodes.keys) where !visibleBlockers.contains(point) {
             blockerNodes.removeValue(forKey: point)?.removeFromParent()
         }
         if let lastTurn { addClearBurst(for: lastTurn.cleared, cell: cell) }
     }
 
+    private static func gemIdentity(from node: SKNode) -> GemIdentity? {
+        guard let namespace = (node.userData?["gemIDNamespace"] as? NSNumber)?.uint64Value,
+              let sequence = (node.userData?["gemIDSequence"] as? NSNumber)?.uint64Value else { return nil }
+        return GemIdentity(namespace: namespace, sequence: sequence)
+    }
+
     /// Resolve animation origins by immutable gem identity, never by matching
     /// equal colours/powers. This preserves the correct sprite through duplicate
     /// gems, swaps, segmented gravity and cascaded refill checkpoints.
-    private func captureGemMotionStarts(for board: [[Gem?]], blockers: [GridPoint: Int], cell: CGFloat) -> [UInt64: CGPoint] {
+    private func captureGemMotionStarts(for board: [[Gem?]], blockers: [GridPoint: Int], cell: CGFloat) -> [GemIdentity: CGPoint] {
         guard !gemIdentityNodes.isEmpty else { return [:] }
         let previousPositions = gemIdentityNodes.mapValues { $0.position }
-        var starts: [UInt64: CGPoint] = [:]
+        var starts: [GemIdentity: CGPoint] = [:]
         for column in 0..<GameEngine.size {
             var segmentStart = 0
             for row in 0...GameEngine.size {
@@ -351,7 +357,7 @@ final class GameScene: SKScene {
         let isNew = gemIdentityNodes[gem.id] == nil
         let node: SKNode
         if let occupant = gemNodes[point],
-           (occupant.userData?["gemID"] as? NSNumber)?.uint64Value != gem.id {
+           Self.gemIdentity(from: occupant) != gem.id {
             // The occupant may be a survivor that will be re-keyed at a later
             // destination in this same board diff. Detach only the coordinate
             // mapping; the identity index remains authoritative.
@@ -382,7 +388,8 @@ final class GameScene: SKScene {
         node.removeAction(forKey: "turn-clear")
         node.alpha = 1
         node.setScale(1)
-        node.userData?["gemID"] = NSNumber(value: gem.id)
+        node.userData?["gemIDNamespace"] = NSNumber(value: gem.id.namespace)
+        node.userData?["gemIDSequence"] = NSNumber(value: gem.id.sequence)
         node.userData?["gemKind"] = gem.kind.rawValue
         node.userData?["gemPower"] = gem.power.rawValue
         node.userData?["gridRow"] = point.row

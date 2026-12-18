@@ -91,8 +91,16 @@ struct ContentView: View {
                 }
             }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
-            .onChange(of: store.coinGrant, initial: true) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
-            .onChange(of: store.lifeGrant, initial: true) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
+            .onChange(of: store.pendingGrants, initial: true) { _, grants in
+                for grant in grants {
+                    game.applyPurchaseGrant(
+                        transactionID: grant.transactionID,
+                        coins: grant.coins,
+                        lives: grant.lives
+                    )
+                    store.consumeGrant(transactionID: grant.transactionID)
+                }
+            }
         }
     }
 

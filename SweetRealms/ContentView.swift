@@ -427,6 +427,7 @@ struct FantasyBackdrop: View {
 struct ShopView: View {
     @EnvironmentObject private var store: StoreManager
     @EnvironmentObject private var game: GameSession
+    @EnvironmentObject private var consentManager: ConsentManager
     @Environment(\.dismiss) private var dismiss
     @StateObject private var rewardedAds = RewardedAdAdapter()
     private let coinPacks: [(String, String, String, Int)] = [
@@ -476,6 +477,10 @@ struct ShopView: View {
             .navigationTitle("Treasure Shop").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white) } }
             .task { await store.loadProducts() }
+            .onChange(of: consentManager.canRequestAds, initial: true) { _, canRequestAds in
+                guard canRequestAds else { return }
+                Task { await rewardedAds.startIfConsentAllowsAds() }
+            }
             .alert("Shop", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
                 Button("OK") { store.message = nil }
             } message: { Text(store.message ?? "") }

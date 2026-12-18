@@ -289,14 +289,14 @@ final class GameSession: ObservableObject {
             defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last")
             return
         }
-        let now = now().timeIntervalSince1970
+        let currentTimestamp = now().timeIntervalSince1970
         var last = defaults.double(forKey: "sr.life.last")
-        if last <= 0 { last = now; defaults.set(last, forKey: "sr.life.last") }
-        let restored = Int((now - last) / (30 * 60))
+        if last <= 0 { last = currentTimestamp; defaults.set(last, forKey: "sr.life.last") }
+        let restored = Int((currentTimestamp - last) / (30 * 60))
         guard restored > 0 else { return }
         lives = min(maxLives, lives + restored)
         defaults.set(lives, forKey: "sr.lives")
-        if lives == maxLives { defaults.set(now, forKey: "sr.life.last") }
+        if lives == maxLives { defaults.set(currentTimestamp, forKey: "sr.life.last") }
         else { defaults.set(last + Double(restored) * 30 * 60, forKey: "sr.life.last") }
     }
 

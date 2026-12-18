@@ -59,7 +59,7 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Merged PR #16 after all four iOS 27.2 simulator jobs passed on its exact head, including GameCore tests, four simulator builds/launches and the iPhone 18 Pro gameplay UI smoke suite.
 - Added a stable row-major `GameEngine.legalMoves()` API. `hasPossibleMoves()` and `hint()` now share this single legality implementation, avoiding separate move-enumeration logic in deterministic agents.
 - Added a deterministic campaign experiment comparing first-legal and one-ply objective-greedy policies across 30 levels and four fixed seeds. It records objective completion, normalized progress, remaining moves on simulated completion, cascade metrics, invalid moves and safety cutoffs. The report explicitly does not represent human win rates or retries.
-- The new engineering batch is pending CI; identity-preserving gem animation, dynamic SpriteKit node diffing, scripted refill/cascade cutoff, physical-device profiling, purchase verification, consent and accessibility remain separate release gates.
+- PR #17's campaign-policy work is awaiting its exact-head simulator CI. The follow-on branch implements namespaced gem identity, diff-driven SpriteKit survivor gravity/refill and deterministic interruption recovery; that branch requires its own exact-head CI. Scripted refill sequencing, exhaustive interaction coverage, physical-device profiling, purchase verification, consent and full accessibility remain separate release gates.
 
 ## Implementation sequence
 

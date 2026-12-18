@@ -507,6 +507,44 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(clearEvent.board[3][4]?.power, GemPower.none)
     }
 
+
+    func testScriptedRefillForcesAReproducibleSecondCascade() throws {
+        let script: [GemKind] = [.ruby, .ruby, .ruby]
+        var original = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 717,
+                                  resolutionWaveLimit: 30, refillScript: script)
+        let encoded = try JSONEncoder().encode(original)
+        var restored = try JSONDecoder().decode(GameEngine.self, from: encoded)
+
+        let originalResult = original.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        let restoredResult = restored.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        XCTAssertTrue(originalResult.isValid)
+        XCTAssertGreaterThanOrEqual(originalResult.cascades, 2)
+        XCTAssertFalse(originalResult.resolutionLimitReached)
+        XCTAssertEqual(original.board, restored.board)
+        XCTAssertEqual(originalResult.events.map(\\.phase), restoredResult.events.map(\\.phase))
+        XCTAssertEqual(originalResult.events.map(\\.affected), restoredResult.events.map(\\.affected))
+        XCTAssertEqual(originalResult.events.map(\\.board), restoredResult.events.map(\\.board))
+
+        guard let firstRefill = originalResult.events.first(where: {
+            $0.phase == .boardRefilled && $0.cascadeIndex == 1
+        }) else {
+            return XCTFail("Expected first refill checkpoint")
+        }
+        XCTAssertEqual(firstRefill.board[0][0]?.kind, .ruby)
+        XCTAssertEqual(firstRefill.board[0][1]?.kind, .ruby)
+        XCTAssertEqual(firstRefill.board[0][2]?.kind, .ruby)
+
+        guard let secondClear = originalResult.events.first(where: {
+            $0.phase == .matchCleared && $0.cascadeIndex == 2
+        }) else {
+            return XCTFail("Scripted refill should produce a second cascade")
+        }
+        XCTAssertTrue((0..<3).allSatisfy {
+            secondClear.affected.contains(GridPoint(row: 0, column: $0))
+        })
+    }
+
     func testResolutionCutoffRecoversToStablePlayableBoard() {
         var engine = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 414,
                                 resolutionWaveLimit: 0)

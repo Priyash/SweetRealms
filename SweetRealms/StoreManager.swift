@@ -180,9 +180,12 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
         #if DEBUG
         return testAdUnitID
         #else
-        // Release ads remain disabled until the UMP consent flow is integrated
-        // and the publisher supplies production application/unit identifiers.
-        return nil
+        guard let unitID = Bundle.main.object(
+            forInfoDictionaryKey: "SweetRealmsRewardedAdUnitID"
+        ) as? String, !unitID.isEmpty else {
+            return nil
+        }
+        return unitID
         #endif
     }
 

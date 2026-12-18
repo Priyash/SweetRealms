@@ -1,22 +1,22 @@
 # Sweet Realms — Production Release Readiness
 
-**Assessment date:** 2026-12-17  
+**Assessment date:** 2026-12-18  
 **Release status:** Not approved for App Store submission. Phase 1 device priority is iPhone 17 / 17e and iPhone 18 Pro / Pro Max. Simulator CI is not physical-device certification.
 
 ## Evidence-based status
 
 | Area | Current evidence | Release status |
 |---|---|---|
-| GameCore rules | Seeded Swift package tests; match, special-gem, blocker and shuffle regressions; stable legal-move enumeration and two-policy campaign experiment added in the current engineering PR | Pending exact-head CI; scripted cascade-cutoff and exhaustive interaction coverage remain |
+| GameCore rules | Seeded tests; stable legal-move enumeration; two-policy campaign experiment; namespaced immutable gem IDs; legacy-save migration; forced cutoff-recovery and identity-preservation tests added in follow-on branch | Pending exact-head CI; exhaustive interaction matrix remains |
 | iOS build | Four iOS 27.2 simulator jobs (iPhone 17, 17e, 18 Pro and 18 Pro Max) build, install and launch | Passing in CI; physical devices not verified |
-| SpriteKit rendering | Static geometry persists; dynamic gem/blocker nodes are recreated at checkpoints | Not complete; identity-preserving gravity/refill and interruption recovery remain |
+| SpriteKit rendering | Gem nodes indexed by immutable identity; board checkpoints diff survivor positions and animate refill entry; interruption/resize snaps to authoritative engine state | Pending exact-head simulator UI validation and physical-device profiling |
 | Progress persistence | Active board, blockers, score, moves, level, objectives, status and seeded RNG are now encoded in a versioned local save; existing coins/lives remain local | Local relaunch recovery merged in PR #8; simulator CI passed. Cloud/cross-device recovery and migration policy remain outstanding |
 | StoreKit | StoreKit 2 verification, entitlement refresh and restore plumbing | Not release-verified; sandbox matrix and server transaction recovery required |
 | Purchase grants | Verified grants now have a persisted transaction ledger and pending-grant replay | Improved local crash recovery; not a server-authoritative wallet or exactly-once cross-store credit guarantee |
 | Advertising | Google Mobile Ads SDK with official test application/ad-unit IDs | Test-only; production IDs, UMP consent, privacy disclosures and region/device validation required |
 | Privacy | No analytics provider is enabled by the product spec | Not complete; privacy manifest, policy, App Privacy answers and SDK data review required |
 | Content | 30 named campaign stages; fixed-seed mechanics stress and first-legal/objective-greedy policy experiments | Simulation evidence is mechanical only; human playtesting and tuning remain required |
-| Accessibility | No completed VoiceOver/contrast/dynamic type acceptance evidence | Not complete |
+| Accessibility | Board, booster and hint controls have accessible labels/identifiers in follow-on branch | Partial implementation only; full VoiceOver, contrast and Dynamic Type audit remains |
 | Art/audio | Audio event routing, persisted settings and asset manifest merged in PR #10; no audio files included | Not complete; original/licensed sound, music, final art and device listening tests remain |
 | Release operations | CI exists; no release signing, TestFlight, crash monitoring or support operations evidence | Not complete |
 
@@ -25,10 +25,10 @@
 - [ ] Run the complete GameCore suite and iOS UI automation on every pull request.
 - [ ] Add deterministic scripted refill/cascade-cutoff tests and assert the final-board invariant.\n- [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
 - [ ] Complete special-power × blocker × booster interaction coverage.
-- [ ] Preserve dynamic SpriteKit node identity across gravity/refill; recover deterministically after scene interruption, backgrounding, resize and re-entry.
+- [ ] Complete exact-head CI validation for identity-preserving SpriteKit gravity/refill and interruption recovery; profile the animations on physical devices.
 - [ ] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption recovery.
 - [ ] Add UI tests for first launch/tutorial, valid and invalid swaps, win/loss, boosters, shop, interrupted purchase and relaunch/resume.
-- [ ] Add VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification.
+- [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification.
 - [ ] Profile frame time, memory, node count, thermal behaviour and animation completion on supported physical iPhones.
 - [ ] Configure release signing, bundle metadata, versioning, TestFlight distribution and crash diagnostics.
 

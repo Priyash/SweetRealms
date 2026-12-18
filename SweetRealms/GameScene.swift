@@ -324,6 +324,7 @@ final class GameScene: SKScene {
     /// equal colours/powers. This preserves the correct sprite through duplicate
     /// gems, swaps, segmented gravity and cascaded refill checkpoints.
     private func captureGemMotionStarts(for board: [[Gem?]], blockers: [GridPoint: Int], cell: CGFloat) -> [UInt64: CGPoint] {
+        guard !gemIdentityNodes.isEmpty else { return [:] }
         let previousPositions = gemIdentityNodes.mapValues { $0.position }
         var starts: [UInt64: CGPoint] = [:]
         for column in 0..<GameEngine.size {
@@ -354,8 +355,8 @@ final class GameScene: SKScene {
            (occupant.userData?["gemID"] as? NSNumber)?.uint64Value != gem.id {
             let oldID = (occupant.userData?["gemID"] as? NSNumber)?.uint64Value ?? 0
             gemNodes.removeValue(forKey: point)
-            if oldID != 0 { gemIdentityNodes.removeValue(forKey: oldID) }
-            occupant.removeFromParent()
+            // Keep the displaced node indexed by identity: it may move to a
+            // different destination later in this same board diff.
         }
 
         if let existing = gemIdentityNodes[gem.id] {

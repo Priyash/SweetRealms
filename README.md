@@ -53,7 +53,7 @@ Create these identifiers exactly:
 Configure subscription groups, localizations, prices, tax/banking and review metadata in App Store Connect. Test with StoreKit Configuration and sandbox accounts.
 
 ## Monetisation status
-StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. Google Mobile Ads 13.13.0 is integrated with Google's official test app/ad-unit IDs. Release ad initialization now fails closed unless both real publisher application and rewarded-unit IDs are configured. Add a User Messaging Platform consent flow for applicable regions and complete privacy disclosures before enabling monetisation. Test ads are not revenue-generating production inventory.
+StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. Google Mobile Ads 13.13.0 is integrated with Google's official test app/ad-unit IDs. Release ad requests are disabled in Release builds until the User Messaging Platform consent flow and real publisher application/rewarded-unit configuration are complete. Debug uses Google's official test unit. Test ads are not revenue-generating production inventory.
 
 ## Production release status
 

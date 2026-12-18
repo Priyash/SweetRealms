@@ -26,10 +26,11 @@
 - [ ] Expand deterministic seeded-refill and forced cutoff-recovery coverage across more blocker layouts; current tests include a scripted second-cascade fixture and assert the final-board invariant.
 - [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
 - [ ] Complete special-power × blocker × booster interaction coverage. Failed shuffle recovery is now transactional and has an impossible-topology rollback regression; exact-head CI remains pending.
-- [ ] Complete exact-head CI validation for identity-preserving SpriteKit gravity/refill and interruption recovery; profile the animations on physical devices.
+- [ ] Complete exact-head CI validation for identity-preserving SpriteKit gravity/refill, selection feedback, animation-settlement input gating and interruption recovery; profile the animations on physical devices.
 - [x] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption fallback implemented. Automated app-level round-trip/corruption tests are added in the session testability batch and remain pending exact-head CI; cloud/cross-device recovery remains out of scope.
-- [ ] Add UI tests for first launch/tutorial, valid and invalid swaps, win/loss, boosters, shop, interrupted purchase and relaunch/resume. App-level session tests now cover save/restore, corrupt-save fallback, retry, level progression and life regeneration; exact-head CI is pending.
-- [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification.
+- [x] Add first-launch guide UI automation for all instructional steps, completion and dismissal persistence after relaunch.
+- [ ] Add the remaining gameplay UI journeys for valid/invalid swaps, win/loss, booster targeting, shop, interrupted purchase and full relaunch/resume. The first-launch guide is a concise primer, not yet an action-reactive tutorial. App-level session tests now cover save/restore, corrupt-save fallback, retry, level progression and life regeneration; exact-head CI is pending.
+- [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification. Selection outline and system Reduce Motion handling are implemented in the follow-on UX branch; verify focus order and actual reduced-motion behaviour on device.
 - [ ] Profile frame time, memory, node count, thermal behaviour and animation completion on supported physical iPhones.
 - [ ] Configure release signing, bundle metadata, versioning, TestFlight distribution and crash diagnostics.
 
@@ -47,6 +48,7 @@
 
 - [ ] Commission/approve original app icon, launch presentation, world/character/level-map art, sound effects and music with documented usage rights.
 - [ ] Run deterministic multi-seed campaign simulations for all 30 levels; conduct moderated human playtests and record difficulty/recovery findings.
+- [ ] Validate the 30-level Realm Atlas on supported iPhones for scroll-to-current-level, stage unlock persistence, touch targets, colour contrast, motion and VoiceOver.
 - [ ] Complete localization and right-to-left layout review for selected launch languages.
 - [ ] Publish privacy policy and support URL; complete App Privacy, age rating, export compliance, content rights and review notes.
 - [ ] Capture current-device App Store screenshots, preview video if used, description, keywords and localized metadata.
@@ -63,3 +65,11 @@
 ## Release decision rule
 
 A release gate is complete only when there is reproducible evidence (automated test, device test report, configuration validation, approved asset/license record or operational runbook). A checked source-code task is not proof of App Store compliance. Never ship with sample ad IDs, unverified purchase products, placeholder legal URLs, missing privacy disclosures or untested purchase recovery.
+
+
+## Accessibility and interaction validation — 2026-12-18
+
+- [ ] Validate the consolidated 30-level campaign, tutorial, selection/reduced-motion behaviour and VoiceOver board actions together on the exact milestone head.
+- [ ] Complete physical-iPhone VoiceOver testing: 64-cell focus order, spoken labels, two-cell swap, Hammer targeting, focus restoration after cascades, and blocker state updates.
+- [ ] Confirm the board accessibility landmark remains discoverable in both standard and VoiceOver modes; retain UI regression coverage for relaunch and foreground recovery.
+- [ ] Complete Dynamic Type, contrast, colour-independent gem identification and Reduce Motion audits before release.

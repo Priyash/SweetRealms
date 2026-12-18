@@ -8,6 +8,7 @@ final class GameSession: ObservableObject {
     @Published private(set) var score: Int
     @Published private(set) var moves: Int
     @Published private(set) var level: Int
+    @Published private(set) var highestUnlockedLevel: Int
     @Published private(set) var coins: Int
     @Published private(set) var lives: Int
     @Published private(set) var bestScore: Int
@@ -29,7 +30,14 @@ final class GameSession: ObservableObject {
         let collectedCount: Int
         let status: String
     }
+    private struct WalletState: Codable {
+        var coins: Int
+        var lives: Int
+        var appliedPurchaseTransactionIDs: Set<String>
+    }
+    private static let walletStateKey = "sr.walletState.v1"
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
+    private var appliedPurchaseTransactionIDs: Set<String>
     private var lifeTask: Task<Void, Never>?
     private let defaults: UserDefaults
     private let now: () -> Date
@@ -40,13 +48,19 @@ final class GameSession: ObservableObject {
          startsLifeTimer: Bool = true) {
         self.defaults = defaults
         self.now = now
-        coins = defaults.integer(forKey: "sr.coins").clamped(to: 0...999999)
-        lives = defaults.object(forKey: "sr.lives") as? Int ?? 5
+        let walletState = defaults.data(forKey: Self.walletStateKey)
+            .flatMap { try? JSONDecoder().decode(WalletState.self, from: $0) }
+        coins = (walletState?.coins ?? defaults.integer(forKey: "sr.coins")).clamped(to: 0...999999)
+        lives = min(8, max(0, walletState?.lives ?? (defaults.object(forKey: "sr.lives") as? Int ?? 5)))
+        appliedPurchaseTransactionIDs = walletState?.appliedPurchaseTransactionIDs ?? []
         bestScore = defaults.integer(forKey: "sr.best")
         let decodedSave = defaults.data(forKey: Self.activeLevelSaveKey)
             .flatMap { try? JSONDecoder().decode(ActiveLevelSave.self, from: $0) }
         let restored = decodedSave.flatMap { Self.isValid($0) ? $0 : nil }
         let savedLevel = max(1, restored?.level ?? defaults.integer(forKey: "sr.level"))
+        let unlockedLevel = max(savedLevel, max(1, defaults.integer(forKey: "sr.highestUnlockedLevel")))
+        highestUnlockedLevel = unlockedLevel
+        defaults.set(unlockedLevel, forKey: "sr.highestUnlockedLevel")
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition
@@ -174,6 +188,21 @@ final class GameSession: ObservableObject {
 
     func nextLevel() {
         level += 1
+        highestUnlockedLevel = max(highestUnlockedLevel, level)
+        defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
+        defaults.set(level, forKey: "sr.level")
+        beginLevel()
+    }
+
+    /// Start a previously unlocked stage from a fresh board. Choosing the
+    /// in-progress stage keeps its exact saved board and counters intact.
+    func selectLevel(_ requestedLevel: Int) {
+        guard requestedLevel > 0, requestedLevel <= highestUnlockedLevel else {
+            toast = "That realm path is still locked"
+            return
+        }
+        guard requestedLevel != level || status != .playing else { return }
+        level = requestedLevel
         defaults.set(level, forKey: "sr.level")
         beginLevel()
     }
@@ -188,19 +217,53 @@ final class GameSession: ObservableObject {
         persistCoins()
     }
 
+    /// Apply a verified consumable purchase once. The wallet balances and
+    /// transaction receipt are persisted together so replay after a crash is safe.
+    @discardableResult
+    func applyPurchaseGrant(transactionID: String, coins coinAmount: Int, lives lifeAmount: Int) -> Bool {
+        guard !transactionID.isEmpty,
+              !appliedPurchaseTransactionIDs.contains(transactionID) else { return false }
+        appliedPurchaseTransactionIDs.insert(transactionID)
+        coins = min(999999, max(0, coins + max(0, coinAmount)))
+        lives = min(maxLives, lives + max(0, lifeAmount))
+        persistWalletState()
+        return true
+    }
+
     func grantRewardedLife() { addLives(1); toast = "A life has been restored!" }
 
     func addLives(_ amount: Int) {
         lives = min(maxLives, lives + max(0, amount))
-        defaults.set(lives, forKey: "sr.lives")
         if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
+        persistWalletState()
     }
 
     func setPremium(_ enabled: Bool) {
         isPremium = enabled
         lives = min(maxLives, lives)
-        defaults.set(lives, forKey: "sr.lives")
+        persistWalletState()
     }
+
+    #if DEBUG
+    /// Deterministic terminal-state fixture for UI journey automation only.
+    func configureTerminalStateForUITesting(_ terminalStatus: LevelStatus) {
+        switch terminalStatus {
+        case .won:
+            score = targetScore
+            collectedCount = definition.collectionTarget
+            blockersRemaining = 0
+            status = .won
+        case .lost:
+            moves = 0
+            lives = 0
+            status = .lost
+            persistWalletState()
+        case .playing:
+            status = .playing
+        }
+        persistProgress()
+    }
+    #endif
 
     func claimDailyReward() {
         guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
@@ -230,13 +293,15 @@ final class GameSession: ObservableObject {
            collectedCount >= definition.collectionTarget,
            blockersRemaining == 0 {
             status = .won
+            highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
+            defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
             addCoins(80)
             toast = "Realm restored! +80 coins"
         } else if moves <= 0 {
             status = .lost
             lives = max(0, lives - 1)
-            defaults.set(lives, forKey: "sr.lives")
             if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
+            persistWalletState()
         }
         persistProgress()
     }
@@ -297,12 +362,24 @@ final class GameSession: ObservableObject {
         let restored = Int((currentTimestamp - last) / (30 * 60))
         guard restored > 0 else { return }
         lives = min(maxLives, lives + restored)
-        defaults.set(lives, forKey: "sr.lives")
         if lives == maxLives { defaults.set(currentTimestamp, forKey: "sr.life.last") }
         else { defaults.set(last + Double(restored) * 30 * 60, forKey: "sr.life.last") }
+        persistWalletState()
     }
 
-    private func persistCoins() { defaults.set(coins, forKey: "sr.coins") }
+    private func persistCoins() {
+        persistWalletState()
+    }
+
+    private func persistWalletState() {
+        let state = WalletState(coins: coins, lives: lives,
+                                appliedPurchaseTransactionIDs: appliedPurchaseTransactionIDs)
+        guard let data = try? JSONEncoder().encode(state) else { return }
+        defaults.set(data, forKey: Self.walletStateKey)
+        // Keep legacy keys in sync for older app versions; walletStateKey is authoritative.
+        defaults.set(coins, forKey: "sr.coins")
+        defaults.set(lives, forKey: "sr.lives")
+    }
 
     private var todayKey: String {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: now())

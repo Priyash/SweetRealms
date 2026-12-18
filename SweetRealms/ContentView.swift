@@ -68,7 +68,7 @@ struct ContentView: View {
             Spacer()
             currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
             Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
-            Button { showingSettings = true } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }
+            Button { showingSettings = true } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
         }
     }
 

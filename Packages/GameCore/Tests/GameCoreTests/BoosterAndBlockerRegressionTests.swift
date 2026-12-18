@@ -75,8 +75,14 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         XCTAssertTrue(result.cleared.contains(target))
         XCTAssertEqual(engine.blockers[blocker], 1)
         XCTAssertEqual(result.blockersCleared, 0)
-        XCTAssertEqual(result.score, result.cleared.count * 60,
-                       "Blocker cells must not be counted as cleared gems")
+        let expectedScore = result.events.filter { $0.phase == .matchCleared }.reduce(0) { total, event in
+            let gemCount = event.affected.filter { point in
+                event.board[point.row][point.column] != nil
+            }.count
+            return total + gemCount * 60 * event.cascadeIndex
+        }
+        XCTAssertEqual(result.score, expectedScore,
+                       "Only gem cells, never blocker cells, contribute to score")
         XCTAssertEqual(result.events.last?.blockers[blocker], 1)
         XCTAssertTrue(engine.isPlayable)
     }

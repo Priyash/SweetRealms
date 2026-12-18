@@ -425,6 +425,9 @@ final class GameEngineTests: XCTestCase {
         let finalIDs = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
         XCTAssertTrue(expectedSurvivors.isSubset(of: finalIDs),
                       "Gravity must move surviving gems without changing their identities")
+        let spawnedIDs = finalIDs.subtracting(originalIDs)
+        XCTAssertTrue(spawnedIDs.allSatisfy { $0 > (originalIDs.max() ?? 0) },
+                      "Refill must allocate fresh monotonically increasing identities")
         XCTAssertEqual(finalIDs.count, 64)
         XCTAssertEqual(finalIDs.count, engine.board.flatMap { $0 }.compactMap { $0?.id }.count)
     }

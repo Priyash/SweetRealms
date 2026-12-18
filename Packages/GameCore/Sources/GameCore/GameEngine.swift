@@ -102,6 +102,8 @@ public struct GameEngine: Codable {
     private var resolutionWaveLimit: Int
     private var identityNamespace: UInt64
     private var nextGemIdentity: UInt64
+    private var refillScript: [GemKind]
+    private var refillScriptCursor: Int
 
     private mutating func makeGem(kind: GemKind, power: GemPower = .none) -> Gem {
         let used = Set(board.flatMap { $0 }.compactMap { $0?.id })
@@ -148,7 +150,7 @@ public struct GameEngine: Codable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit, identityNamespace, nextGemIdentity }
+    private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit, identityNamespace, nextGemIdentity, refillScript, refillScriptCursor }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -158,6 +160,8 @@ public struct GameEngine: Codable {
         resolutionWaveLimit = max(0, min(30, try values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
         identityNamespace = try values.decodeIfPresent(UInt64.self, forKey: .identityNamespace) ?? 0x5357454554524541
         nextGemIdentity = try values.decodeIfPresent(UInt64.self, forKey: .nextGemIdentity) ?? 1
+        refillScript = try values.decodeIfPresent([GemKind].self, forKey: .refillScript) ?? []
+        refillScriptCursor = max(0, try values.decodeIfPresent(Int.self, forKey: .refillScriptCursor) ?? 0)
         normalizeGemIdentities()
     }
 
@@ -169,6 +173,8 @@ public struct GameEngine: Codable {
         try values.encode(resolutionWaveLimit, forKey: .resolutionWaveLimit)
         try values.encode(identityNamespace, forKey: .identityNamespace)
         try values.encode(nextGemIdentity, forKey: .nextGemIdentity)
+        try values.encode(refillScript, forKey: .refillScript)
+        try values.encode(refillScriptCursor, forKey: .refillScriptCursor)
     }
 
     public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
@@ -176,6 +182,8 @@ public struct GameEngine: Codable {
         resolutionWaveLimit = 30
         identityNamespace = seed == 0 ? 0x5357454554524541 : seed
         nextGemIdentity = 1
+        refillScript = []
+        refillScriptCursor = 0
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         for row in 0..<Self.size {
@@ -196,11 +204,13 @@ public struct GameEngine: Codable {
     }
 
     /// Internal deterministic seam for exercising safety-cutoff recovery.
-    init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64, resolutionWaveLimit: Int) {
+    init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64, resolutionWaveLimit: Int, refillScript: [GemKind] = []) {
         generator = SeededGenerator(seed: seed)
         self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
         identityNamespace = seed == 0 ? 0x5357454554524541 : seed
         nextGemIdentity = 1
+        self.refillScript = refillScript
+        refillScriptCursor = 0
         self.blockers = blockers.filter { Self.isInside($0.key) && $0.value > 0 }
         if seedBoard.count == Self.size && seedBoard.allSatisfy({ $0.count == Self.size }) {
             board = seedBoard
@@ -460,7 +470,14 @@ public struct GameEngine: Codable {
             for col in 0..<Self.size {
                 let point = GridPoint(row: row, column: col)
                 if blockers[point] == nil && board[row][col] == nil {
-                    board[row][col] = makeGem(kind: GemKind.allCases.randomElement(using: &generator) ?? .ruby)
+                    let kind: GemKind
+                    if refillScriptCursor < refillScript.count {
+                        kind = refillScript[refillScriptCursor]
+                        refillScriptCursor += 1
+                    } else {
+                        kind = GemKind.allCases.randomElement(using: &generator) ?? .ruby
+                    }
+                    board[row][col] = makeGem(kind: kind)
                 }
             }
         }

@@ -149,6 +149,8 @@ struct TutorialOverlay: View {
                 )
         )
         .shadow(color: currentStep.accent.opacity(0.12), radius: 14, y: 5)
+        // Keep the tutorial's title, instructions and controls individually discoverable by UI tests and assistive technology.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tutorial.card")
     }
 }

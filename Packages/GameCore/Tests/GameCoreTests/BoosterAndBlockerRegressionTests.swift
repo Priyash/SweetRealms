@@ -13,9 +13,7 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
     func testHammerClearsSelectedGemAndRestoresStableBoard() {
         let selected = GridPoint(row: 3, column: 3)
         var engine = GameEngine(seedBoard: cleanBoard(), seed: 701)
-
         let result = engine.activateHammer(at: selected)
-
         XCTAssertTrue(result.isValid)
         XCTAssertTrue(result.cleared.contains(selected))
         XCTAssertGreaterThanOrEqual(result.score, 60)
@@ -29,10 +27,8 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         var engine = GameEngine(seedBoard: cleanBoard(), blockers: [blocked: 2], seed: 702)
         let originalBoard = engine.board
         let originalBlockers = engine.blockers
-
         let outside = engine.activateHammer(at: GridPoint(row: -1, column: 0))
         let onBlocker = engine.activateHammer(at: blocked)
-
         XCTAssertFalse(outside.isValid)
         XCTAssertFalse(onBlocker.isValid)
         XCTAssertEqual(engine.board, originalBoard)
@@ -43,9 +39,7 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         var engine = GameEngine(seedBoard: cleanBoard(), seed: 703)
         let initialTargetCount = engine.board.flatMap { $0 }.compactMap { $0 }
             .filter { $0.kind == .ruby }.count
-
         let result = engine.activatePrism(kind: .ruby)
-
         XCTAssertTrue(result.isValid)
         XCTAssertGreaterThanOrEqual(result.collected[.ruby, default: 0], initialTargetCount)
         XCTAssertEqual(result.events.last?.phase, .turnCompleted)
@@ -60,9 +54,7 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         board[3][4] = Gem(kind: .sapphire)
         let blocker = GridPoint(row: 3, column: 6)
         var engine = GameEngine(seedBoard: board, blockers: [blocker: 2], seed: 704)
-
         let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
-
         XCTAssertTrue(result.isValid)
         XCTAssertEqual(engine.blockers[blocker], 1)
         XCTAssertTrue(result.cleared.contains(blocker))
@@ -72,10 +64,9 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
     }
 
     func testCompletedTurnAlwaysEndsWithAuthoritativeBoardSnapshot() throws {
-        var engine = GameEngine(seedBoard: cleanBoard(), seed: 705)
+        var engine = GameEngine(seed: 705)
         let move = try XCTUnwrap(engine.hint())
         let result = engine.swap(move.0, move.1)
-
         XCTAssertTrue(result.isValid)
         XCTAssertEqual(result.events.last?.phase, .turnCompleted)
         XCTAssertEqual(result.events.last?.board, engine.board)
@@ -90,7 +81,6 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
             GridPoint(row: 2, column: 3): 10,
             GridPoint(row: 4, column: 4): 10
         ]
-
         for firstPower in powers {
             for secondPower in powers {
                 if firstPower == .none && secondPower == .none { continue }
@@ -98,19 +88,14 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
                 board[3][3] = Gem(kind: .ruby, power: firstPower)
                 board[3][4] = Gem(kind: .sapphire, power: secondPower)
                 var engine = GameEngine(seedBoard: board, blockers: initialBlockers, seed: 706)
-
                 let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
-
                 XCTAssertTrue(result.isValid, "Special pair \(firstPower) + \(secondPower) must resolve")
                 var previousBlockers = initialBlockers
                 for event in result.events where event.phase == .matchCleared {
                     for (point, previousHitPoints) in previousBlockers {
                         let currentHitPoints = event.blockers[point] ?? 0
-                        XCTAssertGreaterThanOrEqual(
-                            currentHitPoints,
-                            previousHitPoints - 1,
-                            "Blocker at \(point) lost more than one hit point in one wave for \(firstPower) + \(secondPower)"
-                        )
+                        XCTAssertGreaterThanOrEqual(currentHitPoints, previousHitPoints - 1,
+                            "Blocker at \(point) lost more than one hit point in one wave for \(firstPower) + \(secondPower)")
                     }
                     previousBlockers = event.blockers
                 }
@@ -119,5 +104,4 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
             }
         }
     }
-
 }

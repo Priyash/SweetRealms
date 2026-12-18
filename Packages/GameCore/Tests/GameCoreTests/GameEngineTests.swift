@@ -481,6 +481,8 @@ final class GameEngineTests: XCTestCase {
         object.removeValue(forKey: "resolutionWaveLimit")
         object.removeValue(forKey: "identityNamespace")
         object.removeValue(forKey: "nextGemIdentity")
+        object.removeValue(forKey: "refillScript")
+        object.removeValue(forKey: "refillScriptCursor")
         let legacyData = try JSONSerialization.data(withJSONObject: object)
         let restored = try JSONDecoder().decode(GameEngine.self, from: legacyData)
         let identities = restored.board.flatMap { $0 }.compactMap { $0?.id }

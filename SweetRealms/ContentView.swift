@@ -6,6 +6,7 @@ import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: StoreManager
+    @EnvironmentObject private var consentManager: ConsentManager
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var voiceOverSelection: GridPoint?
@@ -59,7 +60,12 @@ struct ContentView: View {
                         .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
                 }
             }
-            .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
+            .sheet(isPresented: $showingShop) {
+                ShopView()
+                    .environmentObject(store)
+                    .environmentObject(game)
+                    .environmentObject(consentManager)
+            }
             .sheet(isPresented: $showingSettings) { settingsSheet }
             .sheet(isPresented: $showingCampaignMap) {
                 CampaignMapView { selectedLevel in
@@ -380,6 +386,17 @@ struct ContentView: View {
                     LabeledContent("Best score", value: "\(game.bestScore)")
                     LabeledContent("Current level", value: "\(game.level)")
                     Button("Restore purchases") { Task { await store.restore() } }
+                }
+                Section("Privacy") {
+                    if consentManager.isPrivacyOptionsRequired {
+                        Button("Privacy options") {
+                            Task { await consentManager.presentPrivacyOptionsForm() }
+                        }
+                        .accessibilityIdentifier("privacy.options.open")
+                    } else {
+                        Text("No additional privacy options are currently required.")
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Section("About") {
                     Text("Sweet Realms is an original fantasy jewel-matching adventure. Your progress is stored on this device.")

@@ -8,9 +8,9 @@ final class GameSession: ObservableObject {
     @Published private(set) var score: Int
     @Published private(set) var moves: Int
     @Published private(set) var level: Int
-    @Published private(set) var coins = UserDefaults.standard.integer(forKey: "sr.coins").clamped(to: 0...999999)
-    @Published private(set) var lives = UserDefaults.standard.object(forKey: "sr.lives") as? Int ?? 5
-    @Published private(set) var bestScore = UserDefaults.standard.integer(forKey: "sr.best")
+    @Published private(set) var coins: Int
+    @Published private(set) var lives: Int
+    @Published private(set) var bestScore: Int
     @Published private(set) var status: LevelStatus
     @Published private(set) var isPremium = false
     @Published private(set) var collectedCount: Int
@@ -31,12 +31,22 @@ final class GameSession: ObservableObject {
     }
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
     private var lifeTask: Task<Void, Never>?
+    private let defaults: UserDefaults
+    private let now: () -> Date
 
-    init() {
-        let decodedSave = UserDefaults.standard.data(forKey: Self.activeLevelSaveKey)
+    /// Injectable dependencies keep persistence and life regeneration deterministic in tests.
+    init(defaults: UserDefaults = .standard,
+         now: @escaping () -> Date = Date.init,
+         startsLifeTimer: Bool = true) {
+        self.defaults = defaults
+        self.now = now
+        coins = defaults.integer(forKey: "sr.coins").clamped(to: 0...999999)
+        lives = defaults.object(forKey: "sr.lives") as? Int ?? 5
+        bestScore = defaults.integer(forKey: "sr.best")
+        let decodedSave = defaults.data(forKey: Self.activeLevelSaveKey)
             .flatMap { try? JSONDecoder().decode(ActiveLevelSave.self, from: $0) }
         let restored = decodedSave.flatMap { Self.isValid($0) ? $0 : nil }
-        let savedLevel = max(1, restored?.level ?? UserDefaults.standard.integer(forKey: "sr.level"))
+        let savedLevel = max(1, restored?.level ?? defaults.integer(forKey: "sr.level"))
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition
@@ -56,10 +66,12 @@ final class GameSession: ObservableObject {
         }
         persistProgress()
         tickLives()
-        lifeTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
-                self?.tickLives()
+        if startsLifeTimer {
+            lifeTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(30))
+                    self?.tickLives()
+                }
             }
         }
     }
@@ -86,11 +98,11 @@ final class GameSession: ObservableObject {
         return items.joined(separator: "  ·  ")
     }
     var maxLives: Int { isPremium ? 8 : 5 }
-    var canClaimDailyReward: Bool { UserDefaults.standard.string(forKey: "sr.dailyRewardDate") != Self.todayKey }
+    var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey }
     var nextLifeSeconds: Int {
         guard lives < maxLives else { return 0 }
-        let last = UserDefaults.standard.double(forKey: "sr.life.last")
-        return max(0, Int(30 * 60 - (Date().timeIntervalSince1970 - last)))
+        let last = defaults.double(forKey: "sr.life.last")
+        return max(0, Int(30 * 60 - (now().timeIntervalSince1970 - last)))
     }
 
     @discardableResult
@@ -159,7 +171,7 @@ final class GameSession: ObservableObject {
 
     func nextLevel() {
         level += 1
-        UserDefaults.standard.set(level, forKey: "sr.level")
+        defaults.set(level, forKey: "sr.level")
         beginLevel()
     }
 
@@ -177,19 +189,19 @@ final class GameSession: ObservableObject {
 
     func addLives(_ amount: Int) {
         lives = min(maxLives, lives + max(0, amount))
-        UserDefaults.standard.set(lives, forKey: "sr.lives")
-        if lives < maxLives { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "sr.life.last") }
+        defaults.set(lives, forKey: "sr.lives")
+        if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
     }
 
     func setPremium(_ enabled: Bool) {
         isPremium = enabled
         lives = min(maxLives, lives)
-        UserDefaults.standard.set(lives, forKey: "sr.lives")
+        defaults.set(lives, forKey: "sr.lives")
     }
 
     func claimDailyReward() {
         guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
-        UserDefaults.standard.set(Self.todayKey, forKey: "sr.dailyRewardDate")
+        defaults.set(todayKey, forKey: "sr.dailyRewardDate")
         addCoins(50)
         toast = "Daily treasure claimed! +50 coins"
     }
@@ -198,7 +210,7 @@ final class GameSession: ObservableObject {
         score += result.score
         if score > bestScore {
             bestScore = score
-            UserDefaults.standard.set(bestScore, forKey: "sr.best")
+            defaults.set(bestScore, forKey: "sr.best")
         }
         if let kind = definition.collectionKind {
             collectedCount += result.collected[kind, default: 0]
@@ -221,8 +233,8 @@ final class GameSession: ObservableObject {
         } else if moves <= 0 {
             status = .lost
             lives = max(0, lives - 1)
-            UserDefaults.standard.set(lives, forKey: "sr.lives")
-            if lives < maxLives { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "sr.life.last") }
+            defaults.set(lives, forKey: "sr.lives")
+            if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
         }
         persistProgress()
     }
@@ -268,30 +280,30 @@ final class GameSession: ObservableObject {
                                    moves: moves, level: level, collectedCount: collectedCount,
                                    status: status.rawValue)
         guard let data = try? JSONEncoder().encode(save) else { return }
-        UserDefaults.standard.set(data, forKey: Self.activeLevelSaveKey)
-        UserDefaults.standard.set(level, forKey: "sr.level")
+        defaults.set(data, forKey: Self.activeLevelSaveKey)
+        defaults.set(level, forKey: "sr.level")
     }
 
     private func tickLives() {
         guard lives < maxLives else {
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "sr.life.last")
+            defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last")
             return
         }
-        let now = Date().timeIntervalSince1970
-        var last = UserDefaults.standard.double(forKey: "sr.life.last")
-        if last <= 0 { last = now; UserDefaults.standard.set(last, forKey: "sr.life.last") }
-        let restored = Int((now - last) / (30 * 60))
+        let currentTimestamp = now().timeIntervalSince1970
+        var last = defaults.double(forKey: "sr.life.last")
+        if last <= 0 { last = currentTimestamp; defaults.set(last, forKey: "sr.life.last") }
+        let restored = Int((currentTimestamp - last) / (30 * 60))
         guard restored > 0 else { return }
         lives = min(maxLives, lives + restored)
-        UserDefaults.standard.set(lives, forKey: "sr.lives")
-        if lives == maxLives { UserDefaults.standard.set(now, forKey: "sr.life.last") }
-        else { UserDefaults.standard.set(last + Double(restored) * 30 * 60, forKey: "sr.life.last") }
+        defaults.set(lives, forKey: "sr.lives")
+        if lives == maxLives { defaults.set(currentTimestamp, forKey: "sr.life.last") }
+        else { defaults.set(last + Double(restored) * 30 * 60, forKey: "sr.life.last") }
     }
 
-    private func persistCoins() { UserDefaults.standard.set(coins, forKey: "sr.coins") }
+    private func persistCoins() { defaults.set(coins, forKey: "sr.coins") }
 
-    private static var todayKey: String {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+    private var todayKey: String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: now())
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
 }

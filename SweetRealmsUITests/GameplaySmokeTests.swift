@@ -5,9 +5,41 @@ final class GameplaySmokeTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false) {
+        app.launchArguments = [firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
+        app.launch()
+    }
+
+    func testFirstLaunchGuideCompletesAndStaysDismissedAfterRelaunch() {
+        let app = XCUIApplication()
+        launchApp(app, firstLaunch: true)
+
+        let title = app.staticTexts["tutorial.step.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertEqual(title.label, "Make your first match")
+
+        app.buttons["tutorial.continue"].tap()
+        let specialStep = expectation(for: NSPredicate(format: "label == %@", "Create powerful jewels"), evaluatedWith: title)
+        wait(for: [specialStep], timeout: 5)
+
+        app.buttons["tutorial.continue"].tap()
+        let objectiveStep = expectation(for: NSPredicate(format: "label == %@", "Restore each realm"), evaluatedWith: title)
+        wait(for: [objectiveStep], timeout: 5)
+
+        app.buttons["tutorial.continue"].tap()
+        XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 1))
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
+    }
+
     func testCampaignHomeRendersCoreHUD() {
         let app = XCUIApplication()
-        app.launch()
+        launchApp(app)
 
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Level")).firstMatch.exists)
@@ -17,7 +49,7 @@ final class GameplaySmokeTests: XCTestCase {
 
     func testSettingsCanOpenAndDismiss() {
         let app = XCUIApplication()
-        app.launch()
+        launchApp(app)
 
         let settingsButton = app.buttons["settings.open"]
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
@@ -32,11 +64,11 @@ final class GameplaySmokeTests: XCTestCase {
 
     func testCampaignCanRelaunchAndRestoreHome() {
         let app = XCUIApplication()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
 
         app.terminate()
-        app.launch()
+        launchApp(app)
 
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
@@ -46,7 +78,7 @@ final class GameplaySmokeTests: XCTestCase {
 
     func testBoardAndBoostersExposeAccessibleControls() {
         let app = XCUIApplication()
-        app.launch()
+        launchApp(app)
 
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["booster.hammer"].exists)
@@ -57,7 +89,7 @@ final class GameplaySmokeTests: XCTestCase {
 
     func testForegroundRecoveryRestoresCampaignAfterInterruption() {
         let app = XCUIApplication()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
 
@@ -72,7 +104,7 @@ final class GameplaySmokeTests: XCTestCase {
 
     func testTreasureShopCanOpenAndDismiss() {
         let app = XCUIApplication()
-        app.launch()
+        launchApp(app)
 
         let shopButton = app.buttons["TREASURE SHOP"]
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))

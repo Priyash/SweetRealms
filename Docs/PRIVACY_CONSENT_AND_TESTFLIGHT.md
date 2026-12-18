@@ -8,15 +8,14 @@ This manifest does not certify third-party SDK behaviour. Review privacy manifes
 
 ## UMP acceptance
 
-1. Add official Google User Messaging Platform SDK at a version compatible with the selected Mobile Ads SDK.
-2. Update consent information before deciding whether an ad request is allowed.
-3. Present required consent form and respect consent status, privacy-options requirement and regional signals.
-4. Provide persistent privacy-options entry point where required.
-5. Never load/show ads before consent permits it.
-6. Deliver rewarded callback at most once.
-7. Handle no-fill, offline, consent unavailable, dismissal and SDK errors without blocking gameplay.
-8. Test EEA, UK, Switzerland, US state privacy regimes and non-regulated regions with debug geography/test devices.
-9. Keep Release ads disabled until regional tests pass and production IDs are configured.
+1. UMP 3.1.0 is added via the official Swift Package Manager distribution.
+2. Consent information is refreshed on each app launch.
+3. Required consent forms are loaded/presented; consent errors fail closed unless UMP reports a prior valid consent.
+4. Privacy-options UI is shown only when the SDK reports it is required.
+5. Rewarded-ad SDK startup, load and present paths check UMP canRequestAds.
+6. Debug uses the official test app ID/ad unit and EEA debug geography.
+7. Remaining validation: publish AdMob privacy messages, verify EEA/UK/Switzerland/US-state/non-regulated flows on test devices, test consent revocation and ad no-fill/offline paths.
+8. Keep Release ads disabled until a real publisher app ID and rewarded-ad unit are configured and the regional matrix passes.
 
 ## Privacy inventory
 

@@ -17,9 +17,9 @@ GameEngine resolves all cascades/refills before the renderer receives a final Tu
 **Target:** introduce an immutable ordered turn-event stream: swap, match found, special activated, gems cleared, blockers damaged, gems fell, gems spawned, cascade started and turn completed. Each event contains stable coordinates and minimal render data. Keep an aggregate result API during migration.
 
 ### 2. SpriteKit node churn
-The original full-scene teardown has been removed from normal turn rendering. Board backdrop, frame and 64 tile nodes now persist across checkpoints and are rebuilt only when geometry changes. Gem, aura, badge and blocker nodes are still recreated per checkpoint; persistent per-cell dynamic nodes remain unfinished.
+The board backdrop, frame and 64 tile nodes persist across checkpoints. Gem sprites are indexed by immutable namespaced identity, with a coordinate index for touch and clear feedback; survivors are moved between coordinates instead of being recreated. Blocker nodes persist by grid point. Gem aura/badge children are rebuilt only when the gem's visual kind or power changes.
 
-**Remaining target:** index gem, aura, blocker and badge nodes by GridPoint. Update, move, replace or remove only affected nodes, preserving identity through gravity and special transformations. Consider particle pooling only if profiling justifies it.
+**Remaining target:** profile the identity-driven diff on physical devices, reduce unnecessary particle/node work only when measurements justify it, and validate resize/re-entry edge cases.
 
 ### 3. Cascade safety cutoff
 resolve stops after 30 chains, then calls ensurePlayable. The engine reports `resolutionLimitReached` on `TurnResult`; the 30-wave budget remains a safety stop. The exact recovery policy for a cutoff still needs explicit tests and product behavior.
@@ -46,15 +46,22 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 
 **Target:** measure frame time, node count, memory and animation completion; cap/aggregate particles on large clears; consider lightweight emitters or pooled sprites only if measured beneficial.
 
-## Current implementation status (2026-12-17)
+## Current implementation status (2026-12-18)
 
 - **Completed:** seeded random generation, immutable turn checkpoints, cascade-budget reporting, post-resolution playability reporting, seeded regression stress tests, and sequential SpriteKit checkpoint consumption.
 - **Completed in hardening branch:** persistent backdrop/frame/tile nodes across normal checkpoints; explicit `GameEngine.isPlayable`; `shuffle()` now reports recovery success; regression tests cover a fully blocked impossible topology and successful shuffle recovery.
 - **Completed in release-hardening branch:** verified StoreKit purchase grants are recorded in a persisted transaction ledger and replayed after relaunch until consumed; SpriteKit can pause on app interruption and reconcile to the authoritative GameCore board on foregrounding; an evidence-based release-readiness matrix is published in `Docs/RELEASE_READINESS.md`.
-- **Still open:** persistent dynamic gem/blocker node maps; true diff-driven survivor gravity and refill entrance animation; deterministic scripted cascade-cutoff tests; exhaustive blocker/power interaction matrix; full active-level save/resume and migration; StoreKit sandbox/server-authoritative wallet; UMP consent and production ad configuration; UI/accessibility tests; physical-device profiling; final art/audio and App Store operations.
+- **Completed in the current follow-on branch, pending CI:** namespaced immutable gem identities, deterministic legacy-save migration, identity-driven survivor gravity/refill, and snap-to-authoritative interruption/resize recovery; tests cover identity preservation, cross-level namespaces, Codable allocator continuity and forced cascade-cutoff recovery.\n- **Still open:** exhaustive blocker/power/booster matrix; deeper win/loss and interrupted-turn UI automation; moderated campaign playtests; StoreKit sandbox and server-authoritative wallet; UMP consent and production ad configuration; full accessibility audit; physical-device profiling; final art/audio and App Store operations.
 - **Validation caveat:** PR #4 CI passed all six iOS 27.2 simulator jobs and PR #4 was merged. The release-hardening changes are pending their own pull-request CI. Simulator validation does not replace physical-device testing.
 
-## Current engineering batch — 2026-12-18\n\n- Merged PR #16 after all four iOS 27.2 simulator jobs passed on its exact head, including GameCore tests, four simulator builds/launches and the iPhone 18 Pro gameplay UI smoke suite.\n- Added a stable row-major `GameEngine.legalMoves()` API. `hasPossibleMoves()` and `hint()` now share this single legality implementation, avoiding separate move-enumeration logic in deterministic agents.\n- Added a deterministic campaign experiment comparing first-legal and one-ply objective-greedy policies across 30 levels and four fixed seeds. It records objective completion, normalized progress, remaining moves on simulated completion, cascade metrics, invalid moves and safety cutoffs. The report explicitly does not represent human win rates or retries.\n- The new engineering batch is pending CI; identity-preserving gem animation, dynamic SpriteKit node diffing, scripted refill/cascade cutoff, physical-device profiling, purchase verification, consent and accessibility remain separate release gates.\n\n## Implementation sequence
+## Current engineering batch — 2026-12-18
+
+- Merged PR #16 after all four iOS 27.2 simulator jobs passed on its exact head, including GameCore tests, four simulator builds/launches and the iPhone 18 Pro gameplay UI smoke suite.
+- Added a stable row-major `GameEngine.legalMoves()` API. `hasPossibleMoves()` and `hint()` now share this single legality implementation, avoiding separate move-enumeration logic in deterministic agents.
+- Added a deterministic campaign experiment comparing first-legal and one-ply objective-greedy policies across 30 levels and four fixed seeds. It records objective completion, normalized progress, remaining moves on simulated completion, cascade metrics, invalid moves and safety cutoffs. The report explicitly does not represent human win rates or retries.
+- The new engineering batch is pending CI; identity-preserving gem animation, dynamic SpriteKit node diffing, scripted refill/cascade cutoff, physical-device profiling, purchase verification, consent and accessibility remain separate release gates.
+
+## Implementation sequence
 
 ### Phase A — correctness and observability
 - Add seeded/reproducible GameCore tests.

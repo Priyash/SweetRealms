@@ -8,16 +8,16 @@
 | Area | Current evidence | Release status |
 |---|---|---|
 | GameCore rules | Seeded Swift package tests; match, special-gem, blocker and shuffle regressions | In progress; cascade-cutoff and exhaustive interaction coverage remain |
-| iOS build | Six iOS 27.2 simulator jobs build, install and launch | Passing in CI; physical devices not verified |
+| iOS build | Four iOS 27.2 simulator jobs (iPhone 17, 17e, 18 Pro and 18 Pro Max) build, install and launch | Passing in CI; physical devices not verified |
 | SpriteKit rendering | Static geometry persists; dynamic gem/blocker nodes are recreated at checkpoints | Not complete; identity-preserving gravity/refill and interruption recovery remain |
-| Progress persistence | Active board, blockers, score, moves, level, objectives, status and seeded RNG are now encoded in a versioned local save; existing coins/lives remain local | Local relaunch recovery implemented in PR #8; awaiting CI and regression verification. Cloud/cross-device recovery and migration policy remain outstanding |
+| Progress persistence | Active board, blockers, score, moves, level, objectives, status and seeded RNG are now encoded in a versioned local save; existing coins/lives remain local | Local relaunch recovery merged in PR #8; simulator CI passed. Cloud/cross-device recovery and migration policy remain outstanding |
 | StoreKit | StoreKit 2 verification, entitlement refresh and restore plumbing | Not release-verified; sandbox matrix and server transaction recovery required |
 | Purchase grants | Verified grants now have a persisted transaction ledger and pending-grant replay | Improved local crash recovery; not a server-authoritative wallet or exactly-once cross-store credit guarantee |
 | Advertising | Google Mobile Ads SDK with official test application/ad-unit IDs | Test-only; production IDs, UMP consent, privacy disclosures and region/device validation required |
 | Privacy | No analytics provider is enabled by the product spec | Not complete; privacy manifest, policy, App Privacy answers and SDK data review required |
-| Content | Procedural gem/board textures and initial level definitions | Not complete; authored, simulated and human-playtested level campaign required |
+| Content | 30 named campaign stages with objective targets and six blocker-layout patterns merged in PR #9 | Not complete; deterministic multi-seed simulation and human playtesting remain |
 | Accessibility | No completed VoiceOver/contrast/dynamic type acceptance evidence | Not complete |
-| Art/audio | No final app icon, launch art, character/world art or production audio pack | Not complete |
+| Art/audio | Audio event routing, persisted settings and asset manifest merged in PR #10; no audio files included | Not complete; original/licensed sound, music, final art and device listening tests remain |
 | Release operations | CI exists; no release signing, TestFlight, crash monitoring or support operations evidence | Not complete |
 
 ## P0 — Required before external TestFlight
@@ -45,7 +45,7 @@
 ## P1 — Required before App Store submission
 
 - [ ] Commission/approve original app icon, launch presentation, world/character/level-map art, sound effects and music with documented usage rights.
-- [ ] Author and simulate the first 30 levels across representative deterministic seeds; conduct moderated human playtests and record difficulty/recovery findings.
+- [ ] Run deterministic multi-seed campaign simulations for all 30 levels; conduct moderated human playtests and record difficulty/recovery findings.
 - [ ] Complete localization and right-to-left layout review for selected launch languages.
 - [ ] Publish privacy policy and support URL; complete App Privacy, age rating, export compliance, content rights and review notes.
 - [ ] Capture current-device App Store screenshots, preview video if used, description, keywords and localized metadata.

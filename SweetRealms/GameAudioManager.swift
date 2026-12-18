@@ -23,13 +23,13 @@ final class GameAudioManager {
     static let shared = GameAudioManager()
 
     private let defaults = UserDefaults.standard
-    private var players: [String: AVAudioPlayer] = [:]
+    private var players: [AVAudioPlayer] = []
     private var musicPlayer: AVAudioPlayer?
     private var interruptionObserver: NSObjectProtocol?
 
     var effectsEnabled: Bool {
         get { defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "sr.audio.effects.enabled") }
+        set { defaults.set(newValue, forKey: "sr.audio.effects.enabled"); if !newValue { players.forEach { $0.stop() }; players.removeAll() } }
     }
 
     var musicEnabled: Bool {
@@ -42,7 +42,7 @@ final class GameAudioManager {
 
     var effectsVolume: Float {
         get { defaults.object(forKey: "sr.audio.effects.volume") as? Float ?? 0.8 }
-        set { defaults.set(min(1, max(0, newValue)), forKey: "sr.audio.effects.volume") }
+        set { let value = min(1, max(0, newValue)); defaults.set(value, forKey: "sr.audio.effects.volume"); players.forEach { $0.volume = value } }
     }
 
     var musicVolume: Float {
@@ -114,9 +114,11 @@ final class GameAudioManager {
             player.volume = volume
             player.prepareToPlay()
             player.play()
-            players[name] = player
+            players.removeAll { !$0.isPlaying }
+            if players.count >= 16 { players.removeFirst().stop() }
+            players.append(player)
         } catch {
-            players.removeValue(forKey: name)
+            // Optional audio must never interrupt gameplay when an asset cannot play.
         }
     }
 

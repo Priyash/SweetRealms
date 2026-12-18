@@ -425,11 +425,12 @@ final class GameEngineTests: XCTestCase {
         let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
         XCTAssertTrue(result.isValid)
 
-        guard let clearEvent = result.events.first(where: { $0.phase == .matchCleared }) else {
+        let clearEvents = result.events.filter { $0.phase == .matchCleared }
+        guard !clearEvents.isEmpty else {
             return XCTFail("Expected a match-cleared checkpoint")
         }
-        let clearedIDs = Set(clearEvent.affected.compactMap { point in
-            clearEvent.board[point.row][point.column]?.id
+        let clearedIDs = Set(clearEvents.flatMap { event in
+            event.affected.compactMap { point in event.board[point.row][point.column]?.id }
         })
         let expectedSurvivors = originalIDs.subtracting(clearedIDs)
         let finalIDs = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
@@ -531,7 +532,11 @@ final class GameEngineTests: XCTestCase {
 
         XCTAssertTrue(result.isValid)
         XCTAssertEqual(result.createdPower, .row)
-        XCTAssertEqual(engine.board[3][2]?.id, identityMovingIntoAnchor)
+        guard let clearEvent = result.events.first(where: { $0.phase == .matchCleared }) else {
+            return XCTFail("Expected the special-gem creation checkpoint")
+        }
+        XCTAssertEqual(clearEvent.board[3][2]?.id, identityMovingIntoAnchor)
+        XCTAssertEqual(clearEvent.board[3][2]?.power, GemPower.row)
     }
 
     func testLaunchCampaignContainsThirtyDistinctAuthoredStages() {

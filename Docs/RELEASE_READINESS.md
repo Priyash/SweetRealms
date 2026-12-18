@@ -30,7 +30,7 @@
 - [x] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption fallback implemented. Automated app-level round-trip/corruption tests are added in the session testability batch and remain pending exact-head CI; cloud/cross-device recovery remains out of scope.
 - [x] Add first-launch guide UI automation for all instructional steps, completion and dismissal persistence after relaunch.
 - [ ] Add the remaining gameplay UI journeys for valid/invalid swaps, win/loss, booster targeting, shop, interrupted purchase and full relaunch/resume. The first-launch guide is a concise primer, not yet an action-reactive tutorial. App-level session tests now cover save/restore, corrupt-save fallback, retry, level progression and life regeneration; exact-head CI is pending.
-- [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification.
+- [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification. Selection outline and system Reduce Motion handling are implemented in the follow-on UX branch; verify focus order and actual reduced-motion behaviour on device.
 - [ ] Profile frame time, memory, node count, thermal behaviour and animation completion on supported physical iPhones.
 - [ ] Configure release signing, bundle metadata, versioning, TestFlight distribution and crash diagnostics.
 

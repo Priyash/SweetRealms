@@ -199,7 +199,7 @@ struct ContentView: View {
                                     .frame(maxWidth: .infinity)
                                     .aspectRatio(1, contentMode: .fit)
                             }
-                            .accessibilityLabel(voiceOverLabel(for: point))
+                            .accessibilityLabel(Text(voiceOverLabel(for: point)))
                             .accessibilityHint(voiceOverSelection == point
                                 ? "Selected. Choose an adjacent jewel to swap."
                                 : "Double tap to select this cell.")
@@ -366,6 +366,7 @@ struct ContentView: View {
     private var settingsSheet: some View {
         NavigationStack {
             List {
+                Section { Text("Settings").accessibilityIdentifier("settings.title") }
                 Section("Audio") {
                     Toggle("Background music", isOn: Binding(get: { GameAudioManager.shared.musicEnabled }, set: { enabled in
                         GameAudioManager.shared.musicEnabled = enabled
@@ -391,7 +392,7 @@ struct ContentView: View {
                     Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false }.accessibilityIdentifier("settings.done") } }
         }.presentationDetents([.medium, .large])
     }
 }
@@ -429,6 +430,7 @@ struct ShopView: View {
                 FantasyBackdrop()
                 ScrollView {
                     VStack(spacing: 16) {
+                        Text("Treasure Shop").font(.system(.title2, design: .rounded).bold()).foregroundStyle(.white).accessibilityIdentifier("shop.title")
                         premiumCard
                         VStack(alignment: .leading, spacing: 10) {
                             Text("COIN TREASURES").font(.system(size: 11, weight: .black, design: .rounded)).tracking(2).foregroundStyle(.white.opacity(0.65))
@@ -462,7 +464,7 @@ struct ShopView: View {
                 }
             }
             .navigationTitle("Treasure Shop").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white).accessibilityIdentifier("shop.done") } }
             .task { await store.loadProducts() }
             .alert("Shop", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
                 Button("OK") { store.message = nil }

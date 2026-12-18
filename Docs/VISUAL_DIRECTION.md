@@ -107,3 +107,6 @@ The concept mockup's glossy faceted gems, softly glowing board frame and starry 
 - Selected jewels now receive a high-contrast cyan outline with a restrained pulse; the cue is removed on release, cancellation, interruption and authoritative scene recovery.
 - Reduce Motion disables repeated selection/hint pulsing, gem entrance/fall choreography, board bounce and clear particles. Swaps and resolution beats use shorter, simpler transitions while keeping state changes visible.
 - Simulator and physical-device visual checks remain required; code implementation alone does not certify accessibility or perceived motion comfort.
+
+- Keep player input locked until every clear/refill checkpoint animation has actually settled; do not advance the event queue on a shorter fixed delay than the scheduled gem motion.
+- Selected gems use a high-contrast outline; Reduce Motion removes repeated pulses and particle-heavy movement while preserving state clarity.

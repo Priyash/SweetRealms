@@ -113,6 +113,8 @@ final class GameplaySmokeTests: XCTestCase {
 
         let firstCell = app.buttons["game.cell.0.0"]
         XCTAssertTrue(firstCell.exists)
+        XCTAssertTrue(firstCell.label.contains("gem"),
+                      "Gem identity must be announced independently of its colour.")
         firstCell.tap()
         XCTAssertTrue(firstCell.label.contains("selected"),
                       "The selected cell must be announced in its accessibility label.")
@@ -120,6 +122,8 @@ final class GameplaySmokeTests: XCTestCase {
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
+        XCTAssertFalse(firstCell.label.contains("selected"),
+                       "Completing an adjacent-cell action must clear the prior selection.")
     }
 
     func testBoardAndBoostersExposeAccessibleControls() {

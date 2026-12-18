@@ -632,6 +632,23 @@ final class GameScene: SKScene {
         isAnimatingTurn = false
     }
 
+    /// Routes VoiceOver cell actions through the same authoritative animation queue as touch input.
+    func playAccessibleSwap(from first: GridPoint, to second: GridPoint, result: TurnResult) {
+        guard result.isValid, !isAnimatingTurn else { return }
+        let generation = beginTurnAnimation()
+        animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
+            guard let self, generation == self.animationGeneration else { return }
+            self.playResolutionEvents(result.events, generation: generation)
+        }
+    }
+
+    /// Animates a completed accessible booster action without synthesizing touch events.
+    func playAccessibleBooster(_ result: TurnResult) {
+        guard result.isValid, !isAnimatingTurn else { return }
+        let generation = beginTurnAnimation()
+        playResolutionEvents(result.events, generation: generation)
+    }
+
     private func showSelectionFeedback(at point: GridPoint) {
         removeSelectionFeedback()
         let cell = boardRect.width / CGFloat(GameEngine.size)

@@ -2,7 +2,7 @@ name: iOS CI
 
 on:
   push:
-    branches: [main, 'milestone/complete-gameplay-accessibility']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,11 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device:
-          - iPhone 17
-          - iPhone 17e
-          - iPhone 18 Pro
-          - iPhone 18 Pro Max
+        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
     steps:
       - uses: actions/checkout@v5
 

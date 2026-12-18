@@ -21,6 +21,21 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
         attachVisualPreview(of: app, named: "01-home-gameplay")
+
+        // The campaign map lands through the gameplay milestone PR. Capture it automatically
+        // once that screen is present on main, without blocking this CI change beforehand.
+        let campaignMapButton = app.buttons["campaign.map.open"]
+        if campaignMapButton.waitForExistence(timeout: 2) {
+            campaignMapButton.tap()
+            let campaignMapTitle = app.staticTexts["campaign.map.title"]
+            if campaignMapTitle.waitForExistence(timeout: 5) {
+                attachVisualPreview(of: app, named: "02-campaign-world-map")
+            }
+            let closeMapButton = app.buttons["campaign.map.close"]
+            if closeMapButton.exists {
+                closeMapButton.tap()
+            }
+        }
     }
 
     func testSettingsCanOpenAndDismiss() {

@@ -179,3 +179,11 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Clear transient selection state on touch cancellation and app interruption; do not let stale highlights survive authoritative recovery.
 - Respect the system Reduce Motion setting across gem entrance/fall, hint pulse, swap rotation, clear particles, board impact and cascade timing.
 - Keep a short, direct state transition in reduced-motion mode so moves remain understandable without decorative movement.
+
+
+## Animation queue settlement hardening — 2026-12-18
+
+- SpriteKit now tracks the maximum gem fall/entrance duration scheduled by each refill checkpoint.
+- The ordered turn-event queue waits for that checkpoint's scheduled visuals to settle before advancing and only unlocks player input after the terminal event.
+- Reduce Motion uses the shorter no-travel path; interruption/resize recovery still cancels queued actions and reconciles directly to the authoritative engine state.
+- Exact-head UI tests and physical-device frame/latency profiling remain required.

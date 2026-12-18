@@ -195,10 +195,11 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
 
     func startIfConsentAllowsAds() async {
         guard Self.configuredAdUnitID != nil,
-              ConsentInformation.shared.canRequestAds,
-              !hasStartedMobileAds else { return }
-        hasStartedMobileAds = true
-        _ = await MobileAds.shared.start()
+              ConsentInformation.shared.canRequestAds else { return }
+        if !hasStartedMobileAds {
+            hasStartedMobileAds = true
+            _ = await MobileAds.shared.start()
+        }
         await loadAd()
     }
 

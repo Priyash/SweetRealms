@@ -10,9 +10,11 @@ struct ContentView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var voiceOverSelection: GridPoint?
     @StateObject private var game = GameSession()
-    @State private var showingShop = false
-    @State private var showingSettings = false
-    @State private var showingCampaignMap = false
+    private enum ActiveSheet: String, Identifiable {
+        case shop, settings, campaignMap
+        var id: String { rawValue }
+    }
+    @State private var activeSheet: ActiveSheet?
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
@@ -59,15 +61,20 @@ struct ContentView: View {
                         .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
                 }
             }
-            .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
-            .sheet(isPresented: $showingSettings) { settingsSheet }
-            .sheet(isPresented: $showingCampaignMap) {
-                CampaignMapView { selectedLevel in
-                    game.selectLevel(selectedLevel)
-                    scene.recoverToAuthoritativeState()
-                    showingCampaignMap = false
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .shop:
+                    ShopView().environmentObject(store).environmentObject(game)
+                case .settings:
+                    settingsSheet
+                case .campaignMap:
+                    CampaignMapView { selectedLevel in
+                        game.selectLevel(selectedLevel)
+                        scene.recoverToAuthoritativeState()
+                        activeSheet = nil
+                    }
+                    .environmentObject(game)
                 }
-                .environmentObject(game)
             }
             .onAppear {
                 scene.session = game
@@ -130,8 +137,8 @@ struct ContentView: View {
             }
             Spacer()
             currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
-            Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
-            Button { showingSettings = true } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
+            Button { activeSheet = .shop } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
+            Button { activeSheet = .settings } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
         }
     }
 
@@ -322,7 +329,7 @@ struct ContentView: View {
                     .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
                     .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
             }
-            Button { showingCampaignMap = true } label: {
+            Button { activeSheet = .campaignMap } label: {
                 Image(systemName: "map.fill")
                     .font(.system(size: 16, weight: .bold))
                     .frame(width: 48, height: 44)
@@ -396,7 +403,7 @@ struct ContentView: View {
                     Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { activeSheet = nil } } }
         }.presentationDetents([.medium, .large])
     }
 }

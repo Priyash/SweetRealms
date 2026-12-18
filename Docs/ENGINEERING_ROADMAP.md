@@ -196,3 +196,14 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Keep a stable board accessibility container identifier in both VoiceOver and standard accessibility modes so UI automation and assistive-technology grouping do not remove the board landmark.
 - Simulator UI regressions must cover board discoverability and foreground recovery with the accessibility container present. Physical-device VoiceOver focus order, rotor behaviour, touch exploration, contrast and Dynamic Type remain manual release gates.
 - The exact-head four-device iOS simulator matrix is required after the combined branch is complete; no individual feature branch is considered a release candidate.
+
+
+## Accelerated milestone delivery — 2026-12-18
+
+- PR #24: campaign/accessibility, pending exact-head simulator validation.
+- PR #25: player journey regression, invalid swap/booster tests, VoiceOver assertions and crash-safe idempotent local StoreKit grant delivery. Depends on #24.
+- PR #32: human campaign playtest and balancing protocol. Depends on #25.
+- PR #33: physical-device animation/performance profiling protocol. Depends on #32.
+- PR #34: server-authoritative StoreKit wallet contract, UMP/privacy and TestFlight release gates. Depends on #33.
+- External gates remain: human participants, four physical iPhones, App Store Connect products and sandbox accounts, production wallet backend/database/credentials, publisher IDs and UMP regional validation, Apple signing assets, crash-monitoring account and TestFlight access.
+- Documentation and simulator automation do not establish human playtest, physical-device, production commerce, consent or App Store readiness. Each PR must pass its exact-head CI after its predecessor is merged.

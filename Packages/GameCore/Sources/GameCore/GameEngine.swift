@@ -10,7 +10,7 @@ public enum GemPower: String, Codable, Equatable {
 
 public struct Gem: Codable, Equatable {
     /// Stable deterministic identity used by renderers and save/restore.
-    public var id: UInt64
+    public let id: UInt64
     public var kind: GemKind
     public var power: GemPower
 

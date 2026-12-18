@@ -632,70 +632,40 @@ final class GameScene: SKScene {
         isAnimatingTurn = false
     }
 
-    /// Routes VoiceOver cell actions through the same authoritative animation queue as touch input.
-    func playAccessibleSwap(from first: GridPoint, to second: GridPoint, result: TurnResult) {
-        guard result.isValid, !isAnimatingTurn else { return }
+    /// Performs VoiceOver swaps through the same authoritative session and animation path as touch input.
+    @discardableResult
+    func performAccessibleSwap(from first: GridPoint, to second: GridPoint, session: GameSession) -> Bool {
+        guard !isAnimatingTurn else { return false }
+        let result = session.swap(first, second)
         let generation = beginTurnAnimation()
-        animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
-            guard let self, generation == self.animationGeneration else { return }
-            self.playResolutionEvents(result.events, generation: generation)
-        }
-    }
-
-    /// Animates a completed accessible booster action without synthesizing touch events.
-    func playAccessibleBooster(_ result: TurnResult) {
-        guard result.isValid, !isAnimatingTurn else { return }
-        let generation = beginTurnAnimation()
-        playResolutionEvents(result.events, generation: generation)
-    }
-
-    private func showSelectionFeedback(at point: GridPoint) {
-        removeSelectionFeedback()
-        let cell = boardRect.width / CGFloat(GameEngine.size)
-        let ring = SKShapeNode(circleOfRadius: cell * 0.45)
-        ring.position = centerPoint(for: point, cell: cell)
-        ring.strokeColor = UIColor(red: 0.68, green: 0.98, blue: 1, alpha: 1)
-        ring.fillColor = UIColor(red: 0.35, green: 0.90, blue: 1, alpha: 0.08)
-        ring.lineWidth = 3
-        ring.glowWidth = reduceMotionEnabled ? 2 : 9
-        ring.zPosition = 12
-        addChild(ring)
-        selectionNode = ring
-
-        if !reduceMotionEnabled {
-            ring.run(.repeatForever(.sequence([
-                .group([.scale(to: 1.08, duration: 0.22), .fadeAlpha(to: 0.68, duration: 0.22)]),
-                .group([.scale(to: 1.0, duration: 0.22), .fadeAlpha(to: 1.0, duration: 0.22)])
-            ])), withKey: "selection-pulse")
-        }
-    }
-
-    private func removeSelectionFeedback() {
-        selectionNode?.removeAllActions()
-        selectionNode?.removeFromParent()
-        selectionNode = nil
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !isAnimatingTurn, let touch = touches.first,
-              let point = gridPoint(from: touch.location(in: self)), let session else { return }
-        firstTouch = point
-        if session.selectedBooster == .hammer {
-            firstTouch = nil
-            removeSelectionFeedback()
-            let result = session.use(.hammer, at: point)
-            guard result.isValid else {
-                firstTouch = nil
-                return
+        if result.isValid {
+            GameAudioManager.shared.play(.swap)
+            UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
+            animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
+                guard let self, generation == self.animationGeneration else { return }
+                self.playResolutionEvents(result.events, generation: generation)
             }
-            let generation = beginTurnAnimation()
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-            GameAudioManager.shared.play(.hammer)
-            playResolutionEvents(result.events, generation: generation)
         } else {
-            showSelectionFeedback(at: point)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            GameAudioManager.shared.play(.invalidMove)
+            animateSwap(from: first, to: second, returning: true, generation: generation) { [weak self] in
+                guard let self else { return }
+                self.finishTurnAnimation(generation: generation)
+            }
         }
+        return result.isValid
+    }
+
+    /// Executes a VoiceOver-targeted booster only when the scene can accept a turn.
+    @discardableResult
+    func performAccessibleBooster(_ booster: Booster, at point: GridPoint, session: GameSession) -> Bool {
+        guard !isAnimatingTurn else { return false }
+        let result = session.use(booster, at: point)
+        guard result.isValid else { return false }
+        let generation = beginTurnAnimation()
+        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        GameAudioManager.shared.play(.hammer)
+        playResolutionEvents(result.events, generation: generation)
+        return true
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {

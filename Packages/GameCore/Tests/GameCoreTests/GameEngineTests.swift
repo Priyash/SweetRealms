@@ -393,6 +393,63 @@ final class GameEngineTests: XCTestCase {
                        "Restored random-generator state must produce the same subsequent shuffle.")
     }
 
+
+    func testEveryGemReceivesUniqueStableIdentityIncludingLegacyFixtureCells() {
+        let engine = GameEngine(seedBoard: cleanBoard(), seed: 31415)
+        let gems = engine.board.flatMap { $0 }.compactMap { $0 }
+        let identities = gems.map(\\.id)
+        XCTAssertEqual(identities.count, 64)
+        XCTAssertFalse(identities.contains(0))
+        XCTAssertEqual(Set(identities).count, identities.count)
+
+        let generated = GameEngine(seed: 2718)
+        let generatedIDs = generated.board.flatMap { $0 }.compactMap { $0?.id }
+        XCTAssertEqual(Set(generatedIDs).count, generatedIDs.count)
+        XCTAssertFalse(generatedIDs.contains(0))
+    }
+
+    func testGemIdentitySurvivesGravityAndRefillForEveryUnclearedGem() {
+        let fixture = makeThreeMatchFixture()
+        var engine = GameEngine(seedBoard: fixture, seed: 20261218)
+        let originalIDs = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+        XCTAssertTrue(result.isValid)
+
+        guard let clearEvent = result.events.first(where: { $0.phase == .matchCleared }) else {
+            return XCTFail("Expected a match-cleared checkpoint")
+        }
+        let clearedIDs = Set(clearEvent.affected.compactMap { point in
+            clearEvent.board[point.row][point.column]?.id
+        })
+        let expectedSurvivors = originalIDs.subtracting(clearedIDs)
+        let finalIDs = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
+        XCTAssertTrue(expectedSurvivors.isSubset(of: finalIDs),
+                      "Gravity must move surviving gems without changing their identities")
+        XCTAssertEqual(finalIDs.count, 64)
+        XCTAssertEqual(finalIDs.count, engine.board.flatMap { $0 }.compactMap { $0?.id }.count)
+    }
+
+    func testLegacyEngineSaveWithoutGemIDsMigratesToUniqueIdentities() throws {
+        let engine = GameEngine(seed: 8080)
+        let encoded = try JSONEncoder().encode(engine)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        var rows = try XCTUnwrap(object["board"] as? [[Any]])
+        for row in rows.indices {
+            for column in rows[row].indices {
+                guard var gem = rows[row][column] as? [String: Any] else { continue }
+                gem.removeValue(forKey: "id")
+                rows[row][column] = gem
+            }
+        }
+        object["board"] = rows
+        let legacyData = try JSONSerialization.data(withJSONObject: object)
+        let restored = try JSONDecoder().decode(GameEngine.self, from: legacyData)
+        let identities = restored.board.flatMap { $0 }.compactMap { $0?.id }
+        XCTAssertEqual(identities.count, 64)
+        XCTAssertFalse(identities.contains(0))
+        XCTAssertEqual(Set(identities).count, identities.count)
+    }
+
     func testLaunchCampaignContainsThirtyDistinctAuthoredStages() {
         XCTAssertEqual(LevelDesign.campaign.count, 30)
         XCTAssertEqual(Set(LevelDesign.campaign.map(\.name)).count, 30)

@@ -9,9 +9,32 @@ public enum GemPower: String, Codable, Equatable {
 }
 
 public struct Gem: Codable, Equatable {
+    /// Stable deterministic identity used by renderers and save/restore.
+    public var id: UInt64
     public var kind: GemKind
     public var power: GemPower
-    public init(kind: GemKind, power: GemPower = .none) { self.kind = kind; self.power = power }
+
+    public init(kind: GemKind, power: GemPower = .none, id: UInt64 = 0) {
+        self.id = id
+        self.kind = kind
+        self.power = power
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, kind, power }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decodeIfPresent(UInt64.self, forKey: .id) ?? 0
+        kind = try values.decode(GemKind.self, forKey: .kind)
+        power = try values.decodeIfPresent(GemPower.self, forKey: .power) ?? .none
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(id, forKey: .id)
+        try values.encode(kind, forKey: .kind)
+        try values.encode(power, forKey: .power)
+    }
 }
 
 public struct GridPoint: Hashable, Codable {
@@ -65,6 +88,52 @@ public struct GameEngine: Codable {
     public private(set) var blockers: [GridPoint: Int]
     private var generator: SeededGenerator
 
+    private mutating func makeGem(kind: GemKind, power: GemPower = .none) -> Gem {
+        let used = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != 0 })
+        var identity = generator.next()
+        while identity == 0 || used.contains(identity) {
+            identity = generator.next()
+        }
+        return Gem(kind: kind, power: power, id: identity)
+    }
+
+    /// Migrates legacy saves and fixture boards that predate stable gem IDs.
+    private mutating func normalizeGemIdentities() {
+        var seen = Set<UInt64>()
+        for row in 0..<Self.size {
+            for column in 0..<Self.size {
+                guard let gem = board[row][column] else { continue }
+                if gem.id == 0 || seen.contains(gem.id) {
+                    var identity = generator.next()
+                    while identity == 0 || seen.contains(identity) {
+                        identity = generator.next()
+                    }
+                    board[row][column] = Gem(kind: gem.kind, power: gem.power, id: identity)
+                    seen.insert(identity)
+                } else {
+                    seen.insert(gem.id)
+                }
+            }
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey { case board, blockers, generator }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        board = try values.decode([[Gem?]].self, forKey: .board)
+        blockers = try values.decode([GridPoint: Int].self, forKey: .blockers)
+        generator = try values.decode(SeededGenerator.self, forKey: .generator)
+        normalizeGemIdentities()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(board, forKey: .board)
+        try values.encode(blockers, forKey: .blockers)
+        try values.encode(generator, forKey: .generator)
+    }
+
     public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
         generator = SeededGenerator(seed: seed)
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
@@ -76,7 +145,7 @@ public struct GameEngine: Codable {
                     let vertical = row >= 2 && board[row - 1][column]?.kind == kind && board[row - 2][column]?.kind == kind
                     return !horizontal && !vertical
                 }
-                board[row][column] = Gem(kind: choices.randomElement(using: &generator) ?? .ruby)
+                board[row][column] = makeGem(kind: choices.randomElement(using: &generator) ?? .ruby)
             }
         }
         ensurePlayable()
@@ -93,6 +162,7 @@ public struct GameEngine: Codable {
         for point in self.blockers.keys {
             board[point.row][point.column] = nil
         }
+        normalizeGemIdentities()
     }
 
     public func matches(in grid: [[Gem?]]) -> Set<GridPoint> {
@@ -147,7 +217,8 @@ public struct GameEngine: Codable {
             } else if firstGem.power == .prism || secondGem.power == .prism {
                 let target = firstGem.power == .prism ? secondGem.kind : firstGem.kind
                 let prismPoint = firstGem.power == .prism ? second : first
-                board[prismPoint.row][prismPoint.column] = Gem(kind: target)
+                let prismGem = board[prismPoint.row][prismPoint.column]
+                board[prismPoint.row][prismPoint.column] = Gem(kind: target, id: prismGem?.id ?? 0)
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col]?.kind == target {
                         seeds.insert(GridPoint(row: row, column: col))
@@ -179,7 +250,7 @@ public struct GameEngine: Codable {
                 : horizontal >= 4 ? .row
                 : vertical >= 4 ? .column : .none
             if power != .none {
-                board[anchor.row][anchor.column] = Gem(kind: gem.kind, power: power)
+                board[anchor.row][anchor.column] = Gem(kind: gem.kind, power: power, id: gem.id)
                 seeds.remove(anchor)
                 result.createdPower = power
             }
@@ -341,7 +412,7 @@ public struct GameEngine: Codable {
             for col in 0..<Self.size {
                 let point = GridPoint(row: row, column: col)
                 if blockers[point] == nil && board[row][col] == nil {
-                    board[row][col] = Gem(kind: GemKind.allCases.randomElement(using: &generator) ?? .ruby)
+                    board[row][col] = makeGem(kind: GemKind.allCases.randomElement(using: &generator) ?? .ruby)
                 }
             }
         }
@@ -441,7 +512,7 @@ public struct GameEngine: Codable {
                         let v = row >= 2 && board[row - 1][col]?.kind == kind && board[row - 2][col]?.kind == kind
                         return !h && !v
                     }
-                    board[row][col] = Gem(kind: options.randomElement(using: &generator) ?? .ruby)
+                    board[row][col] = makeGem(kind: options.randomElement(using: &generator) ?? .ruby)
                 }
             }
         }

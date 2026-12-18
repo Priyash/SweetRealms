@@ -385,42 +385,39 @@ public struct GameEngine: Codable {
         matches(in: board).isEmpty && hasPossibleMoves()
     }
 
+    /// Returns every legal adjacent swap in a stable row-major order.
+    /// The ordering is part of the deterministic simulation contract: callers
+    /// can implement reproducible policies without duplicating board rules.
+    public func legalMoves() -> [(GridPoint, GridPoint)] {
+        var moves: [(GridPoint, GridPoint)] = []
+        for row in 0..<Self.size {
+            for col in 0..<Self.size {
+                let point = GridPoint(row: row, column: col)
+                for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
+                    guard blockers[point] == nil, blockers[next] == nil,
+                          let first = board[row][col], let second = board[next.row][next.column] else { continue }
+                    if first.power != .none || second.power != .none {
+                        moves.append((point, next))
+                        continue
+                    }
+                    var candidate = board
+                    candidate[row][col] = second
+                    candidate[next.row][next.column] = first
+                    if !matches(in: candidate).isEmpty { moves.append((point, next)) }
+                }
+            }
+        }
+        return moves
+    }
+
     public func hasPossibleMoves() -> Bool {
-        for row in 0..<Self.size {
-            for col in 0..<Self.size {
-                let point = GridPoint(row: row, column: col)
-                for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
-                    if blockers[point] != nil || blockers[next] != nil { continue }
-                    if board[row][col].map({ $0.power != .none }) == true || board[next.row][next.column].map({ $0.power != .none }) == true { return true }
-                    var candidate = board
-                    let temp = candidate[row][col]
-                    candidate[row][col] = candidate[next.row][next.column]
-                    candidate[next.row][next.column] = temp
-                    if !matches(in: candidate).isEmpty { return true }
-                }
-            }
-        }
-        return false
+        !legalMoves().isEmpty
     }
 
+    /// The first legal move in the same stable ordering used by legalMoves().
     public func hint() -> (GridPoint, GridPoint)? {
-        for row in 0..<Self.size {
-            for col in 0..<Self.size {
-                let point = GridPoint(row: row, column: col)
-                for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
-                    if blockers[point] != nil || blockers[next] != nil { continue }
-                    if board[row][col].map({ $0.power != .none }) == true || board[next.row][next.column].map({ $0.power != .none }) == true { return (point, next) }
-                    var candidate = board
-                    let temp = candidate[row][col]
-                    candidate[row][col] = candidate[next.row][next.column]
-                    candidate[next.row][next.column] = temp
-                    if !matches(in: candidate).isEmpty { return (point, next) }
-                }
-            }
-        }
-        return nil
+        legalMoves().first
     }
-
     @discardableResult
     private mutating func ensurePlayable() -> Bool {
         if matches(in: board).isEmpty && hasPossibleMoves() { return true }

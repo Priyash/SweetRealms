@@ -63,6 +63,58 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         XCTAssertTrue(engine.isPlayable)
     }
 
+
+    func testHammerDamagesAdjacentBlockerExactlyOnceAndKeepsGemScoringSeparate() {
+        let target = GridPoint(row: 3, column: 3)
+        let blocker = GridPoint(row: 3, column: 4)
+        var engine = GameEngine(seedBoard: cleanBoard(), blockers: [blocker: 2], seed: 707)
+
+        let result = engine.activateHammer(at: target)
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue(result.cleared.contains(target))
+        XCTAssertEqual(engine.blockers[blocker], 1)
+        XCTAssertEqual(result.blockersCleared, 0)
+        XCTAssertEqual(result.score, result.cleared.count * 60,
+                       "Blocker cells must not be counted as cleared gems")
+        XCTAssertEqual(result.events.last?.blockers[blocker], 1)
+        XCTAssertTrue(engine.isPlayable)
+    }
+
+    func testPrismBoosterDamagesEachBlockerAtMostOncePerWave() {
+        let blockers: [GridPoint: Int] = [
+            GridPoint(row: 2, column: 2): 3,
+            GridPoint(row: 3, column: 3): 3,
+            GridPoint(row: 4, column: 4): 3
+        ]
+        var engine = GameEngine(seedBoard: cleanBoard(), blockers: blockers, seed: 708)
+        let result = engine.activatePrism(kind: .ruby)
+
+        XCTAssertTrue(result.isValid)
+        var previous = blockers
+        for event in result.events where event.phase == .matchCleared {
+            for (point, hp) in previous {
+                XCTAssertGreaterThanOrEqual(event.blockers[point] ?? 0, hp - 1,
+                    "Prism must not apply multiple blocker hits in one resolution wave")
+            }
+            previous = event.blockers
+        }
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertTrue(engine.isPlayable)
+    }
+
+    func testShufflePreservesTheIdentitySetOfAllGems() {
+        var engine = GameEngine(seedBoard: cleanBoard(), seed: 709)
+        let before = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
+
+        XCTAssertTrue(engine.shuffle())
+
+        let after = Set(engine.board.flatMap { $0 }.compactMap { $0?.id })
+        XCTAssertEqual(after, before)
+        XCTAssertEqual(after.count, 64)
+        XCTAssertTrue(engine.isPlayable)
+    }
+
     func testCompletedTurnAlwaysEndsWithAuthoritativeBoardSnapshot() throws {
         var engine = GameEngine(seed: 705)
         let move = try XCTUnwrap(engine.hint())

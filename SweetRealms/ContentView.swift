@@ -204,6 +204,7 @@ struct ContentView: View {
                                     .aspectRatio(1, contentMode: .fit)
                             }
                             .accessibilityLabel(Text(voiceOverLabel(for: point)))
+                            .accessibilityValue(voiceOverSelection == point ? "Selected" : "Not selected")
                             .accessibilityHint(voiceOverSelection == point
                                 ? "Selected. Choose an adjacent jewel to swap."
                                 : "Double tap to select this cell.")

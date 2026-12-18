@@ -2,6 +2,7 @@ import Foundation
 import StoreKit
 import Combine
 import GoogleMobileAds
+import UserMessagingPlatform
 import UIKit
 
 struct PendingPurchaseGrant: Identifiable, Equatable {
@@ -172,6 +173,7 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     @Published private(set) var isLoaded = false
     private var rewardedAd: RewardedAd?
     private var rewardHandler: (() -> Void)?
+    private var hasStartedMobileAds = false
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
 
     private static var configuredAdUnitID: String? {
@@ -186,16 +188,23 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
 
     override init() {
         super.init()
-        // Debug uses Google's official test unit. Release remains disabled
-        // until consent handling and publisher configuration are implemented.
-        guard Self.configuredAdUnitID != nil else { return }
-        Task { _ = await MobileAds.shared.start(); await loadAd() }
+        // Consent must be gathered by ConsentManager before the SDK is started.
     }
 
     func isReady() -> Bool { isLoaded }
 
+    func startIfConsentAllowsAds() async {
+        guard Self.configuredAdUnitID != nil,
+              ConsentInformation.shared.canRequestAds,
+              !hasStartedMobileAds else { return }
+        hasStartedMobileAds = true
+        _ = await MobileAds.shared.start()
+        await loadAd()
+    }
+
     func loadAd() async {
-        guard let adUnitID = Self.configuredAdUnitID else {
+        guard let adUnitID = Self.configuredAdUnitID,
+              ConsentInformation.shared.canRequestAds else {
             rewardedAd = nil
             isLoaded = false
             return
@@ -212,7 +221,9 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     }
 
     func showRewardedAd(onReward: @escaping () -> Void) {
-        guard let ad = rewardedAd, let presenter = topViewController() else { return }
+        guard ConsentInformation.shared.canRequestAds,
+              let ad = rewardedAd,
+              let presenter = topViewController() else { return }
         rewardHandler = onReward
         isLoaded = false
         ad.present(from: presenter) { [weak self] in

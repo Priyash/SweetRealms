@@ -196,3 +196,14 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Keep a stable board accessibility container identifier in both VoiceOver and standard accessibility modes so UI automation and assistive-technology grouping do not remove the board landmark.
 - Simulator UI regressions must cover board discoverability and foreground recovery with the accessibility container present. Physical-device VoiceOver focus order, rotor behaviour, touch exploration, contrast and Dynamic Type remain manual release gates.
 - The exact-head four-device iOS simulator matrix is required after the combined branch is complete; no individual feature branch is considered a release candidate.
+
+
+## Four-hour accelerated milestone execution — 2026-12-18
+
+- PR #24 remains the prerequisite campaign/accessibility milestone. The latest simulator run is still in progress; it must pass on its exact head before merge.
+- Player-journey follow-up work is isolated on milestone/player-journeys-and-accessibility: invalid swap invariants, Prism/Shuffle spend semantics, VoiceOver cell identity/selection assertions and the player journey acceptance matrix.
+- Campaign balancing work is isolated on milestone/campaign-playtest-and-balancing. Added a human playtest protocol with cohort design, metrics, ethical balancing guardrails and explicit distinction between policy simulations and human outcomes.
+- Physical-device profiling work is isolated on milestone/animation-performance-profiling. Added repeatable Instruments workloads, device matrix, measurement fields and acceptance targets. No physical-device profiling is claimed complete.
+- Commerce/privacy release work is isolated on milestone/commerce-and-privacy-readiness. Added the server-authoritative StoreKit wallet contract, sandbox acceptance matrix, UMP/privacy/TestFlight gate documentation.
+- External gates remain: human participants, four physical iPhones, App Store Connect product configuration and sandbox accounts, production wallet backend/database/credentials, publisher IDs and UMP regional validation, Apple signing assets, crash-monitoring account and TestFlight access.
+- No PR is marked ready or merged based on documentation alone. Each milestone branch requires its own exact-head CI after its predecessor lands.

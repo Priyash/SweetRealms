@@ -475,6 +475,7 @@ final class GameEngineTests: XCTestCase {
         }
         object["board"] = rows
         object.removeValue(forKey: "resolutionWaveLimit")
+        object.removeValue(forKey: "identityNamespace")
         object.removeValue(forKey: "nextGemIdentity")
         let legacyData = try JSONSerialization.data(withJSONObject: object)
         let restored = try JSONDecoder().decode(GameEngine.self, from: legacyData)

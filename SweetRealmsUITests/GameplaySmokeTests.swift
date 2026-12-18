@@ -13,6 +13,13 @@ final class GameplaySmokeTests: XCTestCase {
         app.launch()
     }
 
+    private func attachVisualPreview(of app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testFirstLaunchGuideCompletesAndStaysDismissedAfterRelaunch() {
         let app = XCUIApplication()
         launchApp(app, firstLaunch: true)
@@ -46,6 +53,7 @@ final class GameplaySmokeTests: XCTestCase {
 
         app.buttons["campaign.map.open"].tap()
         XCTAssertTrue(app.staticTexts["campaign.map.title"].waitForExistence(timeout: 10))
+        attachVisualPreview(of: app, named: "02-campaign-world-map")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["campaign.level.30"].exists,
                       "The atlas must contain all thirty authored campaign stages.")
@@ -70,6 +78,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Level")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
+        attachVisualPreview(of: app, named: "01-home-gameplay")
     }
 
     func testWinResultCanAdvanceToNextLevel() {
@@ -110,6 +119,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["settings.sheet"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
         XCTAssertTrue(doneButton.exists)
+        attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
     }
@@ -170,6 +180,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["booster.prism"].exists)
         XCTAssertTrue(app.buttons["booster.shuffle"].exists)
         XCTAssertTrue(app.buttons["game.hint"].exists)
+        attachVisualPreview(of: app, named: "03-board-and-boosters")
     }
 
     func testForegroundRecoveryRestoresCampaignAfterInterruption() {
@@ -198,6 +209,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Treasure Shop"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
         XCTAssertTrue(doneButton.exists)
+        attachVisualPreview(of: app, named: "04-treasure-shop")
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))
     }

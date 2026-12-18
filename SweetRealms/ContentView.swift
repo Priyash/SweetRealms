@@ -8,6 +8,8 @@ struct ContentView: View {
     @StateObject private var game = GameSession()
     @State private var showingShop = false
     @State private var showingSettings = false
+    @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
+    @State private var showingTutorial = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
 
     var body: some View {
@@ -36,6 +38,16 @@ struct ContentView: View {
                 }
                 .scrollIndicators(.hidden)
                 if game.status != .playing { resultOverlay }
+                if showingTutorial {
+                    TutorialOverlay {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            showingTutorial = false
+                            tutorialCompleted = true
+                        }
+                    }
+                    .transition(.opacity)
+                    .zIndex(10)
+                }
                 if let toast = game.toast {
                     VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 96) }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -44,7 +56,14 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
             .sheet(isPresented: $showingSettings) { settingsSheet }
-            .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard(); GameAudioManager.shared.startMusic(named: "realm_theme") }
+            .onAppear {
+                scene.session = game
+                scene.scaleMode = .resizeFill
+                game.setPremium(store.isPremium)
+                scene.drawBoard()
+                GameAudioManager.shared.startMusic(named: "realm_theme")
+                if !tutorialCompleted { showingTutorial = true }
+            }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active: scene.recoverToAuthoritativeState()

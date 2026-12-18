@@ -88,14 +88,22 @@ public struct GameEngine: Codable {
     public private(set) var blockers: [GridPoint: Int]
     private var generator: SeededGenerator
     private var resolutionWaveLimit: Int
+    private var nextGemIdentity: UInt64
 
     private mutating func makeGem(kind: GemKind, power: GemPower = .none) -> Gem {
         let used = Set(board.flatMap { $0 }.compactMap { $0?.id }.filter { $0 != 0 })
-        var identity = generator.next()
+        var identity = nextGemIdentity
         while identity == 0 || used.contains(identity) {
-            identity = generator.next()
+            identity = identity == UInt64.max ? 1 : identity + 1
         }
+        nextGemIdentity = identity == UInt64.max ? 1 : identity + 1
         return Gem(kind: kind, power: power, id: identity)
+    }
+
+    private mutating func advanceIdentityCounter(past identity: UInt64) {
+        if identity >= nextGemIdentity {
+            nextGemIdentity = identity == UInt64.max ? 1 : identity + 1
+        }
     }
 
     /// Migrates legacy saves and fixture boards that predate stable gem IDs.
@@ -105,20 +113,22 @@ public struct GameEngine: Codable {
             for column in 0..<Self.size {
                 guard let gem = board[row][column] else { continue }
                 if gem.id == 0 || seen.contains(gem.id) {
-                    var identity = generator.next()
+                    var identity = nextGemIdentity
                     while identity == 0 || seen.contains(identity) {
-                        identity = generator.next()
+                        identity = identity == UInt64.max ? 1 : identity + 1
                     }
                     board[row][column] = Gem(kind: gem.kind, power: gem.power, id: identity)
                     seen.insert(identity)
+                    nextGemIdentity = identity == UInt64.max ? 1 : identity + 1
                 } else {
                     seen.insert(gem.id)
+                    advanceIdentityCounter(past: gem.id)
                 }
             }
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit }
+    private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit, nextGemIdentity }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -126,6 +136,7 @@ public struct GameEngine: Codable {
         blockers = try values.decode([GridPoint: Int].self, forKey: .blockers)
         generator = try values.decode(SeededGenerator.self, forKey: .generator)
         resolutionWaveLimit = max(0, min(30, try values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
+        nextGemIdentity = try values.decodeIfPresent(UInt64.self, forKey: .nextGemIdentity) ?? 1
         normalizeGemIdentities()
     }
 
@@ -135,11 +146,13 @@ public struct GameEngine: Codable {
         try values.encode(blockers, forKey: .blockers)
         try values.encode(generator, forKey: .generator)
         try values.encode(resolutionWaveLimit, forKey: .resolutionWaveLimit)
+        try values.encode(nextGemIdentity, forKey: .nextGemIdentity)
     }
 
     public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max), resolutionWaveLimit: Int = 30) {
         generator = SeededGenerator(seed: seed)
         self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
+        nextGemIdentity = 1
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         for row in 0..<Self.size {
@@ -158,6 +171,7 @@ public struct GameEngine: Codable {
     public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64 = 0xA11CE, resolutionWaveLimit: Int = 30) {
         generator = SeededGenerator(seed: seed)
         self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
+        nextGemIdentity = 1
         self.blockers = blockers.filter { Self.isInside($0.key) && $0.value > 0 }
         if seedBoard.count == Self.size && seedBoard.allSatisfy({ $0.count == Self.size }) {
             board = seedBoard

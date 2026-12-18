@@ -78,9 +78,15 @@ struct ContentView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
-                case .active: scene.recoverToAuthoritativeState()
-                case .inactive, .background: scene.pauseForInterruption()
-                @unknown default: scene.pauseForInterruption()
+                case .active:
+                    voiceOverSelection = nil
+                    scene.recoverToAuthoritativeState()
+                case .inactive, .background:
+                    voiceOverSelection = nil
+                    scene.pauseForInterruption()
+                @unknown default:
+                    voiceOverSelection = nil
+                    scene.pauseForInterruption()
                 }
             }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
@@ -198,16 +204,22 @@ struct ContentView: View {
     }
 
     private func voiceOverLabel(for point: GridPoint) -> String {
+        var parts = ["Row \(point.row + 1), column \(point.column + 1)"]
+        if let gem = game.engine.board[point.row][point.column] {
+            parts.append("\(String(describing: gem.kind)) gem")
+            if gem.power != .none {
+                parts.append("\(String(describing: gem.power)) power")
+            }
+        } else {
+            parts.append("empty cell")
+        }
         if let hitPoints = game.engine.blockers[point] {
-            return "Row \(point.row + 1), column \(point.column + 1), crystal lock, \(hitPoints) hits remaining"
+            parts.append("crystal lock, \(hitPoints) hits remaining")
         }
-        guard let gem = game.engine.board[point.row][point.column] else {
-            return "Row \(point.row + 1), column \(point.column + 1), empty cell"
+        if voiceOverSelection == point {
+            parts.append("selected")
         }
-        var label = "Row \(point.row + 1), column \(point.column + 1), \(String(describing: gem.kind)) gem"
-        if gem.power != .none { label += ", \(String(describing: gem.power)) power" }
-        if voiceOverSelection == point { label += ", selected" }
-        return label
+        return parts.joined(separator: ", ")
     }
 
     private func handleVoiceOverBoardTap(_ point: GridPoint) {

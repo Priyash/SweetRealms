@@ -7,7 +7,7 @@
 
 | Area | Current evidence | Release status |
 |---|---|---|
-| GameCore rules | Seeded Swift package tests; match, special-gem, blocker and shuffle regressions | In progress; cascade-cutoff and exhaustive interaction coverage remain |
+| GameCore rules | Seeded Swift package tests; match, special-gem, blocker and shuffle regressions; stable legal-move enumeration and two-policy campaign experiment added in the current engineering PR | Pending exact-head CI; scripted cascade-cutoff and exhaustive interaction coverage remain |
 | iOS build | Four iOS 27.2 simulator jobs (iPhone 17, 17e, 18 Pro and 18 Pro Max) build, install and launch | Passing in CI; physical devices not verified |
 | SpriteKit rendering | Static geometry persists; dynamic gem/blocker nodes are recreated at checkpoints | Not complete; identity-preserving gravity/refill and interruption recovery remain |
 | Progress persistence | Active board, blockers, score, moves, level, objectives, status and seeded RNG are now encoded in a versioned local save; existing coins/lives remain local | Local relaunch recovery merged in PR #8; simulator CI passed. Cloud/cross-device recovery and migration policy remain outstanding |
@@ -15,7 +15,7 @@
 | Purchase grants | Verified grants now have a persisted transaction ledger and pending-grant replay | Improved local crash recovery; not a server-authoritative wallet or exactly-once cross-store credit guarantee |
 | Advertising | Google Mobile Ads SDK with official test application/ad-unit IDs | Test-only; production IDs, UMP consent, privacy disclosures and region/device validation required |
 | Privacy | No analytics provider is enabled by the product spec | Not complete; privacy manifest, policy, App Privacy answers and SDK data review required |
-| Content | 30 named campaign stages with objective targets and six blocker-layout patterns merged in PR #9 | Not complete; deterministic multi-seed simulation and human playtesting remain |
+| Content | 30 named campaign stages; fixed-seed mechanics stress and first-legal/objective-greedy policy experiments | Simulation evidence is mechanical only; human playtesting and tuning remain required |
 | Accessibility | No completed VoiceOver/contrast/dynamic type acceptance evidence | Not complete |
 | Art/audio | Audio event routing, persisted settings and asset manifest merged in PR #10; no audio files included | Not complete; original/licensed sound, music, final art and device listening tests remain |
 | Release operations | CI exists; no release signing, TestFlight, crash monitoring or support operations evidence | Not complete |
@@ -23,7 +23,7 @@
 ## P0 — Required before external TestFlight
 
 - [ ] Run the complete GameCore suite and iOS UI automation on every pull request.
-- [ ] Add deterministic scripted refill/cascade-cutoff tests and assert the final-board invariant.
+- [ ] Add deterministic scripted refill/cascade-cutoff tests and assert the final-board invariant.\n- [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
 - [ ] Complete special-power × blocker × booster interaction coverage.
 - [ ] Preserve dynamic SpriteKit node identity across gravity/refill; recover deterministically after scene interruption, backgrounding, resize and re-entry.
 - [ ] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption recovery.

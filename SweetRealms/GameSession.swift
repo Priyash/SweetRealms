@@ -244,6 +244,27 @@ final class GameSession: ObservableObject {
         persistWalletState()
     }
 
+    #if DEBUG
+    /// Deterministic terminal-state fixture for UI journey automation only.
+    func configureTerminalStateForUITesting(_ terminalStatus: LevelStatus) {
+        switch terminalStatus {
+        case .won:
+            score = targetScore
+            collectedCount = definition.collectionTarget
+            blockersRemaining = 0
+            status = .won
+        case .lost:
+            moves = 0
+            lives = 0
+            status = .lost
+            persistWalletState()
+        case .playing:
+            status = .playing
+        }
+        persistProgress()
+    }
+    #endif
+
     func claimDailyReward() {
         guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
         defaults.set(todayKey, forKey: "sr.dailyRewardDate")

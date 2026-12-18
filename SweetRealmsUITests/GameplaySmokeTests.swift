@@ -96,7 +96,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(restoreLives.exists)
         restoreLives.tap()
 
-        XCTAssertTrue(app.navigationBars["Treasure Shop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 5))
     }
 
     func testSettingsCanOpenAndDismiss() {
@@ -107,7 +107,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
         settingsButton.tap()
 
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.sheet"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
         XCTAssertTrue(doneButton.exists)
         doneButton.tap()
@@ -146,7 +146,7 @@ final class GameplaySmokeTests: XCTestCase {
                       "Gem identity must be announced independently of its colour.")
         firstCell.tap()
         let selectedValue = expectation(
-            for: NSPredicate(format: "value == %@", "Selected"),
+            for: NSPredicate(format: "label CONTAINS[c] %@", "selected"),
             evaluatedWith: firstCell
         )
         wait(for: [selectedValue], timeout: 5)
@@ -155,7 +155,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
         let clearedValue = expectation(
-            for: NSPredicate(format: "value == %@", "Not selected"),
+            for: NSPredicate(format: "NOT (label CONTAINS[c] %@)", "selected"),
             evaluatedWith: firstCell
         )
         wait(for: [clearedValue], timeout: 5)

@@ -123,6 +123,11 @@ final class GameplaySmokeTests: XCTestCase {
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
+        let clearedValue = expectation(
+            for: NSPredicate(format: "value == %@", "Not selected"),
+            evaluatedWith: firstCell
+        )
+        wait(for: [clearedValue], timeout: 5)
     }
 
     func testBoardAndBoostersExposeAccessibleControls() {

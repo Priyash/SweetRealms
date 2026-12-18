@@ -151,9 +151,9 @@ public struct GameEngine: Codable {
         try values.encode(nextGemIdentity, forKey: .nextGemIdentity)
     }
 
-    public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max), resolutionWaveLimit: Int = 30) {
+    public init(blockers initialBlockers: [GridPoint: Int] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
         generator = SeededGenerator(seed: seed)
-        self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
+        resolutionWaveLimit = 30
         nextGemIdentity = 1
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
@@ -170,7 +170,12 @@ public struct GameEngine: Codable {
         ensurePlayable()
     }
 
-    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64 = 0xA11CE, resolutionWaveLimit: Int = 30) {
+    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], seed: UInt64 = 0xA11CE) {
+        self.init(seedBoard: seedBoard, blockers: blockers, seed: seed, resolutionWaveLimit: 30)
+    }
+
+    /// Internal deterministic seam for exercising safety-cutoff recovery.
+    init(seedBoard: [[Gem?]], blockers: [GridPoint: Int], seed: UInt64, resolutionWaveLimit: Int) {
         generator = SeededGenerator(seed: seed)
         self.resolutionWaveLimit = max(0, min(30, resolutionWaveLimit))
         nextGemIdentity = 1

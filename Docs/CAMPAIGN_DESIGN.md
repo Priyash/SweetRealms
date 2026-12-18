@@ -53,3 +53,10 @@ Tune a level only when simulation and player evidence agree. Do not create artif
 ## 300-level expansion principles
 
 Keep chapter themes, objective recipes and difficulty metadata data-driven. Future chapters should introduce at most one new major mechanic per teaching beat, reuse familiar mechanics in new spatial layouts, and add occasional optional mastery goals rather than making every level longer or harder. Each 30-level chapter should have a distinct visual identity, a clear narrative restoration milestone and a predictable recovery cadence.
+
+
+## World-map implementation direction
+
+The launch campaign has three acts of ten levels. Present them as a connected, scrollable realm journey rather than a flat level grid: Verdant Kingdom (1–10), Frostspire Highlands (11–20), and Emberfall Citadel (21–30). Use a winding luminous trail, jewel-like numbered nodes, locked gates, checkmarked completed stages, and special crown nodes at 10/20/30. The active stage is the brightest focal point; future levels remain visible but not selectable.
+
+The map must read as a world, not as a shop menu: soft terrain silhouettes, layered realm colour, distant landmarks, subtle star/particle details and clear spatial progression. Each level keeps its authored name and remains reachable by a comfortable tap target. The scroll position opens near the player's current stage. The world map must not reset an in-progress board merely because the player opens it and chooses the current stage.

@@ -2,7 +2,7 @@ name: iOS CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'milestone/complete-gameplay-accessibility']
   pull_request:
     branches: [main]
   workflow_dispatch:

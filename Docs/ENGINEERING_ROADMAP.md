@@ -163,3 +163,11 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - Hardened Prism activation: a requested colour with no matching gems returns an invalid no-op. It no longer enters empty-seed resolution, where board recovery could otherwise change the board and make the activation appear successful.
 - Added a deterministic GameCore regression proving an absent-colour Prism leaves the board, blockers and seeded random stream unchanged.
 - This milestone adds the onboarding entry path, not a live action-reactive tutorial. A future tutorial iteration should teach swaps and special-gem creation in-context without blocking the first playable board.
+
+
+## Campaign world-map milestone — 2026-12-18
+
+- Add a scrollable Realm Atlas with three visually distinct chapter trails, all 30 authored stage nodes, named level labels, milestone crowns at levels 10/20/30 and a glowing current-stage marker.
+- Unlock progression follows actual level victories and is persisted independently from the current active save. Selecting a locked stage is rejected; selecting the in-progress stage resumes its saved board rather than resetting it.
+- Add UI coverage for map entry, all thirty stage nodes, locked-stage affordances and returning to the board.
+- The map is a code-rendered first pass using native SwiftUI gradients, trail paths, light and shapes. Original illustrated realm landscapes, character moments and device visual QA remain future art/release work.

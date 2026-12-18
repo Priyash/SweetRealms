@@ -1,4 +1,5 @@
 import XCTest
+import GameCore
 @testable import SweetRealms
 
 @MainActor

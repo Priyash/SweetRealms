@@ -51,7 +51,7 @@ final class GameSession: ObservableObject {
         let walletState = defaults.data(forKey: Self.walletStateKey)
             .flatMap { try? JSONDecoder().decode(WalletState.self, from: $0) }
         coins = (walletState?.coins ?? defaults.integer(forKey: "sr.coins")).clamped(to: 0...999999)
-        lives = walletState?.lives ?? (defaults.object(forKey: "sr.lives") as? Int ?? 5)
+        lives = min(8, max(0, walletState?.lives ?? (defaults.object(forKey: "sr.lives") as? Int ?? 5)))
         appliedPurchaseTransactionIDs = walletState?.appliedPurchaseTransactionIDs ?? []
         bestScore = defaults.integer(forKey: "sr.best")
         let decodedSave = defaults.data(forKey: Self.activeLevelSaveKey)

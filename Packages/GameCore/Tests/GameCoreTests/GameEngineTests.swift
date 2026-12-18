@@ -637,4 +637,32 @@ final class GameEngineTests: XCTestCase {
             }
         }
     }
+
+    func testFailedShuffleRollsBackBoardIdentitiesAndRandomState() {
+        let openCells = Set([
+            GridPoint(row: 0, column: 0),
+            GridPoint(row: 7, column: 7)
+        ])
+        var blockers: [GridPoint: Int] = [:]
+        for row in 0..<GameEngine.size {
+            for column in 0..<GameEngine.size {
+                let point = GridPoint(row: row, column: column)
+                if !openCells.contains(point) { blockers[point] = 1 }
+            }
+        }
+        var engine = GameEngine(blockers: blockers, seed: 9_301)
+        let originalBoard = engine.board
+        let originalIdentities = engine.board.flatMap { $0 }.compactMap { $0?.id }
+
+        XCTAssertFalse(engine.shuffle())
+        XCTAssertEqual(engine.board, originalBoard,
+                       "An impossible shuffle must restore the exact pre-call board")
+        XCTAssertEqual(
+            engine.board.flatMap { $0 }.compactMap { $0?.id },
+            originalIdentities,
+            "A failed shuffle must not allocate replacement gem identities"
+        )
+        XCTAssertFalse(engine.isPlayable)
+    }
+
 }

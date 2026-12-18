@@ -145,8 +145,11 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(firstCell.label.contains("gem"),
                       "Gem identity must be announced independently of its colour.")
         firstCell.tap()
-        XCTAssertTrue(firstCell.label.contains("selected"),
-                      "The selected cell must be announced in its accessibility label.")
+        let selectedLabel = expectation(
+            for: NSPredicate(format: "label CONTAINS[cd] %@", "selected"),
+            evaluatedWith: firstCell
+        )
+        wait(for: [selectedLabel], timeout: 5)
 
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)

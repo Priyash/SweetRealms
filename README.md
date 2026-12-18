@@ -4,11 +4,11 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 
 ## Current implementation
 - 8×8 jewel board with six jewel types, procedurally rendered 1,024×1,024 jewel textures and a 1,536×1,536 board backdrop (2× raster scale), plus mipmapping and entrance animation.
-- Match detection, adjacent swaps, safe gravity/refill and cascading chains.
+- Match detection, adjacent swaps, safe gravity/refill and cascading chains. Gems have immutable namespaced identities preserved through swaps, gravity, special transformations, deterministic save/restore and refill animation.
 - Four-in-a-row creates a line-blast gem; five-in-a-row creates a prism gem; T/L intersections create bombs. Special swaps support row+column crosses, bomb blasts, prism+colour clears and prism+prism board clears.
 - Score targets, move limits, level progression, win/lose states and local active-level save/resume (board, blockers, objectives, moves, score, status and deterministic RNG state).
 - Hammer, Prism and Shuffle boosters with a coin wallet; free move hints, crystal-lock blockers with hit points, collection objectives, score goals, daily rewards and 30-minute life regeneration.
-- Fantasy-themed HUD, animated jewel board, level feedback and treasure shop.
+- Fantasy-themed HUD, identity-driven SpriteKit gravity/refill animation, interruption recovery, level feedback and treasure shop.
 - StoreKit 2 purchase verification, deduplicated consumable coin/life grants, subscription entitlement refresh and restore purchases.
 - Rewarded-ad adapter interface; real ad delivery requires an ad SDK and account configuration.
 

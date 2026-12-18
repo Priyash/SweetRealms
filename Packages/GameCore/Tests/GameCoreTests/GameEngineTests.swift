@@ -450,6 +450,40 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(Set(identities).count, identities.count)
     }
 
+
+    func testResolutionCutoffRecoversToStablePlayableBoard() {
+        var engine = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 414,
+                                resolutionWaveLimit: 0)
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue(result.resolutionLimitReached)
+        XCTAssertEqual(result.cascades, 0)
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertTrue(engine.matches(in: engine.board).isEmpty,
+                      "Cutoff recovery must not leave a board with automatic matches")
+        XCTAssertTrue(engine.isPlayable,
+                      "Cutoff recovery must return a stable playable board when topology permits")
+        XCTAssertTrue(result.boardPlayable)
+    }
+
+    func testSpecialGemCreationRetainsTheAnchorGemsIdentity() {
+        var board = cleanBoard()
+        board[3][0] = Gem(kind: .ruby)
+        board[3][1] = Gem(kind: .ruby)
+        board[3][2] = Gem(kind: .sapphire)
+        board[3][3] = Gem(kind: .ruby)
+        board[3][4] = Gem(kind: .sapphire)
+        board[2][2] = Gem(kind: .ruby)
+        let identityMovingIntoAnchor = board[2][2]?.id
+        var engine = GameEngine(seedBoard: board, seed: 515)
+        let result = engine.swap(GridPoint(row: 3, column: 2), GridPoint(row: 2, column: 2))
+
+        XCTAssertTrue(result.isValid)
+        XCTAssertEqual(result.createdPower, .row)
+        XCTAssertEqual(engine.board[3][2]?.id, identityMovingIntoAnchor)
+    }
+
     func testLaunchCampaignContainsThirtyDistinctAuthoredStages() {
         XCTAssertEqual(LevelDesign.campaign.count, 30)
         XCTAssertEqual(Set(LevelDesign.campaign.map(\.name)).count, 30)

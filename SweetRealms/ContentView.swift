@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var showingShop = false
     @State private var showingSettings = false
     @State private var showingCampaignMap = false
+    @State private var showingLevelStart = false
     @State private var showingCollection = false
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
@@ -89,12 +90,22 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingCampaignMap) {
                 CampaignMapView { selectedLevel in
-                    GameAudioManager.shared.play(.levelLaunch)
                     game.selectLevel(selectedLevel)
                     scene.recoverToAuthoritativeState()
                     showingCampaignMap = false
+                    showingLevelStart = true
                 }
                 .environmentObject(game)
+            }
+            .sheet(isPresented: $showingLevelStart) {
+                LevelStartExperience {
+                    GameAudioManager.shared.play(.levelLaunch)
+                    showingLevelStart = false
+                    scene.recoverToAuthoritativeState()
+                }
+                .environmentObject(game)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
             }
             .onAppear {
                 if !reduceMotion {
@@ -661,6 +672,165 @@ struct ContentView: View {
     }
 }
 
+
+private struct LevelStartExperience: View {
+    @EnvironmentObject private var game: GameSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sparkPulse = false
+    let onPlay: () -> Void
+
+    private var realmAccent: Color {
+        switch game.level {
+        case 1...10: Color(red: 0.42, green: 0.96, blue: 0.61)
+        case 11...20: Color(red: 0.42, green: 0.86, blue: 1)
+        default: Color(red: 1, green: 0.76, blue: 0.46)
+        }
+    }
+
+    private var realmName: String {
+        switch game.level {
+        case 1...10: "EMERALD ENCHANTMENT"
+        case 11...20: "CRYSTAL AURORA"
+        default: "CELESTIAL KINGDOM"
+        }
+    }
+
+    private var realmImage: String {
+        switch game.level {
+        case 1...10: "EmeraldEnchantment"
+        case 11...20: "CrystalAurora"
+        default: "CelestialKingdom"
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.035, green: 0.025, blue: 0.15),
+                                    Color(red: 0.16, green: 0.055, blue: 0.30),
+                                    Color(red: 0.045, green: 0.07, blue: 0.19)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 16) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("YOUR NEXT CHALLENGE")
+                                .font(.system(size: 9, weight: .black, design: .rounded))
+                                .tracking(1.4)
+                                .foregroundStyle(realmAccent)
+                            Text("LEVEL \(game.level)")
+                                .font(.system(size: 25, weight: .black, design: .rounded))
+                                .foregroundStyle(.white)
+                        }
+                        Spacer()
+                        Image("SparkCurious")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 76, height: 76)
+                            .offset(y: reduceMotion ? 0 : (sparkPulse ? -4 : 4))
+                    }
+                    .padding(.top, 24)
+
+                    ZStack(alignment: .bottomLeading) {
+                        Image(realmImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(height: 190)
+                            .clipped()
+                        LinearGradient(colors: [.clear, Color.black.opacity(0.78)],
+                                       startPoint: .center, endPoint: .bottom)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(realmName)
+                                .font(.system(size: 9, weight: .black, design: .rounded))
+                                .tracking(1.2)
+                                .foregroundStyle(realmAccent)
+                            Text(game.levelTitle)
+                                .font(.system(size: 20, weight: .black, design: .rounded))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(14)
+                    }
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(realmAccent.opacity(0.36), lineWidth: 1))
+                    .shadow(color: realmAccent.opacity(0.14), radius: 18, y: 8)
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("REALM OBJECTIVES")
+                                .font(.system(size: 10, weight: .black, design: .rounded))
+                                .tracking(1.1)
+                                .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.49))
+                            Spacer()
+                            Text("READY")
+                                .font(.system(size: 8, weight: .black, design: .rounded))
+                                .foregroundStyle(realmAccent)
+                        }
+                        HStack(spacing: 10) {
+                            Image(systemName: "target")
+                                .font(.system(size: 17, weight: .black))
+                                .foregroundStyle(realmAccent)
+                                .frame(width: 38, height: 38)
+                                .background(realmAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+                            Text(game.objectiveSummary)
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Divider().overlay(.white.opacity(0.12))
+                        HStack(spacing: 10) {
+                            boosterPreview("MagicHammer", "HAMMER")
+                            boosterPreview("MagicBomb", "MAGIC BOMB")
+                            boosterPreview("RainbowPrism", "PRISM")
+                        }
+                    }
+                    .padding(16)
+                    .background(LinearGradient(colors: [Color(red: 0.24, green: 0.13, blue: 0.43), Color(red: 0.09, green: 0.07, blue: 0.24)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.yellow.opacity(0.23), lineWidth: 1))
+
+                    Button(action: onPlay) {
+                        ZStack {
+                            Image("PlayButton")
+                                .resizable()
+                                .scaledToFill()
+                            Text("PLAY LEVEL")
+                                .font(.system(size: 17, weight: .black, design: .rounded))
+                                .foregroundStyle(.white)
+                                .shadow(color: .green.opacity(0.55), radius: 3, y: 1)
+                        }
+                        .frame(height: 66)
+                        .frame(maxWidth: 300)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("levelStart.play")
+                    .padding(.bottom, 24)
+                }
+                .padding(.horizontal, 18)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier("level.start")
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 2.3).repeatForever(autoreverses: true)) {
+                sparkPulse = true
+            }
+        }
+    }
+
+    private func boosterPreview(_ asset: String, _ title: String) -> some View {
+        VStack(spacing: 5) {
+            Image(asset).resizable().scaledToFit().frame(width: 46, height: 46)
+                .padding(5)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+            Text(title)
+                .font(.system(size: 7, weight: .black, design: .rounded))
+                .foregroundStyle(.white.opacity(0.68))
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
 
 private struct CollectionGalleryView: View {
     @Environment(\.dismiss) private var dismiss

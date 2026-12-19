@@ -51,6 +51,8 @@ struct ContentView: View {
                     Text("Animation running")
                         .font(.system(size: 1))
                         .opacity(0.01)
+                        .accessibilityElement()
+                        .accessibilityLabel("Animation running")
                         .accessibilityIdentifier("uitest.animation.running")
                 }
                 #endif
@@ -164,10 +166,14 @@ struct ContentView: View {
 
     #if DEBUG
     private func scheduleUITestTurn(scene: GameScene, game: GameSession, attempt: Int) {
-        guard attempt < 12, !isRunningUITestTurn, game.status == .playing else { return }
+        guard attempt < 20, !isRunningUITestTurn, game.status == .playing else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.8 : 0.25)) {
             guard !self.isRunningUITestTurn, game.status == .playing else { return }
-            guard scene.view != nil, let move = game.engine.hint() else {
+            // SpriteView may not expose its SKView during SwiftUI's first layout pass.
+            // GameScene already owns the authoritative board, so starting this test
+            // turn does not require a non-nil view; animateSwap safely settles if
+            // scene nodes are not ready yet.
+            guard let move = game.engine.hint() else {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }

@@ -798,6 +798,8 @@ private struct CollectionGalleryView: View {
 }
 
 struct FantasyBackdrop: View {
+    let realm: String
+
     var body: some View {
         GeometryReader { geo in
             ZStack {

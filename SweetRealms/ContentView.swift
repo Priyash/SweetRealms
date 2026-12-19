@@ -439,9 +439,23 @@ struct ContentView: View {
                     else { game.select(booster); scene.drawBoard() }
                 } label: {
                     VStack(spacing: 5) {
-                        Image(systemName: booster.symbol).font(.system(size: 19, weight: .bold))
-                            .foregroundStyle(booster == game.selectedBooster ? .white : Color(red: 0.92, green: 0.83, blue: 1))
-                            .frame(width: 48, height: 42).background(booster == game.selectedBooster ? Color.purple : .white.opacity(0.1), in: RoundedRectangle(cornerRadius: 13))
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 13)
+                                .fill(LinearGradient(
+                                    colors: booster == game.selectedBooster
+                                        ? [Color(red: 0.70, green: 0.30, blue: 0.95), Color(red: 0.30, green: 0.12, blue: 0.58)]
+                                        : [Color(red: 0.28, green: 0.16, blue: 0.44), Color(red: 0.10, green: 0.08, blue: 0.27)],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing
+                                ))
+                            RoundedRectangle(cornerRadius: 13)
+                                .stroke(booster == game.selectedBooster ? Color.yellow.opacity(0.72) : .white.opacity(0.16), lineWidth: 1)
+                            Image(booster == .hammer ? "MagicHammer" : (booster == .prism ? "RainbowPrism" : "ShuffleSwirl"))
+                                .resizable()
+                                .scaledToFit()
+                                .padding(3)
+                                .shadow(color: .purple.opacity(0.38), radius: 6, y: 2)
+                        }
+                        .frame(width: 48, height: 42)
                         Text(booster.title).font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.white)
                         Text("\(booster.cost) coins").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.55))
                     }.frame(maxWidth: .infinity)

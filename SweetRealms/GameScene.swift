@@ -261,12 +261,18 @@ final class GameScene: SKScene {
             addChild(background)
             boardBackgroundNode = background
 
-            let frame = SKShapeNode(rect: boardRect.insetBy(dx: -5, dy: -5), cornerRadius: 24)
-            frame.fillColor = UIColor(red: 0.11, green: 0.08, blue: 0.25, alpha: 0.94)
-            frame.strokeColor = UIColor(red: 0.83, green: 0.68, blue: 1, alpha: 0.8)
-            frame.lineWidth = 2.5
-            frame.glowWidth = 10
+            let frame = SKShapeNode(rect: boardRect.insetBy(dx: -7, dy: -7), cornerRadius: 26)
+            frame.fillColor = UIColor(red: 0.10, green: 0.065, blue: 0.24, alpha: 0.98)
+            frame.strokeColor = UIColor(red: 1.0, green: 0.79, blue: 0.42, alpha: 0.82)
+            frame.lineWidth = 2.8
+            frame.glowWidth = 13
             frame.zPosition = -2
+            let innerRim = SKShapeNode(rect: boardRect.insetBy(dx: -2, dy: -2), cornerRadius: 21)
+            innerRim.fillColor = .clear
+            innerRim.strokeColor = UIColor(red: 0.49, green: 0.83, blue: 1, alpha: 0.30)
+            innerRim.lineWidth = 1.1
+            innerRim.glowWidth = 3
+            frame.addChild(innerRim)
             addChild(frame)
             boardFrameNode = frame
 
@@ -277,8 +283,12 @@ final class GameScene: SKScene {
                                       y: boardRect.maxY - CGFloat(row + 1) * cell + 2,
                                       width: cell - 4, height: cell - 4)
                     let tile = SKShapeNode(rect: rect, cornerRadius: 8)
-                    tile.fillColor = UIColor(red: 0.20, green: 0.15, blue: 0.36, alpha: 0.50)
-                    tile.strokeColor = UIColor.white.withAlphaComponent(0.08)
+                    let isLightTile = (row + col).isMultiple(of: 2)
+                    tile.fillColor = UIColor(red: isLightTile ? 0.24 : 0.17,
+                                              green: isLightTile ? 0.17 : 0.12,
+                                              blue: isLightTile ? 0.40 : 0.31,
+                                              alpha: isLightTile ? 0.54 : 0.48)
+                    tile.strokeColor = UIColor.white.withAlphaComponent(0.11)
                     tile.lineWidth = 1
                     tile.zPosition = -1
                     addChild(tile)

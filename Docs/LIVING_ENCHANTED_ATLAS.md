@@ -165,3 +165,15 @@ Test at minimum:
 - relaunch after a restoration milestone to verify persistent world state.
 
 Use the simulator screenshot workflow to review real atlas renders. Concept art and design mockups are references only, not evidence of shipped implementation.
+
+
+## Visual polish pass — living atlas and board materials
+
+The current implementation pass deepens the approved art direction without introducing unlicensed third-party art:
+
+- Realm routes have a distinct atmospheric ribbon, a warm completed-route highlight, and layered realm-specific landmark silhouettes.
+- The current level has a restrained animated beacon (disabled under Reduce Motion) and a clear next-adventure label; the next restoration is surfaced as an explicit nearby goal.
+- The atlas backdrop receives finer stardust and rare glints; restored landmarks strengthen the realm glow without obscuring node labels.
+- The gameplay board receives a warmer gold outer frame, a subtle crystal-blue inner rim, and a low-contrast alternating tile material to improve depth and gem separation.
+
+These are vector/procedural production improvements, not a claim that commissioned 2K/4K environment art or final original audio has shipped. The simulator screenshot attachment remains the visual acceptance evidence for this pass.

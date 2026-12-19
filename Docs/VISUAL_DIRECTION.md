@@ -110,3 +110,10 @@ The concept mockup's glossy faceted gems, softly glowing board frame and starry 
 
 - Keep player input locked until every clear/refill checkpoint animation has actually settled; do not advance the event queue on a shorter fixed delay than the scheduled gem motion.
 - Selected gems use a high-contrast outline; Reduce Motion removes repeated pulses and particle-heavy movement while preserving state clarity.
+
+
+## Enchantment pass — 2026-12-19
+
+The atlas now layers realm-specific terrain silhouettes with an atmospheric river/aurora ribbon, a gold-lit traversed route, sparse stardust glints, restored-landmark glow, and a soft current-level beacon. The next landmark is stated in a compact discovery card so the player can see what campaign progress changes in the world. Motion is restrained and disabled when Reduce Motion is active.
+
+The board frame now uses a warm gold outer material and a subtle cool inner rim, with a low-contrast alternating tile surface that gives the high-resolution faceted gems more dimensional separation. The board remains the focal point; HUD clarity, input response and accessible state labels take priority over decorative motion.

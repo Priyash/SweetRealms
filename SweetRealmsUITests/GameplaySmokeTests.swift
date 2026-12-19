@@ -107,6 +107,17 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
     }
 
+    func testVictorySummaryWaitsForTurnAnimationToSettle() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-win-after-turn")
+
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["REALM RESTORED!"].exists,
+                       "The result must not cover the board while its turn events are still animating.")
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["NEXT LEVEL"].exists)
+    }
+
     func testChapterMilestoneVictoryShowsLandmarkAndBonusReward() {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-win-milestone")

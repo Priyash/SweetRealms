@@ -94,6 +94,9 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app, scenario: "--uitesting-win")
 
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.otherElements["result.stars"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["result.reward"].label, "+80 COINS")
+        XCTAssertTrue(app.buttons["Share victory"].exists)
         let nextLevel = app.buttons["NEXT LEVEL"]
         XCTAssertTrue(nextLevel.exists)
         nextLevel.tap()
@@ -102,6 +105,26 @@ final class GameplaySmokeTests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@", "Level 2")
         ).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+    }
+
+    func testChapterMilestoneVictoryShowsLandmarkAndBonusReward() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-win-milestone")
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["result.milestone"].label, "Heart-tree castle awakens")
+        XCTAssertEqual(app.staticTexts["result.reward"].label, "+280 COINS")
+        XCTAssertTrue(app.otherElements["result.stars"].label.contains("3 out of 3"))
+    }
+
+    func testCampaignAtlasShowsEarnedStarsAndRestorationState() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-campaign-progress")
+        app.buttons["campaign.map.open"].tap()
+        let firstLevel = app.buttons["campaign.level.1"]
+        XCTAssertTrue(firstLevel.waitForExistence(timeout: 10))
+        XCTAssertTrue(firstLevel.label.contains("3 stars"))
+        XCTAssertEqual(app.staticTexts["campaign.restoration.chapter.1"].label, "4/4 LANDMARKS RESTORED")
+        XCTAssertEqual(app.staticTexts["campaign.restoration.chapter.2"].label, "0/4 LANDMARKS RESTORED")
     }
 
     func testLossWithNoLivesRoutesToTreasureShop() {
@@ -127,6 +150,8 @@ final class GameplaySmokeTests: XCTestCase {
         let doneButton = app.buttons["settings.done"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
                       "The Settings sheet must expose its identified Done action.")
+        XCTAssertTrue(app.switches["Haptics"].exists,
+                      "Haptic feedback must have an independent accessibility setting.")
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))

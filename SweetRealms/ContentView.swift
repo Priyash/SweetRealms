@@ -81,6 +81,7 @@ struct ContentView: View {
             .sheet(isPresented: $showingSettings) { settingsSheet }
             .sheet(isPresented: $showingCampaignMap) {
                 CampaignMapView { selectedLevel in
+                    GameAudioManager.shared.play(.levelLaunch)
                     game.selectLevel(selectedLevel)
                     scene.recoverToAuthoritativeState()
                     showingCampaignMap = false

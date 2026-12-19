@@ -404,7 +404,7 @@ struct ContentView: View {
                     Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { activeSheet = nil } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { activeSheet = nil }.accessibilityIdentifier("settings.done") } }
         }.accessibilityElement(children: .contain).accessibilityIdentifier("settings.sheet").presentationDetents([.medium, .large])
     }
 }
@@ -475,7 +475,7 @@ struct ShopView: View {
                 }
             }
             .navigationTitle("Treasure Shop").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white).accessibilityIdentifier("shop.done") } }
             .task { await store.loadProducts() }
             .alert("Shop", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
                 Button("OK") { store.message = nil }

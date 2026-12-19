@@ -101,3 +101,8 @@ The board is a style/coverage reference only. It is not a production sprite atla
 - Review the full library together on the same dark-plum board background and against all three realm environments.
 
 No status in the asset manifest should be changed to integrated until the separate, production-ready files are committed and rendered in the app.
+
+
+## Authoritative visual reference contract
+
+For the precise reference mapping, gem-by-gem art treatment, three realm identities, UI visual tokens, Candy Crush genre-craft benchmarks (without copying protected expression), asset production pipeline and definition of done, follow `Docs/ART_STYLE_BIBLE.md`. That document supersedes any earlier generic or muted visual exploration. The user-provided reference images are the quality bar; concept boards are not shippable sprite atlases.

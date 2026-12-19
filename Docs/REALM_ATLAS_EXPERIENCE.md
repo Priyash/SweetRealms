@@ -92,3 +92,14 @@ The current branch adds a dedicated **Your Next Adventure** card at the top of t
 - Human playtesting to assess memorability, emotional response and comprehension; CI alone cannot certify delight.
 
 The atlas is not production-art complete while it relies on procedural terrain or concept images. The first Emerald environment image is a 1279×720 style exploration, not a layered 3840×2160 master. All final assets must be authored, exported, integrated and reviewed before sign-off.
+
+
+## Emerald Enchantment — visual quality bar
+
+Emerald is the opening realm and must create an immediate sense of wonder. Its environment is not a generic green woodland: the signature view is a luminous fairytale citadel framed by an ancient heart-tree, tiered waterfalls, a turquoise pool, oversized pink/fuchsia blossom canopies and warm golden light. Add butterflies, drifting petals and fireflies as sparse discoveries.
+
+Use emerald/jade foliage against cyan water, pink/orchid blossoms, amber-gold windows and portal light, and cool violet-blue shadow depth. The castle entrance and Heartlight landmark are the focal anchors. A winding garden path should guide the eye toward them, while the level route remains on its own readable plane.
+
+The production background must be built in separable sky, distant forest, castle, waterfall/mist, heart-tree/blossom, foreground garden/path and route layers. Ambient butterflies, petals and fireflies remain independent, low-cost effects and must respect Reduce Motion. The restored state should visibly awaken the portal and Heartlight veins and selectively brighten the garden.
+
+At iPhone scale, preserve clear contrast for level nodes, labels, stars and the Play action over both bright water and dark foliage. The style frame is not approved until all signature elements are visible together and the world remains readable in grayscale and accessibility checks. Refer to the Emerald hero-world art direction lock in `ASSET_LIBRARY_PRODUCTION_PLAN.md` for detailed palette, lighting, layer and export requirements.

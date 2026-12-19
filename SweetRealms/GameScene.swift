@@ -591,6 +591,24 @@ final class GameScene: SKScene {
         let orderedPoints = points.sorted { ($0.row, $0.column) < ($1.row, $1.column) }
         for (pointIndex, point) in orderedPoints.prefix(18).enumerated() {
             let center = centerPoint(for: point, cell: cell)
+            if let image = UIImage(named: "MatchBurst") {
+                let burst = SKSpriteNode(texture: SKTexture(image: image))
+                burst.position = center
+                burst.size = CGSize(width: cell * 1.18, height: cell * 1.18)
+                burst.alpha = 0.92
+                burst.zPosition = 12
+                addBoundedEffectNode(burst, name: "fx.match-burst")
+                let duration: TimeInterval = 0.30
+                burst.run(.sequence([
+                    .group([
+                        .scale(to: 1.28, duration: duration),
+                        .fadeOut(withDuration: duration),
+                        .rotate(byAngle: .pi / 7, duration: duration)
+                    ]),
+                    .removeFromParent()
+                ]), withKey: "fx.match-burst")
+                continue
+            }
             let palette: [UIColor] = [
                 UIColor(red: 1, green: 0.96, blue: 0.77, alpha: 1),
                 UIColor(red: 1, green: 0.72, blue: 0.24, alpha: 1),
@@ -656,6 +674,22 @@ final class GameScene: SKScene {
             .scale(to: 1, duration: duration),
             .moveBy(x: 0, y: reduceMotionEnabled ? 0 : cell * 0.10, duration: duration)
         ])
+        if cascade > 1, let image = UIImage(named: "CascadeBeam") {
+            let beam = SKSpriteNode(texture: SKTexture(image: image))
+            beam.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
+            beam.size = CGSize(width: cell * 2.2, height: boardRect.height * 0.92)
+            beam.alpha = 0.58
+            beam.zPosition = 8
+            addBoundedEffectNode(beam, name: "fx.cascade-beam")
+            let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.34
+            beam.run(.sequence([
+                .group([
+                    .fadeOut(withDuration: duration),
+                    .scale(to: 1.12, duration: duration)
+                ]),
+                .removeFromParent()
+            ]), withKey: "fx.cascade-beam")
+        }
         label.run(.sequence([
             appear,
             .wait(forDuration: reduceMotionEnabled ? 0.08 : 0.18),
@@ -971,6 +1005,24 @@ final class GameScene: SKScene {
     private func animateSpecialActivations(_ activations: [SpecialActivation]) {
         for activation in activations {
             guard let node = gemNodes[activation.point] else { continue }
+            let assetName = activation.power == .prism ? "PrismVortex" : "RainbowTrail"
+            if let image = UIImage(named: assetName) {
+                let effect = SKSpriteNode(texture: SKTexture(image: image))
+                effect.position = node.position
+                effect.size = CGSize(width: boardRect.width * 0.78, height: boardRect.height * 0.78)
+                effect.zPosition = node.zPosition + 2
+                effect.alpha = 0.86
+                addBoundedEffectNode(effect, name: "fx.special-combo")
+                let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.42
+                effect.run(.sequence([
+                    .group([
+                        .scale(to: reduceMotionEnabled ? 1.04 : 1.25, duration: duration),
+                        .fadeOut(withDuration: duration),
+                        .rotate(byAngle: reduceMotionEnabled ? 0 : .pi / 4, duration: duration)
+                    ]),
+                    .removeFromParent()
+                ]), withKey: "fx.special-combo")
+            }
             let pulse = SKAction.sequence([
                 .scale(to: reduceMotionEnabled ? 1.05 : 1.28, duration: reduceMotionEnabled ? 0.02 : 0.07),
                 .scale(to: 1.0, duration: reduceMotionEnabled ? 0.02 : 0.09)
@@ -997,6 +1049,22 @@ final class GameScene: SKScene {
 
     private func emitBlockerBreak(at position: CGPoint) {
         let cell = boardRect.width / CGFloat(GameEngine.size)
+        if let image = UIImage(named: "CrystalBloom") {
+            let bloom = SKSpriteNode(texture: SKTexture(image: image))
+            bloom.position = position
+            bloom.size = CGSize(width: cell * 1.55, height: cell * 1.55)
+            bloom.zPosition = 16
+            bloom.alpha = 0.92
+            addBoundedEffectNode(bloom, name: "fx.crystal-bloom")
+            let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.34
+            bloom.run(.sequence([
+                .group([
+                    .scale(to: 1.32, duration: duration),
+                    .fadeOut(withDuration: duration)
+                ]),
+                .removeFromParent()
+            ]), withKey: "fx.crystal-bloom")
+        }
         let distance = reduceMotionEnabled ? cell * 0.12 : cell * 0.42
         let duration: TimeInterval = reduceMotionEnabled ? 0.07 : 0.22
         for index in 0..<6 {

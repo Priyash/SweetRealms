@@ -53,7 +53,7 @@ def export_cell(sheet: Image.Image, index: int, destination: Path) -> None:
     final = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     final.alpha_composite(canvas, ((512 - canvas.width) // 2, (512 - canvas.height) // 2))
 
-    imageset = destination / f"{ASSETS[index]}.imageset"
+    imageset = destination / CATEGORIES[ASSETS[index]] / f"{ASSETS[index]}.imageset"
     imageset.mkdir(parents=True, exist_ok=True)
     filename = f"{ASSETS[index]}.png"
     final.save(imageset / filename, optimize=True)

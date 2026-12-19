@@ -1,4 +1,4 @@
-name: iOS CI — consolidated milestone validation
+name: iOS CI — final milestone AppIcon validation
 
 on:
   push:

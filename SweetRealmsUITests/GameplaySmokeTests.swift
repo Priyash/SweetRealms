@@ -6,8 +6,11 @@ final class GameplaySmokeTests: XCTestCase {
     }
 
     private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false,
-                           voiceOver: Bool = false, scenario: String? = nil) {
-        app.launchArguments = [firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
+                           voiceOver: Bool = false, scenario: String? = nil,
+                           resetState: Bool = true) {
+        app.launchArguments = ["--uitesting",
+                               firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
+        if resetState { app.launchArguments.append("--uitesting-reset-state") }
         if voiceOver { app.launchArguments.append("--uitesting-voiceover") }
         if let scenario { app.launchArguments.append(scenario) }
         app.launch()
@@ -133,7 +136,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
 
         app.terminate()
-        launchApp(app)
+        launchApp(app, resetState: false)
 
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["MOVES"].exists)

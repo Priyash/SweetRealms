@@ -602,8 +602,11 @@ struct ContentView: View {
             List {
                 Section("Audio") {
                     Toggle("Background music", isOn: Binding(get: { GameAudioManager.shared.musicEnabled }, set: { GameAudioManager.shared.musicEnabled = $0 }))
+                        .accessibilityIdentifier("settings.audio.music")
                     Toggle("Sound effects", isOn: Binding(get: { GameAudioManager.shared.effectsEnabled }, set: { GameAudioManager.shared.effectsEnabled = $0 }))
+                        .accessibilityIdentifier("settings.audio.effects")
                     Toggle("Realm ambience", isOn: Binding(get: { GameAudioManager.shared.ambienceEnabled }, set: { GameAudioManager.shared.ambienceEnabled = $0 }))
+                        .accessibilityIdentifier("settings.audio.ambience")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {
                         Text("Music volume")

@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var showingShop = false
     @State private var showingSettings = false
     @State private var showingCampaignMap = false
+    @State private var showingCollection = false
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
@@ -79,6 +80,11 @@ struct ContentView: View {
                     .environmentObject(consentManager)
             }
             .sheet(isPresented: $showingSettings) { settingsSheet }
+            .sheet(isPresented: $showingCollection) {
+                CollectionGalleryView()
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
             .sheet(isPresented: $showingCampaignMap) {
                 CampaignMapView { selectedLevel in
                     GameAudioManager.shared.play(.levelLaunch)
@@ -447,6 +453,16 @@ struct ContentView: View {
             }
             .accessibilityLabel("Open campaign world map")
             .accessibilityIdentifier("campaign.map.open")
+            Button { showingCollection = true } label: {
+                Image(systemName: "books.vertical.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(width: 48, height: 44)
+                    .background(LinearGradient(colors: [Color(red: 0.72, green: 0.25, blue: 0.93), Color(red: 0.31, green: 0.14, blue: 0.63)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
+                    .foregroundStyle(.white)
+                    .shadow(color: .purple.opacity(0.32), radius: 8, y: 3)
+            }
+            .accessibilityLabel("Open jewel collection")
+            .accessibilityIdentifier("collection.open")
             Button {
                 if let move = game.hint() { scene.showHint(move) }
                 else { scene.drawBoard() }
@@ -589,6 +605,185 @@ struct ContentView: View {
             }.navigationTitle("Settings")
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false }.accessibilityIdentifier("settings.done") } }
         }.accessibilityElement(children: .contain).accessibilityIdentifier("settings.sheet").presentationDetents([.medium, .large])
+    }
+}
+
+
+private struct CollectionGalleryView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedTab = "Gems"
+    private let tabs = ["Gems", "Specials", "Companion", "Worlds"]
+    private let gems = ["Ruby", "Sapphire", "Emerald", "Citrine", "Amethyst", "Pearl"]
+    private let specials = ["RainbowPrism", "StarCrystal", "MagicBomb", "RocketHorizontal", "RocketVertical"]
+    private let blockers = ["IceBlocker", "ChainLock", "MossStone", "HoneyBlock", "ThornVine", "BlossomObjective", "GiftChest"]
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.035, green: 0.025, blue: 0.14),
+                                    Color(red: 0.15, green: 0.055, blue: 0.28),
+                                    Color(red: 0.055, green: 0.07, blue: 0.20)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 16) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("THE HEARTLIGHT CODEX")
+                                .font(.system(size: 16, weight: .black, design: .rounded))
+                                .tracking(1.1)
+                                .foregroundStyle(.white)
+                            Text("Treasures, companions and wonders of the realms")
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.62))
+                        }
+                        Spacer()
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12, weight: .black))
+                                .foregroundStyle(.white)
+                                .frame(width: 36, height: 36)
+                                .background(.white.opacity(0.12), in: Circle())
+                        }
+                        .accessibilityLabel("Close collection")
+                    }
+                    .padding(.top, 22)
+
+                    HStack(spacing: 5) {
+                        ForEach(tabs, id: \.self) { tab in
+                            Button { withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { selectedTab = tab } } label: {
+                                Text(tab.uppercased())
+                                    .font(.system(size: 9, weight: .black, design: .rounded))
+                                    .tracking(0.4)
+                                    .foregroundStyle(selectedTab == tab ? Color(red: 0.20, green: 0.08, blue: 0.30) : .white.opacity(0.76))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 11)
+                                    .background {
+                                        Capsule().fill(selectedTab == tab
+                                            ? LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.50), Color(red: 1, green: 0.65, blue: 0.30)], startPoint: .top, endPoint: .bottom)
+                                            : LinearGradient(colors: [.white.opacity(0.10), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
+                                    }
+                                    .overlay(Capsule().stroke(selectedTab == tab ? Color.white.opacity(0.8) : .white.opacity(0.12), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("collection.tab.\(tab.lowercased())")
+                        }
+                    }
+
+                    if selectedTab == "Gems" {
+                        galleryGrid(names: gems, title: { $0 }, description: { _ in "Heartlight crystal" })
+                    } else if selectedTab == "Specials" {
+                        galleryGrid(names: specials + blockers, title: { assetTitle($0) }, description: { specials.contains($0) ? "Special piece" : "Realm obstacle" })
+                    } else if selectedTab == "Companion" {
+                        companionCard
+                    } else {
+                        worldsGrid
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 32)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier("collection.gallery")
+    }
+
+    private func galleryGrid(names: [String], title: (String) -> String, description: (String) -> String) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            ForEach(names, id: \.self) { name in
+                VStack(spacing: 6) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 17)
+                            .fill(LinearGradient(colors: [Color(red: 0.27, green: 0.12, blue: 0.43), Color(red: 0.09, green: 0.07, blue: 0.24)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        RoundedRectangle(cornerRadius: 17)
+                            .stroke(LinearGradient(colors: [Color.yellow.opacity(0.45), .white.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                        Image(name)
+                            .resizable()
+                            .scaledToFit()
+                            .padding(7)
+                            .shadow(color: .purple.opacity(0.4), radius: 8, y: 3)
+                    }
+                    .frame(height: 100)
+                    Text(title(name))
+                        .font(.system(size: 10, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(description(name))
+                        .font(.system(size: 8, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(12)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var companionCard: some View {
+        VStack(spacing: 10) {
+            Image("Spark")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: 230)
+                .shadow(color: Color.purple.opacity(0.45), radius: 20, y: 8)
+            Text("SPARK")
+                .font(.system(size: 20, weight: .black, design: .rounded))
+                .foregroundStyle(Color(red: 1, green: 0.88, blue: 0.52))
+            Text("Your Heartlight companion")
+                .font(.system(.subheadline, design: .rounded).bold())
+                .foregroundStyle(.white)
+            Text("A curious little guardian who celebrates every restored landmark and every brilliant match.")
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.68))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 18)
+            HStack(spacing: 12) {
+                expressionBadge("face.smiling.fill", "Joyful")
+                expressionBadge("heart.fill", "Heart-eyes")
+                expressionBadge("moon.zzz.fill", "Sleepy")
+                expressionBadge("sparkles", "Curious")
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background(LinearGradient(colors: [Color(red: 0.30, green: 0.12, blue: 0.48), Color(red: 0.10, green: 0.06, blue: 0.25)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.yellow.opacity(0.28), lineWidth: 1))
+    }
+
+    private func expressionBadge(_ symbol: String, _ label: String) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.9))
+            Text(label).font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.7))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var worldsGrid: some View {
+        VStack(spacing: 12) {
+            worldCard("EmeraldEnchantment", title: "Emerald Enchantment", subtitle: "Levels 1–10", accent: Color(red: 0.35, green: 0.95, blue: 0.60))
+            worldCard("CrystalAurora", title: "Crystal Aurora", subtitle: "Levels 11–20", accent: Color(red: 0.40, green: 0.85, blue: 1))
+            worldCard("CelestialKingdom", title: "Celestial Kingdom", subtitle: "Levels 21–30", accent: Color(red: 1, green: 0.77, blue: 0.42))
+        }
+    }
+
+    private func worldCard(_ image: String, title: String, subtitle: String, accent: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(image).resizable().scaledToFill().frame(width: 122, height: 92).clipped().clipShape(RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.system(size: 12, weight: .black, design: .rounded)).foregroundStyle(.white)
+                Text(subtitle).font(.system(size: 9, weight: .bold, design: .rounded)).foregroundStyle(accent)
+                Text("A distinct living realm").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.58))
+            }
+            Spacer()
+            Image(systemName: "sparkles").foregroundStyle(accent)
+        }
+        .padding(9)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(accent.opacity(0.25), lineWidth: 1))
+    }
+
+    private func assetTitle(_ raw: String) -> String {
+        raw.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression)
     }
 }
 

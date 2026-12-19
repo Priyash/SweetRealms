@@ -98,6 +98,9 @@ struct ContentView: View {
                 if testArguments.contains("--uitesting-campaign-progress") {
                     game.configureCampaignProgressForUITesting()
                 }
+                if testArguments.contains("--uitesting-win-after-turn") {
+                    game.configureReadyToWinForUITesting(levelNumber: 1)
+                }
                 if testArguments.contains("--uitesting-win-milestone") {
                     game.configureTerminalStateForUITesting(.won, levelNumber: 10)
                 } else if testArguments.contains("--uitesting-win") {
@@ -110,7 +113,8 @@ struct ContentView: View {
                 isShowingResult = game.status != .playing
                 let launchArguments = ProcessInfo.processInfo.arguments
                 #if DEBUG
-                if launchArguments.contains("--uitesting-trigger-turn"),
+                if (launchArguments.contains("--uitesting-trigger-turn") ||
+                    launchArguments.contains("--uitesting-win-after-turn")),
                    let move = game.engine.hint() {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [scene, game] in
                         self.isRunningUITestTurn = scene.performAccessibleSwap(

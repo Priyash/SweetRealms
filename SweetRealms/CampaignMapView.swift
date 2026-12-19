@@ -83,6 +83,12 @@ struct CampaignMapView: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("campaign.map")
+        .onAppear {
+            GameAudioManager.shared.startAmbience(named: "atlas_ambience")
+        }
+        .onDisappear {
+            GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level))
+        }
     }
 
     private var mapHeader: some View {

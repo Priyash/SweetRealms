@@ -217,3 +217,26 @@ Do not approve Emerald from a generic green forest placeholder. The approved sty
 The atlas uses the Far, Mid, Foreground and Atmosphere image planes for each realm. Current SVG masters are vector and can rasterize cleanly at arbitrary resolution; the authored viewBox is 1536×1024 (3:2) and the catalog advertises a 3840×2560 master output size to preserve that composition without distorting it. On device, the route stays independent of the art.
 
 Scroll coefficients are intentionally staggered: far plane ~0.10, midground ~0.22, foreground ~0.34 and atmospheric accents ~0.44 of the scroll displacement, with low-amplitude ambient drift. All layers are clipped to the realm card, route and touch targets remain in front, and Reduce Motion suppresses the parallax/ambient movement. Physical-device GPU and memory profiling remains required.
+
+
+## Consolidated milestone implementation snapshot — 2026-12-19
+
+### Integrated in the branch
+- Six core gem families are available in the asset catalog; SpriteKit prefers the catalog textures and retains a procedural fallback for resilience.
+- Special-piece assets are mapped to rocket row/column, rainbow prism and magic bomb power states.
+- Five blocker materials are integrated in SpriteKit as distinct themed appearances. GameCore still represents blockers as shared hit-point obstacles rather than semantic material types; their current appearance mapping is visual, not separate blocker mechanics.
+- Three realm environments have far/mid/foreground/atmosphere SVG planes. The atlas composes those planes at different parallax rates and layers the route, node animation, landmark states, travelling Heartlight glint and butterfly ambience above them.
+- Spark hero and expression assets are used by the HUD, Codex and win/defeat presentation. Idle motion is available; a fully bone-rigged character animation system is not included.
+- UI controls, currency, reward icons and gameplay VFX are cataloged and integrated in their intended screens/effects.
+- Original realm themes, realm/atlas ambience and gameplay/progression event cues are generated deterministically by `Tools/Audio/generate_original_audio.py`; iOS CI converts the source WAV files to bundled AAC resources before XcodeGen.
+- Audio settings expose independent music, effects and ambience controls, with lifecycle/interruption pause and resume.
+- The consolidated PR CI workflow is configured to run the complete GameplaySmokeTests UI suite plus GameCore unit tests and simulator build.
+
+### Final human/device sign-off still required
+- Review generated audio on physical iPhones for musicality, tonal fatigue, mix balance, seamless loop perceptibility and real-device interruptions. The synthesized score is original source content, not a substitute for a human composer/mix engineer's final approval.
+- Review atlas and in-game art screenshots at target device sizes; validate asset quality against the user-approved production board, colour contrast, Reduce Motion, memory, loading and frame pacing.
+- The four realm planes are original vector layers sized for scalable 3840×2560 output but retain a 1536×1024 authored viewBox. They should not be represented as finished photorealistic 4K raster paintings.
+- Spark has an integrated hero illustration and expression variants, not a separated bone-rig / skeletal animation pack.
+- Blocker art uses different materials, but the GameCore blocker schema still shares a generic hit-point model; fully distinct ice/chain/honey/thorn interactions would require a separate gameplay-system milestone.
+
+Do not mark these human/device gates passed based on source files or CI alone. The PR description must distinguish simulator automation from manual art, accessibility, audio and physical-device sign-off.

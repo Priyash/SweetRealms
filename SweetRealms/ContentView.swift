@@ -113,14 +113,12 @@ struct ContentView: View {
                 isShowingResult = game.status != .playing
                 let launchArguments = ProcessInfo.processInfo.arguments
                 #if DEBUG
-                if (launchArguments.contains("--uitesting-trigger-turn") ||
-                    launchArguments.contains("--uitesting-win-after-turn")),
-                   let move = game.engine.hint() {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [scene, game] in
-                        self.isRunningUITestTurn = scene.performAccessibleSwap(
-                            from: move.0, to: move.1, session: game
-                        )
-                    }
+                if launchArguments.contains("--uitesting-trigger-turn") ||
+                    launchArguments.contains("--uitesting-win-after-turn") {
+                    // Wait for SwiftUI to attach the SpriteView before starting the
+                    // deterministic turn. The helper retries if the scene is not ready
+                    // or the first candidate is no longer legal.
+                    scheduleUITestTurn(scene: scene, game: game, attempt: 0)
                 }
                 #endif
                 GameAudioManager.shared.startMusic(named: "realm_theme")
@@ -163,6 +161,24 @@ struct ContentView: View {
             }
         }
     }
+
+    #if DEBUG
+    private func scheduleUITestTurn(scene: GameScene, game: GameSession, attempt: Int) {
+        guard attempt < 12, !isRunningUITestTurn, game.status == .playing else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.8 : 0.25)) {
+            guard !self.isRunningUITestTurn, game.status == .playing else { return }
+            guard scene.view != nil, let move = game.engine.hint() else {
+                self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
+                return
+            }
+            let started = scene.performAccessibleSwap(from: move.0, to: move.1, session: game)
+            self.isRunningUITestTurn = started
+            if !started {
+                self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
+            }
+        }
+    }
+    #endif
 
     private var header: some View {
         HStack {

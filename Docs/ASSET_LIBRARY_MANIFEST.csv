@@ -46,4 +46,7 @@ ui.crystal_currency,ui,shared,Crystal Currency,original vector icon,Assets.xcass
 ui.reward_chest,ui,shared,Reward Chest,original vector icon,Assets.xcassets/UI/RewardChest.imageset,codex-cataloged,Available in UI component gallery
 special.magic_hammer,booster,shared,Magic Hammer,original 512px SVG,Assets.xcassets/Specials/MagicHammer.imageset,gameplay-integrated,Illustrated hammer used in booster dock and Codex
 special.shuffle_swirl,booster,shared,Shuffle Swirl,original 512px SVG,Assets.xcassets/Specials/ShuffleSwirl.imageset,gameplay-integrated,Prismatic swirl used in booster dock and Codex
+realm.emerald.restoration,environment_overlay,Emerald Enchantment,Emerald Restoration,original 3840px-wide SVG overlay,Assets.xcassets/Realms/EmeraldRestoration.imageset,atlas-integrated,Overlay intensity follows restored landmark count
+realm.crystal.restoration,environment_overlay,Crystal Aurora,Crystal Restoration,original 3840px-wide SVG overlay,Assets.xcassets/Realms/CrystalRestoration.imageset,atlas-integrated,Overlay intensity follows restored landmark count
+realm.celestial.restoration,environment_overlay,Celestial Kingdom,Celestial Restoration,original 3840px-wide SVG overlay,Assets.xcassets/Realms/CelestialRestoration.imageset,atlas-integrated,Overlay intensity follows restored landmark count
 

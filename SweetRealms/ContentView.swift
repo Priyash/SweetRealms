@@ -90,6 +90,9 @@ struct ContentView: View {
             .onAppear {
                 scene.session = game
                 scene.scaleMode = .resizeFill
+                scene.onTurnAnimationStarted = {
+                    self.isRunningUITestTurn = true
+                }
                 scene.onTurnAnimationSettled = {
                     self.isRunningUITestTurn = false
                     if game.status != .playing { self.isShowingResult = true }
@@ -117,9 +120,8 @@ struct ContentView: View {
                 #if DEBUG
                 if launchArguments.contains("--uitesting-trigger-turn") ||
                     launchArguments.contains("--uitesting-win-after-turn") {
-                    // Wait for SwiftUI to attach the SpriteView before starting the
-                    // deterministic turn. The helper retries if the scene is not ready
-                    // or the first candidate is no longer legal.
+                    // Wait for SpriteKit to attach and render the authoritative board.
+                    // The helper retries until the scene can accept a deterministic legal move.
                     scheduleUITestTurn(scene: scene, game: game, attempt: 0)
                 }
                 #endif
@@ -169,17 +171,15 @@ struct ContentView: View {
         guard attempt < 20, !isRunningUITestTurn, game.status == .playing else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.8 : 0.25)) {
             guard !self.isRunningUITestTurn, game.status == .playing else { return }
-            // SpriteView may not expose its SKView during SwiftUI's first layout pass.
-            // GameScene already owns the authoritative board, so starting this test
-            // turn does not require a non-nil view; animateSwap safely settles if
-            // scene nodes are not ready yet.
-            guard let move = game.hint() else {
+            // Do not consume a hint or mutate the board while SpriteView is still
+            // attaching. Pick directly from GameCore's stable legal-move enumeration
+            // once all 64 rendered gem nodes are present.
+            guard scene.isReadyForUITestTurn,
+                  let move = game.engine.legalMoves().first else {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }
-            let started = scene.performAccessibleSwap(from: move.0, to: move.1, session: game)
-            self.isRunningUITestTurn = started
-            if !started {
+            if !scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
             }
         }

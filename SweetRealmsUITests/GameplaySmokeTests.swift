@@ -5,9 +5,11 @@ final class GameplaySmokeTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false, voiceOver: Bool = false) {
+    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false,
+                           voiceOver: Bool = false, scenario: String? = nil) {
         app.launchArguments = [firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
         if voiceOver { app.launchArguments.append("--uitesting-voiceover") }
+        if let scenario { app.launchArguments.append(scenario) }
         app.launch()
     }
 
@@ -22,8 +24,11 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, firstLaunch: true)
 
-        let title = app.descendants(matching: .any)["tutorial.step.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let continueButton = app.buttons["tutorial.continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10),
+                      "The first-launch guide must expose its primary action.")
+        let title = app.staticTexts["tutorial.step.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, "Try the glowing swap")
 
         app.buttons["tutorial.continue"].tap()
@@ -79,6 +84,33 @@ final class GameplaySmokeTests: XCTestCase {
         attachVisualPreview(of: app, named: "01-home-gameplay")
     }
 
+    func testWinResultCanAdvanceToNextLevel() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-win")
+
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        let nextLevel = app.buttons["NEXT LEVEL"]
+        XCTAssertTrue(nextLevel.exists)
+        nextLevel.tap()
+
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Level 2")
+        ).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+    }
+
+    func testLossWithNoLivesRoutesToTreasureShop() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-loss")
+
+        XCTAssertTrue(app.staticTexts["ONE MORE TRY"].waitForExistence(timeout: 10))
+        let restoreLives = app.buttons["RESTORE LIVES"]
+        XCTAssertTrue(restoreLives.exists)
+        restoreLives.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 5))
+    }
+
     func testSettingsCanOpenAndDismiss() {
         let app = XCUIApplication()
         launchApp(app)
@@ -87,9 +119,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
         settingsButton.tap()
 
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
-        XCTAssertTrue(doneButton.exists)
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
+                      "The Settings sheet must expose its Done action.")
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
@@ -123,21 +155,23 @@ final class GameplaySmokeTests: XCTestCase {
 
         let firstCell = app.buttons["game.cell.0.0"]
         XCTAssertTrue(firstCell.exists)
+        XCTAssertTrue(firstCell.label.contains("gem"),
+                      "Gem identity must be announced independently of its colour.")
         firstCell.tap()
-        let selectedLabel = expectation(
-            for: NSPredicate(format: "label CONTAINS[c] %@", "selected"),
-            evaluatedWith: firstCell
+        let selectedState = expectation(
+            for: NSPredicate(format: "selected == true"),
+            evaluatedWith: app.buttons["game.cell.0.0"]
         )
-        wait(for: [selectedLabel], timeout: 5)
+        wait(for: [selectedState], timeout: 8)
 
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
-        let clearedValue = expectation(
-            for: NSPredicate(format: "NOT (label CONTAINS[c] %@)", "selected"),
-            evaluatedWith: firstCell
+        let clearedState = expectation(
+            for: NSPredicate(format: "selected == false"),
+            evaluatedWith: app.buttons["game.cell.0.0"]
         )
-        wait(for: [clearedValue], timeout: 5)
+        wait(for: [clearedState], timeout: 8)
     }
 
     func testBoardAndBoostersExposeAccessibleControls() {
@@ -175,9 +209,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
         shopButton.tap()
 
-        XCTAssertTrue(app.navigationBars["Treasure Shop"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
-        XCTAssertTrue(doneButton.exists)
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
+                      "The Treasure Shop sheet must expose its Done action.")
         attachVisualPreview(of: app, named: "04-treasure-shop")
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))

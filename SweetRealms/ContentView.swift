@@ -80,6 +80,14 @@ struct ContentView: View {
                 scene.session = game
                 scene.scaleMode = .resizeFill
                 game.setPremium(store.isPremium)
+                #if DEBUG
+                let testArguments = ProcessInfo.processInfo.arguments
+                if testArguments.contains("--uitesting-win") {
+                    game.configureTerminalStateForUITesting(.won)
+                } else if testArguments.contains("--uitesting-loss") {
+                    game.configureTerminalStateForUITesting(.lost)
+                }
+                #endif
                 scene.drawBoard()
                 GameAudioManager.shared.startMusic(named: "realm_theme")
                 let launchArguments = ProcessInfo.processInfo.arguments
@@ -107,8 +115,16 @@ struct ContentView: View {
                 }
             }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
-            .onChange(of: store.coinGrant, initial: true) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
-            .onChange(of: store.lifeGrant, initial: true) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
+            .onChange(of: store.pendingGrants, initial: true) { _, grants in
+                for grant in grants {
+                    game.applyPurchaseGrant(
+                        transactionID: grant.transactionID,
+                        coins: grant.coins,
+                        lives: grant.lives
+                    )
+                    store.consumeGrant(transactionID: grant.transactionID)
+                }
+            }
         }
     }
 
@@ -196,6 +212,7 @@ struct ContentView: View {
                             }
                             .accessibilityLabel(voiceOverLabel(for: point))
                             .accessibilityValue(voiceOverSelection == point ? "Selected" : "Not selected")
+                            .accessibilityAddTraits(voiceOverSelection == point ? .isSelected : [])
                             .accessibilityHint(voiceOverSelection == point
                                 ? "Selected. Choose an adjacent jewel to swap."
                                 : "Double tap to select this cell.")
@@ -388,7 +405,7 @@ struct ContentView: View {
                 }
             }.navigationTitle("Settings")
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { activeSheet = nil } } }
-        }.presentationDetents([.medium, .large])
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("settings.sheet").presentationDetents([.medium, .large])
     }
 }
 
@@ -463,7 +480,7 @@ struct ShopView: View {
             .alert("Shop", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
                 Button("OK") { store.message = nil }
             } message: { Text(store.message ?? "") }
-        }.preferredColorScheme(.dark)
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("shop.sheet").preferredColorScheme(.dark)
     }
 
     private var lifeRefillCard: some View {

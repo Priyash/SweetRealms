@@ -161,7 +161,6 @@ struct CampaignMapView: View {
             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.10), lineWidth: 1))
 
-            let currentLevel = LevelDesign.campaign[max(0, min(29, game.level - 1))]
             Button {
                 onSelectLevel(game.level)
             } label: {

@@ -924,7 +924,7 @@ private struct CollectionGalleryView: View {
         }
     }
 
-    private func galleryGrid(names: [String], title: (String) -> String, description: (String) -> String) -> some View {
+    private func galleryGrid(names: [String], title: @escaping (String) -> String, description: @escaping (String) -> String) -> some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
             ForEach(names, id: \.self) { name in
                 VStack(spacing: 6) {

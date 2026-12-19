@@ -154,3 +154,45 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 
 **Next remaining work:** finish the expanded GameCore interaction matrix for special-power × blocker × booster semantics; add deterministic session-level tests for win/loss, retry and save corruption recovery; complete first-launch/tutorial and full gameplay UI journeys; then conduct human campaign playtests and tune levels from observed outcomes. Production commerce, consent, privacy, accessibility and physical-device profiling remain release gates.
 
+
+
+## First-launch and booster correctness milestone — 2026-12-18
+
+- Added a lightweight, three-step first-launch guide covering adjacent matches, special jewels, objectives and optional boosters. Completion is persisted locally; players can skip it, and it does not return after relaunch.
+- Added an XCUITest journey for first-launch display, each guide step, completion, and persisted dismissal after app relaunch. Existing simulator smoke tests explicitly start with the guide completed so their outcomes remain isolated.
+- Hardened Prism activation: a requested colour with no matching gems returns an invalid no-op. It no longer enters empty-seed resolution, where board recovery could otherwise change the board and make the activation appear successful.
+- Added a deterministic GameCore regression proving an absent-colour Prism leaves the board, blockers and seeded random stream unchanged.
+- This milestone adds the onboarding entry path, not a live action-reactive tutorial. A future tutorial iteration should teach swaps and special-gem creation in-context without blocking the first playable board.
+
+
+## Campaign world-map milestone — 2026-12-18
+
+- Add a scrollable Realm Atlas with three visually distinct chapter trails, all 30 authored stage nodes, named level labels, milestone crowns at levels 10/20/30 and a glowing current-stage marker.
+- Unlock progression follows actual level victories and is persisted independently from the current active save. Selecting a locked stage is rejected; selecting the in-progress stage resumes its saved board rather than resetting it.
+- Add UI coverage for map entry, all thirty stage nodes, locked-stage affordances and returning to the board.
+- The map is a code-rendered first pass using native SwiftUI gradients, trail paths, light and shapes. Original illustrated realm landscapes, character moments and device visual QA remain future art/release work.
+
+
+## Tactile selection and motion accessibility milestone — 2026-12-18
+
+- Add a distinct jewel selection ring and short pulse so touch state is obvious before the second jewel is chosen.
+- Clear transient selection state on touch cancellation and app interruption; do not let stale highlights survive authoritative recovery.
+- Respect the system Reduce Motion setting across gem entrance/fall, hint pulse, swap rotation, clear particles, board impact and cascade timing.
+- Keep a short, direct state transition in reduced-motion mode so moves remain understandable without decorative movement.
+
+
+## Animation queue settlement hardening — 2026-12-18
+
+- SpriteKit now tracks the maximum gem fall/entrance duration scheduled by each refill checkpoint.
+- The ordered turn-event queue waits for that checkpoint's scheduled visuals to settle before advancing and only unlocks player input after the terminal event.
+- Reduce Motion uses the shorter no-travel path; interruption/resize recovery still cancels queued actions and reconciles directly to the authoritative engine state.
+- Exact-head UI tests and physical-device frame/latency profiling remain required.
+
+
+## Consolidated accessibility and campaign milestone — 2026-12-18
+
+- Integrate the Realm Atlas, selection feedback, Reduce Motion, and VoiceOver board navigation on one milestone branch rather than stacked feature PRs.
+- VoiceOver board cells expose row/column, gem kind, special power and crystal-lock hit points; adjacent selection drives the existing GameSession and SpriteKit resolution path.
+- Keep a stable board accessibility container identifier in both VoiceOver and standard accessibility modes so UI automation and assistive-technology grouping do not remove the board landmark.
+- Simulator UI regressions must cover board discoverability and foreground recovery with the accessibility container present. Physical-device VoiceOver focus order, rotor behaviour, touch exploration, contrast and Dynamic Type remain manual release gates.
+- The exact-head four-device iOS simulator matrix is required after the combined branch is complete; no individual feature branch is considered a release candidate.

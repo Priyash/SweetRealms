@@ -1,0 +1,415 @@
+import SwiftUI
+import GameCore
+
+struct CampaignMapView: View {
+    @EnvironmentObject private var game: GameSession
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let onSelectLevel: (Int) -> Void
+
+    private let chapters: [(title: String, subtitle: String, tint: Color, deep: Color)] = [
+        ("VERDANT KINGDOM", "Where the first light awakens", Color(red: 0.34, green: 0.96, blue: 0.72), Color(red: 0.05, green: 0.32, blue: 0.29)),
+        ("FROSTSPIRE HIGHLANDS", "Follow the river of starlight", Color(red: 0.48, green: 0.83, blue: 1.0), Color(red: 0.06, green: 0.24, blue: 0.42)),
+        ("EMBERFALL CITADEL", "Climb toward the crown of flame", Color(red: 1.0, green: 0.57, blue: 0.38), Color(red: 0.39, green: 0.12, blue: 0.25))
+    ]
+
+    var body: some View {
+        ZStack {
+            RealmAtlasBackdrop()
+
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) {
+                    VStack(spacing: 18) {
+                        mapHeader
+
+                        ForEach(0..<chapters.count, id: \.self) { chapterIndex in
+                            let chapter = chapters[chapterIndex]
+                            let start = chapterIndex * 10
+                            let levels = Array(LevelDesign.campaign[start..<(start + 10)])
+                            RealmTrailSection(
+                                chapterNumber: chapterIndex + 1,
+                                title: chapter.title,
+                                subtitle: chapter.subtitle,
+                                tint: chapter.tint,
+                                deepTint: chapter.deep,
+                                startLevel: start + 1,
+                                levels: levels,
+                                highestUnlockedLevel: game.highestUnlockedLevel,
+                                currentLevel: game.level,
+                                onSelect: onSelectLevel
+                            )
+                        }
+
+                        HStack(spacing: 8) {
+                            Image(systemName: "sparkles")
+                                .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.42))
+                            Text("30 LEVELS  ·  3 REALMS  ·  ONE ENCHANTED JOURNEY")
+                                .font(.system(size: 9, weight: .black, design: .rounded))
+                                .tracking(1)
+                                .foregroundStyle(.white.opacity(0.62))
+                        }
+                        .padding(.vertical, 20)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 36)
+                }
+                .scrollIndicators(.hidden)
+                .onAppear {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                        if reduceMotion {
+                            proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+                        } else {
+                            withAnimation(.easeInOut(duration: 0.45)) {
+                                proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier("campaign.map")
+    }
+
+    private var mapHeader: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 13, weight: .black))
+                        .foregroundStyle(.white)
+                        .frame(width: 42, height: 42)
+                        .background(.white.opacity(0.10), in: Circle())
+                        .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
+                }
+                .accessibilityLabel("Close world map")
+                .accessibilityIdentifier("campaign.map.close")
+
+                Spacer()
+
+                VStack(spacing: 2) {
+                    Text("THE REALM ATLAS")
+                        .font(.system(size: 13, weight: .black, design: .rounded))
+                        .tracking(2.1)
+                        .foregroundStyle(.white)
+                        .accessibilityIdentifier("campaign.map.title")
+                    Text("YOUR ENCHANTED JOURNEY")
+                        .font(.system(size: 8, weight: .bold, design: .rounded))
+                        .tracking(1.8)
+                        .foregroundStyle(.white.opacity(0.48))
+                }
+
+                Spacer()
+
+                Image(systemName: "map.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.43))
+                    .frame(width: 42, height: 42)
+                    .background(Color(red: 1, green: 0.82, blue: 0.43).opacity(0.12), in: Circle())
+            }
+
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text("CAMPAIGN DISCOVERY")
+                        .font(.system(size: 9, weight: .black, design: .rounded))
+                        .tracking(1.5)
+                        .foregroundStyle(.white.opacity(0.56))
+                    Spacer()
+                    Text("\(min(game.highestUnlockedLevel, 30)) / 30 UNLOCKED")
+                        .font(.system(size: 9, weight: .black, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.48))
+                }
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.10))
+                        Capsule()
+                            .fill(LinearGradient(
+                                colors: [Color(red: 0.34, green: 0.96, blue: 0.72),
+                                         Color(red: 0.48, green: 0.83, blue: 1),
+                                         Color(red: 1, green: 0.62, blue: 0.37)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ))
+                            .frame(width: proxy.size.width * min(1, Double(game.highestUnlockedLevel) / 30.0))
+                            .shadow(color: Color.cyan.opacity(0.35), radius: 7)
+                    }
+                }
+                .frame(height: 7)
+            }
+            .padding(14)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.10), lineWidth: 1))
+        }
+    }
+}
+
+private struct RealmTrailSection: View {
+    let chapterNumber: Int
+    let title: String
+    let subtitle: String
+    let tint: Color
+    let deepTint: Color
+    let startLevel: Int
+    let levels: [LevelDefinition]
+    let highestUnlockedLevel: Int
+    let currentLevel: Int
+    let onSelect: (Int) -> Void
+
+    private let horizontalTrail: [CGFloat] = [0.50, 0.23, 0.50, 0.77, 0.50, 0.20, 0.42, 0.78, 0.58, 0.31]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(tint.opacity(0.15)).frame(width: 42, height: 42)
+                    Circle().stroke(tint.opacity(0.50), lineWidth: 1).frame(width: 42, height: 42)
+                    Image(systemName: chapterSymbol)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(tint)
+                        .shadow(color: tint.opacity(0.7), radius: 8)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("ACT \(chapterNumber)  ·  \(chapterRange)")
+                        .font(.system(size: 8, weight: .black, design: .rounded))
+                        .tracking(1.4)
+                        .foregroundStyle(tint)
+                    Text(title)
+                        .font(.system(.headline, design: .rounded).bold())
+                        .foregroundStyle(.white)
+                    Text(subtitle)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.56))
+                }
+
+                Spacer()
+
+                Text("\(unlockedCount)/10")
+                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .foregroundStyle(tint)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(tint.opacity(0.12), in: Capsule())
+            }
+
+            GeometryReader { geometry in
+                let height = CGFloat(levels.count) * 82 + 56
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: 24)
+                        .fill(LinearGradient(
+                            colors: [deepTint.opacity(0.78), Color(red: 0.09, green: 0.08, blue: 0.22).opacity(0.94)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+
+                    Circle()
+                        .fill(tint.opacity(0.11))
+                        .frame(width: 170, height: 170)
+                        .blur(radius: 34)
+                        .offset(x: geometry.size.width * 0.40, y: height * 0.48)
+
+                    Canvas { context, size in
+                        // Layer small realm landmarks behind the route so each act
+                        // reads as a place to explore, not a list of buttons.
+                        for landmark in 0..<5 {
+                            let centerX = CGFloat((landmark * 83 + chapterNumber * 41 + 28) % max(1, Int(size.width)))
+                            let baseY = CGFloat(116 + landmark * 152)
+                            let width = CGFloat(34 + (landmark % 3) * 9)
+                            let height = CGFloat(42 + (landmark % 2) * 22)
+                            var shape = Path()
+
+                            switch chapterNumber {
+                            case 1:
+                                // Layered evergreen canopy.
+                                shape.move(to: CGPoint(x: centerX, y: baseY - height))
+                                shape.addLine(to: CGPoint(x: centerX - width * 0.72, y: baseY - height * 0.42))
+                                shape.addLine(to: CGPoint(x: centerX - width * 0.30, y: baseY - height * 0.42))
+                                shape.addLine(to: CGPoint(x: centerX - width, y: baseY))
+                                shape.addLine(to: CGPoint(x: centerX + width, y: baseY))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.30, y: baseY - height * 0.42))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.72, y: baseY - height * 0.42))
+                                shape.closeSubpath()
+                            case 2:
+                                // Frosted mountain peaks.
+                                shape.move(to: CGPoint(x: centerX - width, y: baseY))
+                                shape.addLine(to: CGPoint(x: centerX - width * 0.18, y: baseY - height))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.12, y: baseY - height * 0.56))
+                                shape.addLine(to: CGPoint(x: centerX + width * 0.45, y: baseY - height * 0.82))
+                                shape.addLine(to: CGPoint(x: centerX + width, y: baseY))
+                                shape.closeSubpath()
+                            default:
+                                // Ember citadel towers and battlements.
+                                shape.addRoundedRect(in: CGRect(x: centerX - width, y: baseY - height * 0.72,
+                                                                width: width * 2, height: height * 0.72),
+                                                     cornerSize: CGSize(width: 4, height: 4))
+                                shape.addRect(CGRect(x: centerX - width * 0.92, y: baseY - height,
+                                                     width: width * 0.36, height: height * 0.34))
+                                shape.addRect(CGRect(x: centerX + width * 0.56, y: baseY - height,
+                                                     width: width * 0.36, height: height * 0.34))
+                            }
+
+                            context.fill(shape, with: .color(tint.opacity(0.075)))
+                            context.stroke(shape, with: .color(tint.opacity(0.16)),
+                                           style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
+                        }
+
+                        let points = levels.indices.map { index in
+                            CGPoint(x: size.width * horizontalTrail[index],
+                                     y: 38 + CGFloat(index) * 82)
+                        }
+                        var trail = Path()
+                        if let first = points.first {
+                            trail.move(to: first)
+                            for index in 1..<points.count {
+                                let previous = points[index - 1]
+                                let next = points[index]
+                                let midpoint = CGPoint(x: (previous.x + next.x) / 2,
+                                                       y: (previous.y + next.y) / 2)
+                                trail.addQuadCurve(to: next,
+                                                   control: CGPoint(x: midpoint.x + (index.isMultiple(of: 2) ? 14 : -14),
+                                                                    y: midpoint.y))
+                            }
+                        }
+                        context.stroke(trail, with: .color(tint.opacity(0.14)),
+                                       style: StrokeStyle(lineWidth: 16, lineCap: .round, lineJoin: .round))
+                        context.stroke(trail, with: .color(tint.opacity(0.72)),
+                                       style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [3, 8]))
+                        for index in 0..<32 {
+                            let x = CGFloat((index * 43 + chapterNumber * 17) % max(1, Int(size.width)))
+                            let y = CGFloat((index * 71 + chapterNumber * 29) % max(1, Int(size.height)))
+                            let radius: CGFloat = index.isMultiple(of: 7) ? 2.1 : 1.0
+                            let star = Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
+                            context.fill(star, with: .color(.white.opacity(index.isMultiple(of: 7) ? 0.52 : 0.20)))
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+
+                    ForEach(Array(levels.enumerated()), id: \.offset) { offset, level in
+                        let levelNumber = startLevel + offset
+                        let unlocked = levelNumber <= highestUnlockedLevel
+                        let completed = levelNumber < highestUnlockedLevel
+                        let current = levelNumber == currentLevel
+                        let x = geometry.size.width * horizontalTrail[offset]
+                        let y = 38 + CGFloat(offset) * 82
+
+                        VStack(spacing: 4) {
+                            Button {
+                                onSelect(levelNumber)
+                            } label: {
+                                ZStack {
+                                    Circle()
+                                        .fill(unlocked
+                                              ? LinearGradient(colors: [tint, tint.opacity(0.66)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                              : LinearGradient(colors: [Color(red: 0.30, green: 0.30, blue: 0.40), Color(red: 0.15, green: 0.16, blue: 0.26)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    Circle().stroke(.white.opacity(unlocked ? 0.88 : 0.18), lineWidth: current ? 3 : 1.2)
+                                    if current {
+                                        Circle().stroke(tint.opacity(0.65), lineWidth: 2)
+                                            .padding(-6)
+                                            .shadow(color: tint.opacity(0.8), radius: 12)
+                                    }
+                                    if completed {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 19, weight: .black))
+                                            .foregroundStyle(Color(red: 0.08, green: 0.20, blue: 0.20))
+                                    } else if levelNumber == 10 || levelNumber == 20 || levelNumber == 30 {
+                                        Image(systemName: "crown.fill")
+                                            .font(.system(size: 18, weight: .black))
+                                            .foregroundStyle(.white)
+                                    } else if unlocked {
+                                        Text("\(levelNumber)")
+                                            .font(.system(size: 17, weight: .black, design: .rounded))
+                                            .foregroundStyle(Color(red: 0.08, green: 0.20, blue: 0.20))
+                                    } else {
+                                        Image(systemName: "lock.fill")
+                                            .font(.system(size: 15, weight: .bold))
+                                            .foregroundStyle(.white.opacity(0.60))
+                                    }
+                                }
+                                .frame(width: current ? 62 : 54, height: current ? 62 : 54)
+                                .shadow(color: unlocked ? tint.opacity(current ? 0.54 : 0.25) : .clear,
+                                        radius: current ? 15 : 7, y: 3)
+                                .scaleEffect(current ? 1.04 : 1)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!unlocked)
+                            .accessibilityLabel(unlocked ? "Level \(levelNumber), \(level.name)\(current ? ", current level" : "")" : "Level \(levelNumber), locked")
+                            .accessibilityIdentifier("campaign.level.\(levelNumber)")
+                            .id("campaign.level.\(levelNumber)")
+
+                            Text(level.name)
+                                .font(.system(size: 9, weight: current ? .black : .semibold, design: .rounded))
+                                .foregroundStyle(.white.opacity(unlocked ? 0.90 : 0.38))
+                                .lineLimit(1)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(.black.opacity(current ? 0.48 : 0.25), in: Capsule())
+                                .overlay(Capsule().stroke(current ? tint.opacity(0.55) : .white.opacity(0.08), lineWidth: 1))
+                        }
+                        .position(x: x, y: y + 28)
+                    }
+                }
+                .frame(height: height)
+            }
+            .frame(height: CGFloat(levels.count) * 82 + 56)
+        }
+        .padding(13)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 28))
+        .overlay(RoundedRectangle(cornerRadius: 28).stroke(tint.opacity(0.18), lineWidth: 1))
+    }
+
+    private var chapterRange: String { "\(startLevel)–\(startLevel + levels.count - 1)" }
+    private var unlockedCount: Int { levels.indices.filter { startLevel + $0 <= highestUnlockedLevel }.count }
+
+    private var chapterSymbol: String {
+        switch chapterNumber {
+        case 1: return "leaf.fill"
+        case 2: return "snowflake"
+        default: return "flame.fill"
+        }
+    }
+}
+
+private struct RealmAtlasBackdrop: View {
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                LinearGradient(
+                    colors: [Color(red: 0.035, green: 0.045, blue: 0.14),
+                             Color(red: 0.12, green: 0.06, blue: 0.25),
+                             Color(red: 0.045, green: 0.085, blue: 0.18)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                Circle()
+                    .fill(Color(red: 0.22, green: 0.85, blue: 0.64).opacity(0.18))
+                    .frame(width: 260)
+                    .blur(radius: 80)
+                    .offset(x: -geometry.size.width * 0.38, y: -geometry.size.height * 0.32)
+                Circle()
+                    .fill(Color(red: 0.24, green: 0.58, blue: 1).opacity(0.18))
+                    .frame(width: 280)
+                    .blur(radius: 85)
+                    .offset(x: geometry.size.width * 0.42, y: 0)
+                Circle()
+                    .fill(Color(red: 1, green: 0.34, blue: 0.24).opacity(0.16))
+                    .frame(width: 250)
+                    .blur(radius: 80)
+                    .offset(x: -geometry.size.width * 0.30, y: geometry.size.height * 0.36)
+
+                Canvas { context, size in
+                    for index in 0..<110 {
+                        let x = CGFloat((index * 127 + 31) % max(1, Int(size.width)))
+                        let y = CGFloat((index * 193 + 17) % max(1, Int(size.height)))
+                        let radius: CGFloat = index.isMultiple(of: 11) ? 2.0 : 1.0
+                        let star = Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
+                        context.fill(star, with: .color(.white.opacity(index.isMultiple(of: 11) ? 0.52 : 0.18)))
+                    }
+                }
+            }
+            .ignoresSafeArea()
+        }
+    }
+}

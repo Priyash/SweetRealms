@@ -1,13 +1,22 @@
+import GameCore
 import SwiftUI
 import SpriteKit
 import StoreKit
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: StoreManager
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @State private var voiceOverSelection: GridPoint?
     @StateObject private var game = GameSession()
-    @State private var showingShop = false
-    @State private var showingSettings = false
+    private enum ActiveSheet: String, Identifiable {
+        case shop, settings, campaignMap
+        var id: String { rawValue }
+    }
+    @State private var activeSheet: ActiveSheet?
+    @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
+    @State private var showingTutorial = ProcessInfo.processInfo.arguments.contains("--uitesting-first-launch")
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
 
     var body: some View {
@@ -36,20 +45,65 @@ struct ContentView: View {
                 }
                 .scrollIndicators(.hidden)
                 if game.status != .playing { resultOverlay }
+                if showingTutorial {
+                    TutorialOverlay {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            showingTutorial = false
+                            tutorialCompleted = true
+                        }
+                    }
+                    .transition(.opacity)
+                    .zIndex(10)
+                }
                 if let toast = game.toast {
                     VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 96) }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
                 }
             }
-            .sheet(isPresented: $showingShop) { ShopView().environmentObject(store).environmentObject(game) }
-            .sheet(isPresented: $showingSettings) { settingsSheet }
-            .onAppear { scene.session = game; scene.scaleMode = .resizeFill; game.setPremium(store.isPremium); scene.drawBoard(); GameAudioManager.shared.startMusic(named: "realm_theme") }
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .shop:
+                    ShopView().environmentObject(store).environmentObject(game)
+                case .settings:
+                    settingsSheet
+                case .campaignMap:
+                    CampaignMapView { selectedLevel in
+                        game.selectLevel(selectedLevel)
+                        scene.recoverToAuthoritativeState()
+                        activeSheet = nil
+                    }
+                    .environmentObject(game)
+                }
+            }
+            .onAppear {
+                scene.session = game
+                scene.scaleMode = .resizeFill
+                game.setPremium(store.isPremium)
+                scene.drawBoard()
+                GameAudioManager.shared.startMusic(named: "realm_theme")
+                let launchArguments = ProcessInfo.processInfo.arguments
+                if launchArguments.contains("--uitesting-first-launch") {
+                    tutorialCompleted = false
+                    showingTutorial = true
+                } else if launchArguments.contains("--uitesting-complete-tutorial") {
+                    tutorialCompleted = true
+                    showingTutorial = false
+                } else if !tutorialCompleted {
+                    showingTutorial = true
+                }
+            }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
-                case .active: scene.recoverToAuthoritativeState()
-                case .inactive, .background: scene.pauseForInterruption()
-                @unknown default: scene.pauseForInterruption()
+                case .active:
+                    voiceOverSelection = nil
+                    scene.recoverToAuthoritativeState()
+                case .inactive, .background:
+                    voiceOverSelection = nil
+                    scene.pauseForInterruption()
+                @unknown default:
+                    voiceOverSelection = nil
+                    scene.pauseForInterruption()
                 }
             }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
@@ -67,8 +121,8 @@ struct ContentView: View {
             }
             Spacer()
             currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
-            Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
-            Button { showingSettings = true } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
+            Button { activeSheet = .shop } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
+            Button { activeSheet = .settings } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
         }
     }
 
@@ -112,18 +166,119 @@ struct ContentView: View {
         .shadow(color: .purple.opacity(0.3), radius: 14, y: 6)
     }
 
+    private var exposesVoiceOverControls: Bool {
+        voiceOverEnabled || ProcessInfo.processInfo.arguments.contains("--uitesting-voiceover")
+    }
+
     private var board: some View {
         GeometryReader { geo in
-            SpriteView(scene: scene, options: [.ignoresSiblingOrder])
-                .frame(width: geo.size.width, height: geo.size.width)
-                .clipShape(RoundedRectangle(cornerRadius: 25))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Match-three game board")
-                .accessibilityHint("An eight by eight grid. Select a jewel and an adjacent jewel to swap.")
-                .accessibilityIdentifier("game.board")
-                .overlay(RoundedRectangle(cornerRadius: 25).stroke(.white.opacity(0.2), lineWidth: 1))
-                .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
-        }.aspectRatio(1, contentMode: .fit)
+            ZStack {
+                SpriteView(scene: scene, options: [.ignoresSiblingOrder])
+                    .frame(width: geo.size.width, height: geo.size.width)
+                    .accessibilityHidden(voiceOverEnabled)
+
+                if exposesVoiceOverControls {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: GameEngine.size),
+                        spacing: 0
+                    ) {
+                        ForEach(0..<(GameEngine.size * GameEngine.size), id: \.self) { index in
+                            let row = index / GameEngine.size
+                            let column = index % GameEngine.size
+                            let point = GridPoint(row: row, column: column)
+                            Button {
+                                handleVoiceOverBoardTap(point)
+                            } label: {
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .frame(maxWidth: .infinity)
+                                    .aspectRatio(1, contentMode: .fit)
+                            }
+                            .accessibilityLabel(voiceOverLabel(for: point))
+                            .accessibilityValue(voiceOverSelection == point ? "Selected" : "Not selected")
+                            .accessibilityHint(voiceOverSelection == point
+                                ? "Selected. Choose an adjacent jewel to swap."
+                                : "Double tap to select this cell.")
+                            .accessibilityIdentifier("game.cell.\(row).\(column)")
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Eight by eight jewel board")
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.width)
+            .clipShape(RoundedRectangle(cornerRadius: 25))
+            .accessibilityElement(children: exposesVoiceOverControls ? .contain : .ignore)
+            .accessibilityLabel("Match-three game board")
+            .accessibilityHint(exposesVoiceOverControls
+                ? "An eight by eight grid. Select a jewel, then an adjacent jewel to swap."
+                : "An eight by eight grid. Select a jewel and an adjacent jewel to swap.")
+            .accessibilityIdentifier("game.board")
+            .overlay(RoundedRectangle(cornerRadius: 25).stroke(.white.opacity(0.2), lineWidth: 1))
+            .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+
+    private func voiceOverLabel(for point: GridPoint) -> String {
+        var parts = ["Row \(point.row + 1), column \(point.column + 1)"]
+        if let gem = game.engine.board[point.row][point.column] {
+            parts.append("\(String(describing: gem.kind)) gem")
+            if gem.power != .none {
+                parts.append("\(String(describing: gem.power)) power")
+            }
+        } else {
+            parts.append("empty cell")
+        }
+        if let hitPoints = game.engine.blockers[point] {
+            parts.append("crystal lock, \(hitPoints) hits remaining")
+        }
+        if voiceOverSelection == point {
+            parts.append("selected")
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    private func handleVoiceOverBoardTap(_ point: GridPoint) {
+        if game.selectedBooster == .hammer {
+            voiceOverSelection = nil
+            if !scene.performAccessibleBooster(.hammer, at: point, session: game) {
+                UIAccessibility.post(notification: .announcement, argument: "Hammer cannot be used on that cell.")
+            }
+            return
+        }
+
+        guard let selected = voiceOverSelection else {
+            voiceOverSelection = point
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: "Selected row \(point.row + 1), column \(point.column + 1). Choose an adjacent jewel."
+            )
+            return
+        }
+        if selected == point {
+            voiceOverSelection = nil
+            UIAccessibility.post(notification: .announcement, argument: "Selection cleared.")
+            return
+        }
+
+        let adjacent = abs(selected.row - point.row) + abs(selected.column - point.column) == 1
+        guard adjacent else {
+            voiceOverSelection = point
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: "Selection moved to row \(point.row + 1), column \(point.column + 1). Choose an adjacent jewel."
+            )
+            return
+        }
+
+        voiceOverSelection = nil
+        if scene.performAccessibleSwap(from: selected, to: point, session: game) {
+            UIAccessibility.post(notification: .announcement, argument: "Swap made.")
+        } else {
+            UIAccessibility.post(notification: .announcement, argument: "That swap does not make a match.")
+        }
     }
 
     private var boosterBar: some View {
@@ -152,12 +307,30 @@ struct ContentView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Button { showingShop = true } label: {
+            Button { activeSheet = .shop } label: {
                 Label("TREASURE SHOP", systemImage: "bag.fill").font(.system(size: 11, weight: .black, design: .rounded)).tracking(0.7)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
                     .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
             }
+            Button { activeSheet = .campaignMap } label: {
+                Image(systemName: "map.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(width: 48, height: 44)
+                    .background(
+                        LinearGradient(
+                            colors: [Color(red: 0.28, green: 0.88, blue: 0.78),
+                                     Color(red: 0.25, green: 0.62, blue: 0.93)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: Capsule()
+                    )
+                    .foregroundStyle(Color(red: 0.07, green: 0.16, blue: 0.28))
+                    .shadow(color: .cyan.opacity(0.24), radius: 8, y: 3)
+            }
+            .accessibilityLabel("Open campaign world map")
+            .accessibilityIdentifier("campaign.map.open")
             Button {
                 if let move = game.hint() { scene.showHint(move) }
                 else { scene.drawBoard() }
@@ -179,7 +352,7 @@ struct ContentView: View {
                 Image(systemName: game.status == .won ? "crown.fill" : "sparkles").font(.system(size: 42)).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.3))
                 Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY").font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(.white)
                 Text(game.status == .won ? "The crystal magic shines brighter. +80 coins!" : (game.lives > 0 ? "Your next great match is waiting." : "You are out of lives. Visit the Treasure Shop to continue.")).font(.system(.subheadline, design: .rounded)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
-                Button { if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { showingShop = true }; scene.drawBoard() } label: {
+                Button { if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { activeSheet = .shop }; scene.drawBoard() } label: {
                     Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES")).font(.system(.headline, design: .rounded).bold()).frame(maxWidth: .infinity).padding().background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule()).foregroundStyle(.white)
                 }
             }.padding(26).background(Color(red: 0.15, green: 0.12, blue: 0.34), in: RoundedRectangle(cornerRadius: 28)).overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.2), lineWidth: 1)).padding(30)
@@ -214,7 +387,7 @@ struct ContentView: View {
                     Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { activeSheet = nil } } }
         }.presentationDetents([.medium, .large])
     }
 }

@@ -496,6 +496,9 @@ public struct GameEngine: Codable {
                 seeds.insert(GridPoint(row: row, column: col))
             }
         }
+        // A prism with no matching colour is a no-op, not a successful activation.
+        // Returning an invalid result prevents callers from charging a booster.
+        guard !seeds.isEmpty else { return TurnResult() }
         return resolve(seeds: seeds, anchor: nil, original: board)
     }
 

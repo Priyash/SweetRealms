@@ -63,6 +63,37 @@ final class GameSessionTests: XCTestCase {
         XCTAssertTrue(session.engine.matches(in: session.engine.board).isEmpty)
     }
 
+    func testCampaignUnlockFrontierAndWorldMapSelectionPersist() throws {
+        let defaults = isolatedDefaults()
+        defaults.set(3, forKey: "sr.level")
+        defaults.set(5, forKey: "sr.highestUnlockedLevel")
+        let session = makeSession(defaults: defaults)
+
+        XCTAssertEqual(session.level, 3)
+        XCTAssertEqual(session.highestUnlockedLevel, 5)
+
+        let currentBoard = session.engine.board
+        let currentMoves = session.moves
+        session.selectLevel(3)
+        XCTAssertEqual(session.engine.board, currentBoard,
+                       "Selecting the active level must resume rather than discard the current board.")
+        XCTAssertEqual(session.moves, currentMoves)
+
+        session.selectLevel(5)
+        XCTAssertEqual(session.level, 5)
+        XCTAssertEqual(session.status, .playing)
+        XCTAssertEqual(session.moves, LevelDesign.definition(for: 5).moves)
+        XCTAssertEqual(defaults.integer(forKey: "sr.level"), 5)
+        XCTAssertEqual(session.highestUnlockedLevel, 5)
+        XCTAssertTrue(session.engine.isPlayable)
+
+        session.selectLevel(6)
+        XCTAssertEqual(session.level, 5,
+                       "A locked stage must not change the current level.")
+        XCTAssertEqual(session.highestUnlockedLevel, 5)
+        XCTAssertEqual(session.toast, "That realm path is still locked")
+    }
+
     func testRetryRestoresFreshLevelWithoutChangingLifeCount() throws {
         let defaults = isolatedDefaults()
         defaults.set(3, forKey: "sr.lives")
@@ -137,6 +168,8 @@ final class GameSessionTests: XCTestCase {
 
         XCTAssertEqual(session.status, .won)
         XCTAssertEqual(session.coins, 999_999)
+        XCTAssertEqual(session.highestUnlockedLevel, 2)
+        XCTAssertEqual(defaults.integer(forKey: "sr.highestUnlockedLevel"), 2)
 
         let restored = makeSession(defaults: defaults)
         XCTAssertEqual(restored.status, .won)

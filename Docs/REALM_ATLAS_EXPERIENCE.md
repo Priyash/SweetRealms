@@ -91,7 +91,7 @@ The current branch adds a dedicated **Your Next Adventure** card at the top of t
 - Actual integrated original environment art and audio with rights/provenance records.
 - Human playtesting to assess memorability, emotional response and comprehension; CI alone cannot certify delight.
 
-The atlas is not production-art complete while it relies on procedural terrain or concept images. The first Emerald environment image is a 1279×720 style exploration, not a layered 3840×2160 master. All final assets must be authored, exported, integrated and reviewed before sign-off.
+The atlas now uses separate far, mid, foreground and atmosphere vector planes for all three realms, alongside the route, current-level focus, landmark restoration states, drifting Heartlight butterflies and a travelling route glint. These SVG planes have a 3840×2560 export canvas with a 1536×1024 design viewBox and are integrated into the atlas parallax composition. They are scalable vector source assets, not layered 4K raster paintings; final visual comparison, device memory/frame pacing and human playtesting remain sign-off gates.
 
 
 ## Emerald Enchantment — visual quality bar
@@ -112,3 +112,14 @@ The 30-step route is not a static list. As the player scrolls, the realm is reve
 A small Heartlight glint travels along the unlocked route, completed nodes retain their earned stars, and the current node has the strongest halo and pulse. Realm transitions use distinct far/mid/foreground/atmosphere source planes rather than recolouring one background. Motion is low-amplitude, clipped to the realm panel and disabled under Reduce Motion, including when the accessibility preference changes while the map is open.
 
 Current vector source groups are EmeraldFar/Mid/Foreground/Atmosphere, CrystalFar/Mid/Foreground/Atmosphere and CelestialFar/Mid/Foreground/Atmosphere. Each source preserves a 1536×1024 design viewBox and a scalable 3840×2560 output canvas; the final atlas uses the separate planes rather than the composite promotional board.
+
+
+## Implementation snapshot — 2026-12-19
+
+- Atlas: all three realms use four independent art planes (far, mid, foreground and atmosphere) with different scroll parallax rates. Route/node hit targets remain in their own foreground coordinate system.
+- Life and progression: travelling Heartlight glint on the unlocked trail, animated current/unlocked level markers, restored landmark lighting, ambient sparkle/firefly particles and drifting butterfly/moth accents.
+- Accessibility: all continuous atlas motion is gated by the system Reduce Motion preference; buttons keep stable semantic labels and IDs.
+- Campaign acceptance: the UI regression suite verifies 30 nodes, locked frontier, all three realm sections and the next-adventure action.
+- Remaining non-CI review: compare actual atlas screenshots with the approved art board; check scroll comfort, text/node contrast, thermal/memory/frame pacing on target iPhones; run human playtests for memorability and discovery.
+
+The route borrows match-3 genre conventions for clear winding progression, completed-star feedback and a prominent current level, while keeping SweetRealms' own art and motion language.

@@ -207,3 +207,13 @@ A large clear can create up to 96 physics nodes, and each gem uses multiple Spri
 - PR #40: server-authoritative StoreKit wallet contract, UMP/privacy and TestFlight release gates. Depends on #39.
 - External gates remain: human participants, four physical iPhones, App Store Connect products and sandbox accounts, production wallet backend/database/credentials, publisher IDs and UMP regional validation, Apple signing assets, crash-monitoring account and TestFlight access.
 - Documentation and simulator automation do not establish human playtest, physical-device, production commerce, consent or App Store readiness. Each PR must pass its exact-head CI after its predecessor is merged.
+
+
+## Event-driven gameplay feel 2.0 — 2026-12-19
+
+- Expand the immutable GameCore event stream from coarse clear/refill checkpoints into swap, cascade, special activation, blocker damage, clear, survivor fall, spawn and terminal phases.
+- Include stable gem identity movement diffs, spawned-gem metadata, special-power activations and blocker HP deltas alongside authoritative snapshots.
+- SpriteKit consumes the new phases in order, animates special and blocker feedback, separates survivor fall from new-gem entrance, and keeps the input gate closed through terminal settlement.
+- Reduce Motion preserves semantic ordering while shortening travel and pulses. Interruption recovery invalidates stale callbacks and reconciles to the authoritative final board.
+- GameCore regression tests cover phase ordering, blocker deltas, survivor identity, spawn identity, prism activation and deterministic event streams.
+- Exact-head iOS simulator CI, rapid-input/interrupt UI coverage and physical-device profiling remain required before release claims.

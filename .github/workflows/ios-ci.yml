@@ -53,19 +53,35 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Run gameplay UI smoke tests
+      - name: Run targeted PR UI smoke tests or full milestone regression
+        id: gameplay-ui-tests
         if: matrix.device == 'iPhone 18 Pro'
         run: |
+          TEST_SELECTION=()
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            # Keep PR feedback fast: exercise the campaign atlas entry point and
+            # a complete win/advance journey. Run the full suite at milestone sign-off.
+            TEST_SELECTION+=(
+              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testCampaignMapShowsThirtyStagesAndLockedProgression"
+              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testWinResultCanAdvanceToNextLevel"
+            )
+          else
+            echo "Running the complete gameplay UI regression suite for milestone validation."
+          fi
+
           xcodebuild test \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
             -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
+            -parallel-testing-enabled NO \
+            "${TEST_SELECTION[@]}" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export visual preview screenshots
-        if: always() && matrix.device == 'iPhone 18 Pro'
+        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        timeout-minutes: 5
         run: |
           RESULT_BUNDLE="build/SweetRealms-UI-Tests.xcresult"
           OUTPUT_DIR="build/visual-previews"
@@ -81,7 +97,7 @@ jobs:
           fi
 
       - name: Upload visual preview artifact
-        if: always() && matrix.device == 'iPhone 18 Pro'
+        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
         uses: actions/upload-artifact@v4
         with:
           name: sweetrealms-visual-previews-${{ github.run_number }}-${{ github.sha }}

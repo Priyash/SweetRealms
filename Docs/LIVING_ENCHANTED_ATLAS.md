@@ -165,3 +165,43 @@ Test at minimum:
 - relaunch after a restoration milestone to verify persistent world state.
 
 Use the simulator screenshot workflow to review real atlas renders. Concept art and design mockups are references only, not evidence of shipped implementation.
+
+
+## Visual polish pass — living atlas and board materials
+
+The current implementation pass deepens the approved art direction without introducing unlicensed third-party art:
+
+- Realm routes have a distinct atmospheric ribbon, a warm completed-route highlight, and layered realm-specific landmark silhouettes.
+- The current level has a restrained animated beacon (disabled under Reduce Motion) and a clear next-adventure label; the next restoration is surfaced as an explicit nearby goal.
+- The atlas backdrop receives finer stardust and rare glints; restored landmarks strengthen the realm glow without obscuring node labels.
+- The gameplay board receives a warmer gold outer frame, a subtle crystal-blue inner rim, and a low-contrast alternating tile material to improve depth and gem separation.
+
+These are vector/procedural production improvements, not a claim that commissioned 2K/4K environment art or final original audio has shipped. The simulator screenshot attachment remains the visual acceptance evidence for this pass.
+
+
+## Production asset milestone — explicit deliverables
+
+The current vector/procedural environment is a layout and interaction foundation, not final production art. This milestone now includes creation and integration of a complete original, rights-cleared asset library.
+
+### 4K realm environment masters
+- Emerald Enchantment: lush enchanted forest, heart-tree castle, crystal streams, village and flower gardens.
+- Crystal Aurora: floating crystal islands, luminous waterfalls, aurora sky, crystal bridges and observatory palace.
+- Celestial Kingdom: celestial gardens, sun temples, cloud islands, rainbow bridges and grand sky castle.
+- Create 4K source masters where the composition benefits from the resolution; retain layered foreground, midground and background source elements for parallax and restoration states.
+- Export device-appropriate runtime textures and scale variants; do not bundle oversized source masters in the app.
+
+### Gameplay and character art
+- Six distinctive faceted gem families with consistent silhouette, lighting and material treatment.
+- Special gems, boosters, blockers, damage/break states, matched/selected variants and reward icons.
+- Original companion with idle, happy, celebrating and attention poses/animations.
+- Collectible artefacts, cosmetics, restoration illustrations and chapter reward artwork.
+- Level-node states, milestone badges, buttons, app icon and store-art family.
+
+### Effects and integration
+- Reusable transparent effects for sparkle, glow, firefly, water glint, crystal shimmer, cascades and chapter reveals.
+- Organize assets into the iOS asset catalog/texture atlases with documented naming, dimensions, compression and memory/GPU budgets.
+- Capture actual simulator screenshots of gameplay, all three realms and key restoration states after integration.
+- Record creator, source, license, territory, term and permitted use for every shipped asset.
+
+### Acceptance gate
+The visual asset milestone is not complete when concept sheets or placeholder vectors exist. It is complete when original high-resolution masters and optimized runtime exports are integrated, visible in the running game, validated at supported iPhone sizes, and accompanied by provenance/licensing records.

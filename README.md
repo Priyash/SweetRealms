@@ -18,6 +18,7 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - [Engineering roadmap](Docs/ENGINEERING_ROADMAP.md) — confirmed architecture risks and phased correctness, event-driven animation and rendering work.
 - [Level authoring guide](Docs/LEVEL_AUTHORING_GUIDE.md) — level design constraints and validation checklist.
 - [Player satisfaction framework](Docs/PLAYER_SATISFACTION_FRAMEWORK.md) — immediate, mastery, progression and optional social satisfaction, with design checks and ethical measurement.
+- [Event-driven gameplay and animation feel](Docs/EVENT_DRIVEN_GAMEPLAY_FEEL.md) — ordered turn events, identity-based animation, interruption recovery and feel acceptance gates.
 - [Production release readiness](Docs/RELEASE_READINESS.md) — evidence-based P0/P1/P2 release gates and external dependencies.
 - [Player journey acceptance](Docs/PLAYER_JOURNEY_ACCEPTANCE.md) — automated/manual journey matrix and test protocol.
 - [Campaign playtest protocol](Docs/CAMPAIGN_PLAYTEST_PROTOCOL.md) — human cohort design, balancing hypotheses and ethical guardrails.

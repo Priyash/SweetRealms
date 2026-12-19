@@ -57,6 +57,37 @@ Keep chapter themes, objective recipes and difficulty metadata data-driven. Futu
 
 ## World-map implementation direction
 
-The launch campaign has three acts of ten levels. Present them as a connected, scrollable realm journey rather than a flat level grid: Verdant Kingdom (1–10), Frostspire Highlands (11–20), and Emberfall Citadel (21–30). Use a winding luminous trail, jewel-like numbered nodes, locked gates, checkmarked completed stages, and special crown nodes at 10/20/30. The active stage is the brightest focal point; future levels remain visible but not selectable.
+The launch campaign has three acts of ten levels. Present them as a connected, scrollable realm journey rather than a flat level grid: Emerald Enchantment (1–10), Crystal Aurora (11–20), and Celestial Kingdom (21–30). Use a winding luminous trail, jewel-like numbered nodes, locked gates, checkmarked completed stages, and special crown nodes at 10/20/30. The active stage is the brightest focal point; future levels remain visible but not selectable.
 
 The map must read as a world, not as a shop menu: soft terrain silhouettes, layered realm colour, distant landmarks, subtle star/particle details and clear spatial progression. Each level keeps its authored name and remains reachable by a comfortable tap target. The scroll position opens near the player's current stage. The world map must not reset an in-progress board merely because the player opens it and chooses the current stage.
+
+
+## Living atlas visual identity and level progression
+
+The atlas is a primary game destination and emotional progression reward, not a plain level selector. Use Candy Crush Saga as a reference for route readability, level-node clarity, star visibility, next-level anticipation, chapter pacing and short celebratory feedback. Do not reproduce its recognisable artwork, characters, branded UI or trade dress.
+
+### Realm identity
+
+- **Emerald Enchantment (1–10):** lush forest canopy, giant heartflowers, turquoise crystal streams, friendly village, fireflies and the heart-tree castle. Emerald/mint/turquoise are balanced with blossom pink and warm gold. Restoration beats at 3, 5, 7 and 10 visibly awaken flowers, bridge, village lanterns and castle.
+- **Crystal Aurora (11–20):** floating crystal islands, luminous waterfalls, suspended bridges, aurora and observatory palace. Sapphire/cyan/amethyst/lavender with rose highlights. Restoration beats at 13, 15, 17 and 20 illuminate garden, bridge, observatory and palace.
+- **Celestial Kingdom (21–30):** cloud islands, celestial gardens, sun temples, rainbow bridges and sky castle. Radiant gold/coral/sky blue/violet. Restoration beats at 23, 25, 27 and 30 awaken garden, sun bridge, temple and Celestial Crown.
+
+### Atlas visual composition
+
+- Use a winding route with large, tactile, clearly numbered nodes. Completed nodes show one to three earned stars; locked nodes are visible but subdued; the current node is the strongest focal point and offers one clear Play action.
+- Frame the route with original dimensional landmarks, layered terrain, foreground silhouettes, atmospheric lighting, restrained particles and realm-specific environmental motion.
+- Keep the next restoration landmark visible as a concrete reason to continue. Chapter finales at levels 10, 20 and 30 receive a short, skippable, visually distinct celebration.
+- Keep labels readable over controlled contrast zones. Do not put bright detail directly behind level numbers or encode node state by colour alone.
+- Camera movement is eased, short, interruptible and returns to the current level without disorienting zooms.
+
+### Gameplay visual and emotional rhythm
+
+- Every swap has immediate tactile response; match, blocker damage, fall, refill and cascade are distinct readable beats.
+- Special-piece combinations have unique silhouettes and effects that communicate their causal impact.
+- Use restrained match feedback for ordinary clears and progressively richer but bounded effects for cascades and special combinations. Avoid screen-obscuring flashes and long input locks.
+- Match board colour and material language to the current realm while preserving strong gem differentiation and board-first hierarchy.
+- Reward skill with stars and clear result explanations; reward curiosity with optional artefacts, environmental discoveries and companion reactions; never gate campaign progress behind collections, daily attendance, purchases or social actions.
+
+### Production artwork gate
+
+The target visual quality requires original layered 2K/4K source masters for each realm, landmark/restoration illustrations, level-node states, original companion and collectible artwork, reusable VFX and original audio. Optimized runtime exports, provenance/licence records, actual simulator captures for all three realms and milestone states, accessibility review and physical-device performance checks are required before declaring the art direction delivered. Procedural geometry and reference imagery are prototypes, not substitutes for these assets.

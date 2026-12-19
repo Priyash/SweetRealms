@@ -207,13 +207,16 @@ struct ContentView: View {
 
     #if DEBUG
     private func scheduleUITestTurn(scene: GameScene, game: GameSession, attempt: Int) {
-        guard attempt < 32, !isRunningUITestTurn, game.status == .playing else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.8 : 0.25)) {
+        guard attempt < 120, !isRunningUITestTurn, game.status == .playing else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 1.2 : 0.5)) {
             guard !self.isRunningUITestTurn, game.status == .playing else { return }
             // Do not consume a hint or mutate the board while SpriteView is still
             // attaching. Pick directly from GameCore's stable legal-move enumeration
             // once all 64 rendered gem nodes are present.
             guard scene.isReadyForUITestTurn else {
+                // SpriteView can attach later than the containing SwiftUI view on
+                // slower simulator boots. Keep the fixture alive until the scene
+                // has its full rendered board instead of silently abandoning it.
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }

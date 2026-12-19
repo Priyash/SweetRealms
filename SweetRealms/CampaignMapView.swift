@@ -200,13 +200,13 @@ struct CampaignMapView: View {
                     .foregroundStyle(Color(red: 0.16, green: 0.12, blue: 0.25))
                     .padding(.horizontal, 13)
                     .padding(.vertical, 10)
-                    .background(LinearGradient(
-                        colors: [Color(red: 1, green: 0.88, blue: 0.54),
-                                 Color(red: 1, green: 0.68, blue: 0.30)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ), in: Capsule())
-                    .shadow(color: .orange.opacity(0.24), radius: 8, y: 3)
+                    .background {
+                        Image("PlayButton")
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    .frame(width: 96, height: 38)
+                    .shadow(color: .green.opacity(0.30), radius: 8, y: 3)
                 }
                 .padding(11)
                 .background(

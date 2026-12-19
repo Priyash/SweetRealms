@@ -299,6 +299,7 @@ private struct RealmTrailSection: View {
     private let horizontalTrail: [CGFloat] = [0.50, 0.23, 0.50, 0.77, 0.50, 0.20, 0.42, 0.78, 0.58, 0.31]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var ambientPulse = false
+    @State private var routeGlowProgress: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -562,6 +563,27 @@ private struct RealmTrailSection: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 24))
 
+                    // A small Heartlight spark travels along the unlocked candy trail.
+                    if !reduceMotion && unlockedCount > 1 {
+                        let stepCount = CGFloat(unlockedCount - 1)
+                        let routePosition = routeGlowProgress * stepCount
+                        let segment = min(unlockedCount - 2, Int(routePosition))
+                        let fraction = routePosition - CGFloat(segment)
+                        let start = CGPoint(x: geometry.size.width * horizontalTrail[segment],
+                                            y: 38 + CGFloat(segment) * 82)
+                        let end = CGPoint(x: geometry.size.width * horizontalTrail[segment + 1],
+                                          y: 38 + CGFloat(segment + 1) * 82)
+                        let x = start.x + (end.x - start.x) * fraction
+                        let y = start.y + (end.y - start.y) * fraction
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 8, height: 8)
+                            .shadow(color: tint, radius: 12)
+                            .shadow(color: .white, radius: 4)
+                            .position(x: x, y: y)
+                            .accessibilityHidden(true)
+                    }
+
                     // Realm-specific floating landmarks make the trail feel inhabited.
                     ForEach(0..<5, id: \.self) { landmark in
                         Image(systemName: landmarkDecorationSymbol)
@@ -586,6 +608,7 @@ private struct RealmTrailSection: View {
 
                         VStack(spacing: 4) {
                             Button {
+                                GameAudioManager.shared.play(.levelSelect)
                                 onSelect(levelNumber)
                             } label: {
                                 ZStack {
@@ -712,6 +735,10 @@ private struct RealmTrailSection: View {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
                 ambientPulse = true
+            }
+            guard unlockedCount > 1 else { return }
+            withAnimation(.linear(duration: 8.5).repeatForever(autoreverses: false)) {
+                routeGlowProgress = 1
             }
         }
     }

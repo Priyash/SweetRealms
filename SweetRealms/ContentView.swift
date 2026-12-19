@@ -27,7 +27,7 @@ struct ContentView: View {
             let boardLimit = min(viewport.size.width - horizontalInset * 2,
                                  viewport.size.height * (compactHeight ? 0.46 : 0.54))
             ZStack {
-                FantasyBackdrop()
+                FantasyBackdrop(realm: activeRealmBackgroundAsset)
                 ScrollView(.vertical) {
                     VStack(spacing: compactHeight ? 8 : 12) {
                         header
@@ -195,6 +195,14 @@ struct ContentView: View {
         }
     }
     #endif
+
+    private var activeRealmBackgroundAsset: String {
+        switch game.level {
+        case 1...10: "EmeraldEnchantment"
+        case 11...20: "CrystalAurora"
+        default: "CelestialKingdom"
+        }
+    }
 
     private var activeRealmAccent: Color {
         switch game.level {
@@ -597,6 +605,15 @@ struct FantasyBackdrop: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                Image(realm)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                    .opacity(0.18)
+                    .overlay(Color(red: 0.045, green: 0.025, blue: 0.15).opacity(0.66))
+                    .accessibilityHidden(true)
+
                 Circle()
                     .fill(Color(red: 0.58, green: 0.28, blue: 1).opacity(0.22))
                     .frame(width: 280)

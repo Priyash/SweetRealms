@@ -90,7 +90,12 @@ struct ContentView: View {
                 game.setPremium(store.isPremium)
                 #if DEBUG
                 let testArguments = ProcessInfo.processInfo.arguments
-                if testArguments.contains("--uitesting-win") {
+                if testArguments.contains("--uitesting-campaign-progress") {
+                    game.configureCampaignProgressForUITesting()
+                }
+                if testArguments.contains("--uitesting-win-milestone") {
+                    game.configureTerminalStateForUITesting(.won, levelNumber: 10)
+                } else if testArguments.contains("--uitesting-win") {
                     game.configureTerminalStateForUITesting(.won)
                 } else if testArguments.contains("--uitesting-loss") {
                     game.configureTerminalStateForUITesting(.lost)
@@ -384,13 +389,65 @@ struct ContentView: View {
         ZStack {
             Color.black.opacity(0.65).ignoresSafeArea()
             VStack(spacing: 14) {
-                Image(systemName: game.status == .won ? "crown.fill" : "sparkles").font(.system(size: 42)).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.3))
-                Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY").font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(.white)
-                Text(game.status == .won ? "The crystal magic shines brighter. +80 coins!" : (game.lives > 0 ? "Your next great match is waiting." : "You are out of lives. Visit the Treasure Shop to continue.")).font(.system(.subheadline, design: .rounded)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
-                Button { if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { showingShop = true }; scene.drawBoard() } label: {
-                    Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES")).font(.system(.headline, design: .rounded).bold()).frame(maxWidth: .infinity).padding().background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule()).foregroundStyle(.white)
+                Image(systemName: game.status == .won ? "crown.fill" : "sparkles")
+                    .font(.system(size: 42))
+                    .foregroundStyle(Color(red: 1, green: 0.78, blue: 0.3))
+                Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY")
+                    .font(.system(size: 24, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                if game.status == .won {
+                    HStack(spacing: 10) {
+                        ForEach(0..<3, id: \.self) { index in
+                            Image(systemName: index < game.lastVictoryStars ? "star.fill" : "star")
+                                .font(.system(size: 28, weight: .black))
+                                .foregroundStyle(index < game.lastVictoryStars
+                                    ? Color(red: 1, green: 0.80, blue: 0.30)
+                                    : Color.white.opacity(0.22))
+                                .shadow(color: index < game.lastVictoryStars ? .yellow.opacity(0.55) : .clear, radius: 8)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(game.lastVictoryStars) out of 3 stars earned")
+                    .accessibilityIdentifier("result.stars")
+                    Text(game.victoryMilestoneTitle ?? "A new path through the realm has opened")
+                        .font(.system(.subheadline, design: .rounded).bold())
+                        .foregroundStyle(Color(red: 0.62, green: 0.96, blue: 0.83))
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("result.milestone")
+                    Text("+\(game.victoryRewardCoins) COINS")
+                        .font(.system(.headline, design: .rounded).black())
+                        .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.38))
+                        .accessibilityIdentifier("result.reward")
+                    ShareLink(item: "I restored \(game.levelTitle) in Sweet Realms and earned \(game.lastVictoryStars) stars!") {
+                        Label("Share victory", systemImage: "square.and.arrow.up")
+                            .font(.system(.subheadline, design: .rounded).bold())
+                            .foregroundStyle(.white.opacity(0.88))
+                            .padding(.vertical, 4)
+                    }
+                } else {
+                    Text(game.lives > 0 ? "Your next great match is waiting." : "You are out of lives. Visit the Treasure Shop to continue.")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .multilineTextAlignment(.center)
                 }
-            }.padding(26).background(Color(red: 0.15, green: 0.12, blue: 0.34), in: RoundedRectangle(cornerRadius: 28)).overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.2), lineWidth: 1)).padding(30)
+                Button {
+                    if game.status == .won { game.nextLevel() }
+                    else if game.lives > 0 { game.retry() }
+                    else { showingShop = true }
+                    scene.drawBoard()
+                } label: {
+                    Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"))
+                        .font(.system(.headline, design: .rounded).bold())
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule())
+                        .foregroundStyle(.white)
+                }
+            }
+            .padding(26)
+            .background(Color(red: 0.15, green: 0.12, blue: 0.34), in: RoundedRectangle(cornerRadius: 28))
+            .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.2), lineWidth: 1))
+            .padding(30)
         }
     }
 
@@ -403,6 +460,7 @@ struct ContentView: View {
                         if enabled { GameAudioManager.shared.startMusic(named: "realm_theme") }
                     }))
                     Toggle("Sound effects", isOn: Binding(get: { GameAudioManager.shared.effectsEnabled }, set: { GameAudioManager.shared.effectsEnabled = $0 }))
+                    Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {
                         Text("Music volume")
                         Slider(value: Binding(get: { Double(GameAudioManager.shared.musicVolume) }, set: { GameAudioManager.shared.musicVolume = Float($0) }), in: 0...1)

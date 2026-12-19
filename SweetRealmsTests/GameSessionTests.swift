@@ -28,6 +28,61 @@ final class GameSessionTests: XCTestCase {
         defaults.set(try JSONSerialization.data(withJSONObject: save), forKey: "sr.activeLevel.v1")
     }
 
+    func testVictoryAwardsMoveBasedStarsAndPersistsThem() throws {
+        for (remainingMoves, expectedStars) in [(10, 3), (5, 2), (4, 1)] {
+            let defaults = isolatedDefaults()
+            let initial = makeSession(defaults: defaults)
+            try overwriteActiveSave(defaults: defaults, fields: [
+                "score": initial.targetScore, "moves": remainingMoves + 1
+            ])
+            let session = makeSession(defaults: defaults)
+            let move = try XCTUnwrap(session.engine.hint())
+            XCTAssertTrue(session.swap(move.0, move.1).isValid)
+            XCTAssertEqual(session.status, .won)
+            XCTAssertEqual(session.lastVictoryStars, expectedStars)
+            XCTAssertEqual(session.stars(for: 1), expectedStars)
+            XCTAssertEqual(makeSession(defaults: defaults).stars(for: 1), expectedStars)
+        }
+    }
+
+    func testReplayingALevelKeepsTheBestStarRating() throws {
+        let defaults = isolatedDefaults()
+        let initial = makeSession(defaults: defaults)
+        try overwriteActiveSave(defaults: defaults, fields: ["score": initial.targetScore, "moves": 11])
+        let firstRun = makeSession(defaults: defaults)
+        let firstMove = try XCTUnwrap(firstRun.engine.hint())
+        XCTAssertTrue(firstRun.swap(firstMove.0, firstMove.1).isValid)
+        XCTAssertEqual(firstRun.stars(for: 1), 3)
+
+        firstRun.selectLevel(1)
+        try overwriteActiveSave(defaults: defaults, fields: ["score": firstRun.targetScore, "moves": 5])
+        let replay = makeSession(defaults: defaults)
+        let replayMove = try XCTUnwrap(replay.engine.hint())
+        XCTAssertTrue(replay.swap(replayMove.0, replayMove.1).isValid)
+        XCTAssertEqual(replay.lastVictoryStars, 1)
+        XCTAssertEqual(replay.stars(for: 1), 3)
+    }
+
+    func testChapterFinalesExposeRestorationCelebrationAndBonus() {
+        let defaults = isolatedDefaults()
+        defaults.set(10, forKey: "sr.level")
+        let session = makeSession(defaults: defaults)
+        session.configureTerminalStateForUITesting(.won, levelNumber: 10)
+        XCTAssertEqual(session.victoryMilestoneTitle, "Heart-tree castle awakens")
+        XCTAssertEqual(session.victoryRewardCoins, 280)
+        XCTAssertEqual(session.lastVictoryStars, 3)
+    }
+
+    func testRealmLandmarkRestorationFollowsCompletedCampaignProgress() {
+        let defaults = isolatedDefaults()
+        defaults.set(11, forKey: "sr.highestUnlockedLevel")
+        let session = makeSession(defaults: defaults)
+        XCTAssertEqual(session.completedCampaignLevels, 10)
+        XCTAssertEqual(session.restoredLandmarkCount(in: 1), 4)
+        XCTAssertEqual(session.restoredLandmarkCount(in: 2), 0)
+        XCTAssertEqual(session.restoredLandmarkCount(in: 3), 0)
+    }
+
     func testActiveLevelRoundTripsBoardCountersAndGemIdentities() throws {
         let defaults = isolatedDefaults()
         let session = makeSession(defaults: defaults)

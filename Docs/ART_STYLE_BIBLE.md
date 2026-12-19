@@ -91,3 +91,34 @@ The milestone is not complete when a mood board exists. It is complete only when
 - match-3 feedback has the clarity and satisfaction expected of a top-tier genre title while remaining recognizably SweetRealms;
 - original music and SFX are bundled and event-synchronized;
 - screenshots, gameplay regression, accessibility and physical-device performance checks pass.
+
+
+## 8. Final approved production-library board — exact composition lock
+
+The latest user-provided 1536×1024 RGBA SweetRealms Production Asset Library board is the definitive overall asset-library reference. This supersedes earlier mood-board interpretations and the rejected muted exploration. Match its overall art finish and visual hierarchy closely while creating original, individually exportable assets.
+
+### Board composition to reproduce as a coherent asset family
+- Top banner: Emerald blossom/heart-tree environment at left, SweetRealms jewel logo in the centre, Crystal Aurora floating palace at right.
+- Core Gems (6): Ruby Heart, Sapphire Star, Emerald Leaf, Citrine Sun, Amethyst Bloom, Pearl Crescent.
+- Special Pieces & Combos: wrapped/spiral special, Magic Bomb, Rainbow Prism, Star Crystal, prismatic swirl.
+- Blockers & Objectives: crystalline ice, chain-and-lock stone, mossy flower stone, glossy honey, thorn vine, blossom objective, ornate objective chest.
+- Power-Ups & Boosters: original booster wand/hammer, directional rockets, ornate gift/chest, Magic Bomb variant, butterfly/wings booster, star reward chest.
+- Companion — Spark: full hero pose plus a compact expression/pose set (sleepy, delighted, heart-eyes, curious, surprised, joyful).
+- VFX & Match Effects: triple-gem match burst, radial starburst, vertical cascade beam, curved rainbow trail, prismatic vortex, crystal flower burst, golden butterfly sparkle.
+- Realm Environments (Atlas): Emerald Enchantment, Crystal Aurora, Celestial Kingdom, each in its own framed preview with distinct palette and silhouette.
+- UI Elements & Components: green Play button, violet Continue button, three-star reward row, heart/lives icon, coin/currency token, purple crystal currency, ornate reward chest and progress bar.
+
+### Exact art-finish targets
+- Bright, premium, saturated, dimensional 3D game illustration; never flat, dusty, muted or generic.
+- Strong, clean silhouettes with rich internal facets and controlled specular highlights.
+- Warm gold bevels/filigree on important gems, specials and UI controls, consistent gold material response.
+- Deep plum/violet negative-space panels to make the jewel colours pop.
+- Pink/fuchsia blossoms, emerald foliage, electric sapphire/cyan crystal, luminous amethyst, radiant amber and turquoise accents.
+- Spark must read as the same original character across hero pose and every expression.
+- Every asset family must look as if it belongs to the same art pack: matching light direction, outline/shadow treatment, saturation, bevel language and finish.
+
+### Responsive implementation rule
+The board is a catalogue of the full game's visual language, not a single screen layout. Rebuild each section as actual reusable SwiftUI/game components and individual runtime assets. Do not display the whole 1536×1024 board as a flattened background. On phone, preserve the hierarchy and richness while adapting the information architecture to the viewport.
+
+### Final approval test
+Place the real integrated sprites and environment previews side-by-side with this reference at comparable visual scale. Reject assets that look flatter, duller, less detailed, inconsistent in lighting, or less distinctive. Also verify that the pieces remain legible and tappable at actual board-cell size. A beautiful reference-board match does not waive accessibility, performance, or gameplay readability.

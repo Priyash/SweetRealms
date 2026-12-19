@@ -471,6 +471,20 @@ private struct RealmTrailSection: View {
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
+                    if restoredCount > 0 {
+                        Image(realmRestorationAsset)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geometry.size.width, height: height)
+                            .clipped()
+                            .opacity(min(0.78, 0.18 + Double(restoredCount) * 0.15))
+                            .blendMode(.screen)
+                            .offset(x: reduceMotion ? 0 : (ambientPulse ? 2 : -2),
+                                    y: reduceMotion ? 0 : -scrollRelativeY * 0.28)
+                            .clipShape(RoundedRectangle(cornerRadius: 24))
+                            .accessibilityHidden(true)
+                    }
+
                     Circle()
                         .fill(tint.opacity(ambientPulse ? 0.16 : 0.08))
                         .frame(width: 205, height: 205)
@@ -883,6 +897,14 @@ private struct RealmTrailSection: View {
         case 1: return "EmeraldAtmosphere"
         case 2: return "CrystalAtmosphere"
         default: return "CelestialAtmosphere"
+        }
+    }
+
+    private var realmRestorationAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldRestoration"
+        case 2: return "CrystalRestoration"
+        default: return "CelestialRestoration"
         }
     }
 

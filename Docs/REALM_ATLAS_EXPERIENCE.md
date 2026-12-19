@@ -103,3 +103,12 @@ Use emerald/jade foliage against cyan water, pink/orchid blossoms, amber-gold wi
 The production background must be built in separable sky, distant forest, castle, waterfall/mist, heart-tree/blossom, foreground garden/path and route layers. Ambient butterflies, petals and fireflies remain independent, low-cost effects and must respect Reduce Motion. The restored state should visibly awaken the portal and Heartlight veins and selectively brighten the garden.
 
 At iPhone scale, preserve clear contrast for level nodes, labels, stars and the Play action over both bright water and dark foliage. The style frame is not approved until all signature elements are visible together and the world remains readable in grayscale and accessibility checks. Refer to the Emerald hero-world art direction lock in `ASSET_LIBRARY_PRODUCTION_PLAN.md` for detailed palette, lighting, layer and export requirements.
+
+
+## Living progression route — scroll parallax contract
+
+The 30-step route is not a static list. As the player scrolls, the realm is revealed at staggered depth: far environment planes move slowest, midground landmarks move faster, foreground foliage/islands move faster again, and the atmosphere plane (petals, fireflies, aurora glints or celestial star dust) has the strongest relative drift. Level nodes and the gold path remain fixed to the route's scroll coordinate so every tap target stays accurate and readable.
+
+A small Heartlight glint travels along the unlocked route, completed nodes retain their earned stars, and the current node has the strongest halo and pulse. Realm transitions use distinct far/mid/foreground/atmosphere source planes rather than recolouring one background. Motion is low-amplitude, clipped to the realm panel and disabled under Reduce Motion, including when the accessibility preference changes while the map is open.
+
+Current vector source groups are EmeraldFar/Mid/Foreground/Atmosphere, CrystalFar/Mid/Foreground/Atmosphere and CelestialFar/Mid/Foreground/Atmosphere. Each source preserves a 1536×1024 design viewBox and a scalable 3840×2560 output canvas; the final atlas uses the separate planes rather than the composite promotional board.

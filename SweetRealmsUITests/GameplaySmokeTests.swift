@@ -61,6 +61,12 @@ final class GameplaySmokeTests: XCTestCase {
 
         app.buttons["campaign.map.open"].tap()
         XCTAssertTrue(app.staticTexts["campaign.map.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["EMERALD ENCHANTMENT"].exists,
+                      "The first realm must use the approved enchanted-forest identity.")
+        XCTAssertTrue(app.staticTexts["CRYSTAL AURORA"].exists,
+                      "The second realm must use the approved floating-crystal identity.")
+        XCTAssertTrue(app.staticTexts["CELESTIAL KINGDOM"].exists,
+                      "The finale realm must use the approved celestial identity.")
         attachVisualPreview(of: app, named: "02-campaign-world-map")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["campaign.level.30"].exists,

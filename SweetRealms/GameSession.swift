@@ -310,6 +310,19 @@ final class GameSession: ObservableObject {
         persistLevelStars()
         persistProgress()
     }
+
+    func configureReadyToWinForUITesting(levelNumber: Int) {
+        level = max(1, levelNumber)
+        defaults.set(level, forKey: "sr.level")
+        definition = LevelDesign.definition(for: level)
+        engine = GameEngine(seed: UInt64(level))
+        moves = definition.moves
+        score = definition.scoreTarget
+        collectedCount = definition.collectionTarget
+        blockersRemaining = 0
+        status = .playing
+        persistProgress()
+    }
     #endif
 
     func claimDailyReward() {

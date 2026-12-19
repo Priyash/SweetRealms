@@ -73,6 +73,24 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(session.lastVictoryStars, 3)
     }
 
+    func testChapterFinaleActuallyGrantsTheRestorationBonusExactlyOnce() throws {
+        let defaults = isolatedDefaults()
+        defaults.set(10, forKey: "sr.level")
+        let session = makeSession(defaults: defaults)
+        let startingCoins = session.coins
+        session.configureReadyToWinForUITesting(levelNumber: 10)
+        let move = try XCTUnwrap(session.engine.hint())
+        XCTAssertTrue(session.swap(move.0, move.1).isValid)
+
+        XCTAssertEqual(session.status, .won)
+        XCTAssertEqual(session.victoryMilestoneTitle, "Heart-tree castle awakens")
+        XCTAssertEqual(session.coins, startingCoins + 280)
+
+        let restored = makeSession(defaults: defaults)
+        XCTAssertEqual(restored.coins, startingCoins + 280,
+                       "Relaunching a completed chapter finale must not grant the bonus twice.")
+    }
+
     func testRealmLandmarkRestorationFollowsCompletedCampaignProgress() {
         let defaults = isolatedDefaults()
         defaults.set(11, forKey: "sr.highestUnlockedLevel")

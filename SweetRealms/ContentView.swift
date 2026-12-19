@@ -252,7 +252,13 @@ struct ContentView: View {
     }
 
     private func currencyPill(symbol: String, value: String, tint: Color) -> some View {
-        HStack(spacing: 5) { Image(systemName: symbol).foregroundStyle(tint); Text(value).font(.system(.caption, design: .rounded).bold()).monospacedDigit() }
+        HStack(spacing: 5) {
+            Image(symbol == "heart.fill" ? "HeartCurrency" : "CoinCurrency")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+            Text(value).font(.system(.caption, design: .rounded).bold()).monospacedDigit()
+        }
             .padding(.horizontal, 10).padding(.vertical, 8).background(.black.opacity(0.25), in: Capsule()).overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
     }
 

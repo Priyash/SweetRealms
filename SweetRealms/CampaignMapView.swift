@@ -224,7 +224,7 @@ struct CampaignMapView: View {
                     .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Play level \\(game.level), \\(currentLevel.name)")
+            .accessibilityLabel("Level \\(game.level) — Play \\(currentLevel.name)")
             .accessibilityIdentifier("campaign.map.playCurrent")
         }
     }

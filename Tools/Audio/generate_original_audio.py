@@ -36,7 +36,7 @@ def envelope(t: float, duration: float, attack: float = .025, release: float = .
     r = min(1.0, max(0.0, (duration - t) / max(.001, release)))
     return a * r
 
-def synth_theme(name: str, root: float, color: float, lift: float, duration: float) -> None
+def synth_theme(name: str, root: float, color: float, lift: float, duration: float) -> None:
     count = int(RATE * duration)
     notes = [root, root * 1.25, root * 1.5, root * 1.875]
     bass = [root / 2, root * .625, root * .75, root * .9375]

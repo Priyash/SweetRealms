@@ -420,16 +420,25 @@ private struct RealmTrailSection: View {
                         ))
 
                     Circle()
-                        .fill(tint.opacity(0.11))
-                        .frame(width: 170, height: 170)
+                        .fill(tint.opacity(ambientPulse ? 0.16 : 0.08))
+                        .frame(width: 205, height: 205)
+                        .blur(radius: 38)
+                        .offset(x: geometry.size.width * (ambientPulse ? 0.42 : 0.35),
+                                y: height * (ambientPulse ? 0.47 : 0.53))
+                    Circle()
+                        .fill(Color(red: 1, green: 0.62, blue: 0.90).opacity(ambientPulse ? 0.075 : 0.035))
+                        .frame(width: 148, height: 148)
                         .blur(radius: 34)
-                        .offset(x: geometry.size.width * 0.40, y: height * 0.48)
+                        .offset(x: geometry.size.width * (ambientPulse ? 0.12 : 0.18),
+                                y: height * (ambientPulse ? 0.76 : 0.70))
 
                     Canvas { context, size in
                         // Layer small realm landmarks behind the route so each act
                         // reads as a place to explore, not a list of buttons.
                         for landmark in 0..<5 {
-                            let centerX = CGFloat((landmark * 83 + chapterNumber * 41 + 28) % max(1, Int(size.width)))
+                            let baseCenterX = CGFloat((landmark * 83 + chapterNumber * 41 + 28) % max(1, Int(size.width)))
+                            let depth = CGFloat((landmark % 3) + 1)
+                            let centerX = baseCenterX + (reduceMotion ? 0 : (ambientPulse ? 1 : -1) * depth * 2.2)
                             let baseY = CGFloat(116 + landmark * 152)
                             let width = CGFloat(34 + (landmark % 3) * 9)
                             let height = CGFloat(42 + (landmark % 2) * 22)
@@ -524,9 +533,9 @@ private struct RealmTrailSection: View {
                                            style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [2, 7]))
                         }
 
-                        context.stroke(trail, with: .color(tint.opacity(0.14)),
-                                       style: StrokeStyle(lineWidth: 16, lineCap: .round, lineJoin: .round))
-                        context.stroke(trail, with: .color(tint.opacity(0.72)),
+                        context.stroke(trail, with: .color(tint.opacity(ambientPulse ? 0.23 : 0.13)),
+                                       style: StrokeStyle(lineWidth: ambientPulse ? 19 : 15, lineCap: .round, lineJoin: .round))
+                        context.stroke(trail, with: .color(tint.opacity(ambientPulse ? 0.92 : 0.62)),
                                        style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [3, 8]))
                         for index in 0..<32 {
                             let x = CGFloat((index * 43 + chapterNumber * 17) % max(1, Int(size.width)))
@@ -569,7 +578,28 @@ private struct RealmTrailSection: View {
                                         .fill(unlocked
                                               ? LinearGradient(colors: [tint, tint.opacity(0.66)], startPoint: .topLeading, endPoint: .bottomTrailing)
                                               : LinearGradient(colors: [Color(red: 0.30, green: 0.30, blue: 0.40), Color(red: 0.15, green: 0.16, blue: 0.26)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    Circle().stroke(.white.opacity(unlocked ? 0.88 : 0.18), lineWidth: current ? 3 : 1.2)
+                                    Circle().stroke(
+                                        LinearGradient(
+                                            colors: unlocked
+                                                ? [Color.white.opacity(0.98), Color(red: 1, green: 0.82, blue: 0.42).opacity(0.92), tint.opacity(0.72)]
+                                                : [.white.opacity(0.22), .white.opacity(0.08)],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: current ? 3 : 1.4
+                                    )
+                                    // Glossy top facet and tiny jewel glint keep the
+                                    // level tokens dimensional while preserving their numeral.
+                                    Ellipse()
+                                        .fill(LinearGradient(colors: [.white.opacity(unlocked ? 0.44 : 0.12), .white.opacity(0.01)],
+                                                             startPoint: .top, endPoint: .bottom))
+                                        .frame(width: current ? 35 : 30, height: 10)
+                                        .offset(y: current ? -17 : -14)
+                                        .blur(radius: 1)
+                                    Image(systemName: "sparkle")
+                                        .font(.system(size: current ? 10 : 7, weight: .black))
+                                        .foregroundStyle(Color.white.opacity(unlocked ? 0.95 : 0.25))
+                                        .offset(x: current ? 17 : 14, y: current ? -16 : -14)
                                     if current {
                                         Circle().stroke(tint.opacity(0.72), lineWidth: 2.2)
                                             .padding(-6)
@@ -612,7 +642,7 @@ private struct RealmTrailSection: View {
                                 .frame(width: current ? 62 : 54, height: current ? 62 : 54)
                                 .shadow(color: unlocked ? tint.opacity(current ? 0.54 : 0.25) : .clear,
                                         radius: current ? 15 : 7, y: 3)
-                                .scaleEffect(current ? 1.04 : 1)
+                                .scaleEffect(current ? (ambientPulse && !reduceMotion ? 1.075 : 1.035) : (completed && ambientPulse && !reduceMotion ? 1.018 : 1))
                             }
                             .buttonStyle(.plain)
                             .disabled(!unlocked)
@@ -647,6 +677,12 @@ private struct RealmTrailSection: View {
                             }
                         }
                         .position(x: x, y: y + 28)
+                        // Small depth offsets make every step on the winding route
+                        // float independently like a living candy-world path.
+                        .offset(
+                            x: reduceMotion ? 0 : (ambientPulse ? 1 : -1) * CGFloat((offset % 3) + 1) * 1.35,
+                            y: reduceMotion ? 0 : (ambientPulse ? -1 : 1) * CGFloat((offset % 4) + 1) * 1.15
+                        )
                     }
                 }
                 .frame(height: height)
@@ -659,7 +695,7 @@ private struct RealmTrailSection: View {
         .shadow(color: tint.opacity(0.08 + Double(restoredCount) * 0.025), radius: 18, y: 7)
         .onAppear {
             guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 2.1).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
                 ambientPulse = true
             }
         }

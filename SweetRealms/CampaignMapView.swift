@@ -66,6 +66,7 @@ struct CampaignMapView: View {
                     .padding(.top, 14)
                     .padding(.bottom, 36)
                 }
+                .coordinateSpace(name: "campaignAtlasScroll")
                 .scrollIndicators(.hidden)
                 .onAppear {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
@@ -300,6 +301,7 @@ private struct RealmTrailSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var ambientPulse = false
     @State private var routeGlowProgress: CGFloat = 0
+    @State private var scrollRelativeY: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -431,7 +433,7 @@ private struct RealmTrailSection: View {
                             startPoint: .top, endPoint: .bottom
                         ))
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 5 : -5),
-                                y: reduceMotion ? 0 : (ambientPulse ? -3 : 3))
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.16 + (ambientPulse ? -3 : 3))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -443,7 +445,7 @@ private struct RealmTrailSection: View {
                         .opacity(ambientPulse ? 0.43 : 0.30)
                         .blendMode(.screen)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -10 : 10),
-                                y: reduceMotion ? 0 : (ambientPulse ? 7 : -7))
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.31 + (ambientPulse ? 7 : -7))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -741,6 +743,17 @@ private struct RealmTrailSection: View {
         }
         .padding(13)
         .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 28))
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear {
+                        scrollRelativeY = proxy.frame(in: .named("campaignAtlasScroll")).minY
+                    }
+                    .onChange(of: proxy.frame(in: .named("campaignAtlasScroll")).minY) { _, value in
+                        scrollRelativeY = value
+                    }
+            }
+        }
         .overlay(RoundedRectangle(cornerRadius: 28).stroke(tint.opacity(0.25), lineWidth: 1))
         .shadow(color: tint.opacity(0.08 + Double(restoredCount) * 0.025), radius: 18, y: 7)
         .onAppear {

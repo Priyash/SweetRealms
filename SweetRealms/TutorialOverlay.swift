@@ -149,6 +149,7 @@ struct TutorialOverlay: View {
                 )
         )
         .shadow(color: currentStep.accent.opacity(0.12), radius: 14, y: 5)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tutorial.card")
     }
 }

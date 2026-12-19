@@ -589,10 +589,7 @@ struct ContentView: View {
         NavigationStack {
             List {
                 Section("Audio") {
-                    Toggle("Background music", isOn: Binding(get: { GameAudioManager.shared.musicEnabled }, set: { enabled in
-                        GameAudioManager.shared.musicEnabled = enabled
-                        if enabled { GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level)) }
-                    }))
+                    Toggle("Background music", isOn: Binding(get: { GameAudioManager.shared.musicEnabled }, set: { GameAudioManager.shared.musicEnabled = $0 }))
                     Toggle("Sound effects", isOn: Binding(get: { GameAudioManager.shared.effectsEnabled }, set: { GameAudioManager.shared.effectsEnabled = $0 }))
                     Toggle("Realm ambience", isOn: Binding(get: { GameAudioManager.shared.ambienceEnabled }, set: { GameAudioManager.shared.ambienceEnabled = $0 }))
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
@@ -627,7 +624,7 @@ struct ContentView: View {
                 }
                 Section("About") {
                     Text("Sweet Realms is an original fantasy jewel-matching adventure. Your progress is stored on this device.")
-                    Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
+                    Text("Original realm music, ambience and gameplay sound effects are generated and integrated with this build. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false }.accessibilityIdentifier("settings.done") } }

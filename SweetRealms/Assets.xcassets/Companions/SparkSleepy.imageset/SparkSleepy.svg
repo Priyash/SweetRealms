@@ -17,7 +17,7 @@
 <path d="M215 320 Q260 360 305 320" fill="none" stroke="#3d145a" stroke-width="18" stroke-linecap="round"/>
 <path d="M335 320 Q380 360 425 320" fill="none" stroke="#3d145a" stroke-width="18" stroke-linecap="round"/>
 <path d="M230 304 Q260 292 292 304 M350 304 Q380 292 412 304" fill="none" stroke="#b45b51" stroke-width="8" stroke-linecap="round"/>
-<text x="455" y="210" font-family="Arial" font-size="54" font-weight="bold" fill="#e7d6ff">Z</text><text x="493" y="165" font-family="Arial" font-size="35" font-weight="bold" fill="#fff2ff">z</text>
+<path d="M438 165 H489 L448 216 H492 M480 130 H510 L486 160 H510" fill="none" stroke="#e7d6ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
 <!-- nose and smile -->
 <path d="M300 388 Q320 370 340 388 Q320 410 300 388Z" fill="#6b294a"/><path d="M320 405 Q320 425 292 421 M320 405 Q320 425 348 421" fill="none" stroke="#7a3150" stroke-width="7" stroke-linecap="round"/>
 <!-- crown and heartlight gem -->

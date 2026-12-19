@@ -47,3 +47,10 @@ Simulator UI tests remain required for touch/VoiceOver input lock, rapid repeate
 - Input unlocks exactly once, after `turnCompleted`.
 - A foreground recovery renders the final board without replaying intermediate events.
 - Standard and Reduce Motion paths end on identical board, blocker and wallet state.
+
+
+## Player satisfaction presentation layer
+
+The renderer adds short, bounded match sparks and one replaceable callout per clear beat (match quality or cascade tier). Cascade audio/haptics are emitted at the cascade-start event, while match-size chimes remain attached to the clear event so a chain does not double-play the same cue. Clear sparks and blocker shards share a 72-node transient-effect ceiling; clear bursts are action-driven rather than physics-body-driven to reduce per-turn simulation work. Reduce Motion suppresses decorative particle travel while retaining text/state feedback and event order.
+
+The terminal UI presents the earned star result, transparent coin reward, named restoration milestone when reached, and an optional system share action. Persistent per-level best stars and landmark restoration derive from campaign progress, not transient animation state.

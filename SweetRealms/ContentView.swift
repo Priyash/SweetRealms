@@ -519,14 +519,64 @@ struct FantasyBackdrop: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                LinearGradient(colors: [Color(red: 0.055, green: 0.055, blue: 0.17), Color(red: 0.13, green: 0.07, blue: 0.28), Color(red: 0.055, green: 0.09, blue: 0.20)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Circle().fill(Color.purple.opacity(0.22)).frame(width: 260).blur(radius: 65).offset(x: geo.size.width * 0.38, y: -geo.size.height * 0.34)
-                Circle().fill(Color.cyan.opacity(0.13)).frame(width: 220).blur(radius: 60).offset(x: -geo.size.width * 0.4, y: geo.size.height * 0.28)
-                ForEach(0..<24, id: \.self) { index in
-                    Circle().fill(.white.opacity(index.isMultiple(of: 3) ? 0.45 : 0.18)).frame(width: index.isMultiple(of: 4) ? 3 : 1.5)
-                        .position(x: CGFloat((index * 71) % 389) / 389 * geo.size.width, y: CGFloat((index * 113) % 811) / 811 * geo.size.height)
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.035, green: 0.045, blue: 0.15),
+                        Color(red: 0.12, green: 0.055, blue: 0.27),
+                        Color(red: 0.045, green: 0.09, blue: 0.19)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                Circle()
+                    .fill(Color(red: 0.58, green: 0.28, blue: 1).opacity(0.22))
+                    .frame(width: 280)
+                    .blur(radius: 72)
+                    .offset(x: geo.size.width * 0.40, y: -geo.size.height * 0.34)
+                Circle()
+                    .fill(Color(red: 0.08, green: 0.86, blue: 0.78).opacity(0.15))
+                    .frame(width: 250)
+                    .blur(radius: 70)
+                    .offset(x: -geo.size.width * 0.42, y: geo.size.height * 0.22)
+                Circle()
+                    .fill(Color(red: 1, green: 0.48, blue: 0.36).opacity(0.10))
+                    .frame(width: 230)
+                    .blur(radius: 75)
+                    .offset(x: geo.size.width * 0.30, y: geo.size.height * 0.46)
+
+                Canvas { context, size in
+                    for index in 0..<104 {
+                        let x = CGFloat((index * 127 + 31) % max(1, Int(size.width)))
+                        let y = CGFloat((index * 193 + 17) % max(1, Int(size.height)))
+                        let radius: CGFloat = index.isMultiple(of: 13) ? 2.0 : (index.isMultiple(of: 4) ? 1.25 : 0.7)
+                        let dot = Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
+                        context.fill(dot, with: .color(.white.opacity(index.isMultiple(of: 13) ? 0.62 : 0.20)))
+                        if index.isMultiple(of: 19) {
+                            var glint = Path()
+                            glint.move(to: CGPoint(x: x - 5, y: y + radius))
+                            glint.addLine(to: CGPoint(x: x + 5, y: y + radius))
+                            glint.move(to: CGPoint(x: x, y: y - 4))
+                            glint.addLine(to: CGPoint(x: x, y: y + 6))
+                            context.stroke(glint, with: .color(Color(red: 1, green: 0.84, blue: 0.54).opacity(0.48)), lineWidth: 0.8)
+                        }
+                    }
+
+                    // Quiet aurora ribbons frame the board without crossing its focal area.
+                    for offset in [0.16, 0.22, 0.28] {
+                        var ribbon = Path()
+                        ribbon.move(to: CGPoint(x: -size.width * 0.15, y: size.height * offset))
+                        ribbon.addCurve(
+                            to: CGPoint(x: size.width * 1.15, y: size.height * (offset + 0.08)),
+                            control1: CGPoint(x: size.width * 0.30, y: size.height * (offset - 0.12)),
+                            control2: CGPoint(x: size.width * 0.70, y: size.height * (offset + 0.20))
+                        )
+                        context.stroke(ribbon,
+                                       with: .color(Color(red: 0.48, green: 0.70, blue: 1).opacity(0.045)),
+                                       style: StrokeStyle(lineWidth: 18, lineCap: .round))
+                    }
                 }
-            }.ignoresSafeArea()
+            }
+            .ignoresSafeArea()
         }
     }
 }

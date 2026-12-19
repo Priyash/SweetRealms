@@ -111,24 +111,26 @@ final class GameAudioManager {
 
     func startMusic(named track: String) {
         currentMusicTrack = track
-        guard musicEnabled, let url = audioURL(named: track) else {
+        if musicEnabled, let url = audioURL(named: track) {
+            do {
+                musicPlayer?.stop()
+                let player = try AVAudioPlayer(contentsOf: url)
+                player.numberOfLoops = -1
+                player.volume = musicVolume
+                player.prepareToPlay()
+                player.play()
+                musicPlayer = player
+            } catch {
+                musicPlayer = nil
+            }
+        } else {
             musicPlayer?.stop()
             musicPlayer = nil
-            return
         }
-        do {
-            musicPlayer?.stop()
-            let player = try AVAudioPlayer(contentsOf: url)
-            player.numberOfLoops = -1
-            player.volume = musicVolume
-            player.prepareToPlay()
-            player.play()
-            musicPlayer = player
-            let ambience = ambienceForMusicTrack(track)
-            startAmbience(named: ambience)
-        } catch {
-            musicPlayer = nil
-        }
+
+        // Ambience is an independent layer and should remain available when
+        // the player mutes the melodic score.
+        startAmbience(named: ambienceForMusicTrack(track))
     }
 
     func startAmbience(named track: String) {
@@ -173,16 +175,26 @@ final class GameAudioManager {
     }
 
     func resumeCurrentMusic() {
-        guard musicEnabled else { return }
-        if let musicPlayer {
-            musicPlayer.volume = musicVolume
-            musicPlayer.play()
+        if musicEnabled {
+            if let musicPlayer {
+                musicPlayer.volume = musicVolume
+                musicPlayer.play()
+            } else {
+                startMusic(named: currentMusicTrack)
+            }
         } else {
-            startMusic(named: currentMusicTrack)
+            musicPlayer?.pause()
         }
+
         if ambienceEnabled {
-            if let ambiencePlayer { ambiencePlayer.volume = ambienceVolume; ambiencePlayer.play() }
-            else { startAmbience(named: currentAmbienceTrack) }
+            if let ambiencePlayer {
+                ambiencePlayer.volume = ambienceVolume
+                ambiencePlayer.play()
+            } else {
+                startAmbience(named: currentAmbienceTrack)
+            }
+        } else {
+            ambiencePlayer?.pause()
         }
     }
 

@@ -1,4 +1,4 @@
-name: iOS CI — final SVG asset catalog validation
+name: iOS CI — final UI fixture validation
 
 on:
   push:

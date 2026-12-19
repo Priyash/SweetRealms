@@ -204,20 +204,26 @@ struct ContentView: View {
 
     #if DEBUG
     private func scheduleUITestTurn(scene: GameScene, game: GameSession, attempt: Int) {
-        guard attempt < 20, !isRunningUITestTurn, game.status == .playing else { return }
+        guard attempt < 32, !isRunningUITestTurn, game.status == .playing else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.8 : 0.25)) {
             guard !self.isRunningUITestTurn, game.status == .playing else { return }
             // Do not consume a hint or mutate the board while SpriteView is still
             // attaching. Pick directly from GameCore's stable legal-move enumeration
             // once all 64 rendered gem nodes are present.
-            guard scene.isReadyForUITestTurn,
-                  let move = game.engine.legalMoves().first else {
+            guard scene.isReadyForUITestTurn else {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }
-            if !scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
-                self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
+            // A seeded board can expose several candidate moves; attempt them in
+            // order until SpriteKit accepts a genuinely legal swap. Do not assume
+            // the first engine candidate remains legal after a fixture reset.
+            for move in game.engine.legalMoves() {
+                if scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
+                    return
+                }
+                if scene.isTurnAnimating { return }
             }
+            self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
         }
     }
     #endif

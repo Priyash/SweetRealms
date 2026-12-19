@@ -512,7 +512,7 @@ struct ContentView: View {
                 ZStack {
                     Circle().fill(Color.yellow.opacity(0.12)).frame(width: 92, height: 92)
                     Circle().stroke(Color.yellow.opacity(0.28), lineWidth: 1).frame(width: 92, height: 92)
-                    Image("Spark")
+                    Image(game.status == .won ? "SparkJoyful" : "SparkEncouraging")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 78, height: 78)
@@ -772,10 +772,10 @@ private struct CollectionGalleryView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 18)
             HStack(spacing: 12) {
-                expressionBadge("face.smiling.fill", "Joyful")
-                expressionBadge("heart.fill", "Heart-eyes")
-                expressionBadge("moon.zzz.fill", "Sleepy")
-                expressionBadge("sparkles", "Curious")
+                expressionBadge("SparkJoyful", "Joyful")
+                expressionBadge("SparkHeartEyes", "Heart-eyes")
+                expressionBadge("SparkSleepy", "Sleepy")
+                expressionBadge("SparkCurious", "Curious")
             }
         }
         .padding(18)
@@ -784,12 +784,14 @@ private struct CollectionGalleryView: View {
         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.yellow.opacity(0.28), lineWidth: 1))
     }
 
-    private func expressionBadge(_ symbol: String, _ label: String) -> some View {
+    private func expressionBadge(_ asset: String, _ label: String) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.9))
+            Image(asset).resizable().scaledToFit().frame(width: 52, height: 52)
+                .shadow(color: .pink.opacity(0.28), radius: 5, y: 2)
             Text(label).font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.7))
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private var worldsGrid: some View {

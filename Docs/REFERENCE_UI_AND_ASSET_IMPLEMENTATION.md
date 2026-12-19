@@ -80,3 +80,24 @@ Palette: emerald/jade foliage, cyan/turquoise water, rose/fuchsia blossoms, ambe
 7. Capture actual simulator and physical-device screenshots and complete visual/audio/performance regression.
 
 The milestone is not complete until the actual in-app screens and real bundled asset/audio files pass these gates.
+
+
+## Art review correction — reject muted asset exploration
+
+The earlier 4×4 gem/blocker exploration is rejected as a production style reference. It read too muted/generic and did not meet the supplied SweetRealms development-board quality bar. Do not promote it into the shipped asset library.
+
+The replacement visual target is the brighter SweetRealms asset-library board generated during the art review: saturated ruby/fuchsia, electric sapphire, vivid emerald, radiant citrine, luminous amethyst and turquoise pearl; thick readable silhouettes; strong internal crystal facets; selective white-hot highlights; ornate warm-gold accents; deep plum contrast; and expressive premium 3D rendering.
+
+The board is a style/coverage reference only. It is not a production sprite atlas: individual pieces must be redrawn or extracted as separate assets, cleanly alpha-masked, checked for anatomy/geometry, reviewed at actual board-cell scale, and exported with consistent padding and pivot points. Do not slice the collage mechanically and ship it.
+
+### Revised asset approval test
+- Each core gem must remain unmistakable at 48–64 pt board-cell scale.
+- Colour must be vivid and differentiated, but silhouette and facet pattern must also distinguish pieces.
+- Highlights should create a polished crystal/glass read without washing out the core hue.
+- Gold ornament should frame special/high-value pieces; avoid unnecessary decoration that reduces match readability.
+- Blockers must communicate material and damage state instantly (clear ice, heavy chain/lock, cracked moss stone, glossy honey, thorned vine, blossom objective).
+- Specials must have instantly readable direction/function and a brighter rarity hierarchy than base gems.
+- Spark must have a distinctive, emotionally readable face and silhouette; expressions must work at small UI sizes.
+- Review the full library together on the same dark-plum board background and against all three realm environments.
+
+No status in the asset manifest should be changed to integrated until the separate, production-ready files are committed and rendered in the app.

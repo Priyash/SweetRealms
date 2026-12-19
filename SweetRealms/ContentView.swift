@@ -531,11 +531,11 @@ struct ContentView: View {
                 if game.status == .won {
                     HStack(spacing: 10) {
                         ForEach(0..<3, id: \.self) { index in
-                            Image(systemName: index < game.lastVictoryStars ? "star.fill" : "star")
-                                .font(.system(size: 28, weight: .black))
-                                .foregroundStyle(index < game.lastVictoryStars
-                                    ? Color(red: 1, green: 0.80, blue: 0.30)
-                                    : Color.white.opacity(0.22))
+                            Image("StarReward")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 34, height: 34)
+                                .opacity(index < game.lastVictoryStars ? 1 : 0.22)
                                 .shadow(color: index < game.lastVictoryStars ? .yellow.opacity(0.55) : .clear, radius: 8)
                         }
                     }
@@ -575,12 +575,18 @@ struct ContentView: View {
                     else { showingShop = true }
                     scene.drawBoard()
                 } label: {
-                    Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"))
-                        .font(.system(.headline, design: .rounded).bold())
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule())
-                        .foregroundStyle(.white)
+                    ZStack {
+                        Image("ContinueButton")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(height: 56)
+                        Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"))
+                            .font(.system(.headline, design: .rounded).bold())
+                            .foregroundStyle(.white)
+                            .shadow(color: .purple.opacity(0.75), radius: 3, y: 1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
                 }
             }
             .padding(26)

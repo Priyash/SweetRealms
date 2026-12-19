@@ -429,6 +429,11 @@ struct ContentView: View {
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(.white.opacity(0.75))
                         .multilineTextAlignment(.center)
+                    Text(game.objectiveSummary)
+                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.66))
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("result.objective-gap")
                 }
                 Button {
                     if game.status == .won { game.nextLevel() }

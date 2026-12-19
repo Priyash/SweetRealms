@@ -877,7 +877,7 @@ struct ShopView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                FantasyBackdrop()
+                FantasyBackdrop(realm: game.level <= 10 ? "EmeraldEnchantment" : (game.level <= 20 ? "CrystalAurora" : "CelestialKingdom"))
                 ScrollView {
                     VStack(spacing: 16) {
                         premiumCard

@@ -40,7 +40,7 @@ jobs:
           python3 Tools/Audio/generate_original_audio.py
           for source in SweetRealms/Audio/*.wav; do
             destination="${source%.wav}.m4a"
-            afconvert -f m4af -d aac -b 112000 "$source" "$destination"
+            afconvert -f m4af -d aac -b 64000 "$source" "$destination"
             rm "$source"
           done
           test "$(find SweetRealms/Audio -maxdepth 1 -name '*.m4a' | wc -l | tr -d ' ')" -eq 26

@@ -1,0 +1,32 @@
+asset_id,category,realm,logical_name,source_master,runtime_export,status,acceptance_notes
+gem.ruby,gem,shared,Ruby,2048px+ layered source,@2x/@3x transparent sprite,planned,Heart-cut silhouette and Heartlight core
+gem.sapphire,gem,shared,Sapphire,2048px+ layered source,@2x/@3x transparent sprite,planned,Hex crystal silhouette and snowflake facet
+gem.emerald,gem,shared,Emerald,2048px+ layered source,@2x/@3x transparent sprite,planned,Leaf-cut softened square silhouette
+gem.citrine,gem,shared,Citrine,2048px+ layered source,@2x/@3x transparent sprite,planned,Triangular sun-cut silhouette
+gem.amethyst,gem,shared,Amethyst,2048px+ layered source,@2x/@3x transparent sprite,planned,Flower crystal silhouette
+gem.pearl,gem,shared,Pearl,2048px+ layered source,@2x/@3x transparent sprite,planned,Crescent teardrop silhouette and aqua refraction
+special.rainbow_prism,special,shared,Rainbow Prism,2048px+ layered source,@2x/@3x transparent sprite,planned,Contained rainbow core and high rarity
+special.star_crystal,special,shared,Star Crystal,2048px+ layered source,@2x/@3x transparent sprite,planned,Eight-point crystal burst
+special.rocket_h,booster,shared,Horizontal Rocket,2048px+ layered source,@2x/@3x transparent sprite,planned,Direction readable at board scale
+special.rocket_v,booster,shared,Vertical Rocket,2048px+ layered source,@2x/@3x transparent sprite,planned,Direction readable at board scale
+special.magic_bomb,booster,shared,Magic Bomb,2048px+ layered source,@2x/@3x transparent sprite,planned,Amethyst star-core orb
+realm.emerald.master,environment,Emerald Enchantment,World master,3840x2160 layered source,parallax runtime planes,concept,Initial generated style frame is 1279x720 preview only
+realm.crystal.master,environment,Crystal Aurora,World master,3840x2160 layered source,parallax runtime planes,planned,Distinct floating crystal islands and aurora ribbons
+realm.celestial.master,environment,Celestial Kingdom,World master,3840x2160 layered source,parallax runtime planes,planned,Radiant sky temples and floating gardens
+companion.spark,character,shared,Spark companion,2048px+ layered source,animation-ready separated parts,planned,Original silhouette and expression set
+audio.swap,audio_sfx,shared,Swap,original WAV master,compressed runtime audio,planned,Short crystal glide
+audio.invalid_move,audio_sfx,shared,Invalid Move,original WAV master,compressed runtime audio,planned,Soft non-punitive tap
+audio.match_3,audio_sfx,shared,Match Three,original WAV master,compressed runtime audio,planned,Clear base match cue
+audio.match_4,audio_sfx,shared,Match Four,original WAV master,compressed runtime audio,planned,Richer tier cue
+audio.match_5,audio_sfx,shared,Match Five,original WAV master,compressed runtime audio,planned,Distinct high-value cue
+audio.cascade,audio_sfx,shared,Cascade,original WAV master,compressed runtime audio,planned,Escalating chain feedback
+audio.blocker_hit,audio_sfx,shared,Blocker Hit,original WAV master,compressed runtime audio,planned,Readable impact
+audio.blocker_break,audio_sfx,shared,Blocker Break,original WAV master,compressed runtime audio,planned,Crystal release
+audio.booster,audio_sfx,shared,Booster,original WAV master,compressed runtime audio,planned,Distinct activation cue
+audio.victory,audio_sfx,shared,Victory,original WAV master,compressed runtime audio,planned,Warm celebratory cadence
+audio.defeat,audio_sfx,shared,Defeat,original WAV master,compressed runtime audio,planned,Gentle recovery tone
+audio.reward,audio_sfx,shared,Reward,original WAV master,compressed runtime audio,planned,Positive reward cue
+audio.emerald_theme,audio_music,Emerald Enchantment,Realm Theme,original stereo master,looping compressed runtime audio,planned,Organic warmth
+audio.crystal_theme,audio_music,Crystal Aurora,Realm Theme,original stereo master,looping compressed runtime audio,planned,Glassy harmonic wonder
+audio.celestial_theme,audio_music,Celestial Kingdom,Realm Theme,original stereo master,looping compressed runtime audio,planned,Uplifting orchestral colour
+audio.realm_ambience,audio_ambience,all realms,Realm Ambience,original stems,looping compressed runtime audio,planned,Separate realm beds and atlas ambience

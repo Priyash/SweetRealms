@@ -9,9 +9,11 @@ struct ContentView: View {
     @EnvironmentObject private var consentManager: ConsentManager
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var voiceOverSelection: GridPoint?
     @State private var isRunningUITestTurn = false
     @State private var isShowingResult = false
+    @State private var sparkIdlePhase = false
     @StateObject private var game = GameSession()
     @State private var showingShop = false
     @State private var showingSettings = false
@@ -95,6 +97,11 @@ struct ContentView: View {
                 .environmentObject(game)
             }
             .onAppear {
+                if !reduceMotion {
+                    withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+                        sparkIdlePhase = true
+                    }
+                }
                 scene.session = game
                 scene.scaleMode = .resizeFill
                 scene.onTurnAnimationStarted = {
@@ -251,7 +258,15 @@ struct ContentView: View {
 
     private var levelCard: some View {
         VStack(spacing: 8) {
-            HStack {
+            HStack(spacing: 10) {
+                Image("Spark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 42, height: 42)
+                    .offset(y: reduceMotion ? 0 : (sparkIdlePhase ? -3 : 3))
+                    .scaleEffect(reduceMotion ? 1 : (sparkIdlePhase ? 1.025 : 0.985))
+                    .shadow(color: Color.purple.opacity(0.42), radius: 9, y: 3)
+                    .accessibilityLabel("Spark, your Heartlight companion")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(game.regionTitle).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(activeRealmAccent)
                     Text("Level \(game.level) · \(game.levelTitle)").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
@@ -272,11 +287,21 @@ struct ContentView: View {
                 }.frame(height: 10)
                 Text("\(game.score)").font(.system(.caption, design: .rounded).bold()).monospacedDigit().foregroundStyle(.white)
             }
-            Text(game.objectiveSummary)
-                .font(.system(size: 9, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.72))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            HStack(spacing: 7) {
+                Image(systemName: "sparkle")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.43))
+                Text(game.objectiveSummary)
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                Text("SPARK'S QUEST")
+                    .font(.system(size: 7, weight: .black, design: .rounded))
+                    .tracking(0.5)
+                    .foregroundStyle(activeRealmAccent.opacity(0.92))
+            }
         }
         .padding(14)
         .background(LinearGradient(colors: [Color(red: 0.34, green: 0.20, blue: 0.54), Color(red: 0.12, green: 0.09, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
@@ -487,10 +512,12 @@ struct ContentView: View {
                 ZStack {
                     Circle().fill(Color.yellow.opacity(0.12)).frame(width: 92, height: 92)
                     Circle().stroke(Color.yellow.opacity(0.28), lineWidth: 1).frame(width: 92, height: 92)
-                    Image(systemName: game.status == .won ? "crown.fill" : "sparkles")
-                        .font(.system(size: 42))
-                        .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.72, blue: 0.24)], startPoint: .top, endPoint: .bottom))
-                        .shadow(color: .yellow.opacity(0.55), radius: 16)
+                    Image("Spark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 78, height: 78)
+                        .shadow(color: .yellow.opacity(0.34), radius: 14)
+                        .accessibilityLabel("Spark celebrates your adventure")
                 }
                 Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY")
                     .font(.system(size: 24, weight: .black, design: .rounded))

@@ -35,6 +35,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Generate original realm music, ambience and gameplay SFX
+        run: python3 Tools/Audio/generate_original_audio.py
+
       - name: Generate Xcode project
         run: xcodegen generate
 

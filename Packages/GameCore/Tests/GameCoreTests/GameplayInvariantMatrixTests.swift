@@ -84,14 +84,28 @@ final class GameplayInvariantMatrixTests: XCTestCase {
         XCTAssertTrue(result.isValid)
 
         let events = result.events
+        XCTAssertEqual(events.first?.phase, .swapCommitted)
         XCTAssertEqual(events.last?.phase, .turnCompleted)
-        let phases = Array(events.dropLast().map(\.phase))
-        XCTAssertEqual(phases.count % 2, 0)
-        for index in stride(from: 0, to: phases.count, by: 2) {
-            XCTAssertEqual(phases[index], .matchCleared)
-            XCTAssertEqual(phases[index + 1], .boardRefilled)
-            XCTAssertEqual(events[index].cascadeIndex, events[index + 1].cascadeIndex)
+
+        let clearEvents = events.filter { $0.phase == .matchCleared }
+        let refillEvents = events.filter { $0.phase == .boardRefilled }
+        XCTAssertFalse(clearEvents.isEmpty, "A valid hinted swap must resolve at least one match")
+        XCTAssertEqual(clearEvents.count, refillEvents.count,
+                       "Every clear checkpoint must have one matching refill checkpoint")
+
+        for (clear, refill) in zip(clearEvents, refillEvents) {
+            XCTAssertEqual(clear.cascadeIndex, refill.cascadeIndex)
+            let cascadeEvents = events.filter { $0.cascadeIndex == clear.cascadeIndex }
+            let phases = cascadeEvents.map(\.phase)
+            let clearIndex = try XCTUnwrap(phases.firstIndex(of: .matchCleared))
+            let fallIndex = try XCTUnwrap(phases.firstIndex(of: .gemsFell))
+            let spawnIndex = try XCTUnwrap(phases.firstIndex(of: .gemsSpawned))
+            let refillIndex = try XCTUnwrap(phases.firstIndex(of: .boardRefilled))
+            XCTAssertLessThan(clearIndex, fallIndex)
+            XCTAssertLessThan(fallIndex, spawnIndex)
+            XCTAssertLessThan(spawnIndex, refillIndex)
         }
+
         XCTAssertEqual(events.last?.board, engine.board)
         XCTAssertEqual(events.last?.blockers, engine.blockers)
     }

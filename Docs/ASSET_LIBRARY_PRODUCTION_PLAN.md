@@ -142,3 +142,42 @@ The supplied SweetRealms development board is the north-star composition referen
 | Audio | Three distinct realm themes, ambience and mapped gameplay/atlas SFX with rights ledger |
 
 A reference panel, static mockup, vector placeholder, empty Audio directory or runtime audio router alone does not satisfy the relevant gate.
+
+
+## Emerald Enchantment — hero-world art direction lock
+
+The newly supplied Emerald reference is the visual quality target for this realm. The previous shorthand of “green forest and waterfall” is not sufficient. Emerald must read as a memorable fairytale destination at first glance: a majestic illuminated castle nestled inside an ancient enchanted forest, with dramatic waterfalls, turquoise water, oversized blossom canopies and living magical details.
+
+### Palette and lighting
+- Build a rich multi-hue palette, not a monochrome green scene: emerald and jade foliage; luminous teal/turquoise water; rose, fuchsia and orchid blossom crowns; warm amber-gold windows and sunlight; violet shadows and distant blue-green atmosphere.
+- Use a warm sunrise / golden-hour key light from the castle side, cool cyan bounce from water, and soft magenta rim light through blossom canopies.
+- Reserve the brightest whites and strongest bloom for the castle portal, waterfall highlights, Heartlight landmarks and a few magical focal points. Preserve dark-value separation behind the route and UI.
+- Avoid flat green fog, uniformly saturated surfaces, excessive neon outlines and indiscriminate bloom. Richness comes from layered colour contrast, material detail and lighting hierarchy.
+
+### Composition and signature landmarks
+- Hero silhouette: an original, elegant fairytale citadel with slender towers, warm illuminated windows and a welcoming glowing entrance. Do not copy a recognisable existing castle.
+- Ancient heart-tree: oversized sculptural trunk and branching canopy framing the scene, with visible roots and subtle Heartlight veins.
+- Water system: tall multi-tier waterfalls, fine mist, streams and a clear turquoise pool with readable reflections.
+- Blossom canopy: clusters of pink, magenta and violet flowering trees that contrast against the emerald canopy; petals can drift slowly as optional ambient motion.
+- Discovery details: butterflies, fireflies, tiny glowing flowers, mossy stone paths, hidden garden bridges and small cottage lights. Use them as controlled points of discovery rather than particle clutter.
+- The path should lead the eye from the foreground through the water/garden toward the castle entrance. Keep a clean, quieter lane for level nodes and touch targets.
+
+### Required production layers
+1. Sky and distant forest / atmospheric depth.
+2. Far castle silhouette and distant canopy.
+3. Main castle architecture with separately controllable window and portal glow.
+4. Waterfall planes, mist and water reflections.
+5. Midground heart-tree, blossom trees and garden structures.
+6. Foreground roots, rocks, flowers and path edges.
+7. Separate route / level-node plane, never baked into the environment master.
+8. Optional ambient elements (petals, butterflies, fireflies) as lightweight, bounded runtime effects.
+
+### Colour and readability review
+- Review a full-screen hero composition and cropped gameplay/atlas crops at actual iPhone sizes.
+- Check route nodes, star counts, level labels and current-level focus over both light waterfall and dark foliage areas; add a restrained local scrim where required rather than dimming the whole world.
+- Check the scene in grayscale and colour-vision simulations. The castle, route and landmarks must remain legible without hue alone.
+- Prepare a before/after restoration state: dormant castle portal and muted Heartlight veins become warm and luminous; foliage and water gain selective light, not a wholesale hue shift.
+- Create one signature screenshot composition with the castle, waterfall, pink canopy and turquoise pool all visible. This should be recognisable as Emerald Enchantment even without the SweetRealms logo.
+
+### Acceptance gate
+Do not approve Emerald from a generic green forest placeholder. The approved style frame must demonstrate the castle, heart-tree, layered waterfalls, pink blossom canopy, turquoise water, warm golden portal, depth and controlled magical life together. Only after this frame is approved should it be split into the layered 3840×2160 production master and mobile runtime exports.

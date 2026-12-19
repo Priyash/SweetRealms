@@ -27,6 +27,7 @@ final class GameAudioManager {
     private var players: [AVAudioPlayer] = []
     private var musicPlayer: AVAudioPlayer?
     private var interruptionObserver: NSObjectProtocol?
+    private var currentMusicTrack = "realm_theme"
 
     var effectsEnabled: Bool {
         get { defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true }
@@ -83,9 +84,23 @@ final class GameAudioManager {
         play(gemCount >= 5 ? .matchFive : (gemCount == 4 ? .matchFour : .matchThree))
     }
 
+    func trackForCurrentLevel(_ level: Int) -> String {
+        switch level {
+        case 1...10: return "emerald_theme"
+        case 11...20: return "crystal_theme"
+        default: return "celestial_theme"
+        }
+    }
+
     func startMusic(named track: String) {
-        guard musicEnabled, let url = audioURL(named: track) else { return }
+        currentMusicTrack = track
+        guard musicEnabled, let url = audioURL(named: track) else {
+            musicPlayer?.stop()
+            musicPlayer = nil
+            return
+        }
         do {
+            musicPlayer?.stop()
             let player = try AVAudioPlayer(contentsOf: url)
             player.numberOfLoops = -1
             player.volume = musicVolume
@@ -102,9 +117,22 @@ final class GameAudioManager {
         musicPlayer = nil
     }
 
-    private func resumeMusicIfAvailable() {
+    func pauseMusic() {
+        musicPlayer?.pause()
+    }
+
+    func resumeCurrentMusic() {
         guard musicEnabled else { return }
-        if let musicPlayer { musicPlayer.volume = musicVolume; musicPlayer.play() }
+        if let musicPlayer {
+            musicPlayer.volume = musicVolume
+            musicPlayer.play()
+        } else {
+            startMusic(named: currentMusicTrack)
+        }
+    }
+
+    private func resumeMusicIfAvailable() {
+        resumeCurrentMusic()
     }
 
     private func playFile(_ name: String, volume: Float) {

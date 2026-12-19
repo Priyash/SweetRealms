@@ -60,3 +60,15 @@ The runtime router and event hooks are an implementation foundation only. The fo
 
 ### Acceptance gate
 The milestone is not audio-complete until original or properly licensed audio files are bundled, all event cues are heard in the correct gameplay states, realm themes loop cleanly, settings persist, and listening checks pass on physical iPhones.
+
+## Build-generated original audio source pack
+
+The repository now includes `Tools/Audio/generate_original_audio.py`, a deterministic, standard-library-only composer that creates the app's WAV resources before XcodeGen enumerates the Audio resource folder. It generates:
+
+- Three 24-second looping realm themes: `emerald_theme`, `crystal_theme`, `celestial_theme`.
+- Four looping ambience beds: Emerald, Crystal, Celestial and atlas.
+- Event cues: swap, invalid move, match 3/4/5, cascade, blocker hit/break, hammer, prism, shuffle, victory, defeat, reward, level select/launch, star award, restoration and chapter transition.
+
+The runtime now has independent music, effects and ambience enablement/volume controls. Realm ambience follows the active realm theme; atlas launch and restoration/finale cues are dispatched from their gameplay events.
+
+**Validation still required:** run the generator on the CI runner, inspect generated WAV metadata and loop boundaries, listen on supported physical iPhones, adjust mix/loudness and confirm interruption, silent-mode and accessibility behavior. The generator is original synthesized source audio, not a substitute for final human mix review.

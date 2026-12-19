@@ -89,6 +89,35 @@ final class GameplaySmokeTests: XCTestCase {
                       "The primary atlas action must launch the current unlocked level.")
     }
 
+    func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        let openCollection = app.buttons["collection.open"]
+        XCTAssertTrue(openCollection.waitForExistence(timeout: 10))
+        openCollection.tap()
+
+        XCTAssertTrue(app.staticTexts["THE HEARTLIGHT CODEX"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["collection.tab.gems"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.specials"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.companion"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.worlds"].exists)
+        attachVisualPreview(of: app, named: "05-heartlight-codex-gems")
+
+        app.buttons["collection.tab.specials"].tap()
+        XCTAssertTrue(app.staticTexts["Rainbow Prism"].waitForExistence(timeout: 5))
+
+        app.buttons["collection.tab.companion"].tap()
+        XCTAssertTrue(app.staticTexts["SPARK"].waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "06-spark-companion")
+
+        app.buttons["collection.tab.worlds"].tap()
+        XCTAssertTrue(app.staticTexts["Emerald Enchantment"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Crystal Aurora"].exists)
+        XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists)
+        attachVisualPreview(of: app, named: "07-realm-codex")
+    }
+
     func testCampaignHomeRendersCoreHUD() {
         let app = XCUIApplication()
         launchApp(app)

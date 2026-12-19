@@ -200,7 +200,10 @@ final class GameScene: SKScene {
     var onTurnAnimationSettled: (() -> Void)?
     var isTurnAnimating: Bool { isAnimatingTurn }
     var isReadyForUITestTurn: Bool {
-        view != nil && !isPaused && gemNodes.count == GameEngine.size * GameEngine.size
+        // A playable board may contain blocker cells, so requiring 64 gem
+        // sprites incorrectly prevents deterministic fixtures from starting.
+        // Wait for SpriteKit's geometry and at least one rendered gem instead.
+        view != nil && !isPaused && boardRect.width > 0 && boardRect.height > 0 && !gemNodes.isEmpty
     }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?
@@ -827,6 +830,10 @@ final class GameScene: SKScene {
     func performAccessibleSwap(from first: GridPoint, to second: GridPoint, session: GameSession) -> Bool {
         guard !isAnimatingTurn else { return false }
         let result = session.swap(first, second)
+        // The fixture enumerates legal moves, but board state can change while
+        // SpriteKit is attaching. Never announce/start an animation for a rejected
+        // candidate; let the scheduler try the next legal move.
+        guard result.isValid else { return false }
         let generation = beginTurnAnimation()
         if result.isValid {
             GameAudioManager.shared.play(.swap)

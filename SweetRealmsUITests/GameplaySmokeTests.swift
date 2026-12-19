@@ -85,8 +85,14 @@ final class GameplaySmokeTests: XCTestCase {
                       "The atlas must give the player one clear, accessible next-adventure action.")
         XCTAssertTrue(nextAdventure.label.contains("Level 1"))
         nextAdventure.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 5),
-                      "The primary atlas action must launch the current unlocked level.")
+        XCTAssertTrue(app.staticTexts["YOUR NEXT CHALLENGE"].waitForExistence(timeout: 8),
+                      "Selecting a level must show the illustrated level-start briefing.")
+        XCTAssertTrue(app.staticTexts["REALM OBJECTIVES"].exists)
+        XCTAssertTrue(app.buttons["levelStart.play"].exists)
+        attachVisualPreview(of: app, named: "03-level-start-briefing")
+        app.buttons["levelStart.play"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 8),
+                      "The level-start Play action must launch the selected level.")
     }
 
     func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {
@@ -102,6 +108,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["collection.tab.specials"].exists)
         XCTAssertTrue(app.buttons["collection.tab.companion"].exists)
         XCTAssertTrue(app.buttons["collection.tab.worlds"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.ui"].exists)
         attachVisualPreview(of: app, named: "05-heartlight-codex-gems")
 
         app.buttons["collection.tab.specials"].tap()
@@ -116,6 +123,11 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Crystal Aurora"].exists)
         XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists)
         attachVisualPreview(of: app, named: "07-realm-codex")
+
+        app.buttons["collection.tab.ui"].tap()
+        XCTAssertTrue(app.staticTexts["Play Button"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Continue Button"].exists)
+        attachVisualPreview(of: app, named: "08-ui-component-codex")
     }
 
     func testCampaignHomeRendersCoreHUD() {

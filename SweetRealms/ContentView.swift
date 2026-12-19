@@ -173,7 +173,7 @@ struct ContentView: View {
             // GameScene already owns the authoritative board, so starting this test
             // turn does not require a non-nil view; animateSwap safely settles if
             // scene nodes are not ready yet.
-            guard let move = game.engine.hint() else {
+            guard let move = game.hint() else {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }

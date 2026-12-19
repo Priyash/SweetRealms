@@ -591,19 +591,38 @@ final class GameScene: SKScene {
         let orderedPoints = points.sorted { ($0.row, $0.column) < ($1.row, $1.column) }
         for (pointIndex, point) in orderedPoints.prefix(18).enumerated() {
             let center = centerPoint(for: point, cell: cell)
-            for index in 0..<3 {
-                let spark = SKShapeNode(circleOfRadius: max(2, cell * 0.032))
+            let palette: [UIColor] = [
+                UIColor(red: 1, green: 0.96, blue: 0.77, alpha: 1),
+                UIColor(red: 1, green: 0.72, blue: 0.24, alpha: 1),
+                UIColor(red: 0.28, green: 0.94, blue: 1, alpha: 1),
+                UIColor(red: 1, green: 0.35, blue: 0.82, alpha: 1)
+            ]
+            for index in 0..<4 {
+                let radius = max(2.4, cell * (index.isMultiple(of: 2) ? 0.046 : 0.030))
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: 0, y: radius * 1.7))
+                path.addLine(to: CGPoint(x: radius * 0.30, y: radius * 0.30))
+                path.addLine(to: CGPoint(x: radius * 1.7, y: 0))
+                path.addLine(to: CGPoint(x: radius * 0.30, y: -radius * 0.30))
+                path.addLine(to: CGPoint(x: 0, y: -radius * 1.7))
+                path.addLine(to: CGPoint(x: -radius * 0.30, y: -radius * 0.30))
+                path.addLine(to: CGPoint(x: -radius * 1.7, y: 0))
+                path.addLine(to: CGPoint(x: -radius * 0.30, y: radius * 0.30))
+                path.closeSubpath()
+                let spark = SKShapeNode(path: path)
                 spark.position = center
-                spark.fillColor = [UIColor.white, .systemYellow, .systemCyan][index]
-                spark.strokeColor = .clear
-                spark.glowWidth = 4
+                spark.fillColor = palette[(index + pointIndex) % palette.count]
+                spark.strokeColor = .white.withAlphaComponent(0.82)
+                spark.lineWidth = 0.8
+                spark.glowWidth = 5
                 spark.zPosition = 9
-                let angle = CGFloat(index) * (.pi * 2 / 3) + CGFloat(pointIndex % 5) * 0.16
-                let distance = cell * CGFloat(0.15 + Double(pointIndex % 3) * 0.035)
-                let duration: TimeInterval = 0.24
+                let angle = CGFloat(index) * (.pi / 2) + CGFloat(pointIndex % 5) * 0.16
+                let distance = cell * CGFloat(0.18 + Double(pointIndex % 3) * 0.045)
+                let duration: TimeInterval = 0.30
                 let burst = SKAction.group([
                     .moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: duration),
-                    .scale(to: 0.12, duration: duration),
+                    .rotate(byAngle: angle * 0.45, duration: duration),
+                    .scale(to: 0.08, duration: duration),
                     .fadeOut(withDuration: duration)
                 ])
                 addBoundedEffectNode(spark, name: "fx.clear-spark")

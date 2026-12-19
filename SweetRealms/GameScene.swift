@@ -528,36 +528,73 @@ final class GameScene: SKScene {
 
     private func addClearBurst(for points: Set<GridPoint>, cell: CGFloat) {
         guard !reduceMotionEnabled else { return }
-        for point in points.prefix(24) {
+        let orderedPoints = points.sorted { ($0.row, $0.column) < ($1.row, $1.column) }
+        for (pointIndex, point) in orderedPoints.prefix(18).enumerated() {
             let center = centerPoint(for: point, cell: cell)
-            for index in 0..<4 {
-                let spark = SKShapeNode(circleOfRadius: max(2, cell * 0.035))
+            for index in 0..<3 {
+                let spark = SKShapeNode(circleOfRadius: max(2, cell * 0.032))
                 spark.position = center
-                spark.fillColor = [UIColor.white, .systemYellow, .systemCyan, .systemPink][index]
+                spark.fillColor = [UIColor.white, .systemYellow, .systemCyan][index]
                 spark.strokeColor = .clear
-                spark.glowWidth = 5
+                spark.glowWidth = 4
                 spark.zPosition = 9
-                let body = SKPhysicsBody(circleOfRadius: max(2, cell * 0.035))
-                body.affectedByGravity = true
-                body.allowsRotation = true
-                body.linearDamping = 2.2
-                body.angularDamping = 2.0
-                body.restitution = 0.42
-                body.friction = 0.25
-                body.collisionBitMask = 0
-                body.contactTestBitMask = 0
-                spark.physicsBody = body
-                addChild(spark)
-                let angle = CGFloat(index) * .pi / 2 + CGFloat(point.row + point.column) * 0.2
-                let impulse = CGFloat(0.030 + Double(index) * 0.006) * cell
-                body.applyImpulse(CGVector(dx: cos(angle) * impulse, dy: sin(angle) * impulse))
-                spark.run(.sequence([
-                    .wait(forDuration: 0.20),
-                    .group([.scale(to: 0.08, duration: 0.34), .fadeOut(withDuration: 0.34)]),
-                    .removeFromParent()
-                ]))
+                let angle = CGFloat(index) * (.pi * 2 / 3) + CGFloat(pointIndex % 5) * 0.16
+                let distance = cell * CGFloat(0.15 + Double(pointIndex % 3) * 0.035)
+                let duration: TimeInterval = 0.24
+                let burst = SKAction.group([
+                    .moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: duration),
+                    .scale(to: 0.12, duration: duration),
+                    .fadeOut(withDuration: duration)
+                ])
+                addBoundedEffectNode(spark, name: "fx.clear-spark")
+                spark.run(.sequence([burst, .removeFromParent()]), withKey: "fx.clear")
             }
         }
+    }
+
+    private func showMatchCallout(gemCount: Int, cascade: Int, cell: CGFloat) {
+        childNode(withName: "fx.match-callout")?.removeFromParent()
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        if cascade >= 3 { label.text = "MAGIC CHAIN ×\(cascade)" }
+        else if cascade == 2 { label.text = "SUPER CASCADE" }
+        else if gemCount >= 5 { label.text = "SPECTACULAR MATCH" }
+        else if gemCount == 4 { label.text = "GREAT MATCH" }
+        else { label.text = "NICE MATCH" }
+        label.fontSize = min(22, max(13, cell * 0.27))
+        label.fontColor = cascade >= 2
+            ? UIColor(red: 1, green: 0.82, blue: 0.36, alpha: 1)
+            : UIColor(red: 0.65, green: 0.94, blue: 1, alpha: 1)
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.position = CGPoint(x: boardRect.midX, y: boardRect.maxY + cell * 0.28)
+        label.zPosition = 21
+        label.alpha = 0
+        label.setScale(reduceMotionEnabled ? 1 : 0.82)
+        addBoundedEffectNode(label, name: "fx.match-callout")
+        let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.16
+        let appear = SKAction.group([
+            .fadeIn(withDuration: duration),
+            .scale(to: 1, duration: duration),
+            .moveBy(x: 0, y: reduceMotionEnabled ? 0 : cell * 0.10, duration: duration)
+        ])
+        label.run(.sequence([
+            appear,
+            .wait(forDuration: reduceMotionEnabled ? 0.08 : 0.18),
+            .fadeOut(withDuration: reduceMotionEnabled ? 0.08 : 0.20),
+            .removeFromParent()
+        ]), withKey: "fx.callout")
+    }
+
+    private func showCascadeCallout(index: Int) {
+        let cell = boardRect.width / CGFloat(GameEngine.size)
+        showMatchCallout(gemCount: index >= 3 ? 5 : 4, cascade: index, cell: cell)
+    }
+
+    private func addBoundedEffectNode(_ node: SKNode, name: String, limit: Int = 72) {
+        let activeEffects = children.filter { $0.name?.hasPrefix("fx.") == true }
+        if activeEffects.count >= limit { activeEffects.first?.removeFromParent() }
+        node.name = name
+        addChild(node)
     }
 
     func showHint(_ move: (GridPoint, GridPoint)) {
@@ -640,7 +677,7 @@ final class GameScene: SKScene {
         let generation = beginTurnAnimation()
         if result.isValid {
             GameAudioManager.shared.play(.swap)
-            UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
+            GameHaptics.impact(result.cascades > 1 ? .heavy : .medium)
             animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
                 guard let self, generation == self.animationGeneration else { return }
                 self.playResolutionEvents(result.events, generation: generation)
@@ -662,7 +699,7 @@ final class GameScene: SKScene {
         let result = session.use(booster, at: point)
         guard result.isValid else { return false }
         let generation = beginTurnAnimation()
-        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        GameHaptics.impact(.heavy)
         GameAudioManager.shared.play(.hammer)
         playResolutionEvents(result.events, generation: generation)
         return true
@@ -713,7 +750,7 @@ final class GameScene: SKScene {
         if result.isValid {
             GameAudioManager.shared.play(.swap)
             let generation = beginTurnAnimation()
-            UIImpactFeedbackGenerator(style: result.cascades > 1 ? .heavy : .medium).impactOccurred()
+            GameHaptics.impact(result.cascades > 1 ? .heavy : .medium)
             animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
                 guard let self, generation == self.animationGeneration else { return }
                 self.playResolutionEvents(result.events, generation: generation)
@@ -747,6 +784,11 @@ final class GameScene: SKScene {
             advanceResolutionEvents(events, index: index + 1, generation: generation,
                                     after: interruptionFixtureDelay)
         case .cascadeStarted:
+            if event.cascadeIndex > 1 {
+                GameAudioManager.shared.play(.cascade)
+                GameHaptics.impact(event.cascadeIndex >= 3 ? .heavy : .medium)
+                showCascadeCallout(index: event.cascadeIndex)
+            }
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: 0.01)
         case .specialActivated:
             // Reconcile coordinate indexes after the swap before pulsing the
@@ -764,13 +806,16 @@ final class GameScene: SKScene {
             GameAudioManager.shared.play(
                 event.blockerChanges.contains(where: { $0.remainingHitPoints == 0 }) ? .blockerBreak : .blockerHit
             )
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            GameHaptics.impact(.light)
             animateBlockerDamage(event.blockerChanges)
             drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers, animateGems: false)
             advanceResolutionEvents(events, index: index + 1, generation: generation,
                                     after: reduceMotionEnabled ? 0.04 : 0.12)
         case .matchCleared:
             GameAudioManager.shared.playMatch(gemCount: event.affected.count, cascade: event.cascadeIndex)
+            let cell = boardRect.width / CGFloat(GameEngine.size)
+            addClearBurst(for: event.affected, cell: cell)
+            showMatchCallout(gemCount: event.affected.count, cascade: event.cascadeIndex, cell: cell)
             let clearDuration: TimeInterval = reduceMotionEnabled ? 0.06 : 0.10
             for point in event.affected {
                 childNode(withName: "gem-\(point.row)-\(point.column)")?.run(.group([
@@ -862,7 +907,7 @@ final class GameScene: SKScene {
             shard.lineWidth = 1
             shard.glowWidth = reduceMotionEnabled ? 1 : 4
             shard.zPosition = 14
-            addChild(shard)
+            addBoundedEffectNode(shard, name: "fx.blocker-shard")
 
             let angle = CGFloat(index) * (.pi / 3)
             let burst = SKAction.group([

@@ -29,6 +29,8 @@ struct CampaignMapView: View {
                 ScrollView(.vertical) {
                     VStack(spacing: 18) {
                         mapHeader
+                        mapIdentityPanel
+                        realmLegend
 
                         ForEach(0..<chapters.count, id: \.self) { chapterIndex in
                             let chapter = chapters[chapterIndex]
@@ -220,6 +222,64 @@ struct CampaignMapView: View {
             .accessibilityIdentifier("campaign.map.playCurrent")
         }
     }
+    private var mapIdentityPanel: some View {
+        let level = max(1, min(30, game.level))
+        let chapter = (level - 1) / 10
+        let details = chapters[chapter]
+        let restored = min(4, max(0, (game.completedCampaignLevels - chapter * 10) / 2))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: chapter == 0 ? "leaf.fill" : (chapter == 1 ? "snowflake" : "sun.max.fill"))
+                    .font(.system(size: 13, weight: .black))
+                    .foregroundStyle(details.tint)
+                Text(details.title)
+                    .font(.system(size: 11, weight: .black, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(.white)
+                Spacer()
+                Text("ACT \(chapter + 1) · LEVEL \(level)")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .foregroundStyle(details.tint)
+            }
+            Text(details.subtitle)
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.62))
+            HStack(spacing: 5) {
+                ForEach(0..<4, id: \.self) { index in
+                    Capsule()
+                        .fill(index < restored ? details.tint : .white.opacity(0.12))
+                        .frame(height: 5)
+                }
+                Text("\(restored)/4 LANDMARKS")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.66))
+                    .padding(.leading, 5)
+            }
+        }
+        .padding(14)
+        .background(LinearGradient(colors: [details.deep.opacity(0.75), Color.white.opacity(0.055)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(details.tint.opacity(0.28), lineWidth: 1))
+    }
+
+    private var realmLegend: some View {
+        HStack(spacing: 8) {
+            Label("Restored", systemImage: "star.fill")
+                .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.42))
+            Spacer()
+            Label("Current", systemImage: "sparkle")
+                .foregroundStyle(Color.cyan)
+            Spacer()
+            Label("Locked", systemImage: "lock.fill")
+                .foregroundStyle(.white.opacity(0.48))
+        }
+        .font(.system(size: 9, weight: .bold, design: .rounded))
+        .padding(.horizontal, 5)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Legend: restored levels, current level, locked levels")
+    }
+
 }
 
 private struct RealmTrailSection: View {

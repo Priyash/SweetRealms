@@ -250,4 +250,94 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(session.coins, startingCoins + 50)
     }
 
+    func testInvalidSwapDoesNotConsumeMoveOrMutateBoard() throws {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+        let originalBoard = session.engine.board
+        let originalMoves = session.moves
+        let originalScore = session.score
+        var invalidPair: (GridPoint, GridPoint)?
+        for row in 0..<GameEngine.size {
+            for column in 0..<GameEngine.size {
+                let first = GridPoint(row: row, column: column)
+                for second in [GridPoint(row: row + 1, column: column),
+                               GridPoint(row: row, column: column + 1)]
+                where second.row < GameEngine.size && second.column < GameEngine.size {
+                    var candidate = session.engine
+                    let result = candidate.swap(first, second)
+                    if !result.isValid {
+                        invalidPair = (first, second)
+                        break
+                    }
+                }
+                if invalidPair != nil { break }
+            }
+            if invalidPair != nil { break }
+        }
+        let pair = try XCTUnwrap(invalidPair, "Fixture must contain at least one non-matching adjacent swap")
+        let result = session.swap(pair.0, pair.1)
+
+        XCTAssertFalse(result.isValid)
+        XCTAssertEqual(session.moves, originalMoves)
+        XCTAssertEqual(session.score, originalScore)
+        XCTAssertEqual(session.engine.board, originalBoard)
+        XCTAssertEqual(session.status, .playing)
+    }
+
+    func testPrismAndShuffleBoostersChargeExactlyOnceWithoutSpendingMoves() {
+        let defaults = isolatedDefaults()
+        defaults.set(500, forKey: "sr.coins")
+        // Keep Prism from completing Level 1 and granting the victory coin bonus.
+        defaults.set(11, forKey: "sr.level")
+        let session = makeSession(defaults: defaults)
+        let originalMoves = session.moves
+
+        let prism = session.use(.prism)
+        XCTAssertTrue(prism.isValid)
+        XCTAssertEqual(session.coins, 340)
+        XCTAssertEqual(session.moves, originalMoves)
+
+        let shuffle = session.use(.shuffle)
+        XCTAssertTrue(shuffle.isValid)
+        XCTAssertEqual(session.coins, 280)
+        XCTAssertEqual(defaults.integer(forKey: "sr.coins"), 280)
+        XCTAssertEqual(session.moves, originalMoves)
+        XCTAssertTrue(session.engine.isPlayable)
+    }
+
+    func testPurchaseGrantIsIdempotentAcrossReplayAndRelaunch() {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+
+        XCTAssertTrue(session.applyPurchaseGrant(transactionID: "storekit-transaction-1001", coins: 500, lives: 0))
+        XCTAssertFalse(session.applyPurchaseGrant(transactionID: "storekit-transaction-1001", coins: 500, lives: 0))
+        XCTAssertEqual(session.coins, 500)
+
+        let restored = makeSession(defaults: defaults)
+        XCTAssertFalse(restored.applyPurchaseGrant(transactionID: "storekit-transaction-1001", coins: 500, lives: 0))
+        XCTAssertEqual(restored.coins, 500,
+                       "A pending StoreManager replay after a crash must not duplicate wallet credit.")
+
+        XCTAssertTrue(restored.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
+        XCTAssertEqual(restored.lives, 5)
+        let afterLifeGrant = makeSession(defaults: defaults)
+        XCTAssertFalse(afterLifeGrant.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
+        XCTAssertEqual(afterLifeGrant.lives, 5)
+    }
+
+    func testWalletStateMigratesLegacyBalancesIntoAtomicWalletSnapshot() {
+        let defaults = isolatedDefaults()
+        defaults.set(275, forKey: "sr.coins")
+        defaults.set(3, forKey: "sr.lives")
+
+        let session = makeSession(defaults: defaults)
+        XCTAssertEqual(session.coins, 275)
+        XCTAssertEqual(session.lives, 3)
+
+        XCTAssertTrue(session.applyPurchaseGrant(transactionID: "storekit-transaction-migration", coins: 100, lives: 1))
+        let restored = makeSession(defaults: defaults)
+        XCTAssertEqual(restored.coins, 375)
+        XCTAssertEqual(restored.lives, 4)
+    }
+
 }

@@ -57,6 +57,18 @@ final class CampaignPacingTests: XCTestCase {
         }
     }
 
+    func testCampaignRealmIdentityMatchesTheThreeAtlasActs() {
+        for level in 1...10 {
+            XCTAssertEqual(LevelDesign.definition(for: level).region, "EMERALD ENCHANTMENT")
+        }
+        for level in 11...20 {
+            XCTAssertEqual(LevelDesign.definition(for: level).region, "CRYSTAL AURORA")
+        }
+        for level in 21...30 {
+            XCTAssertEqual(LevelDesign.definition(for: level).region, "CELESTIAL KINGDOM")
+        }
+    }
+
     func testEndlessTrackContinuesBeyondLaunchCampaign() {
         let level30 = LevelDesign.definition(for: 30)
         let level31 = LevelDesign.definition(for: 31)

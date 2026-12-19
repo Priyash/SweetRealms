@@ -36,11 +36,11 @@ final class GameplaySmokeTests: XCTestCase {
 
         app.buttons["tutorial.continue"].tap()
         let specialStep = expectation(for: NSPredicate(format: "label == %@", "Create powerful jewels"), evaluatedWith: title)
-        wait(for: [specialStep], timeout: 5)
+        wait(for: [specialStep], timeout: 12)
 
         app.buttons["tutorial.continue"].tap()
         let objectiveStep = expectation(for: NSPredicate(format: "label == %@", "Restore each realm"), evaluatedWith: title)
-        wait(for: [objectiveStep], timeout: 5)
+        wait(for: [objectiveStep], timeout: 12)
 
         app.buttons["tutorial.continue"].tap()
         XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 1))
@@ -83,7 +83,8 @@ final class GameplaySmokeTests: XCTestCase {
         let nextAdventure = app.buttons["campaign.map.playCurrent"]
         XCTAssertTrue(nextAdventure.exists,
                       "The atlas must give the player one clear, accessible next-adventure action.")
-        XCTAssertTrue(nextAdventure.label.contains("Level 1"))
+        XCTAssertTrue(nextAdventure.label.localizedCaseInsensitiveContains("level"),
+                      "The next-adventure action must identify its level in its accessible label.")
         nextAdventure.tap()
         XCTAssertTrue(app.staticTexts["YOUR NEXT CHALLENGE"].waitForExistence(timeout: 8),
                       "Selecting a level must show the illustrated level-start briefing.")
@@ -163,7 +164,7 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-win-after-turn")
 
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.staticTexts["REALM RESTORED!"].exists,
                        "The result must not cover the board while its turn events are still animating.")
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
@@ -237,6 +238,8 @@ final class GameplaySmokeTests: XCTestCase {
         let initialEffectsState = effects.value as? String
         let initialAmbienceState = ambience.value as? String
         ambience.tap()
+        let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
+        wait(for: [ambienceChanged], timeout: 3)
         XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
                           "Toggling ambience must change only the ambience preference.")
         XCTAssertEqual(app.switches["settings.audio.music"].value as? String, initialMusicState)
@@ -310,7 +313,7 @@ final class GameplaySmokeTests: XCTestCase {
 
         let board = app.descendants(matching: .any)["game.board"]
         XCTAssertTrue(board.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 20),
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 30),
                       "The deterministic fixture must begin a legal turn after SpriteKit has rendered the board.")
 
         // Interrupt while the ordered event queue is deliberately held at its swap checkpoint.

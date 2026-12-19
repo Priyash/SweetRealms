@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
+        device: ${{ fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
     steps:
       - uses: actions/checkout@v5
 
@@ -63,15 +63,10 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Run targeted PR UI smoke tests or full milestone regression
+      - name: Run full gameplay UI regression suite
         id: gameplay-ui-tests
         if: matrix.device == 'iPhone 18 Pro'
         run: |
-          # The consolidated milestone PR is the single full validation point.
-          # Leave TEST_SELECTION empty so xcodebuild runs the complete UI suite.
-          TEST_SELECTION=()
-          echo "Running the complete gameplay UI regression suite for final milestone validation."
-
           xcodebuild test \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
@@ -79,7 +74,6 @@ jobs:
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
             -parallel-testing-enabled NO \
-            "${TEST_SELECTION[@]}" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export visual preview screenshots

@@ -134,6 +134,8 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["ONE MORE TRY"].waitForExistence(timeout: 10))
         let restoreLives = app.buttons["RESTORE LIVES"]
         XCTAssertTrue(restoreLives.exists)
+        XCTAssertTrue(app.staticTexts["result.objective-gap"].exists,
+                      "Defeat must show the remaining objective gap for a fair retry.")
         restoreLives.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 5))

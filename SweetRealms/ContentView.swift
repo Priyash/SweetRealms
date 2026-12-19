@@ -644,10 +644,11 @@ private struct CollectionGalleryView: View {
     @State private var selectedTab = "Gems"
     @State private var sparkFloats = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let tabs = ["Gems", "Specials", "Companion", "Worlds"]
+    private let tabs = ["Gems", "Specials", "Companion", "Worlds", "UI"]
     private let gems = ["Ruby", "Sapphire", "Emerald", "Citrine", "Amethyst", "Pearl"]
     private let specials = ["RainbowPrism", "StarCrystal", "MagicBomb", "RocketHorizontal", "RocketVertical"]
     private let blockers = ["IceBlocker", "ChainLock", "MossStone", "HoneyBlock", "ThornVine", "BlossomObjective", "GiftChest"]
+    private let uiAssets = ["PlayButton", "ContinueButton", "StarReward", "HeartCurrency", "CoinCurrency", "CrystalCurrency", "RewardChest"]
 
     var body: some View {
         ZStack {
@@ -707,8 +708,10 @@ private struct CollectionGalleryView: View {
                         galleryGrid(names: specials + blockers, title: { assetTitle($0) }, description: { specials.contains($0) ? "Special piece" : "Realm obstacle" })
                     } else if selectedTab == "Companion" {
                         companionCard
-                    } else {
+                    } else if selectedTab == "Worlds" {
                         worldsGrid
+                    } else {
+                        galleryGrid(names: uiAssets, title: { assetTitle($0) }, description: { _ in "Interface component" })
                     }
                 }
                 .padding(.horizontal, 16)

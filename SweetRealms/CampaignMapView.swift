@@ -355,6 +355,10 @@ private struct RealmTrailSection: View {
                                         Image(systemName: "crown.fill")
                                             .font(.system(size: 18, weight: .black))
                                             .foregroundStyle(.white)
+                                    } else if completed {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 18, weight: .black))
+                                            .foregroundStyle(Color(red: 0.08, green: 0.20, blue: 0.20))
                                     } else if unlocked {
                                         Text("\(levelNumber)")
                                             .font(.system(size: 17, weight: .black, design: .rounded))
@@ -422,13 +426,13 @@ private struct RealmTrailSection: View {
                 RealmLandmarkMilestone(level: 3, title: "Heartflowers bloom", symbol: "camera.macro", shortTitle: "Flowers"),
                 RealmLandmarkMilestone(level: 5, title: "Crystal bridge restored", symbol: "water.waves", shortTitle: "Bridge"),
                 RealmLandmarkMilestone(level: 7, title: "Village lanterns awaken", symbol: "lamp.desk.fill", shortTitle: "Lanterns"),
-                RealmLandmarkMilestone(level: 10, title: "Heart-tree castle awakens", symbol: "building.2.crop.circle", shortTitle: "Castle")
+                RealmLandmarkMilestone(level: 10, title: "Heart-tree castle awakens", symbol: "building.2.fill", shortTitle: "Castle")
             ]
         case 2:
             return [
                 RealmLandmarkMilestone(level: 13, title: "Crystal garden illuminates", symbol: "sparkles", shortTitle: "Garden"),
                 RealmLandmarkMilestone(level: 15, title: "Floating bridge restored", symbol: "water.waves", shortTitle: "Bridge"),
-                RealmLandmarkMilestone(level: 17, title: "Observatory lights awaken", symbol: "telescope.fill", shortTitle: "Observatory"),
+                RealmLandmarkMilestone(level: 17, title: "Observatory lights awaken", symbol: "telescope", shortTitle: "Observatory"),
                 RealmLandmarkMilestone(level: 20, title: "Crystal Palace awakens", symbol: "building.2.fill", shortTitle: "Palace")
             ]
         default:

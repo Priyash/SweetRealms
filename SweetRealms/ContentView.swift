@@ -486,7 +486,7 @@ struct ShopView: View {
                 }
             }
             .navigationTitle("Treasure Shop").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white).accessibilityIdentifier("shop.done") } }
             .task { await store.loadProducts() }
             .onChange(of: consentManager.canRequestAds, initial: true) { _, canRequestAds in
                 guard canRequestAds else { return }

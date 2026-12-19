@@ -117,3 +117,73 @@ The concept mockup's glossy faceted gems, softly glowing board frame and starry 
 The atlas now layers realm-specific terrain silhouettes with an atmospheric river/aurora ribbon, a gold-lit traversed route, sparse stardust glints, restored-landmark glow, and a soft current-level beacon. The next landmark is stated in a compact discovery card so the player can see what campaign progress changes in the world. Motion is restrained and disabled when Reduce Motion is active.
 
 The board frame now uses a warm gold outer material and a subtle cool inner rim, with a low-contrast alternating tile surface that gives the high-resolution faceted gems more dimensional separation. The board remains the focal point; HUD clarity, input response and accessible state labels take priority over decorative motion.
+
+
+## SweetRealms signature art bible — memorable production identity
+
+**Creative north star:** a living enchanted jewel kingdom. Every screen should feel like a beautifully illustrated place made from luminous gemstones, enchanted flora, warm magical light and friendly discovery. The result must be playful and emotionally warm, not generic high-fantasy darkness and not a direct imitation of another match-three game.
+
+### Signature motifs
+- **The Heartlight:** a small, recurring four-point star / heart-shaped glint motif appears in gem cores, companion accessories, reward seals, restoration magic and selected UI details. It is a recognisable SweetRealms signature, used sparingly.
+- **Living crystal:** gems feel grown and faceted, with inner light, subtle inclusions and soft refraction—not metal badges with a jewel pasted in the middle.
+- **Enchanted gold:** warm gold is a fine accent for important edges, reward moments and magical craftsmanship. It must not frame every object or overwhelm the gem colour.
+- **Blooming magic:** restoration and reward effects use petals, motes, flowing ribbons and tiny star glints; particles have a deliberate visual rhythm and remain bounded.
+- **Friendly wonder:** rounded silhouettes, expressive character shapes and inviting environmental details balance the grandeur of the castles and realms.
+
+### Material and rendering language
+- Use a consistent premium stylized 3D / hand-painted hybrid: sculpted readable forms, painterly micro-detail, clean facet planes, controlled specular highlights and soft ambient occlusion.
+- Keep a consistent light direction (upper-left key light, cool ambient fill, restrained warm rim light) across gems, characters, props and landmarks.
+- Build depth through form, material and lighting—not excessive outlines, bloom or decorative filigree.
+- Use saturated jewel colours with clear value separation. Each piece must remain readable at actual 8×8 board cell size.
+- Avoid photorealistic materials, noisy texture overlays, excessive tiny ornament, harsh black shadows, muddy gradients and overexposed white glints.
+
+### Gameplay gem family
+The six standard gem types must have distinct silhouettes as well as colour:
+- Ruby: rounded heart-cut / shield-like silhouette, warm rose inner glow.
+- Sapphire: crisp hexagonal crystal with a snowflake-like internal facet.
+- Emerald: softened square/leaf-cut crystal with a botanical inner facet.
+- Citrine: triangular sun-cut crystal with a warm radial core.
+- Amethyst: rounded six-petal crystal flower with a clear central facet.
+- Pearl: crescent / teardrop crystal with flowing aqua internal refraction.
+
+These are a coherent family, not six unrelated icons. Keep a shared bevel scale, facet density, light direction, edge treatment and approximate visual weight. Distinguish them in greyscale and at small sizes; colour must never be the only recognition cue.
+
+### Special-piece hierarchy
+- Rainbow prism: the rarest and most luminous object; a contained rainbow core, not a noisy rainbow gradient across every special.
+- Star crystal: a clean eight-point crystal burst with a strong centre.
+- Rockets: readable directional silhouettes with a bright propulsion core and clear horizontal/vertical variants.
+- Bomb: a compact amethyst star-core orb with a distinct fuse / energy halo.
+- Blockers: visibly different material from gems (frosted glass, cracked crystal, enchanted vine, stone seal); damage stages must be unmistakable.
+
+Specials should share the gem family's material language but have stronger silhouettes and a distinct activation flash. Never rely on colour alone to communicate power or direction.
+
+### Three realm art families
+- **Emerald Enchantment:** lush, luminous, organic and welcoming. Layered emerald canopy, turquoise streams, oversized heartflowers, fireflies, living roots, warm village windows and the heart-tree castle. Use pink blossoms and golden sunlight as controlled contrast.
+- **Crystal Aurora:** crystalline, airy and wondrous. Floating sapphire/cyan crystal islands, translucent bridges, icy waterfalls, lavender mist and flowing aurora ribbons. Keep the environment bright enough to feel inviting, not cold or bleak.
+- **Celestial Kingdom:** radiant and triumphant. Warm sunrise gold, coral clouds, sky-blue distance, violet cosmic accents, floating gardens, sun temples and a luminous crown castle. Avoid turning the entire scene metallic gold.
+
+Each realm needs its own shape vocabulary, flora/architecture, atmospheric motion and ambient palette while retaining the shared Heartlight motif and material rules.
+
+### Companion and collectible identity
+- Design one original mascot/companion with a memorable silhouette readable at small size, a distinctive face, one signature accessory carrying the Heartlight motif and a tightly controlled palette.
+- Expressions and poses should communicate emotion clearly: idle curiosity, joy, encouragement, celebration and gentle concern. No uncanny realism.
+- Collectibles should feel like artefacts from the three realms, not generic coins: each has a distinct silhouette, short lore identity and consistent display frame.
+- Character and collectible artwork must be original and must not resemble recognisable third-party game characters.
+
+### UI, rewards and effects
+- UI surfaces use soft enamel, crystal glass and restrained gold edging. Keep typography and controls calm and legible so the board remains the hero.
+- Reserve the brightest highlights for the current move, earned reward, milestone reveal and active level.
+- Use layered particle recipes: small motes for ambient life, crisp shards for crystal breaks, petal/firefly trails for forest restoration, aurora ribbons for Crystal, and star/petal bursts for Celestial.
+- Each effect needs a clear start, peak and settle; do not blanket the screen in persistent sparkle.
+- Realm-specific sound identity should reinforce the same materials and emotional tone: organic warmth for Emerald, glassy harmonic wonder for Crystal, and broad uplifting orchestral colour for Celestial.
+
+### Asset-production quality gates
+- Generate and approve a style frame for each realm, one representative gameplay board, the six-gem lineup, the special-piece lineup and the companion before producing the full library.
+- Every asset is exported individually with a clean alpha channel where required; no black matte, fringe, stray pixels, baked-in shadow outside the intended bounds or accidental background.
+- Keep 4K source masters for environments and large illustrations; create appropriately sized, compressed runtime exports for each iPhone scale. Do not upscale a small concept image and call it a 4K master.
+- Deliver source art, layered components, runtime exports, preview contact sheets and an asset manifest with dimensions, colour space, file size, intended use and licensing/provenance.
+- Check silhouette, contrast and legibility at actual in-game display size; test both light and dark backgrounds and a greyscale view.
+- Ensure visual consistency across gameplay, atlas, rewards, companion, shop, settings, app icon and store artwork.
+
+### Current concept-sheet review
+The first generated gem sheet is an exploration only. It demonstrates saturated colour and glossy faceted surfaces, but its repeated heavy gold framing, mixed silhouettes, stray edge artefacts and black-looking background do not meet the production gate. Rebuild the family around the signature Heartlight / living-crystal language, export each gem and special separately with verified transparency, and integrate only after small-cell readability review.

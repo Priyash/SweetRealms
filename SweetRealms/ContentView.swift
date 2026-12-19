@@ -11,6 +11,7 @@ struct ContentView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var voiceOverSelection: GridPoint?
     @State private var isRunningUITestTurn = false
+    @State private var isShowingResult = false
     @StateObject private var game = GameSession()
     @State private var showingShop = false
     @State private var showingSettings = false
@@ -44,7 +45,7 @@ struct ContentView: View {
                     .padding(.bottom, 10)
                 }
                 .scrollIndicators(.hidden)
-                if game.status != .playing { resultOverlay }
+                if isShowingResult { resultOverlay }
                 #if DEBUG
                 if isRunningUITestTurn {
                     Text("Animation running")
@@ -87,6 +88,10 @@ struct ContentView: View {
             .onAppear {
                 scene.session = game
                 scene.scaleMode = .resizeFill
+                scene.onTurnAnimationSettled = {
+                    self.isRunningUITestTurn = false
+                    if game.status != .playing { self.isShowingResult = true }
+                }
                 game.setPremium(store.isPremium)
                 #if DEBUG
                 let testArguments = ProcessInfo.processInfo.arguments
@@ -102,6 +107,7 @@ struct ContentView: View {
                 }
                 #endif
                 scene.drawBoard()
+                isShowingResult = game.status != .playing
                 let launchArguments = ProcessInfo.processInfo.arguments
                 #if DEBUG
                 if launchArguments.contains("--uitesting-trigger-turn"),
@@ -136,6 +142,9 @@ struct ContentView: View {
                     voiceOverSelection = nil
                     scene.pauseForInterruption()
                 }
+            }
+            .onChange(of: game.status) { _, status in
+                if status == .playing { isShowingResult = false }
             }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
             .onChange(of: store.pendingGrants, initial: true) { _, grants in
@@ -436,6 +445,7 @@ struct ContentView: View {
                         .accessibilityIdentifier("result.objective-gap")
                 }
                 Button {
+                    isShowingResult = false
                     if game.status == .won { game.nextLevel() }
                     else if game.lives > 0 { game.retry() }
                     else { showingShop = true }

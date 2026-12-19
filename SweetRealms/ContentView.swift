@@ -542,6 +542,7 @@ struct ContentView: View {
                         if enabled { GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level)) }
                     }))
                     Toggle("Sound effects", isOn: Binding(get: { GameAudioManager.shared.effectsEnabled }, set: { GameAudioManager.shared.effectsEnabled = $0 }))
+                    Toggle("Realm ambience", isOn: Binding(get: { GameAudioManager.shared.ambienceEnabled }, set: { GameAudioManager.shared.ambienceEnabled = $0 }))
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {
                         Text("Music volume")
@@ -550,6 +551,10 @@ struct ContentView: View {
                     VStack(alignment: .leading) {
                         Text("Effects volume")
                         Slider(value: Binding(get: { Double(GameAudioManager.shared.effectsVolume) }, set: { GameAudioManager.shared.effectsVolume = Float($0) }), in: 0...1)
+                    }
+                    VStack(alignment: .leading) {
+                        Text("Realm ambience volume")
+                        Slider(value: Binding(get: { Double(GameAudioManager.shared.ambienceVolume) }, set: { GameAudioManager.shared.ambienceVolume = Float($0) }), in: 0...1)
                     }
                 }
                 Section("Your adventure") {

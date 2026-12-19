@@ -60,7 +60,8 @@ final class GameSession: ObservableObject {
          startsLifeTimer: Bool = true) {
         self.defaults = defaults
         self.now = now
-        levelStars = Self.readLevelStars(from: defaults)
+        let loadedLevelStars = Self.readLevelStars(from: defaults)
+        levelStars = loadedLevelStars
         let walletState = defaults.data(forKey: Self.walletStateKey)
             .flatMap { try? JSONDecoder().decode(WalletState.self, from: $0) }
         coins = (walletState?.coins ?? defaults.integer(forKey: "sr.coins")).clamped(to: 0...999999)
@@ -77,7 +78,7 @@ final class GameSession: ObservableObject {
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition
-        lastVictoryStars = (restored?.status == LevelStatus.won.rawValue) ? (levelStars[savedLevel] ?? 0) : 0
+        lastVictoryStars = (restored?.status == LevelStatus.won.rawValue) ? (loadedLevelStars[savedLevel] ?? 0) : 0
         moves = restored?.moves ?? levelDefinition.moves
         score = restored?.score ?? 0
         collectedCount = restored?.collectedCount ?? 0

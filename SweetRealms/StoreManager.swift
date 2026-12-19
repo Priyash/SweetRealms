@@ -175,6 +175,9 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     private var rewardHandler: (() -> Void)?
     private var hasStartedMobileAds = false
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
+    private static var isRunningUITests: Bool {
+        ProcessInfo.processInfo.arguments.contains("--uitesting")
+    }
 
     private static var configuredAdUnitID: String? {
         #if DEBUG
@@ -197,7 +200,8 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     func isReady() -> Bool { isLoaded }
 
     func startIfConsentAllowsAds() async {
-        guard Self.configuredAdUnitID != nil,
+        guard !Self.isRunningUITests,
+              Self.configuredAdUnitID != nil,
               ConsentInformation.shared.canRequestAds else { return }
         if !hasStartedMobileAds {
             hasStartedMobileAds = true
@@ -207,7 +211,8 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     }
 
     func loadAd() async {
-        guard let adUnitID = Self.configuredAdUnitID,
+        guard !Self.isRunningUITests,
+              let adUnitID = Self.configuredAdUnitID,
               ConsentInformation.shared.canRequestAds else {
             rewardedAd = nil
             isLoaded = false

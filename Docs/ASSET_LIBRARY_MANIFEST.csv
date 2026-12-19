@@ -26,3 +26,22 @@ audio.music.crystal,audio_music,Crystal Aurora,Crystal Theme,procedural original
 audio.music.celestial,audio_music,Celestial Theme,procedural original composition,Audio/celestial_theme.m4a,build-generated,186 seconds AAC 112 kbps; generated before XcodeGen
 audio.ambience.realm,audio_ambience,all realms,Realm Ambience,procedural original beds,Audio/*_ambience.m4a,build-generated,Separate Emerald Crystal Celestial and atlas ambience beds
 audio.sfx.core,audio_sfx,shared,Gameplay SFX,procedural original cues,Audio/*.m4a,build-generated,Swap invalid match 3/4/5 cascade blocker booster victory defeat reward and atlas progression cues
+vfx.match_burst,vfx,shared,Match Burst,original 512px SVG,Assets.xcassets/VFX/MatchBurst.imageset,catalog-and-gameplay-integrated,Used by bounded SpriteKit match clear effects
+vfx.cascade_beam,vfx,shared,Cascade Beam,original 512px SVG,Assets.xcassets/VFX/CascadeBeam.imageset,catalog-and-gameplay-integrated,Used by cascade callout with Reduce Motion duration
+vfx.rainbow_trail,vfx,shared,Rainbow Trail,original 512px SVG,Assets.xcassets/VFX/RainbowTrail.imageset,catalog-and-gameplay-integrated,Used by row and column special activations
+vfx.prism_vortex,vfx,shared,Prism Vortex,original 512px SVG,Assets.xcassets/VFX/PrismVortex.imageset,catalog-and-gameplay-integrated,Used by prism special activations
+vfx.crystal_bloom,vfx,shared,Crystal Bloom,original 512px SVG,Assets.xcassets/VFX/CrystalBloom.imageset,catalog-and-gameplay-integrated,Used on blocker break events
+vfx.butterfly_sparkle,vfx,Emerald Enchantment,Butterfly Sparkle,original 512px SVG,Assets.xcassets/VFX/ButterflySparkle.imageset,catalog-only,Reserved ambient accent; not currently spawned in scene
+companion.spark.joyful,character_expression,shared,Spark Joyful,original SVG variant,Assets.xcassets/Companions/SparkJoyful.imageset,codex-and-result-integrated,Used by victory result and Codex
+companion.spark.heart_eyes,character_expression,shared,Spark Heart Eyes,original SVG variant,Assets.xcassets/Companions/SparkHeartEyes.imageset,codex-integrated,Shown in Spark expression gallery
+companion.spark.sleepy,character_expression,shared,Spark Sleepy,original SVG variant,Assets.xcassets/Companions/SparkSleepy.imageset,codex-integrated,Shown in Spark expression gallery
+companion.spark.curious,character_expression,shared,Spark Curious,original SVG variant,Assets.xcassets/Companions/SparkCurious.imageset,codex-integrated,Shown in Spark expression gallery
+companion.spark.encouraging,character_expression,shared,Spark Encouraging,original SVG variant,Assets.xcassets/Companions/SparkEncouraging.imageset,codex-and-result-integrated,Used on defeat result screen
+ui.play_button,ui,shared,Play Button,original vector button,Assets.xcassets/UI/PlayButton.imageset,atlas-integrated,Used by atlas next-adventure CTA
+ui.continue_button,ui,shared,Continue Button,original vector button,Assets.xcassets/UI/ContinueButton.imageset,result-integrated,Used by result primary CTA
+ui.star_reward,ui,shared,Star Reward,original vector icon,Assets.xcassets/UI/StarReward.imageset,result-integrated,Used by victory reward row
+ui.heart_currency,ui,shared,Heart Currency,original vector icon,Assets.xcassets/UI/HeartCurrency.imageset,hud-integrated,Used by lives HUD
+ui.coin_currency,ui,shared,Coin Currency,original vector icon,Assets.xcassets/UI/CoinCurrency.imageset,hud-integrated,Used by coin HUD
+ui.crystal_currency,ui,shared,Crystal Currency,original vector icon,Assets.xcassets/UI/CrystalCurrency.imageset,codex-cataloged,Available in UI component gallery
+ui.reward_chest,ui,shared,Reward Chest,original vector icon,Assets.xcassets/UI/RewardChest.imageset,codex-cataloged,Available in UI component gallery
+

@@ -215,19 +215,19 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app)
 
         app.buttons["settings.open"].tap()
-        XCTAssertTrue(app.switches["Background music"].waitForExistence(timeout: 6))
-        let effects = app.switches["Sound effects"]
-        let ambience = app.switches["Realm ambience"]
+        XCTAssertTrue(app.switches["settings.audio.music"].waitForExistence(timeout: 6))
+        let effects = app.switches["settings.audio.effects"]
+        let ambience = app.switches["settings.audio.ambience"]
         XCTAssertTrue(effects.exists, "Effects must be independently configurable.")
         XCTAssertTrue(ambience.exists, "Realm ambience must have its own independent setting.")
 
-        let initialMusicState = app.switches["Background music"].value as? String
+        let initialMusicState = app.switches["settings.audio.music"].value as? String
         let initialEffectsState = effects.value as? String
         let initialAmbienceState = ambience.value as? String
         ambience.tap()
         XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
                           "Toggling ambience must change only the ambience preference.")
-        XCTAssertEqual(app.switches["Background music"].value as? String, initialMusicState)
+        XCTAssertEqual(app.switches["settings.audio.music"].value as? String, initialMusicState)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
         ambience.tap()
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)

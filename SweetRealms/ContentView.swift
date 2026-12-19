@@ -91,7 +91,11 @@ struct ContentView: View {
                 scene.session = game
                 scene.scaleMode = .resizeFill
                 scene.onTurnAnimationStarted = {
-                    self.isRunningUITestTurn = true
+                    let arguments = ProcessInfo.processInfo.arguments
+                    if arguments.contains("--uitesting-trigger-turn") ||
+                        arguments.contains("--uitesting-win-after-turn") {
+                        self.isRunningUITestTurn = true
+                    }
                 }
                 scene.onTurnAnimationSettled = {
                     self.isRunningUITestTurn = false

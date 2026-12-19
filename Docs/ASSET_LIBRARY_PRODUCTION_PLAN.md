@@ -204,9 +204,16 @@ Do not approve Emerald from a generic green forest placeholder. The approved sty
 - Audio routing now has separate music/SFX/ambience preferences and volumes, realm music and ambience switching, level-select/launch cues, match tiers, blocker, restoration and chapter-transition cues. Build generation produces three evolving full-length realm themes, four ambience beds and 19 SFX/progression cues, then packages AAC/M4A before XcodeGen.
 
 ### Remaining honest production gates
-- The three realm scenes in the app are original 1536×1024 vector hero illustrations with separate atmospheric overlays, not editable layered 3840×2160 source masters with independently rendered foreground/midground/background and restoration states. Those masters and full parallax depth exports remain outstanding.
+- Each realm now has separate far, midground, foreground and atmosphere SVG planes in a shared 1536×1024 viewBox with scalable 3840px-wide source exports. The atlas uses these at different scroll speeds. They are editable vector layers rather than flattened backgrounds, but final raster/source-art packages, dedicated restored/dormant landmark states and an agreed 3840×2160 export crop still need production sign-off.
 - Complete the high-detail raster export for Citrine, Amethyst and Pearl so all six match the exact premium finish at 8×8 board scale.
 - Spark currently has hero/expression artwork and gentle presentation motion; fully separated animation-ready parts, authored frame sequences and gameplay emotion/state reactions remain outstanding.
 - GameCore still models blockers as shared hit-point obstacles. Different blocker materials are visual variety only until explicit blocker/objective types and their state/damage rules are engineered.
 - Original audio is generated reproducibly at build time, but it has not yet passed human listening, loop-boundary/mix mastering or physical-iPhone validation. Procedural generated cues are not a substitute for final audio review.
 - Full 30-level campaign balance, device profiling, accessibility capture review, complete regression and final CI are still required before the milestone is complete.
+
+
+## Realm layer export and animation contract
+
+The atlas uses the Far, Mid, Foreground and Atmosphere image planes for each realm. Current SVG masters are vector and can rasterize cleanly at arbitrary resolution; the authored viewBox is 1536×1024 (3:2) and the catalog advertises a 3840×2560 master output size to preserve that composition without distorting it. On device, the route stays independent of the art.
+
+Scroll coefficients are intentionally staggered: far plane ~0.10, midground ~0.22, foreground ~0.34 and atmospheric accents ~0.44 of the scroll displacement, with low-amplitude ambient drift. All layers are clipped to the realm card, route and touch targets remain in front, and Reduce Motion suppresses the parallax/ambient movement. Physical-device GPU and memory profiling remains required.

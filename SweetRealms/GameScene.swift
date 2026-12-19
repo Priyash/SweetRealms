@@ -185,8 +185,12 @@ private enum GemTextureFactory {
 
 final class GameScene: SKScene {
     var session: GameSession?
+    var onTurnAnimationStarted: (() -> Void)?
     var onTurnAnimationSettled: (() -> Void)?
     var isTurnAnimating: Bool { isAnimatingTurn }
+    var isReadyForUITestTurn: Bool {
+        view != nil && !isPaused && gemNodes.count == GameEngine.size * GameEngine.size
+    }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?
     private var isAnimatingTurn = false
@@ -219,7 +223,17 @@ final class GameScene: SKScene {
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
-        if isAnimatingTurn { recoverToAuthoritativeState() } else { drawBoard() }
+        if isAnimatingTurn {
+            // Initial SwiftUI/SpriteView layout can report a second size after the
+            // test turn starts. Preserve the ordered event queue; finishTurnAnimation
+            // will rebuild nodes against the final scene size.
+            let arguments = ProcessInfo.processInfo.arguments
+            let holdsTurnForUITest = arguments.contains("--uitesting-trigger-turn") ||
+                arguments.contains("--uitesting-win-after-turn")
+            if !holdsTurnForUITest { recoverToAuthoritativeState() }
+        } else {
+            drawBoard()
+        }
     }
 
     func drawBoard(lastTurn: TurnResult? = nil, boardSnapshot: [[Gem?]]? = nil, blockerSnapshot: [GridPoint: Int]? = nil, animateGems: Bool = true) {
@@ -682,6 +696,7 @@ final class GameScene: SKScene {
     private func beginTurnAnimation() -> UInt64 {
         animationGeneration &+= 1
         isAnimatingTurn = true
+        onTurnAnimationStarted?()
         return animationGeneration
     }
 
@@ -809,7 +824,7 @@ final class GameScene: SKScene {
             // Keep the first committed event observable so UI tests can verify
             // interruption recovery and that terminal overlays wait for settlement.
             advanceResolutionEvents(events, index: index + 1, generation: generation,
-                                    after: holdsTurnForUITest ? 8.0 : 0.01)
+                                    after: holdsTurnForUITest ? 3.0 : 0.01)
         case .cascadeStarted:
             if event.cascadeIndex > 1 {
                 GameAudioManager.shared.play(.cascade)

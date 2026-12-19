@@ -81,9 +81,22 @@ final class GameAudioManager {
         ) { [weak self] notification in
             guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let options = AVAudioSession.InterruptionOptions(rawValue: rawOptions)
             Task { @MainActor in
-                if type == .ended { self?.resumeMusicIfAvailable() }
-                else { self?.musicPlayer?.pause(); self?.ambiencePlayer?.pause() }
+                switch type {
+                case .began:
+                    self?.musicPlayer?.pause()
+                    self?.ambiencePlayer?.pause()
+                case .ended:
+                    // The system may end an interruption without granting the
+                    // session permission to resume. Respect that decision.
+                    if options.contains(.shouldResume) {
+                        self?.resumeMusicIfAvailable()
+                    }
+                @unknown default:
+                    break
+                }
             }
         }
     }

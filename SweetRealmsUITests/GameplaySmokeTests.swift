@@ -191,6 +191,25 @@ final class GameplaySmokeTests: XCTestCase {
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }
 
+    func testInterruptionDuringActiveTurnReconcilesFinalBoard() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-trigger-turn")
+
+        let board = app.descendants(matching: .any)["game.board"]
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 5),
+                      "The deterministic fixture must begin a turn before interruption.")
+
+        // Interrupt while the ordered event queue is deliberately held at its swap checkpoint.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+        XCTAssertTrue(app.buttons["game.hint"].exists)
+    }
+
     func testForegroundRecoveryRestoresCampaignAfterInterruption() {
         let app = XCUIApplication()
         launchApp(app)

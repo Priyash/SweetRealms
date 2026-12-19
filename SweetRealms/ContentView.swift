@@ -10,6 +10,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var voiceOverSelection: GridPoint?
+    @State private var isRunningUITestTurn = false
     @StateObject private var game = GameSession()
     @State private var showingShop = false
     @State private var showingSettings = false
@@ -44,6 +45,14 @@ struct ContentView: View {
                 }
                 .scrollIndicators(.hidden)
                 if game.status != .playing { resultOverlay }
+                #if DEBUG
+                if isRunningUITestTurn {
+                    Text("Animation running")
+                        .font(.system(size: 1))
+                        .opacity(0.01)
+                        .accessibilityIdentifier("uitest.animation.running")
+                }
+                #endif
                 if showingTutorial {
                     TutorialOverlay {
                         withAnimation(.easeOut(duration: 0.2)) {
@@ -88,8 +97,18 @@ struct ContentView: View {
                 }
                 #endif
                 scene.drawBoard()
-                GameAudioManager.shared.startMusic(named: "realm_theme")
                 let launchArguments = ProcessInfo.processInfo.arguments
+                #if DEBUG
+                if launchArguments.contains("--uitesting-trigger-turn"),
+                   let move = game.engine.hint() {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [scene, game] in
+                        self.isRunningUITestTurn = scene.performAccessibleSwap(
+                            from: move.0, to: move.1, session: game
+                        )
+                    }
+                }
+                #endif
+                GameAudioManager.shared.startMusic(named: "realm_theme")
                 if launchArguments.contains("--uitesting-first-launch") {
                     tutorialCompleted = false
                     showingTutorial = true

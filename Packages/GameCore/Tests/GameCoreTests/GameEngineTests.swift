@@ -100,6 +100,16 @@ final class GameEngineTests: XCTestCase {
         var engine = GameEngine(seedBoard: board)
         let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
         XCTAssertTrue(result.isValid)
+        XCTAssertTrue(result.events.contains { event in
+            event.phase == .specialActivated && event.specialActivations.contains {
+                $0.power == .row && $0.point == GridPoint(row: 3, column: 4)
+            }
+        })
+        XCTAssertTrue(result.events.contains { event in
+            event.phase == .specialActivated && event.specialActivations.contains {
+                $0.power == .column && $0.point == GridPoint(row: 3, column: 3)
+            }
+        })
         XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: 3, column: $0)) })
         XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: $0, column: 3)) })
     }
@@ -121,6 +131,11 @@ final class GameEngineTests: XCTestCase {
         var engine = GameEngine(seedBoard: board)
         let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
         XCTAssertTrue(result.isValid)
+        XCTAssertTrue(result.events.contains { event in
+            event.phase == .specialActivated && event.specialActivations.contains {
+                $0.power == .bomb && $0.point == GridPoint(row: 3, column: 4)
+            }
+        })
         for row in 2...4 {
             for col in 3...5 {
                 XCTAssertTrue(result.cleared.contains(GridPoint(row: row, column: col)))
@@ -148,6 +163,12 @@ final class GameEngineTests: XCTestCase {
         var engine = GameEngine(seedBoard: board)
         let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
         XCTAssertTrue(result.isValid)
+        let activatedPrisms = result.events
+            .filter { $0.phase == .specialActivated }
+            .flatMap(\.specialActivations)
+            .filter { $0.power == .prism }
+        XCTAssertEqual(Set(activatedPrisms.map(\.point)),
+                       Set([GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4)]))
         XCTAssertEqual(result.cleared.count, 64)
     }
 
@@ -174,6 +195,11 @@ final class GameEngineTests: XCTestCase {
         var engine = GameEngine(seedBoard: board)
         let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
         XCTAssertTrue(result.isValid)
+        XCTAssertTrue(result.events.contains { event in
+            event.phase == .specialActivated && event.specialActivations.contains {
+                $0.power == .row && $0.point == GridPoint(row: 3, column: 4)
+            }
+        })
         XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: 3, column: $0)) })
     }
 
@@ -184,6 +210,11 @@ final class GameEngineTests: XCTestCase {
         var engine = GameEngine(seedBoard: board)
         let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
         XCTAssertTrue(result.isValid)
+        XCTAssertTrue(result.events.contains { event in
+            event.phase == .specialActivated && event.specialActivations.contains {
+                $0.power == .column && $0.point == GridPoint(row: 3, column: 3)
+            }
+        })
         XCTAssertTrue((0..<8).allSatisfy { result.cleared.contains(GridPoint(row: $0, column: 3)) })
     }
 
@@ -294,29 +325,70 @@ final class GameEngineTests: XCTestCase {
                 (0..<GameEngine.size).contains(point.column) &&
                 hitPoints > 0
             })
-            XCTAssertEqual(event.blockers[blocker], 1,
-                           "Each checkpoint must expose the blocker damage applied in that resolution wave.")
+            let expectedHitPoints = event.phase == .swapCommitted
+                || (event.phase == .cascadeStarted && event.cascadeIndex == 1) ? 2 : 1
+            XCTAssertEqual(event.blockers[blocker], expectedHitPoints,
+                           "Each checkpoint must expose blocker state at its exact turn phase.")
         }
         XCTAssertEqual(result.events.last?.phase, .turnCompleted)
         XCTAssertEqual(result.events.last?.board, engine.board)
         XCTAssertEqual(result.events.last?.blockers, engine.blockers)
     }
 
-    func testClearAndRefillEventsAlternateInCascadeOrder() {
+    func testTurnEventsExposeOrderedPhasesForEveryCascade() {
         var engine = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 20261218)
         let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
-        let resolutionEvents = result.events.filter { $0.phase != .turnCompleted }
 
-        XCTAssertEqual(resolutionEvents.count, result.cascades * 2)
-        for cascade in 0..<result.cascades {
-            XCTAssertEqual(resolutionEvents[cascade * 2].phase, .matchCleared)
-            XCTAssertEqual(resolutionEvents[cascade * 2 + 1].phase, .boardRefilled)
-            XCTAssertEqual(resolutionEvents[cascade * 2].cascadeIndex, cascade + 1)
-            XCTAssertEqual(resolutionEvents[cascade * 2 + 1].cascadeIndex, cascade + 1)
+        XCTAssertEqual(result.events.first?.phase, .swapCommitted)
+        for cascade in 1...result.cascades {
+            let phases = result.events.filter { $0.cascadeIndex == cascade }.map(\.phase)
+            guard let started = phases.firstIndex(of: .cascadeStarted),
+                  let cleared = phases.firstIndex(of: .matchCleared),
+                  let fell = phases.firstIndex(of: .gemsFell),
+                  let spawned = phases.firstIndex(of: .gemsSpawned),
+                  let refilled = phases.firstIndex(of: .boardRefilled) else {
+                return XCTFail("Cascade \(cascade) is missing an animation checkpoint: \(phases)")
+            }
+            XCTAssertLessThan(started, cleared)
+            XCTAssertLessThan(cleared, fell)
+            XCTAssertLessThan(fell, spawned)
+            XCTAssertLessThan(spawned, refilled)
         }
         XCTAssertEqual(result.events.last?.phase, .turnCompleted)
         XCTAssertFalse(result.resolutionLimitReached)
         XCTAssertTrue(result.boardPlayable)
+    }
+
+    func testTurnEventDiffsRetainGemIdentityAndBlockerHitPoints() {
+        let crackedBlocker = GridPoint(row: 3, column: 3)
+        let brokenBlocker = GridPoint(row: 2, column: 2)
+        var engine = GameEngine(seedBoard: makeThreeMatchFixture(),
+                                blockers: [crackedBlocker: 2, brokenBlocker: 1], seed: 314)
+        let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
+
+        let blockerEvent = result.events.first { $0.phase == .blockersDamaged }
+        let crackedChange = blockerEvent?.blockerChanges.first { $0.point == crackedBlocker }
+        let brokenChange = blockerEvent?.blockerChanges.first { $0.point == brokenBlocker }
+        XCTAssertEqual(crackedChange?.previousHitPoints, 2)
+        XCTAssertEqual(crackedChange?.remainingHitPoints, 1)
+        XCTAssertEqual(brokenChange?.previousHitPoints, 1)
+        XCTAssertEqual(brokenChange?.remainingHitPoints, 0)
+        XCTAssertNil(blockerEvent?.blockers[brokenBlocker])
+
+        let fallEvent = result.events.first { $0.phase == .gemsFell }
+        let clearEvent = result.events.first { $0.phase == .matchCleared }
+        XCTAssertFalse(fallEvent?.gemMovements.isEmpty ?? true)
+        for movement in fallEvent?.gemMovements ?? [] {
+            XCTAssertEqual(clearEvent?.board[movement.from.row][movement.from.column]?.id, movement.identity)
+            XCTAssertEqual(fallEvent?.board[movement.to.row][movement.to.column]?.id, movement.identity)
+        }
+
+        let spawnEvent = result.events.first { $0.phase == .gemsSpawned }
+        XCTAssertFalse(spawnEvent?.spawnedGems.isEmpty ?? true)
+        for spawn in spawnEvent?.spawnedGems ?? [] {
+            XCTAssertEqual(spawnEvent?.board[spawn.point.row][spawn.point.column]?.id, spawn.identity)
+            XCTAssertEqual(spawnEvent?.board[spawn.point.row][spawn.point.column]?.kind, spawn.kind)
+        }
     }
 
     func testResolutionEmitsOrderedCheckpointsAndPlayableFinalBoard() {
@@ -325,8 +397,12 @@ final class GameEngineTests: XCTestCase {
         let result = engine.swap(GridPoint(row: 3, column: 1), GridPoint(row: 4, column: 1))
         XCTAssertTrue(result.isValid)
         XCTAssertFalse(result.events.isEmpty)
-        XCTAssertEqual(result.events.first?.phase, .matchCleared)
+        XCTAssertEqual(result.events.first?.phase, .swapCommitted)
         XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertTrue(result.events.contains { $0.phase == .cascadeStarted })
+        XCTAssertTrue(result.events.contains { $0.phase == .matchCleared })
+        XCTAssertTrue(result.events.contains { $0.phase == .gemsFell })
+        XCTAssertTrue(result.events.contains { $0.phase == .gemsSpawned })
         XCTAssertTrue(result.events.contains { $0.phase == .boardRefilled })
         XCTAssertTrue(result.boardPlayable)
         XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
@@ -343,6 +419,9 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(a.score, b.score)
         XCTAssertEqual(a.collected, b.collected)
         XCTAssertEqual(a.cascades, b.cascades)
+        XCTAssertEqual(a.events.map(\.phase), b.events.map(\.phase))
+        XCTAssertEqual(a.events.map(\.gemMovements), b.events.map(\.gemMovements))
+        XCTAssertEqual(a.events.map(\.spawnedGems), b.events.map(\.spawnedGems))
     }
 
     func testGeneratedBoardsRemainPlayableAcrossManySeedsAndBlockerLayouts() {
@@ -510,6 +589,23 @@ final class GameEngineTests: XCTestCase {
     }
 
 
+    func testSpecialActivationIsExplicitAndCarriesItsPower() {
+        var board = cleanBoard()
+        board[3][3] = Gem(kind: .pearl, power: .prism)
+        board[3][4] = Gem(kind: .ruby)
+        var engine = GameEngine(seedBoard: board, seed: 616)
+        let result = engine.swap(GridPoint(row: 3, column: 3), GridPoint(row: 3, column: 4))
+
+        let activationIndex = result.events.firstIndex { $0.phase == .specialActivated }
+        let cascadeStartIndex = result.events.firstIndex { $0.phase == .cascadeStarted }
+        XCTAssertNotNil(activationIndex)
+        XCTAssertNotNil(cascadeStartIndex)
+        XCTAssertLessThan(cascadeStartIndex ?? .max, activationIndex ?? .min)
+        let activation = result.events.first { $0.phase == .specialActivated }
+        XCTAssertEqual(activation?.specialActivations.first?.power, .prism)
+        XCTAssertEqual(activation?.specialActivations.first?.point, GridPoint(row: 3, column: 4))
+    }
+
     func testScriptedRefillForcesAReproducibleSecondCascade() throws {
         let script: [GemKind] = [.ruby, .ruby, .ruby]
         var original = GameEngine(seedBoard: makeThreeMatchFixture(), seed: 717,
@@ -556,6 +652,10 @@ final class GameEngineTests: XCTestCase {
         XCTAssertTrue(result.resolutionLimitReached)
         XCTAssertEqual(result.cascades, 0)
         XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        let recovery = result.events.first { $0.phase == .boardRecovered }
+        XCTAssertNotNil(recovery, "A board reshuffle must be explicit in the event stream.")
+        XCTAssertFalse(recovery?.gemMovements.isEmpty ?? true)
+        XCTAssertEqual(recovery?.board, engine.board)
         XCTAssertTrue(engine.matches(in: engine.board).isEmpty,
                       "Cutoff recovery must not leave a board with automatic matches")
         XCTAssertTrue(engine.isPlayable,

@@ -56,17 +56,92 @@ public struct GridPoint: Hashable, Codable {
 }
 
 public enum TurnEventPhase: String {
-    case matchCleared, boardRefilled, turnCompleted
+    case swapCommitted
+    case cascadeStarted
+    case specialActivated
+    case blockersDamaged
+    case matchCleared
+    case gemsFell
+    case gemsSpawned
+    case boardRefilled
+    case boardRecovered
+    case turnCompleted
+}
+
+public struct SpecialActivation: Equatable {
+    public let point: GridPoint
+    public let power: GemPower
+    public init(point: GridPoint, power: GemPower) {
+        self.point = point
+        self.power = power
+    }
+}
+
+public struct BlockerChange: Equatable {
+    public let point: GridPoint
+    public let previousHitPoints: Int
+    public let remainingHitPoints: Int
+    public init(point: GridPoint, previousHitPoints: Int, remainingHitPoints: Int) {
+        self.point = point
+        self.previousHitPoints = previousHitPoints
+        self.remainingHitPoints = remainingHitPoints
+    }
+}
+
+public struct GemMovement: Equatable {
+    public let identity: GemIdentity
+    public let from: GridPoint
+    public let to: GridPoint
+    public init(identity: GemIdentity, from: GridPoint, to: GridPoint) {
+        self.identity = identity
+        self.from = from
+        self.to = to
+    }
+}
+
+public struct GemSpawn: Equatable {
+    public let identity: GemIdentity
+    public let kind: GemKind
+    public let power: GemPower
+    public let point: GridPoint
+    public init(identity: GemIdentity, kind: GemKind, power: GemPower, point: GridPoint) {
+        self.identity = identity
+        self.kind = kind
+        self.power = power
+        self.point = point
+    }
 }
 
 /// Immutable board checkpoint emitted during a turn. Renderers can animate phases
-/// in order without becoming authoritative for game state.
+/// in order without becoming authoritative for game state. Event metadata is a
+/// stable diff; snapshots remain available for interruption-safe reconciliation.
 public struct TurnEvent {
     public let phase: TurnEventPhase
     public let cascadeIndex: Int
     public let affected: Set<GridPoint>
     public let board: [[Gem?]]
     public let blockers: [GridPoint: Int]
+    public let specialActivations: [SpecialActivation]
+    public let blockerChanges: [BlockerChange]
+    public let gemMovements: [GemMovement]
+    public let spawnedGems: [GemSpawn]
+
+    public init(phase: TurnEventPhase, cascadeIndex: Int, affected: Set<GridPoint>,
+                board: [[Gem?]], blockers: [GridPoint: Int],
+                specialActivations: [SpecialActivation] = [],
+                blockerChanges: [BlockerChange] = [],
+                gemMovements: [GemMovement] = [],
+                spawnedGems: [GemSpawn] = []) {
+        self.phase = phase
+        self.cascadeIndex = cascadeIndex
+        self.affected = affected
+        self.board = board
+        self.blockers = blockers
+        self.specialActivations = specialActivations
+        self.blockerChanges = blockerChanges
+        self.gemMovements = gemMovements
+        self.spawnedGems = spawnedGems
+    }
 }
 
 public struct TurnResult {
@@ -266,6 +341,8 @@ public struct GameEngine: Codable {
 
         if firstGem.power != .none || secondGem.power != .none {
             var seeds = Set<GridPoint>()
+            var forcedActivations: [SpecialActivation] = []
+            var forcedActivationBoard: [[Gem?]]?
             if firstGem.power == .prism && secondGem.power == .prism {
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col] != nil {
@@ -276,6 +353,8 @@ public struct GameEngine: Codable {
                 let target = firstGem.power == .prism ? secondGem.kind : firstGem.kind
                 let prismPoint = firstGem.power == .prism ? second : first
                 let prismGem = board[prismPoint.row][prismPoint.column]
+                forcedActivationBoard = board
+                forcedActivations.append(SpecialActivation(point: prismPoint, power: .prism))
                 board[prismPoint.row][prismPoint.column] = Gem(kind: target, id: prismGem?.id ?? .legacy)
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col]?.kind == target {
@@ -288,7 +367,22 @@ public struct GameEngine: Codable {
                 let specialPoint = firstGem.power != .none ? second : first
                 seeds.insert(specialPoint)
             }
-            return resolve(seeds: seeds, anchor: nil, original: original)
+            let swappedBoard = board
+            let swappedBlockers = blockers
+            var result = resolve(seeds: seeds, anchor: nil, original: original)
+            result.events.insert(TurnEvent(
+                phase: .swapCommitted, cascadeIndex: 0,
+                affected: [first, second], board: swappedBoard, blockers: swappedBlockers
+            ), at: 0)
+            if !forcedActivations.isEmpty {
+                result.events.insert(TurnEvent(
+                    phase: .specialActivated, cascadeIndex: 1,
+                    affected: Set(forcedActivations.map(\.point)),
+                    board: forcedActivationBoard ?? swappedBoard,
+                    blockers: swappedBlockers, specialActivations: forcedActivations
+                ), at: min(2, result.events.count))
+            }
+            return result
         }
 
         let found = matches(in: board)
@@ -313,6 +407,8 @@ public struct GameEngine: Codable {
                 result.createdPower = power
             }
         }
+        let swappedBoard = board
+        let swappedBlockers = blockers
         let resolved = resolve(seeds: seeds, anchor: anchor, original: original)
         result.cleared = resolved.cleared
         result.collected = resolved.collected
@@ -323,6 +419,10 @@ public struct GameEngine: Codable {
         result.boardPlayable = resolved.boardPlayable
         result.events = resolved.events
         result.isValid = true
+        result.events.insert(TurnEvent(
+            phase: .swapCommitted, cascadeIndex: 0,
+            affected: [first, second], board: swappedBoard, blockers: swappedBlockers
+        ), at: 0)
         return result
     }
 
@@ -364,7 +464,24 @@ public struct GameEngine: Codable {
         while !pending.isEmpty && chain < resolutionWaveLimit {
             chain += 1
             result.cascades = chain
+            result.events.append(TurnEvent(
+                phase: .cascadeStarted, cascadeIndex: chain,
+                affected: pending, board: board, blockers: blockers
+            ))
+
             let expanded = expandSpecials(pending)
+            let activations = expanded.compactMap { point -> SpecialActivation? in
+                guard let gem = board[point.row][point.column], gem.power != .none else { return nil }
+                return SpecialActivation(point: point, power: gem.power)
+            }.sorted { ($0.point.row, $0.point.column) < ($1.point.row, $1.point.column) }
+            if !activations.isEmpty {
+                result.events.append(TurnEvent(
+                    phase: .specialActivated, cascadeIndex: chain,
+                    affected: Set(activations.map(\.point)), board: board,
+                    blockers: blockers, specialActivations: activations
+                ))
+            }
+
             for point in expanded {
                 guard let gem = board[point.row][point.column] else { continue }
                 result.collected[gem.kind, default: 0] += 1
@@ -374,17 +491,104 @@ public struct GameEngine: Codable {
                 if board[point.row][point.column] != nil { count += 1 }
             }
             result.score += gemCount * 60 * chain
+
+            let blockersBefore = blockers
             result.blockersCleared += damageBlockers(affectedBy: expanded)
-            result.events.append(TurnEvent(phase: .matchCleared, cascadeIndex: chain, affected: expanded, board: board, blockers: blockers))
+            let blockerChanges = Set(blockersBefore.keys).union(blockers.keys).compactMap { point -> BlockerChange? in
+                let before = blockersBefore[point] ?? 0
+                let after = blockers[point] ?? 0
+                guard before != after else { return nil }
+                return BlockerChange(point: point, previousHitPoints: before, remainingHitPoints: after)
+            }.sorted { ($0.point.row, $0.point.column) < ($1.point.row, $1.point.column) }
+            if !blockerChanges.isEmpty {
+                result.events.append(TurnEvent(
+                    phase: .blockersDamaged, cascadeIndex: chain,
+                    affected: Set(blockerChanges.map(\.point)), board: board,
+                    blockers: blockers, blockerChanges: blockerChanges
+                ))
+            }
+
+            result.events.append(TurnEvent(
+                phase: .matchCleared, cascadeIndex: chain,
+                affected: expanded, board: board, blockers: blockers
+            ))
+
+            let boardBeforeDrop = board
             clearAndDrop(expanded)
+            let positionsBefore = identityPositions(in: boardBeforeDrop)
+            let positionsAfter = identityPositions(in: board)
+            let movements = positionsBefore.compactMap { identity, from -> GemMovement? in
+                guard let to = positionsAfter[identity], to != from else { return nil }
+                return GemMovement(identity: identity, from: from, to: to)
+            }.sorted {
+                ($0.from.column, $0.from.row, $0.to.row) < ($1.from.column, $1.from.row, $1.to.row)
+            }
+            result.events.append(TurnEvent(
+                phase: .gemsFell, cascadeIndex: chain,
+                affected: Set(movements.map(\.to)), board: board,
+                blockers: blockers, gemMovements: movements
+            ))
+
+            let boardBeforeRefill = board
             refill()
-            result.events.append(TurnEvent(phase: .boardRefilled, cascadeIndex: chain, affected: expanded, board: board, blockers: blockers))
+            let spawned = spawnedGems(from: boardBeforeRefill, to: board)
+            result.events.append(TurnEvent(
+                phase: .gemsSpawned, cascadeIndex: chain,
+                affected: Set(spawned.map(\.point)), board: board,
+                blockers: blockers, spawnedGems: spawned
+            ))
+            // Retained as a compatibility checkpoint for existing renderers and tools.
+            result.events.append(TurnEvent(
+                phase: .boardRefilled, cascadeIndex: chain,
+                affected: expanded, board: board, blockers: blockers
+            ))
             pending = matches(in: board)
         }
         result.resolutionLimitReached = !pending.isEmpty
+        let positionsBeforeRecovery = identityPositions(in: board)
         result.boardPlayable = ensurePlayable()
+        let positionsAfterRecovery = identityPositions(in: board)
+        let recoveryMovements = positionsBeforeRecovery.compactMap { identity, from -> GemMovement? in
+            guard let to = positionsAfterRecovery[identity], to != from else { return nil }
+            return GemMovement(identity: identity, from: from, to: to)
+        }.sorted {
+            ($0.from.column, $0.from.row, $0.to.row) < ($1.from.column, $1.from.row, $1.to.row)
+        }
+        if !recoveryMovements.isEmpty {
+            result.events.append(TurnEvent(
+                phase: .boardRecovered, cascadeIndex: chain,
+                affected: Set(recoveryMovements.flatMap { [$0.from, $0.to] }),
+                board: board, blockers: blockers, gemMovements: recoveryMovements
+            ))
+        }
         result.events.append(TurnEvent(phase: .turnCompleted, cascadeIndex: chain, affected: [], board: board, blockers: blockers))
         return result
+    }
+
+    private func identityPositions(in grid: [[Gem?]]) -> [GemIdentity: GridPoint] {
+        var positions: [GemIdentity: GridPoint] = [:]
+        for row in 0..<Self.size {
+            for column in 0..<Self.size {
+                if let gem = grid[row][column] {
+                    positions[gem.id] = GridPoint(row: row, column: column)
+                }
+            }
+        }
+        return positions
+    }
+
+    private func spawnedGems(from previous: [[Gem?]], to current: [[Gem?]]) -> [GemSpawn] {
+        var spawned: [GemSpawn] = []
+        for row in 0..<Self.size {
+            for column in 0..<Self.size where previous[row][column] == nil {
+                guard let gem = current[row][column] else { continue }
+                spawned.append(GemSpawn(
+                    identity: gem.id, kind: gem.kind, power: gem.power,
+                    point: GridPoint(row: row, column: column)
+                ))
+            }
+        }
+        return spawned.sorted { ($0.point.column, $0.point.row) < ($1.point.column, $1.point.row) }
     }
 
     private func expandSpecials(_ seeds: Set<GridPoint>) -> Set<GridPoint> {

@@ -921,8 +921,19 @@ final class GameScene: SKScene {
             let recoveryDuration = reduceMotionEnabled ? 0.06 : max(0.18, pendingBoardMotionDuration + 0.04)
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: recoveryDuration)
         case .turnCompleted:
-            if session?.status == .won { GameAudioManager.shared.play(.victory) }
-            else if session?.status == .lost { GameAudioManager.shared.play(.defeat) }
+            if session?.status == .won {
+                GameAudioManager.shared.play(.victory)
+                if session?.victoryMilestoneTitle != nil {
+                    GameAudioManager.shared.play(.restoration)
+                    if [10, 20, 30].contains(session?.level ?? 0) {
+                        GameAudioManager.shared.play(.chapterTransition)
+                    } else {
+                        GameAudioManager.shared.play(.starAward)
+                    }
+                }
+            } else if session?.status == .lost {
+                GameAudioManager.shared.play(.defeat)
+            }
             finishTurnAnimation(generation: generation)
         }
     }

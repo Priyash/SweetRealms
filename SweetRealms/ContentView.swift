@@ -20,9 +20,6 @@ struct ContentView: View {
     @State private var showingCampaignMap = false
     @State private var showingLevelStart = false
     @State private var showingCollection = false
-    @State private var audioMusicEnabled = GameAudioManager.shared.musicEnabled
-    @State private var audioEffectsEnabled = GameAudioManager.shared.effectsEnabled
-    @State private var audioAmbienceEnabled = GameAudioManager.shared.ambienceEnabled
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
@@ -640,15 +637,21 @@ struct ContentView: View {
         NavigationStack {
             List {
                 Section("Audio") {
-                    Toggle("Background music", isOn: $audioMusicEnabled)
-                        .onChange(of: audioMusicEnabled) { _, enabled in GameAudioManager.shared.musicEnabled = enabled }
-                        .accessibilityIdentifier("settings.audio.music")
-                    Toggle("Sound effects", isOn: $audioEffectsEnabled)
-                        .onChange(of: audioEffectsEnabled) { _, enabled in GameAudioManager.shared.effectsEnabled = enabled }
-                        .accessibilityIdentifier("settings.audio.effects")
-                    Toggle("Realm ambience", isOn: $audioAmbienceEnabled)
-                        .onChange(of: audioAmbienceEnabled) { _, enabled in GameAudioManager.shared.ambienceEnabled = enabled }
-                        .accessibilityIdentifier("settings.audio.ambience")
+                    Toggle("Background music", isOn: Binding(
+                        get: { GameAudioManager.shared.musicEnabled },
+                        set: { GameAudioManager.shared.musicEnabled = $0 }
+                    ))
+                    .accessibilityIdentifier("settings.audio.music")
+                    Toggle("Sound effects", isOn: Binding(
+                        get: { GameAudioManager.shared.effectsEnabled },
+                        set: { GameAudioManager.shared.effectsEnabled = $0 }
+                    ))
+                    .accessibilityIdentifier("settings.audio.effects")
+                    Toggle("Realm ambience", isOn: Binding(
+                        get: { GameAudioManager.shared.ambienceEnabled },
+                        set: { GameAudioManager.shared.ambienceEnabled = $0 }
+                    ))
+                    .accessibilityIdentifier("settings.audio.ambience")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {
                         Text("Music volume")

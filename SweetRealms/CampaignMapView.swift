@@ -611,6 +611,32 @@ private struct RealmTrailSection: View {
                             .accessibilityHidden(true)
                     }
 
+                    // Emerald's butterfly spirits drift between blossoms; in the
+                    // other realms the same sprites read as tiny Heartlight moths.
+                    // They live on the atmosphere plane, never over the level hit targets.
+                    ForEach(0..<4, id: \.self) { index in
+                        Image("ButterflySparkle")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: CGFloat(17 + (index % 2) * 7),
+                                   height: CGFloat(17 + (index % 2) * 7))
+                            .shadow(color: tint.opacity(0.52), radius: 8)
+                            .position(
+                                x: geometry.size.width * [0.16, 0.84, 0.28, 0.72][index],
+                                y: CGFloat(170 + index * 188)
+                            )
+                            .offset(
+                                x: reduceMotion ? 0 : (ambientPulse ? 9 : -9) * CGFloat(index.isMultiple(of: 2) ? 1 : -1),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.10 + (ambientPulse ? -7 : 7)
+                            )
+                            .rotationEffect(.degrees(reduceMotion ? 0 : (ambientPulse ? 8 : -8)))
+                            .opacity(ambientPulse ? 0.82 : 0.52)
+                            .animation(.easeInOut(duration: 2.7 + Double(index) * 0.32)
+                                .repeatForever(autoreverses: true), value: ambientPulse)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+
                     ForEach(Array(levels.enumerated()), id: \.offset) { offset, level in
                         let levelNumber = startLevel + offset
                         let unlocked = levelNumber <= highestUnlockedLevel

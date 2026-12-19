@@ -54,6 +54,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Run gameplay UI smoke tests
+        id: gameplay-ui-tests
         if: matrix.device == 'iPhone 18 Pro'
         run: |
           xcodebuild test \
@@ -65,7 +66,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export visual preview screenshots
-        if: always() && matrix.device == 'iPhone 18 Pro'
+        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        timeout-minutes: 5
         run: |
           RESULT_BUNDLE="build/SweetRealms-UI-Tests.xcresult"
           OUTPUT_DIR="build/visual-previews"
@@ -81,7 +83,7 @@ jobs:
           fi
 
       - name: Upload visual preview artifact
-        if: always() && matrix.device == 'iPhone 18 Pro'
+        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
         uses: actions/upload-artifact@v4
         with:
           name: sweetrealms-visual-previews-${{ github.run_number }}-${{ github.sha }}

@@ -173,6 +173,9 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     private var rewardedAd: RewardedAd?
     private var rewardHandler: (() -> Void)?
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
+    private static var isRunningUITests: Bool {
+        ProcessInfo.processInfo.arguments.contains("--uitesting")
+    }
 
     private static var configuredAdUnitID: String? {
         #if DEBUG
@@ -186,16 +189,16 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
 
     override init() {
         super.init()
-        // Debug uses Google's official test unit. Release remains disabled
-        // until consent handling and publisher configuration are implemented.
-        guard Self.configuredAdUnitID != nil else { return }
+        // Keep external ad SDK startup out of deterministic UI automation.
+        // Release remains governed by its configured publisher and consent setup.
+        guard !Self.isRunningUITests, Self.configuredAdUnitID != nil else { return }
         Task { _ = await MobileAds.shared.start(); await loadAd() }
     }
 
     func isReady() -> Bool { isLoaded }
 
     func loadAd() async {
-        guard let adUnitID = Self.configuredAdUnitID else {
+        guard !Self.isRunningUITests, let adUnitID = Self.configuredAdUnitID else {
             rewardedAd = nil
             isLoaded = false
             return

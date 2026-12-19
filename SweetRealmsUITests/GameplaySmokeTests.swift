@@ -94,7 +94,7 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app, scenario: "--uitesting-win")
 
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.otherElements["result.stars"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["result.stars"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["result.reward"].label, "+80 COINS")
         XCTAssertTrue(app.buttons["Share victory"].exists)
         let nextLevel = app.buttons["NEXT LEVEL"]
@@ -113,7 +113,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["result.milestone"].label, "Heart-tree castle awakens")
         XCTAssertEqual(app.staticTexts["result.reward"].label, "+280 COINS")
-        XCTAssertTrue(app.otherElements["result.stars"].label.contains("3 out of 3"))
+        XCTAssertTrue(app.descendants(matching: .any)["result.stars"].label.contains("3 out of 3"))
     }
 
     func testCampaignAtlasShowsEarnedStarsAndRestorationState() {

@@ -419,6 +419,21 @@ private struct RealmTrailSection: View {
                             endPoint: .bottomTrailing
                         ))
 
+                    Image(realmBackgroundAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
+                        .opacity(ambientPulse ? 0.31 : 0.23)
+                        .overlay(LinearGradient(
+                            colors: [deepTint.opacity(0.34), deepTint.opacity(0.58), deepTint.opacity(0.72)],
+                            startPoint: .top, endPoint: .bottom
+                        ))
+                        .offset(x: reduceMotion ? 0 : (ambientPulse ? 5 : -5),
+                                y: reduceMotion ? 0 : (ambientPulse ? -3 : 3))
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+
                     Circle()
                         .fill(tint.opacity(ambientPulse ? 0.16 : 0.08))
                         .frame(width: 205, height: 205)
@@ -736,6 +751,14 @@ private struct RealmTrailSection: View {
         case 1: return "leaf.circle"
         case 2: return "snowflake"
         default: return "sparkle"
+        }
+    }
+
+    private var realmBackgroundAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldEnchantment"
+        case 2: return "CrystalAurora"
+        default: return "CelestialKingdom"
         }
     }
 

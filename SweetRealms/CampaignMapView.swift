@@ -422,7 +422,7 @@ private struct RealmTrailSection: View {
                             endPoint: .bottomTrailing
                         ))
 
-                    Image(realmBackgroundAsset)
+                    Image(realmFarAsset)
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height)
@@ -433,7 +433,29 @@ private struct RealmTrailSection: View {
                             startPoint: .top, endPoint: .bottom
                         ))
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 5 : -5),
-                                y: reduceMotion ? 0 : -scrollRelativeY * 0.16 + (ambientPulse ? -3 : 3))
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.10 + (ambientPulse ? -3 : 3))
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+
+                    Image(realmMidAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
+                        .opacity(ambientPulse ? 0.62 : 0.54)
+                        .offset(x: reduceMotion ? 0 : (ambientPulse ? -3 : 3),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.22 + (ambientPulse ? 2 : -2))
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+
+                    Image(realmForegroundAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
+                        .opacity(ambientPulse ? 0.56 : 0.48)
+                        .offset(x: reduceMotion ? 0 : (ambientPulse ? 6 : -6),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.34 + (ambientPulse ? 4 : -4))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -445,7 +467,7 @@ private struct RealmTrailSection: View {
                         .opacity(ambientPulse ? 0.43 : 0.30)
                         .blendMode(.screen)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -10 : 10),
-                                y: reduceMotion ? 0 : -scrollRelativeY * 0.31 + (ambientPulse ? 7 : -7))
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.44 + (ambientPulse ? 7 : -7))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -832,11 +854,27 @@ private struct RealmTrailSection: View {
         }
     }
 
-    private var realmBackgroundAsset: String {
+    private var realmFarAsset: String {
         switch chapterNumber {
-        case 1: return "EmeraldEnchantment"
-        case 2: return "CrystalAurora"
-        default: return "CelestialKingdom"
+        case 1: return "EmeraldFar"
+        case 2: return "CrystalFar"
+        default: return "CelestialFar"
+        }
+    }
+
+    private var realmMidAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldMid"
+        case 2: return "CrystalMid"
+        default: return "CelestialMid"
+        }
+    }
+
+    private var realmForegroundAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldForeground"
+        case 2: return "CrystalForeground"
+        default: return "CelestialForeground"
         }
     }
 

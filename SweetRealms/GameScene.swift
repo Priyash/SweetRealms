@@ -5,7 +5,18 @@ import GameCore
 private enum GemTextureFactory {
     static let textures: [GemKind: SKTexture] = {
         Dictionary(uniqueKeysWithValues: GemKind.allCases.map { kind in
-            let image = renderGem(kind)
+            let assetName: String
+            switch kind {
+            case .ruby: assetName = "Ruby"
+            case .sapphire: assetName = "Sapphire"
+            case .emerald: assetName = "Emerald"
+            case .citrine: assetName = "Citrine"
+            case .amethyst: assetName = "Amethyst"
+            case .pearl: assetName = "Pearl"
+            }
+            // Production art takes precedence; the vector renderer remains a safe
+            // fallback while optional platform-specific exports are being delivered.
+            let image = UIImage(named: assetName) ?? renderGem(kind)
             let texture = SKTexture(image: image)
             texture.filteringMode = .linear
             texture.usesMipmaps = true
@@ -462,22 +473,38 @@ final class GameScene: SKScene {
         node.addChild(sprite)
 
         if gem.power != .none {
-            let badge = SKShapeNode(circleOfRadius: cell * 0.13)
-            badge.position = CGPoint(x: cell * 0.24, y: -cell * 0.25)
-            badge.fillColor = UIColor(red: 1, green: 0.88, blue: 0.35, alpha: 1)
-            badge.strokeColor = .white
-            badge.lineWidth = 1.5
-            badge.glowWidth = 5
-            badge.zPosition = 3
-            node.addChild(badge)
-            let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-            label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
-            label.fontSize = cell * 0.18
-            label.fontColor = .white
-            label.verticalAlignmentMode = .center
-            label.position = badge.position
-            label.zPosition = 4
-            node.addChild(label)
+            let assetName: String
+            switch gem.power {
+            case .none: assetName = ""
+            case .row: assetName = "RocketHorizontal"
+            case .column: assetName = "RocketVertical"
+            case .prism: assetName = "RainbowPrism"
+            case .bomb: assetName = "MagicBomb"
+            }
+            if let image = UIImage(named: assetName) {
+                let power = SKSpriteNode(texture: SKTexture(image: image))
+                power.size = CGSize(width: cell * 0.48, height: cell * 0.48)
+                power.position = CGPoint(x: cell * 0.25, y: -cell * 0.25)
+                power.zPosition = 4
+                node.addChild(power)
+            } else {
+                let badge = SKShapeNode(circleOfRadius: cell * 0.13)
+                badge.position = CGPoint(x: cell * 0.24, y: -cell * 0.25)
+                badge.fillColor = UIColor(red: 1, green: 0.88, blue: 0.35, alpha: 1)
+                badge.strokeColor = .white
+                badge.lineWidth = 1.5
+                badge.glowWidth = 5
+                badge.zPosition = 3
+                node.addChild(badge)
+                let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+                label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
+                label.fontSize = cell * 0.18
+                label.fontColor = .white
+                label.verticalAlignmentMode = .center
+                label.position = badge.position
+                label.zPosition = 4
+                node.addChild(label)
+            }
         }
     }
 
@@ -489,13 +516,20 @@ final class GameScene: SKScene {
         } else {
             node = SKNode()
             node.name = "blocker-\(point.row)-\(point.column)"
-            let ice = SKShapeNode(rect: CGRect(x: -rect.width / 2 + 3, y: -rect.height / 2 + 3, width: rect.width - 6, height: rect.height - 6), cornerRadius: 8)
-            ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
-            ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
-            ice.lineWidth = 2.2
-            ice.glowWidth = 5
-            ice.zPosition = 5
-            node.addChild(ice)
+            if let image = UIImage(named: "IceBlocker") {
+                let ice = SKSpriteNode(texture: SKTexture(image: image))
+                ice.size = CGSize(width: rect.width * 0.94, height: rect.height * 0.94)
+                ice.zPosition = 5
+                node.addChild(ice)
+            } else {
+                let ice = SKShapeNode(rect: CGRect(x: -rect.width / 2 + 3, y: -rect.height / 2 + 3, width: rect.width - 6, height: rect.height - 6), cornerRadius: 8)
+                ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
+                ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
+                ice.lineWidth = 2.2
+                ice.glowWidth = 5
+                ice.zPosition = 5
+                node.addChild(ice)
+            }
             let crack = SKShapeNode()
             let path = CGMutablePath()
             path.move(to: CGPoint(x: -rect.width / 2 + 8, y: 8))

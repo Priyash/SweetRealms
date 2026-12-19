@@ -38,3 +38,25 @@ term, attribution and proof of purchase/permission before shipping any asset.
 The source architecture and event routing are in place, but the audio files,
 final mix/mastering, per-realm themes, accessibility review and device listening
 tests remain outstanding.
+
+
+## Production audio milestone — explicit release gate
+
+The runtime router and event hooks are an implementation foundation only. The following production content is still required before this milestone can be marked complete.
+
+### Required original audio pack
+- Core gameplay: swap, invalid move, match 3/4/5, cascade tiers, blocker hit/break, booster activation, victory, defeat and reward.
+- Realm music: distinct original looping themes for Emerald Enchantment, Crystal Aurora and Celestial Kingdom.
+- Realm ambience: forest/water/firefly layers, crystal shimmer/aurora layers, and celestial wind/temple layers.
+- Atlas feedback: node selection, level launch, star award, restoration reveal and chapter transition.
+
+### Production and integration requirements
+- Deliver clean loop points, normalized SFX, balanced frequency content and final mix/master.
+- Use compressed runtime formats with documented sample rate, bit rate, duration and loudness targets.
+- Synchronize effects to authoritative gameplay events, not guessed timers.
+- Keep music/effects preferences independent; respect interruption, silent mode, mute and accessibility behavior.
+- Bundle real files in the iOS target and verify missing-file behavior remains safe.
+- Record creator, source, license, territory, term, attribution and proof of permission for every shipped track.
+
+### Acceptance gate
+The milestone is not audio-complete until original or properly licensed audio files are bundled, all event cues are heard in the correct gameplay states, realm themes loop cleanly, settings persist, and listening checks pass on physical iPhones.

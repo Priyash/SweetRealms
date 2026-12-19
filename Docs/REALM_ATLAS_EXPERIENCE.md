@@ -1,0 +1,94 @@
+# Realm Atlas — Enchantment, Readability & Satisfaction Specification
+
+## Creative north star
+
+The Realm Atlas is the emotional home of SweetRealms. It should feel like a hand-crafted enchanted journey through three living places, not a menu containing thirty buttons. Each completed level visibly changes the world, and each new chapter feels like arriving somewhere genuinely different.
+
+Use the clarity and progression rhythm found in leading casual puzzle games such as Candy Crush Saga as genre reference: a winding route, legible numbered nodes, visible earned stars, a strong current-level focus, locked future stages, and a clear next action. Do not reproduce its map layout, characters, art, iconography, colours, UI trade dress or proprietary assets. SweetRealms owns the Heartlight motif, realm silhouettes, characters and visual language.
+
+## The five satisfaction layers on the atlas
+
+1. **Immediate delight — every glance:** rich realm colour, a readable route, jewel-like nodes, a few purposeful sparkles, depth from parallax and warm Heartlight glints. Keep decoration behind the route and never obscure names or tap targets.
+2. **Mastery — every result:** earned stars remain visible on the node; the player can understand their best performance; chapter and total progress are legible. Replaying may improve a star record but never downgrade it.
+3. **Progression — every few levels:** the traversed path brightens; the next landmark is previewed; landmark restoration changes the environment persistently. Levels 10, 20 and 30 are chapter finales with a distinct crown-node treatment and restoration reveal.
+4. **Discovery — each realm:** environmental details, optional artefacts and companion reactions reward curiosity. They are optional and never gate campaign completion or core power.
+5. **Emotional attachment — across sessions:** the companion reacts to meaningful progress; the world becomes more alive as landmarks return; returning players see what changed since their last visit. No manipulative streak pressure, forced social sharing or pay-to-win shortcuts.
+
+## Atlas hierarchy and navigation
+
+### First viewport
+- Header: title, close control, concise campaign progress.
+- Primary next-adventure card: current level number and authored title, one unmistakable Play action, accessible label and generous touch target.
+- Immediately below: active realm identity and its next restoration milestone.
+- The current level is automatically scrolled into view without an abrupt jump; respect Reduce Motion.
+
+### The route
+- One continuous, gently winding path through each 10-level realm.
+- Nodes have distinct locked, available/current, completed and chapter-finale states.
+- Completed nodes show one-to-three earned stars. Stars are persistent saved records, not decorative animation.
+- The current node receives the strongest contrast and a restrained beacon. Avoid continuous movement when Reduce Motion is enabled.
+- Locked nodes remain visible to communicate the journey ahead, but cannot be selected. Their disabled state must be clear in both colour and accessibility semantics.
+- Labels remain legible at narrow iPhone widths. Never make node meaning depend on colour alone.
+
+### Realm transitions
+Each act has a unique silhouette language and environmental palette:
+- **Emerald Enchantment (1–10):** layered heart-tree canopy, luminous flowers, turquoise waterfalls, warm windows, living roots and fireflies.
+- **Crystal Aurora (11–20):** floating crystal islands, translucent bridges, icy waterfalls, lavender mist and flowing aurora ribbons.
+- **Celestial Kingdom (21–30):** floating gardens, sun temples, coral clouds, warm sunrise gold and violet cosmic accents.
+
+The shared Heartlight motif ties the worlds together. Each realm must remain recognisable in silhouette and grayscale, not only by hue.
+
+## A memorable restoration loop
+
+At landmark levels 3/5/7/10, 13/15/17/20 and 23/25/27/30:
+1. The victory summary first settles and confirms the earned result.
+2. A short, skippable camera/lighting beat leads attention to the landmark.
+3. The landmark transforms from dormant/damaged to restored with a clear before/after silhouette.
+4. A realm-specific sound sting and restrained particle flourish support the reveal.
+5. The updated state is saved before the atlas is shown again.
+6. On return, the restored landmark remains changed; no repeated forced cinematic.
+
+Chapter finales at 10/20/30 receive the strongest unique treatment, a clear chapter-complete summary and the next realm teaser. The reward is communicated honestly and never obscures the level result.
+
+## Visual production language
+
+- Premium stylized 3D / hand-painted hybrid; consistent upper-left key light, cool ambient fill and restrained warm rim light.
+- Layered environment masters: distant sky, far architecture, midground landmarks, foreground foliage/rocks, atmosphere and separate route plane.
+- Parallax movement is subtle, bounded and disabled/reduced under Reduce Motion.
+- Use warm gold only for stars, important milestones and Heartlight accents. Avoid framing every control in gold.
+- Reserve high bloom for special moments; keep text and node edges crisp.
+- Keep the route, labels, star state and Play action readable over every background plane.
+- Export runtime planes and nodes at measured device sizes; do not decode 4K masters as oversized live UI textures.
+
+## Sound and haptics
+
+- A soft realm ambience establishes place without competing with gameplay.
+- Node selection has a short crystal tick; current-level selection has a warmer confirmation.
+- A milestone reveal has a unique realm sting; chapter finales have a distinct cadence.
+- Music and effects remain independently configurable; mute, interruption and Reduce Motion do not block progression.
+- Haptics are brief and optional, never the only confirmation.
+
+## Accessibility and usability gates
+
+- VoiceOver announces level number, title, lock/current/completed state, earned stars and restoration state.
+- The primary Play action is reachable and clearly labelled.
+- Dynamic Type and narrow-device layouts must not clip the route or hide the next action.
+- All meaningful states have shape/text/icon cues in addition to colour.
+- Reduce Motion removes ambient pulsing, parallax and nonessential celebratory motion while preserving clear state changes.
+- Tap targets meet comfortable iOS sizing; disabled nodes do not trigger actions.
+- Scrolling to the current level is stable after relaunch and saved-progress restoration.
+
+## Current implementation increment
+
+The current branch adds a dedicated **Your Next Adventure** card at the top of the atlas. It names the current level and gives a single Play action, rather than requiring the player to locate and tap the current node. A UI regression test verifies that the action is visible, accessible and returns to gameplay. The existing winding route, star records, three realm identities, next-landmark preview and restoration counters remain in place.
+
+## Acceptance evidence required
+
+- UI tests for all 30 nodes, locked/current/completed states, stars, next-adventure action and landmark progress.
+- Screenshots on small and large iPhone simulators for all three realms and key campaign states.
+- VoiceOver, Dynamic Type and Reduce Motion checks.
+- Physical-device review for frame pacing, memory, readability and perceived motion comfort.
+- Actual integrated original environment art and audio with rights/provenance records.
+- Human playtesting to assess memorability, emotional response and comprehension; CI alone cannot certify delight.
+
+The atlas is not production-art complete while it relies on procedural terrain or concept images. The first Emerald environment image is a 1279×720 style exploration, not a layered 3840×2160 master. All final assets must be authored, exported, integrated and reviewed before sign-off.

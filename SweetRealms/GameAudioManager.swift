@@ -22,11 +22,6 @@ enum GameAudioEvent: String {
     case starAward = "star_award"
     case restoration = "restoration"
     case chapterTransition = "chapter_transition"
-    case levelSelect = "level_select"
-    case levelLaunch = "level_launch"
-    case starAward = "star_award"
-    case restoration = "restoration"
-    case chapterTransition = "chapter_transition"
 }
 
 @MainActor

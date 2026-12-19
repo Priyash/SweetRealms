@@ -415,7 +415,7 @@ struct ContentView: View {
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("result.milestone")
                     Text("+\(game.victoryRewardCoins) COINS")
-                        .font(.system(.headline, design: .rounded).black())
+                        .font(.system(.headline, design: .rounded).weight(.black))
                         .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.38))
                         .accessibilityIdentifier("result.reward")
                     ShareLink(item: "I restored \(game.levelTitle) in Sweet Realms and earned \(game.lastVictoryStars) stars!") {

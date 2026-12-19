@@ -17,6 +17,8 @@ final class GameSession: ObservableObject {
     @Published private(set) var collectedCount: Int
     @Published private(set) var blockersRemaining = 0
     @Published private(set) var lastTurn: TurnResult?
+    @Published private(set) var levelStars: [Int: Int] = [:]
+    @Published private(set) var lastVictoryStars = 0
     @Published var selectedBooster: Booster?
     @Published var toast: String?
 
@@ -37,6 +39,16 @@ final class GameSession: ObservableObject {
     }
     private static let walletStateKey = "sr.walletState.v1"
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
+    private static let levelStarsKey = "sr.levelStars.v1"
+    private static let chapterFinaleLevels: Set<Int> = [10, 20, 30]
+    private static let restorationMilestones: [Int: String] = [
+        3: "Heartflowers bloom", 5: "Crystal bridge restored",
+        7: "Village lanterns awaken", 10: "Heart-tree castle awakens",
+        13: "Crystal garden illuminates", 15: "Floating bridge restored",
+        17: "Observatory lights awaken", 20: "Crystal Palace awakens",
+        23: "Celestial garden blooms", 25: "Sun bridge returns",
+        27: "Temple lights awaken", 30: "Celestial Crown restored"
+    ]
     private var appliedPurchaseTransactionIDs: Set<String>
     private var lifeTask: Task<Void, Never>?
     private let defaults: UserDefaults
@@ -48,6 +60,7 @@ final class GameSession: ObservableObject {
          startsLifeTimer: Bool = true) {
         self.defaults = defaults
         self.now = now
+        levelStars = Self.readLevelStars(from: defaults)
         let walletState = defaults.data(forKey: Self.walletStateKey)
             .flatMap { try? JSONDecoder().decode(WalletState.self, from: $0) }
         coins = (walletState?.coins ?? defaults.integer(forKey: "sr.coins")).clamped(to: 0...999999)
@@ -64,6 +77,7 @@ final class GameSession: ObservableObject {
         let levelDefinition = LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition
+        lastVictoryStars = (restored?.status == LevelStatus.won.rawValue) ? (levelStars[savedLevel] ?? 0) : 0
         moves = restored?.moves ?? levelDefinition.moves
         score = restored?.score ?? 0
         collectedCount = restored?.collectedCount ?? 0
@@ -94,6 +108,20 @@ final class GameSession: ObservableObject {
 
     var targetScore: Int { definition.scoreTarget }
     var regionTitle: String { definition.region }
+    var completedCampaignLevels: Int { min(30, max(0, highestUnlockedLevel - 1)) }
+    var totalCampaignStars: Int { (1...30).reduce(0) { $0 + (levelStars[$1] ?? 0) } }
+    var victoryMilestoneTitle: String? {
+        guard status == .won else { return nil }
+        return Self.restorationMilestones[level]
+    }
+    var victoryRewardCoins: Int { 80 + (Self.chapterFinaleLevels.contains(level) ? 200 : 0) }
+    func stars(for levelNumber: Int) -> Int { levelStars[levelNumber] ?? 0 }
+
+    func restoredLandmarkCount(in chapter: Int) -> Int {
+        let milestones: [[Int]] = [[3, 5, 7, 10], [13, 15, 17, 20], [23, 25, 27, 30]]
+        guard (1...milestones.count).contains(chapter) else { return 0 }
+        return milestones[chapter - 1].filter { $0 <= completedCampaignLevels }.count
+    }
     var levelTitle: String { definition.name }
     var progress: Double {
         let scoreProgress = min(1, Double(score) / Double(targetScore))
@@ -246,12 +274,23 @@ final class GameSession: ObservableObject {
 
     #if DEBUG
     /// Deterministic terminal-state fixture for UI journey automation only.
-    func configureTerminalStateForUITesting(_ terminalStatus: LevelStatus) {
+    func configureTerminalStateForUITesting(_ terminalStatus: LevelStatus, levelNumber: Int? = nil) {
+        if let levelNumber {
+            level = max(1, levelNumber)
+            defaults.set(level, forKey: "sr.level")
+            definition = LevelDesign.definition(for: level)
+            engine = GameEngine(blockers: definition.blockers)
+            moves = definition.moves
+            score = 0
+            collectedCount = 0
+            blockersRemaining = engine.blockers.count
+        }
         switch terminalStatus {
         case .won:
             score = targetScore
             collectedCount = definition.collectionTarget
             blockersRemaining = 0
+            lastVictoryStars = 3
             status = .won
         case .lost:
             moves = 0
@@ -261,6 +300,14 @@ final class GameSession: ObservableObject {
         case .playing:
             status = .playing
         }
+        persistProgress()
+    }
+
+    func configureCampaignProgressForUITesting() {
+        highestUnlockedLevel = 11
+        defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
+        for levelNumber in 1...10 { levelStars[levelNumber] = levelNumber == 1 ? 3 : 2 }
+        persistLevelStars()
         persistProgress()
     }
     #endif
@@ -293,10 +340,15 @@ final class GameSession: ObservableObject {
            collectedCount >= definition.collectionTarget,
            blockersRemaining == 0 {
             status = .won
+            recordVictoryStars()
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
             defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
-            addCoins(80)
-            toast = "Realm restored! +80 coins"
+            addCoins(victoryRewardCoins)
+            if let milestone = victoryMilestoneTitle {
+                toast = "\(milestone)! +\(victoryRewardCoins) coins"
+            } else {
+                toast = "Realm restored! +\(victoryRewardCoins) coins"
+            }
         } else if moves <= 0 {
             status = .lost
             lives = max(0, lives - 1)
@@ -316,7 +368,33 @@ final class GameSession: ObservableObject {
         status = .playing
         selectedBooster = nil
         lastTurn = nil
+        lastVictoryStars = 0
         persistProgress()
+    }
+
+    private func recordVictoryStars() {
+        let twoStarThreshold = max(1, Int(ceil(Double(definition.moves) * 0.25)))
+        let threeStarThreshold = max(twoStarThreshold, Int(ceil(Double(definition.moves) * 0.50)))
+        let earned = moves >= threeStarThreshold ? 3 : (moves >= twoStarThreshold ? 2 : 1)
+        lastVictoryStars = earned
+        levelStars[level] = max(levelStars[level] ?? 0, earned)
+        persistLevelStars()
+    }
+
+    private static func readLevelStars(from defaults: UserDefaults) -> [Int: Int] {
+        let stored = defaults.dictionary(forKey: levelStarsKey) ?? [:]
+        var result: [Int: Int] = [:]
+        for (key, rawValue) in stored {
+            guard let level = Int(key), level > 0,
+                  let stars = rawValue as? Int, (1...3).contains(stars) else { continue }
+            result[level] = stars
+        }
+        return result
+    }
+
+    private func persistLevelStars() {
+        defaults.set(Dictionary(uniqueKeysWithValues: levelStars.map { (String($0.key), $0.value) }),
+                     forKey: Self.levelStarsKey)
     }
 
     private static func isValid(_ save: ActiveLevelSave) -> Bool {

@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import UIKit
 
 enum GameAudioEvent: String {
     case swap = "swap"
@@ -79,7 +80,6 @@ final class GameAudioManager {
     }
 
     func playMatch(gemCount: Int, cascade: Int) {
-        if cascade > 1 { play(.cascade) }
         play(gemCount >= 5 ? .matchFive : (gemCount == 4 ? .matchFour : .matchThree))
     }
 
@@ -129,5 +129,21 @@ final class GameAudioManager {
             }
         }
         return nil
+    }
+}
+
+
+/// Haptics are independently configurable and never required to understand a move.
+enum GameHaptics {
+    private static let key = "sr.haptics.enabled"
+    static var enabled: Bool {
+        get { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+    static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        guard enabled else { return }
+        let generator = UIImpactFeedbackGenerator(style: style)
+        generator.prepare()
+        generator.impactOccurred()
     }
 }

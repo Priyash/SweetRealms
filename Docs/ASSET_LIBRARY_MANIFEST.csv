@@ -1,32 +1,28 @@
 asset_id,category,realm,logical_name,source_master,runtime_export,status,acceptance_notes
-gem.ruby,gem,shared,Ruby,2048px+ layered source,@2x/@3x transparent sprite,planned,Heart-cut silhouette and Heartlight core
-gem.sapphire,gem,shared,Sapphire,2048px+ layered source,@2x/@3x transparent sprite,planned,Hex crystal silhouette and snowflake facet
-gem.emerald,gem,shared,Emerald,2048px+ layered source,@2x/@3x transparent sprite,planned,Leaf-cut softened square silhouette
-gem.citrine,gem,shared,Citrine,2048px+ layered source,@2x/@3x transparent sprite,planned,Triangular sun-cut silhouette
-gem.amethyst,gem,shared,Amethyst,2048px+ layered source,@2x/@3x transparent sprite,planned,Flower crystal silhouette
-gem.pearl,gem,shared,Pearl,2048px+ layered source,@2x/@3x transparent sprite,planned,Crescent teardrop silhouette and aqua refraction
-special.rainbow_prism,special,shared,Rainbow Prism,2048px+ layered source,@2x/@3x transparent sprite,planned,Contained rainbow core and high rarity
-special.star_crystal,special,shared,Star Crystal,2048px+ layered source,@2x/@3x transparent sprite,planned,Eight-point crystal burst
-special.rocket_h,booster,shared,Horizontal Rocket,2048px+ layered source,@2x/@3x transparent sprite,planned,Direction readable at board scale
-special.rocket_v,booster,shared,Vertical Rocket,2048px+ layered source,@2x/@3x transparent sprite,planned,Direction readable at board scale
-special.magic_bomb,booster,shared,Magic Bomb,2048px+ layered source,@2x/@3x transparent sprite,planned,Amethyst star-core orb
-realm.emerald.master,environment,Emerald Enchantment,World master,3840x2160 layered source,parallax runtime planes,concept,Initial generated style frame is 1279x720 preview only
-realm.crystal.master,environment,Crystal Aurora,World master,3840x2160 layered source,parallax runtime planes,planned,Distinct floating crystal islands and aurora ribbons
-realm.celestial.master,environment,Celestial Kingdom,World master,3840x2160 layered source,parallax runtime planes,planned,Radiant sky temples and floating gardens
-companion.spark,character,shared,Spark companion,2048px+ layered source,animation-ready separated parts,planned,Original silhouette and expression set
-audio.swap,audio_sfx,shared,Swap,original WAV master,compressed runtime audio,planned,Short crystal glide
-audio.invalid_move,audio_sfx,shared,Invalid Move,original WAV master,compressed runtime audio,planned,Soft non-punitive tap
-audio.match_3,audio_sfx,shared,Match Three,original WAV master,compressed runtime audio,planned,Clear base match cue
-audio.match_4,audio_sfx,shared,Match Four,original WAV master,compressed runtime audio,planned,Richer tier cue
-audio.match_5,audio_sfx,shared,Match Five,original WAV master,compressed runtime audio,planned,Distinct high-value cue
-audio.cascade,audio_sfx,shared,Cascade,original WAV master,compressed runtime audio,planned,Escalating chain feedback
-audio.blocker_hit,audio_sfx,shared,Blocker Hit,original WAV master,compressed runtime audio,planned,Readable impact
-audio.blocker_break,audio_sfx,shared,Blocker Break,original WAV master,compressed runtime audio,planned,Crystal release
-audio.booster,audio_sfx,shared,Booster,original WAV master,compressed runtime audio,planned,Distinct activation cue
-audio.victory,audio_sfx,shared,Victory,original WAV master,compressed runtime audio,planned,Warm celebratory cadence
-audio.defeat,audio_sfx,shared,Defeat,original WAV master,compressed runtime audio,planned,Gentle recovery tone
-audio.reward,audio_sfx,shared,Reward,original WAV master,compressed runtime audio,planned,Positive reward cue
-audio.emerald_theme,audio_music,Emerald Enchantment,Realm Theme,original stereo master,looping compressed runtime audio,planned,Organic warmth
-audio.crystal_theme,audio_music,Crystal Aurora,Realm Theme,original stereo master,looping compressed runtime audio,planned,Glassy harmonic wonder
-audio.celestial_theme,audio_music,Celestial Kingdom,Realm Theme,original stereo master,looping compressed runtime audio,planned,Uplifting orchestral colour
-audio.realm_ambience,audio_ambience,all realms,Realm Ambience,original stems,looping compressed runtime audio,planned,Separate realm beds and atlas ambience
+gem.ruby,gem,shared,Ruby,original 512x512 SVG,Assets.xcassets/Gems/Ruby.imageset,integrated-catalog,Heart silhouette with gold filigree and ruby facets; consumed by GemTextureFactory
+gem.sapphire,gem,shared,Sapphire,original 512x512 SVG,Assets.xcassets/Gems/Sapphire.imageset,integrated-catalog,Hex crystal with snowflake facets; consumed by GemTextureFactory
+gem.emerald,gem,shared,Emerald,original 512x512 SVG,Assets.xcassets/Gems/Emerald.imageset,integrated-catalog,Leaf motif with vivid green facets; consumed by GemTextureFactory
+gem.citrine,gem,shared,Citrine,original 512x512 SVG,Assets.xcassets/Gems/Citrine.imageset,integrated-catalog,Triangular radiant sun crystal; consumed by GemTextureFactory
+gem.amethyst,gem,shared,Amethyst,original 512x512 SVG,Assets.xcassets/Gems/Amethyst.imageset,integrated-catalog,Multi-lobed violet crystal; consumed by GemTextureFactory
+gem.pearl,gem,shared,Pearl,original 512x512 SVG,Assets.xcassets/Gems/Pearl.imageset,integrated-catalog,Turquoise crescent crystal; consumed by GemTextureFactory
+special.rainbow_prism,special,shared,Rainbow Prism,original 512x512 SVG,Assets.xcassets/Specials/RainbowPrism.imageset,integrated-catalog,Prismatic core overlay for prism-powered gems
+special.star_crystal,special,shared,Star Crystal,original 512x512 SVG,Assets.xcassets/Specials/StarCrystal.imageset,integrated-catalog,High-rarity starburst illustration
+special.rocket_h,booster,shared,Horizontal Rocket,original 512x512 SVG,Assets.xcassets/Specials/RocketHorizontal.imageset,integrated-catalog,Direction-readable horizontal booster overlay
+special.rocket_v,booster,shared,Vertical Rocket,original 512x512 SVG,Assets.xcassets/Specials/RocketVertical.imageset,integrated-catalog,Direction-readable vertical booster overlay
+special.magic_bomb,booster,shared,Magic Bomb,original 512x512 SVG,Assets.xcassets/Specials/MagicBomb.imageset,integrated-catalog,Amethyst star-core orb overlay
+blocker.ice,blocker,shared,Ice Blocker,original 512x512 SVG,Assets.xcassets/Blockers/IceBlocker.imageset,board-integrated,Current board blocker render uses icy glass sprite with shape fallback
+blocker.chain_lock,blocker,shared,Chain Lock,original 512x512 SVG,Assets.xcassets/Blockers/ChainLock.imageset,codex-integrated,Available in collection Codex; GameCore blocker model currently has generic hit points only
+blocker.moss_stone,blocker,Emerald Enchantment,Moss Stone,original 512x512 SVG,Assets.xcassets/Blockers/MossStone.imageset,codex-integrated,Available in collection Codex; distinct leaf and flower material
+blocker.honey,blocker,shared,Honey Block,original 512x512 SVG,Assets.xcassets/Blockers/HoneyBlock.imageset,codex-integrated,Available in collection Codex; glossy honey material
+blocker.thorn_vine,blocker,Emerald Enchantment,Thorn Vine,original 512x512 SVG,Assets.xcassets/Blockers/ThornVine.imageset,codex-integrated,Available in collection Codex; spiked vine silhouette
+objective.blossom,objective,Emerald Enchantment,Blossom Objective,original 512x512 SVG,Assets.xcassets/Blockers/BlossomObjective.imageset,codex-integrated,Available in collection Codex; pink blossom target
+objective.gift_chest,objective,shared,Gift Chest,original 512x512 SVG,Assets.xcassets/Blockers/GiftChest.imageset,codex-integrated,Available in collection Codex; gold and amethyst reward chest
+realm.emerald.master,environment,Emerald Enchantment,Emerald Enchantment,original 1536x1024 SVG illustration,Assets.xcassets/Realms/EmeraldEnchantment.imageset,atlas-gameplay-integrated,Distinct heart-tree citadel waterfalls turquoise water and fuchsia blossoms; vector scene not a separated 4K layer source
+realm.crystal.master,environment,Crystal Aurora,Crystal Aurora,original 1536x1024 SVG illustration,Assets.xcassets/Realms/CrystalAurora.imageset,atlas-gameplay-integrated,Floating crystal citadel aurora and cyan waterfalls; vector scene not a separated 4K layer source
+realm.celestial.master,environment,Celestial Kingdom,Celestial Kingdom,original 1536x1024 SVG illustration,Assets.xcassets/Realms/CelestialKingdom.imageset,atlas-gameplay-integrated,Golden floating palace planetary sky and cloud gardens; vector scene not a separated 4K layer source
+companion.spark,character,shared,Spark,original 640x640 SVG illustration,Assets.xcassets/Companions/Spark.imageset,codex-integrated,Hero illustration in Codex; expression sprites and gameplay reactions remain outstanding
+audio.music.emerald,audio_music,Emerald Enchantment,Emerald Theme,procedural original composition,Audio/emerald_theme.m4a,build-generated,168 seconds AAC 112 kbps; generated before XcodeGen
+audio.music.crystal,audio_music,Crystal Aurora,Crystal Theme,procedural original composition,Audio/crystal_theme.m4a,build-generated,172 seconds AAC 112 kbps; generated before XcodeGen
+audio.music.celestial,audio_music,Celestial Theme,procedural original composition,Audio/celestial_theme.m4a,build-generated,186 seconds AAC 112 kbps; generated before XcodeGen
+audio.ambience.realm,audio_ambience,all realms,Realm Ambience,procedural original beds,Audio/*_ambience.m4a,build-generated,Separate Emerald Crystal Celestial and atlas ambience beds
+audio.sfx.core,audio_sfx,shared,Gameplay SFX,procedural original cues,Audio/*.m4a,build-generated,Swap invalid match 3/4/5 cascade blocker booster victory defeat reward and atlas progression cues

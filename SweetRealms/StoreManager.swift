@@ -2,6 +2,7 @@ import Foundation
 import StoreKit
 import Combine
 import GoogleMobileAds
+import UserMessagingPlatform
 import UIKit
 
 struct PendingPurchaseGrant: Identifiable, Equatable {
@@ -172,6 +173,7 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     @Published private(set) var isLoaded = false
     private var rewardedAd: RewardedAd?
     private var rewardHandler: (() -> Void)?
+    private var hasStartedMobileAds = false
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
     private static var isRunningUITests: Bool {
         ProcessInfo.processInfo.arguments.contains("--uitesting")
@@ -181,24 +183,37 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
         #if DEBUG
         return testAdUnitID
         #else
-        // Release ads remain disabled until the UMP consent flow is integrated
-        // and the publisher supplies production application/unit identifiers.
-        return nil
+        guard let unitID = Bundle.main.object(
+            forInfoDictionaryKey: "SweetRealmsRewardedAdUnitID"
+        ) as? String, !unitID.isEmpty else {
+            return nil
+        }
+        return unitID
         #endif
     }
 
     override init() {
         super.init()
-        // Keep external ad SDK startup out of deterministic UI automation.
-        // Release remains governed by its configured publisher and consent setup.
-        guard !Self.isRunningUITests, Self.configuredAdUnitID != nil else { return }
-        Task { _ = await MobileAds.shared.start(); await loadAd() }
+        // Consent must be gathered by ConsentManager before the SDK is started.
     }
 
     func isReady() -> Bool { isLoaded }
 
+    func startIfConsentAllowsAds() async {
+        guard !Self.isRunningUITests,
+              Self.configuredAdUnitID != nil,
+              ConsentInformation.shared.canRequestAds else { return }
+        if !hasStartedMobileAds {
+            hasStartedMobileAds = true
+            _ = await MobileAds.shared.start()
+        }
+        await loadAd()
+    }
+
     func loadAd() async {
-        guard !Self.isRunningUITests, let adUnitID = Self.configuredAdUnitID else {
+        guard !Self.isRunningUITests,
+              let adUnitID = Self.configuredAdUnitID,
+              ConsentInformation.shared.canRequestAds else {
             rewardedAd = nil
             isLoaded = false
             return
@@ -215,7 +230,9 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     }
 
     func showRewardedAd(onReward: @escaping () -> Void) {
-        guard let ad = rewardedAd, let presenter = topViewController() else { return }
+        guard ConsentInformation.shared.canRequestAds,
+              let ad = rewardedAd,
+              let presenter = topViewController() else { return }
         rewardHandler = onReward
         isLoaded = false
         ad.present(from: presenter) { [weak self] in

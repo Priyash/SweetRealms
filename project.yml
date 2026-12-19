@@ -34,6 +34,9 @@ targets:
           - Info.plist
           - GameEngine.swift
           - LevelDesign.swift
+    resources:
+      - path: SweetRealms/Assets.xcassets
+      - path: SweetRealms/Audio
     dependencies:
       - package: GameCore
         product: GameCore

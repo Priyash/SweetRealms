@@ -187,3 +187,12 @@ Each realm needs its own shape vocabulary, flora/architecture, atmospheric motio
 
 ### Current concept-sheet review
 The first generated gem sheet is an exploration only. It demonstrates saturated colour and glossy faceted surfaces, but its repeated heavy gold framing, mixed silhouettes, stray edge artefacts and black-looking background do not meet the production gate. Rebuild the family around the signature Heartlight / living-crystal language, export each gem and special separately with verified transparency, and integrate only after small-cell readability review.
+
+
+## Emerald Enchantment — signature colour and atmosphere
+
+Emerald's opening-world art must be more enchanting and memorable than a conventional green forest. The hero composition is an original fairytale citadel framed by an ancient sculptural heart-tree, tiered waterfalls, a turquoise pool, lush emerald/jade foliage, oversized pink/fuchsia/orchid blossom canopies, butterflies, warm golden windows and a luminous castle portal. The palette intentionally combines green, cyan, pink, violet and amber so the scene feels rich and colourful without becoming visually noisy.
+
+The castle and Heartlight portal are the focal anchors. Waterfalls and the garden path create a natural eye-line toward the citadel. Keep the brightest highlights selective; use cool violet-blue shadow depth and warm golden rim light to separate forms. Avoid monochrome green fog, constant full-screen bloom, and high-frequency particles behind text.
+
+Use separate environment planes for sky, distant forest, castle, waterfall/mist, heart-tree/blossoms, foreground garden and route. Route nodes and all interactive labels remain a separate UI layer. When the world art is behind active controls, protect readability with local contrast treatment rather than flattening the whole scene. This realm should remain recognisable from its castle / heart-tree / waterfall / blossom silhouette even without its title.

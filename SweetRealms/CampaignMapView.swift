@@ -29,6 +29,8 @@ struct CampaignMapView: View {
                 ScrollView(.vertical) {
                     VStack(spacing: 18) {
                         mapHeader
+                        mapIdentityPanel
+                        realmLegend
 
                         ForEach(0..<chapters.count, id: \.self) { chapterIndex in
                             let chapter = chapters[chapterIndex]
@@ -151,8 +153,133 @@ struct CampaignMapView: View {
             .padding(14)
             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.10), lineWidth: 1))
+
+            let currentLevel = LevelDesign.campaign[max(0, min(29, game.level - 1))]
+            Button {
+                onSelectLevel(game.level)
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 13)
+                            .fill(LinearGradient(
+                                colors: [Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30),
+                                         Color(red: 0.43, green: 0.25, blue: 0.68).opacity(0.32)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ))
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.54))
+                            .shadow(color: .yellow.opacity(0.42), radius: 7)
+                    }
+                    .frame(width: 46, height: 46)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("YOUR NEXT ADVENTURE")
+                            .font(.system(size: 8, weight: .black, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.48))
+                        Text("LEVEL \\(game.level)  ·  \\(currentLevel.name)")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text("Continue restoring the realm")
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.58))
+                    }
+
+                    Spacer(minLength: 4)
+
+                    HStack(spacing: 5) {
+                        Text("PLAY")
+                            .font(.system(size: 10, weight: .black, design: .rounded))
+                            .tracking(0.8)
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 10, weight: .black))
+                    }
+                    .foregroundStyle(Color(red: 0.16, green: 0.12, blue: 0.25))
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 10)
+                    .background(LinearGradient(
+                        colors: [Color(red: 1, green: 0.88, blue: 0.54),
+                                 Color(red: 1, green: 0.68, blue: 0.30)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ), in: Capsule())
+                    .shadow(color: .orange.opacity(0.24), radius: 8, y: 3)
+                }
+                .padding(11)
+                .background(
+                    LinearGradient(colors: [.white.opacity(0.10), .white.opacity(0.045)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 18)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 18)
+                    .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Play level \\(game.level), \\(currentLevel.name)")
+            .accessibilityIdentifier("campaign.map.playCurrent")
         }
     }
+    private var mapIdentityPanel: some View {
+        let level = max(1, min(30, game.level))
+        let chapter = (level - 1) / 10
+        let details = chapters[chapter]
+        let restored = min(4, max(0, (game.completedCampaignLevels - chapter * 10) / 2))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: chapter == 0 ? "leaf.fill" : (chapter == 1 ? "snowflake" : "sun.max.fill"))
+                    .font(.system(size: 13, weight: .black))
+                    .foregroundStyle(details.tint)
+                Text(details.title)
+                    .font(.system(size: 11, weight: .black, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(.white)
+                Spacer()
+                Text("ACT \(chapter + 1) · LEVEL \(level)")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .foregroundStyle(details.tint)
+            }
+            Text(details.subtitle)
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.62))
+            HStack(spacing: 5) {
+                ForEach(0..<4, id: \.self) { index in
+                    Capsule()
+                        .fill(index < restored ? details.tint : .white.opacity(0.12))
+                        .frame(height: 5)
+                }
+                Text("\(restored)/4 LANDMARKS")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.66))
+                    .padding(.leading, 5)
+            }
+        }
+        .padding(14)
+        .background(LinearGradient(colors: [details.deep.opacity(0.75), Color.white.opacity(0.055)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(details.tint.opacity(0.28), lineWidth: 1))
+    }
+
+    private var realmLegend: some View {
+        HStack(spacing: 8) {
+            Label("Restored", systemImage: "star.fill")
+                .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.42))
+            Spacer()
+            Label("Current", systemImage: "sparkle")
+                .foregroundStyle(Color.cyan)
+            Spacer()
+            Label("Locked", systemImage: "lock.fill")
+                .foregroundStyle(.white.opacity(0.48))
+        }
+        .font(.system(size: 9, weight: .bold, design: .rounded))
+        .padding(.horizontal, 5)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Legend: restored levels, current level, locked levels")
+    }
+
 }
 
 private struct RealmTrailSection: View {

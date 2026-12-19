@@ -80,8 +80,13 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["campaign.level.2"].isEnabled,
                        "Stages beyond the unlocked frontier must not be selectable.")
 
-        app.buttons["campaign.map.close"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 5))
+        let nextAdventure = app.buttons["campaign.map.playCurrent"]
+        XCTAssertTrue(nextAdventure.exists,
+                      "The atlas must give the player one clear, accessible next-adventure action.")
+        XCTAssertTrue(nextAdventure.label.contains("Level 1"))
+        nextAdventure.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 5),
+                      "The primary atlas action must launch the current unlocked level.")
     }
 
     func testCampaignHomeRendersCoreHUD() {

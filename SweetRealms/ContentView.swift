@@ -129,7 +129,7 @@ struct ContentView: View {
                     scheduleUITestTurn(scene: scene, game: game, attempt: 0)
                 }
                 #endif
-                GameAudioManager.shared.startMusic(named: "realm_theme")
+                GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level))
                 if launchArguments.contains("--uitesting-first-launch") {
                     tutorialCompleted = false
                     showingTutorial = true
@@ -145,16 +145,21 @@ struct ContentView: View {
                 case .active:
                     voiceOverSelection = nil
                     scene.recoverToAuthoritativeState()
+                    GameAudioManager.shared.resumeCurrentMusic()
                 case .inactive, .background:
                     voiceOverSelection = nil
                     scene.pauseForInterruption()
+                    GameAudioManager.shared.pauseMusic()
                 @unknown default:
                     voiceOverSelection = nil
                     scene.pauseForInterruption()
                 }
             }
             .onChange(of: game.status) { _, status in
-                if status == .playing { isShowingResult = false }
+                isShowingResult = status != .playing
+            }
+            .onChange(of: game.level) { _, level in
+                GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(level))
             }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
             .onChange(of: store.pendingGrants, initial: true) { _, grants in
@@ -190,12 +195,32 @@ struct ContentView: View {
     }
     #endif
 
+    private var activeRealmAccent: Color {
+        switch game.level {
+        case 1...10: Color(red: 0.48, green: 0.96, blue: 0.68)
+        case 11...20: Color(red: 0.48, green: 0.84, blue: 1.0)
+        default: Color(red: 1.0, green: 0.76, blue: 0.48)
+        }
+    }
+
     private var header: some View {
-        HStack {
+        HStack(spacing: 9) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13)
+                    .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.20, blue: 0.72), Color(red: 0.20, green: 0.12, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 42, height: 42)
+                RoundedRectangle(cornerRadius: 13)
+                    .stroke(LinearGradient(colors: [Color.yellow.opacity(0.85), .white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    .frame(width: 42, height: 42)
+                Image(systemName: "sparkles")
+                    .font(.system(size: 19, weight: .black))
+                    .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.78, blue: 0.42)], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: .pink.opacity(0.65), radius: 7)
+            }
             VStack(alignment: .leading, spacing: 1) {
-                Text("SWEET REALMS").font(.system(size: 20, weight: .black, design: .rounded)).tracking(2)
+                Text("SWEET REALMS").font(.system(size: 20, weight: .black, design: .rounded)).tracking(1.6)
                     .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.77, blue: 0.95)], startPoint: .top, endPoint: .bottom))
-                Text("THE ENCHANTED KINGDOM").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(2.5).foregroundStyle(.white.opacity(0.62))
+                Text("THE ENCHANTED KINGDOM").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(2.1).foregroundStyle(.white.opacity(0.62))
             }
             Spacer()
             currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
@@ -213,7 +238,7 @@ struct ContentView: View {
         VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(game.regionTitle).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(Color(red: 0.74, green: 0.86, blue: 1))
+                    Text(game.regionTitle).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(activeRealmAccent)
                     Text("Level \(game.level) · \(game.levelTitle)").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
                 }
                 Spacer()
@@ -227,7 +252,7 @@ struct ContentView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.black.opacity(0.32))
-                        Capsule().fill(LinearGradient(colors: [Color(red: 0.32, green: 0.94, blue: 0.72), Color(red: 0.32, green: 0.68, blue: 1)], startPoint: .leading, endPoint: .trailing)).frame(width: geo.size.width * game.progress)
+                        Capsule().fill(LinearGradient(colors: [activeRealmAccent, Color(red: 1, green: 0.82, blue: 0.48)], startPoint: .leading, endPoint: .trailing)).frame(width: geo.size.width * game.progress)
                     }
                 }.frame(height: 10)
                 Text("\(game.score)").font(.system(.caption, design: .rounded).bold()).monospacedDigit().foregroundStyle(.white)
@@ -239,9 +264,9 @@ struct ContentView: View {
                 .minimumScaleFactor(0.8)
         }
         .padding(14)
-        .background(LinearGradient(colors: [Color(red: 0.27, green: 0.20, blue: 0.48), Color(red: 0.13, green: 0.13, blue: 0.33)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
-        .shadow(color: .purple.opacity(0.3), radius: 14, y: 6)
+        .background(LinearGradient(colors: [Color(red: 0.34, green: 0.20, blue: 0.54), Color(red: 0.12, green: 0.09, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(LinearGradient(colors: [activeRealmAccent.opacity(0.65), Color.yellow.opacity(0.28), .white.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .shadow(color: activeRealmAccent.opacity(0.16), radius: 16, y: 7)
     }
 
     private var exposesVoiceOverControls: Bool {
@@ -381,7 +406,10 @@ struct ContentView: View {
                 .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
                 .accessibilityIdentifier("booster.\(booster.rawValue)")
             }
-        }.padding(10).background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 18))
+        }.padding(10)
+            .background(LinearGradient(colors: [Color(red: 0.20, green: 0.12, blue: 0.38), Color(red: 0.09, green: 0.07, blue: 0.23)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.yellow.opacity(0.20), lineWidth: 1))
+            .shadow(color: .purple.opacity(0.20), radius: 12, y: 5)
     }
 
     private var footer: some View {
@@ -426,11 +454,19 @@ struct ContentView: View {
 
     private var resultOverlay: some View {
         ZStack {
-            Color.black.opacity(0.65).ignoresSafeArea()
+            LinearGradient(colors: [Color(red: 0.055, green: 0.025, blue: 0.15).opacity(0.96),
+                                    Color(red: 0.12, green: 0.045, blue: 0.25).opacity(0.97)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
             VStack(spacing: 14) {
-                Image(systemName: game.status == .won ? "crown.fill" : "sparkles")
-                    .font(.system(size: 42))
-                    .foregroundStyle(Color(red: 1, green: 0.78, blue: 0.3))
+                ZStack {
+                    Circle().fill(Color.yellow.opacity(0.12)).frame(width: 92, height: 92)
+                    Circle().stroke(Color.yellow.opacity(0.28), lineWidth: 1).frame(width: 92, height: 92)
+                    Image(systemName: game.status == .won ? "crown.fill" : "sparkles")
+                        .font(.system(size: 42))
+                        .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.72, blue: 0.24)], startPoint: .top, endPoint: .bottom))
+                        .shadow(color: .yellow.opacity(0.55), radius: 16)
+                }
                 Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY")
                     .font(.system(size: 24, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
@@ -490,8 +526,9 @@ struct ContentView: View {
                 }
             }
             .padding(26)
-            .background(Color(red: 0.15, green: 0.12, blue: 0.34), in: RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.2), lineWidth: 1))
+            .background(LinearGradient(colors: [Color(red: 0.22, green: 0.13, blue: 0.42), Color(red: 0.10, green: 0.075, blue: 0.24)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28))
+            .overlay(RoundedRectangle(cornerRadius: 28).stroke(LinearGradient(colors: [Color.yellow.opacity(0.55), .white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+            .shadow(color: .purple.opacity(0.45), radius: 26, y: 12)
             .padding(30)
         }
     }
@@ -502,7 +539,7 @@ struct ContentView: View {
                 Section("Audio") {
                     Toggle("Background music", isOn: Binding(get: { GameAudioManager.shared.musicEnabled }, set: { enabled in
                         GameAudioManager.shared.musicEnabled = enabled
-                        if enabled { GameAudioManager.shared.startMusic(named: "realm_theme") }
+                        if enabled { GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level)) }
                     }))
                     Toggle("Sound effects", isOn: Binding(get: { GameAudioManager.shared.effectsEnabled }, set: { GameAudioManager.shared.effectsEnabled = $0 }))
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))

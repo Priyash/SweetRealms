@@ -67,17 +67,10 @@ jobs:
         id: gameplay-ui-tests
         if: matrix.device == 'iPhone 18 Pro'
         run: |
+          # The consolidated milestone PR is the single full validation point.
+          # Leave TEST_SELECTION empty so xcodebuild runs the complete UI suite.
           TEST_SELECTION=()
-          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
-            # Keep PR feedback fast: exercise the campaign atlas entry point and
-            # a complete win/advance journey. Run the full suite at milestone sign-off.
-            TEST_SELECTION+=(
-              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testCampaignMapShowsThirtyStagesAndLockedProgression"
-              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testWinResultCanAdvanceToNextLevel"
-            )
-          else
-            echo "Running the complete gameplay UI regression suite for milestone validation."
-          fi
+          echo "Running the complete gameplay UI regression suite for final milestone validation."
 
           xcodebuild test \
             -project SweetRealms.xcodeproj \

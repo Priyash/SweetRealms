@@ -16,9 +16,9 @@ struct CampaignMapView: View {
     let onSelectLevel: (Int) -> Void
 
     private let chapters: [(title: String, subtitle: String, tint: Color, deep: Color)] = [
-        ("VERDANT KINGDOM", "Where the first light awakens", Color(red: 0.34, green: 0.96, blue: 0.72), Color(red: 0.05, green: 0.32, blue: 0.29)),
-        ("FROSTSPIRE HIGHLANDS", "Follow the river of starlight", Color(red: 0.48, green: 0.83, blue: 1.0), Color(red: 0.06, green: 0.24, blue: 0.42)),
-        ("EMBERFALL CITADEL", "Climb toward the crown of flame", Color(red: 1.0, green: 0.57, blue: 0.38), Color(red: 0.39, green: 0.12, blue: 0.25))
+        ("EMERALD ENCHANTMENT", "Restore the heart of the enchanted forest", Color(red: 0.41, green: 0.93, blue: 0.48), Color(red: 0.035, green: 0.29, blue: 0.20)),
+        ("CRYSTAL AURORA", "Follow the light across floating crystal islands", Color(red: 0.31, green: 0.78, blue: 1.0), Color(red: 0.10, green: 0.17, blue: 0.43)),
+        ("CELESTIAL KINGDOM", "Rise through the clouds to the celestial crown", Color(red: 1.0, green: 0.72, blue: 0.35), Color(red: 0.30, green: 0.12, blue: 0.38))
     ]
 
     var body: some View {
@@ -320,7 +320,7 @@ private struct RealmTrailSection: View {
                                 shape.addLine(to: CGPoint(x: centerX + width * 0.72, y: baseY - height * 0.42))
                                 shape.closeSubpath()
                             case 2:
-                                // Frosted mountain peaks.
+                                // Floating crystal island silhouettes.
                                 shape.move(to: CGPoint(x: centerX - width, y: baseY))
                                 shape.addLine(to: CGPoint(x: centerX - width * 0.18, y: baseY - height))
                                 shape.addLine(to: CGPoint(x: centerX + width * 0.12, y: baseY - height * 0.56))
@@ -328,7 +328,7 @@ private struct RealmTrailSection: View {
                                 shape.addLine(to: CGPoint(x: centerX + width, y: baseY))
                                 shape.closeSubpath()
                             default:
-                                // Ember citadel towers and battlements.
+                                // Celestial palace towers rising above the cloud realm.
                                 shape.addRoundedRect(in: CGRect(x: centerX - width, y: baseY - height * 0.72,
                                                                 width: width * 2, height: height * 0.72),
                                                      cornerSize: CGSize(width: 4, height: 4))
@@ -579,8 +579,8 @@ private struct RealmTrailSection: View {
     private var chapterSymbol: String {
         switch chapterNumber {
         case 1: return "leaf.fill"
-        case 2: return "snowflake"
-        default: return "flame.fill"
+        case 2: return "sparkles"
+        default: return "sun.max.fill"
         }
     }
 }

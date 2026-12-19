@@ -211,6 +211,7 @@ struct ContentView: View {
                             }
                             .accessibilityLabel(voiceOverLabel(for: point))
                             .accessibilityValue(voiceOverSelection == point ? "Selected" : "Not selected")
+                            .accessibilityAddTraits(voiceOverSelection == point ? .isSelected : [])
                             .accessibilityHint(voiceOverSelection == point
                                 ? "Selected. Choose an adjacent jewel to swap."
                                 : "Double tap to select this cell.")

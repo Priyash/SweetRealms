@@ -809,7 +809,7 @@ final class GameScene: SKScene {
             // Keep the first committed event observable so UI tests can verify
             // interruption recovery and that terminal overlays wait for settlement.
             advanceResolutionEvents(events, index: index + 1, generation: generation,
-                                    after: holdsTurnForUITest ? 1.5 : 0.01)
+                                    after: holdsTurnForUITest ? 8.0 : 0.01)
         case .cascadeStarted:
             if event.cascadeIndex > 1 {
                 GameAudioManager.shared.play(.cascade)

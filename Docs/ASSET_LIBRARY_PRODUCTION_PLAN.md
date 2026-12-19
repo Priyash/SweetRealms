@@ -106,3 +106,39 @@ The first Emerald Enchantment environment image is an art-direction exploration,
 ## Completion definition
 
 This milestone is complete only when the required original/licensed files are actually in the repository or documented source-art delivery, are bundled and referenced by the app, all three realms and core gameplay states are represented, audio is integrated, provenance is complete, and visual/audio/performance acceptance passes. A manifest, placeholder, concept sheet or procedural drawing alone does not satisfy completion.
+
+
+## Reference image alignment — 2026-12-19
+
+The supplied SweetRealms development board is the north-star composition reference, not a claim about shipped content. Preserve its strongest design cues while translating them into production-ready assets and responsive in-game screens:
+
+- Six core gems read as distinct silhouettes first, with saturated jewel colours, inner light and restrained Heartlight glints.
+- Special pieces use different silhouettes and energetic but bounded effects; blockers communicate material and damage state clearly.
+- Spark is a friendly, expressive original companion with a compact reusable expression/pose set.
+- The three realm frames must be immediately distinguishable: lush green heart-tree waterfalls; blue-violet crystalline islands and aurora; warm gold/violet celestial floating gardens and temples.
+- Keep the UI on a deep violet stage with bright warm-white type, crisp readable labels, restrained gold framing and clear small-screen hierarchy. Use the board as the gameplay focal point; do not literally reproduce the dense reference sheet as a phone screen.
+- Treat the reference soundtrack panel as a content checklist: three separate realm themes, realm ambience and an event-mapped gameplay SFX library. The image is not an audio asset.
+
+### Production order and review gates
+
+1. Lock approved style frames for each realm, all six gem silhouettes, special pieces and Spark before bulk export.
+2. Integrate assets into the existing asset catalog using semantic names; add a provenance row and technical metadata for every delivered source/runtime pair.
+3. Replace procedural map/environment presentation with realm artwork in measured parallax layers; include dormant/restored landmark states and confirm the 30-stage route remains legible above the art.
+4. Replace gameplay piece placeholders consistently across board, rewards, collection and previews. Verify at actual 8×8 cell size and in greyscale.
+5. Add original event SFX and separate Emerald, Crystal and Celestial theme/ambience files to the app Audio resources; use runtime track identifiers that match the active realm and menu/gameplay context.
+6. Validate each event-to-cue mapping, looping, volume settings, interruption recovery, silent/missing-file behavior and physical-device playback. No generated scratch track or empty manifest row counts as completion.
+
+### Reference-to-release acceptance matrix
+
+| Reference area | Required implementation evidence |
+|---|---|
+| Gem Collection | Six original, integrated, visually distinct sprites with tested small-size contrast |
+| Special Pieces & Combos | Original special/booster sprites and event-synchronized VFX/SFX |
+| Blockers & Objectives | Material-specific art, staged damage/break states and objective icons |
+| Companion — Spark | Original character master, expression set, separated animation parts and integrated reactions |
+| Three realm panels | Three layered environment masters and optimized runtime parallax exports |
+| UI & Game Screens | Actual in-app atlas, level start, gameplay, result and collection screens, not a static composite |
+| VFX & Animation | Reusable bounded effects with anticipation/impact/settle and Reduce Motion alternatives |
+| Audio | Three distinct realm themes, ambience and mapped gameplay/atlas SFX with rights ledger |
+
+A reference panel, static mockup, vector placeholder, empty Audio directory or runtime audio router alone does not satisfy the relevant gate.

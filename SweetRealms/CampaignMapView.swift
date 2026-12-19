@@ -681,11 +681,11 @@ private struct RealmTrailSection: View {
                                     if completed {
                                         HStack(spacing: 1) {
                                             ForEach(0..<3, id: \.self) { index in
-                                                Image(systemName: index < earnedStars ? "star.fill" : "star")
-                                                    .font(.system(size: 7, weight: .black))
-                                                    .foregroundStyle(index < earnedStars
-                                                        ? Color(red: 1, green: 0.84, blue: 0.35)
-                                                        : .white.opacity(0.24))
+                                                Image("StarReward")
+                                                    .resizable()
+                                                    .scaledToFit()
+                                                    .frame(width: 8, height: 8)
+                                                    .opacity(index < earnedStars ? 1 : 0.18)
                                             }
                                         }
                                         .offset(y: 18)

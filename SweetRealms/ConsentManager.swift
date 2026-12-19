@@ -19,6 +19,17 @@ final class ConsentManager: ObservableObject {
     func gatherConsent() async {
         guard !hasStartedGatheringConsent else { return }
         hasStartedGatheringConsent = true
+
+        // UI automation must not present a live UMP web form over the app.
+        // Consent remains fail-closed: no ad requests are permitted in tests.
+        if ProcessInfo.processInfo.arguments.contains("--uitesting") {
+            canRequestAds = false
+            isPrivacyOptionsRequired = false
+            isReady = true
+            didGatherConsent = true
+            return
+        }
+
         guard hasConfiguredPublisherApplicationID else {
             // Fail closed: the repository currently contains Google's test app ID.
             // Release ads remain disabled until a real publisher app ID is supplied.

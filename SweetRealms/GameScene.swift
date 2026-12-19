@@ -185,6 +185,8 @@ private enum GemTextureFactory {
 
 final class GameScene: SKScene {
     var session: GameSession?
+    var onTurnAnimationSettled: (() -> Void)?
+    var isTurnAnimating: Bool { isAnimatingTurn }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?
     private var isAnimatingTurn = false
@@ -634,6 +636,7 @@ final class GameScene: SKScene {
         isAnimatingTurn = false
         removeAllActions()
         cancelActionsRecursively(in: self)
+        removeTransientEffects()
         isPaused = true
     }
 
@@ -646,14 +649,23 @@ final class GameScene: SKScene {
         isAnimatingTurn = false
         removeAllActions()
         cancelActionsRecursively(in: self)
+        removeTransientEffects()
         isPaused = false
         view?.isPaused = false
         drawBoard(animateGems: false)
+        onTurnAnimationSettled?()
     }
 
     private func cancelActionsRecursively(in node: SKNode) {
         node.removeAllActions()
         for child in node.children { cancelActionsRecursively(in: child) }
+    }
+
+    private func removeTransientEffects() {
+        for node in children where node.name?.hasPrefix("fx.") == true {
+            node.removeAllActions()
+            node.removeFromParent()
+        }
     }
 
     @discardableResult
@@ -667,6 +679,7 @@ final class GameScene: SKScene {
         guard generation == animationGeneration else { return }
         drawBoard()
         isAnimatingTurn = false
+        onTurnAnimationSettled?()
     }
 
     /// Performs VoiceOver swaps through the same authoritative session and animation path as touch input.

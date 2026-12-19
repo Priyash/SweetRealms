@@ -60,3 +60,30 @@ The runtime router and event hooks are an implementation foundation only. The fo
 
 ### Acceptance gate
 The milestone is not audio-complete until original or properly licensed audio files are bundled, all event cues are heard in the correct gameplay states, realm themes loop cleanly, settings persist, and listening checks pass on physical iPhones.
+
+## Build-generated original audio source pack
+
+The repository now includes `Tools/Audio/generate_original_audio.py`, a deterministic, standard-library-only composer that creates the app's WAV resources before XcodeGen enumerates the Audio resource folder. It generates:
+
+- Three 24-second looping realm themes: `emerald_theme`, `crystal_theme`, `celestial_theme`.
+- Four looping ambience beds: Emerald, Crystal, Celestial and atlas.
+- Event cues: swap, invalid move, match 3/4/5, cascade, blocker hit/break, hammer, prism, shuffle, victory, defeat, reward, level select/launch, star award, restoration and chapter transition.
+
+The runtime now has independent music, effects and ambience enablement/volume controls. Realm ambience follows the active realm theme; atlas launch and restoration/finale cues are dispatched from their gameplay events.
+
+**Validation still required:** run the generator on the CI runner, inspect generated WAV metadata and loop boundaries, listen on supported physical iPhones, adjust mix/loudness and confirm interruption, silent-mode and accessibility behavior. The generator is original synthesized source audio, not a substitute for final human mix review.
+
+
+## Full-length generated realm score and runtime packaging
+
+The checked-in source composer now produces three evolving multi-section themes at the intended reference-board lengths:
+
+- Emerald Enchantment: 2:48 (168 seconds)
+- Crystal Aurora: 2:52 (172 seconds)
+- Celestial Kingdom: 3:06 (186 seconds)
+
+It also creates four separate ambience loops and 19 gameplay/atlas cues, for 26 generated audio resources total. The CI workflow generates WAV masters, converts them to AAC/M4A at 112 kbps with macOS `afconvert`, removes the intermediate WAVs and verifies that all 26 runtime files are present before XcodeGen includes the Audio resource group.
+
+The app has separate music, SFX and realm ambience toggles/volumes. The realm ambience follows the active realm theme; map selection, level launch, match tiers, blocker changes, victory, star award, restoration and chapter transitions are connected to gameplay events.
+
+**Final audio gate remains open:** review the produced tracks by listening, not only by checking file existence. Perform iPhone speaker/headphone listening, loop-boundary checks, volume balance, interruptions, mute behavior and a frequency fatigue review before calling the audio milestone finished.

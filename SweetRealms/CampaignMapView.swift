@@ -29,6 +29,8 @@ struct CampaignMapView: View {
                 ScrollView(.vertical) {
                     VStack(spacing: 18) {
                         mapHeader
+                        mapIdentityPanel
+                        realmLegend
 
                         ForEach(0..<chapters.count, id: \.self) { chapterIndex in
                             let chapter = chapters[chapterIndex]
@@ -64,6 +66,7 @@ struct CampaignMapView: View {
                     .padding(.top, 14)
                     .padding(.bottom, 36)
                 }
+                .coordinateSpace(name: "campaignAtlasScroll")
                 .scrollIndicators(.hidden)
                 .onAppear {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
@@ -80,6 +83,12 @@ struct CampaignMapView: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("campaign.map")
+        .onAppear {
+            GameAudioManager.shared.startAmbience(named: "atlas_ambience")
+        }
+        .onDisappear {
+            GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level))
+        }
     }
 
     private var mapHeader: some View {
@@ -151,8 +160,132 @@ struct CampaignMapView: View {
             .padding(14)
             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.10), lineWidth: 1))
+
+            Button {
+                onSelectLevel(game.level)
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 13)
+                            .fill(LinearGradient(
+                                colors: [Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30),
+                                         Color(red: 0.43, green: 0.25, blue: 0.68).opacity(0.32)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ))
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.54))
+                            .shadow(color: .yellow.opacity(0.42), radius: 7)
+                    }
+                    .frame(width: 46, height: 46)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("YOUR NEXT ADVENTURE")
+                            .font(.system(size: 8, weight: .black, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.48))
+                        Text("LEVEL \\(game.level)  ·  \\(currentLevel.name)")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text("Continue restoring the realm")
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.58))
+                    }
+
+                    Spacer(minLength: 4)
+
+                    HStack(spacing: 5) {
+                        Text("PLAY")
+                            .font(.system(size: 10, weight: .black, design: .rounded))
+                            .tracking(0.8)
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 10, weight: .black))
+                    }
+                    .foregroundStyle(Color(red: 0.16, green: 0.12, blue: 0.25))
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 10)
+                    .background {
+                        Image("PlayButton")
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    .frame(width: 96, height: 38)
+                    .shadow(color: .green.opacity(0.30), radius: 8, y: 3)
+                }
+                .padding(11)
+                .background(
+                    LinearGradient(colors: [.white.opacity(0.10), .white.opacity(0.045)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 18)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 18)
+                    .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Level \\(game.level) — Play \\(currentLevel.name)")
+            .accessibilityIdentifier("campaign.map.playCurrent")
         }
     }
+    private var mapIdentityPanel: some View {
+        let level = max(1, min(30, game.level))
+        let chapter = (level - 1) / 10
+        let details = chapters[chapter]
+        let restored = min(4, max(0, (game.completedCampaignLevels - chapter * 10) / 2))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: chapter == 0 ? "leaf.fill" : (chapter == 1 ? "snowflake" : "sun.max.fill"))
+                    .font(.system(size: 13, weight: .black))
+                    .foregroundStyle(details.tint)
+                Text(details.title)
+                    .font(.system(size: 11, weight: .black, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(.white)
+                Spacer()
+                Text("ACT \(chapter + 1) · LEVEL \(level)")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .foregroundStyle(details.tint)
+            }
+            Text(details.subtitle)
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.62))
+            HStack(spacing: 5) {
+                ForEach(0..<4, id: \.self) { index in
+                    Capsule()
+                        .fill(index < restored ? details.tint : .white.opacity(0.12))
+                        .frame(height: 5)
+                }
+                Text("\(restored)/4 LANDMARKS")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.66))
+                    .padding(.leading, 5)
+            }
+        }
+        .padding(14)
+        .background(LinearGradient(colors: [details.deep.opacity(0.75), Color.white.opacity(0.055)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(details.tint.opacity(0.28), lineWidth: 1))
+    }
+
+    private var realmLegend: some View {
+        HStack(spacing: 8) {
+            Label("Restored", systemImage: "star.fill")
+                .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.42))
+            Spacer()
+            Label("Current", systemImage: "sparkle")
+                .foregroundStyle(Color.cyan)
+            Spacer()
+            Label("Locked", systemImage: "lock.fill")
+                .foregroundStyle(.white.opacity(0.48))
+        }
+        .font(.system(size: 9, weight: .bold, design: .rounded))
+        .padding(.horizontal, 5)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Legend: restored levels, current level, locked levels")
+    }
+
 }
 
 private struct RealmTrailSection: View {
@@ -172,6 +305,8 @@ private struct RealmTrailSection: View {
     private let horizontalTrail: [CGFloat] = [0.50, 0.23, 0.50, 0.77, 0.50, 0.20, 0.42, 0.78, 0.58, 0.31]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var ambientPulse = false
+    @State private var routeGlowProgress: CGFloat = 0
+    @State private var scrollRelativeY: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -292,17 +427,89 @@ private struct RealmTrailSection: View {
                             endPoint: .bottomTrailing
                         ))
 
+                    Image(realmFarAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
+                        .opacity(ambientPulse ? 0.31 : 0.23)
+                        .overlay(LinearGradient(
+                            colors: [deepTint.opacity(0.34), deepTint.opacity(0.58), deepTint.opacity(0.72)],
+                            startPoint: .top, endPoint: .bottom
+                        ))
+                        .offset(x: reduceMotion ? 0 : (ambientPulse ? 5 : -5),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.10 + (ambientPulse ? -3 : 3))
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+
+                    Image(realmMidAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
+                        .opacity(ambientPulse ? 0.62 : 0.54)
+                        .offset(x: reduceMotion ? 0 : (ambientPulse ? -3 : 3),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.22 + (ambientPulse ? 2 : -2))
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+
+                    Image(realmForegroundAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
+                        .opacity(ambientPulse ? 0.56 : 0.48)
+                        .offset(x: reduceMotion ? 0 : (ambientPulse ? 6 : -6),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.34 + (ambientPulse ? 4 : -4))
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+
+                    Image(realmAtmosphereAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
+                        .opacity(ambientPulse ? 0.43 : 0.30)
+                        .blendMode(.screen)
+                        .offset(x: reduceMotion ? 0 : (ambientPulse ? -10 : 10),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.44 + (ambientPulse ? 7 : -7))
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+
+                    if restoredCount > 0 {
+                        Image(realmRestorationAsset)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geometry.size.width, height: height)
+                            .clipped()
+                            .opacity(min(0.78, 0.18 + Double(restoredCount) * 0.15))
+                            .blendMode(.screen)
+                            .offset(x: reduceMotion ? 0 : (ambientPulse ? 2 : -2),
+                                    y: reduceMotion ? 0 : -scrollRelativeY * 0.28)
+                            .clipShape(RoundedRectangle(cornerRadius: 24))
+                            .accessibilityHidden(true)
+                    }
+
                     Circle()
-                        .fill(tint.opacity(0.11))
-                        .frame(width: 170, height: 170)
+                        .fill(tint.opacity(ambientPulse ? 0.16 : 0.08))
+                        .frame(width: 205, height: 205)
+                        .blur(radius: 38)
+                        .offset(x: geometry.size.width * (ambientPulse ? 0.42 : 0.35),
+                                y: height * (ambientPulse ? 0.47 : 0.53))
+                    Circle()
+                        .fill(Color(red: 1, green: 0.62, blue: 0.90).opacity(ambientPulse ? 0.075 : 0.035))
+                        .frame(width: 148, height: 148)
                         .blur(radius: 34)
-                        .offset(x: geometry.size.width * 0.40, y: height * 0.48)
+                        .offset(x: geometry.size.width * (ambientPulse ? 0.12 : 0.18),
+                                y: height * (ambientPulse ? 0.76 : 0.70))
 
                     Canvas { context, size in
                         // Layer small realm landmarks behind the route so each act
                         // reads as a place to explore, not a list of buttons.
                         for landmark in 0..<5 {
-                            let centerX = CGFloat((landmark * 83 + chapterNumber * 41 + 28) % max(1, Int(size.width)))
+                            let baseCenterX = CGFloat((landmark * 83 + chapterNumber * 41 + 28) % max(1, Int(size.width)))
+                            let depth = CGFloat((landmark % 3) + 1)
+                            let centerX = baseCenterX + (reduceMotion ? 0 : (ambientPulse ? 1 : -1) * depth * 2.2)
                             let baseY = CGFloat(116 + landmark * 152)
                             let width = CGFloat(34 + (landmark % 3) * 9)
                             let height = CGFloat(42 + (landmark % 2) * 22)
@@ -397,9 +604,9 @@ private struct RealmTrailSection: View {
                                            style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [2, 7]))
                         }
 
-                        context.stroke(trail, with: .color(tint.opacity(0.14)),
-                                       style: StrokeStyle(lineWidth: 16, lineCap: .round, lineJoin: .round))
-                        context.stroke(trail, with: .color(tint.opacity(0.72)),
+                        context.stroke(trail, with: .color(tint.opacity(ambientPulse ? 0.23 : 0.13)),
+                                       style: StrokeStyle(lineWidth: ambientPulse ? 19 : 15, lineCap: .round, lineJoin: .round))
+                        context.stroke(trail, with: .color(tint.opacity(ambientPulse ? 0.92 : 0.62)),
                                        style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [3, 8]))
                         for index in 0..<32 {
                             let x = CGFloat((index * 43 + chapterNumber * 17) % max(1, Int(size.width)))
@@ -410,6 +617,27 @@ private struct RealmTrailSection: View {
                         }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 24))
+
+                    // A small Heartlight spark travels along the unlocked candy trail.
+                    if !reduceMotion && unlockedCount > 1 {
+                        let stepCount = CGFloat(unlockedCount - 1)
+                        let routePosition = routeGlowProgress * stepCount
+                        let segment = min(unlockedCount - 2, Int(routePosition))
+                        let fraction = routePosition - CGFloat(segment)
+                        let start = CGPoint(x: geometry.size.width * horizontalTrail[segment],
+                                            y: 38 + CGFloat(segment) * 82)
+                        let end = CGPoint(x: geometry.size.width * horizontalTrail[segment + 1],
+                                          y: 38 + CGFloat(segment + 1) * 82)
+                        let x = start.x + (end.x - start.x) * fraction
+                        let y = start.y + (end.y - start.y) * fraction
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 8, height: 8)
+                            .shadow(color: tint, radius: 12)
+                            .shadow(color: .white, radius: 4)
+                            .position(x: x, y: y)
+                            .accessibilityHidden(true)
+                    }
 
                     // Realm-specific floating landmarks make the trail feel inhabited.
                     ForEach(0..<5, id: \.self) { landmark in
@@ -424,6 +652,32 @@ private struct RealmTrailSection: View {
                             .accessibilityHidden(true)
                     }
 
+                    // Emerald's butterfly spirits drift between blossoms; in the
+                    // other realms the same sprites read as tiny Heartlight moths.
+                    // They live on the atmosphere plane, never over the level hit targets.
+                    ForEach(0..<4, id: \.self) { index in
+                        Image("ButterflySparkle")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: CGFloat(17 + (index % 2) * 7),
+                                   height: CGFloat(17 + (index % 2) * 7))
+                            .shadow(color: tint.opacity(0.52), radius: 8)
+                            .position(
+                                x: geometry.size.width * [0.16, 0.84, 0.28, 0.72][index],
+                                y: CGFloat(170 + index * 188)
+                            )
+                            .offset(
+                                x: reduceMotion ? 0 : (ambientPulse ? 9 : -9) * CGFloat(index.isMultiple(of: 2) ? 1 : -1),
+                                y: reduceMotion ? 0 : -scrollRelativeY * 0.10 + (ambientPulse ? -7 : 7)
+                            )
+                            .rotationEffect(.degrees(reduceMotion ? 0 : (ambientPulse ? 8 : -8)))
+                            .opacity(ambientPulse ? 0.82 : 0.52)
+                            .animation(.easeInOut(duration: 2.7 + Double(index) * 0.32)
+                                .repeatForever(autoreverses: true), value: ambientPulse)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+
                     ForEach(Array(levels.enumerated()), id: \.offset) { offset, level in
                         let levelNumber = startLevel + offset
                         let unlocked = levelNumber <= highestUnlockedLevel
@@ -435,6 +689,7 @@ private struct RealmTrailSection: View {
 
                         VStack(spacing: 4) {
                             Button {
+                                GameAudioManager.shared.play(.levelSelect)
                                 onSelect(levelNumber)
                             } label: {
                                 ZStack {
@@ -442,7 +697,28 @@ private struct RealmTrailSection: View {
                                         .fill(unlocked
                                               ? LinearGradient(colors: [tint, tint.opacity(0.66)], startPoint: .topLeading, endPoint: .bottomTrailing)
                                               : LinearGradient(colors: [Color(red: 0.30, green: 0.30, blue: 0.40), Color(red: 0.15, green: 0.16, blue: 0.26)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    Circle().stroke(.white.opacity(unlocked ? 0.88 : 0.18), lineWidth: current ? 3 : 1.2)
+                                    Circle().stroke(
+                                        LinearGradient(
+                                            colors: unlocked
+                                                ? [Color.white.opacity(0.98), Color(red: 1, green: 0.82, blue: 0.42).opacity(0.92), tint.opacity(0.72)]
+                                                : [.white.opacity(0.22), .white.opacity(0.08)],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: current ? 3 : 1.4
+                                    )
+                                    // Glossy top facet and tiny jewel glint keep the
+                                    // level tokens dimensional while preserving their numeral.
+                                    Ellipse()
+                                        .fill(LinearGradient(colors: [.white.opacity(unlocked ? 0.44 : 0.12), .white.opacity(0.01)],
+                                                             startPoint: .top, endPoint: .bottom))
+                                        .frame(width: current ? 35 : 30, height: 10)
+                                        .offset(y: current ? -17 : -14)
+                                        .blur(radius: 1)
+                                    Image(systemName: "sparkle")
+                                        .font(.system(size: current ? 10 : 7, weight: .black))
+                                        .foregroundStyle(Color.white.opacity(unlocked ? 0.95 : 0.25))
+                                        .offset(x: current ? 17 : 14, y: current ? -16 : -14)
                                     if current {
                                         Circle().stroke(tint.opacity(0.72), lineWidth: 2.2)
                                             .padding(-6)
@@ -472,11 +748,11 @@ private struct RealmTrailSection: View {
                                     if completed {
                                         HStack(spacing: 1) {
                                             ForEach(0..<3, id: \.self) { index in
-                                                Image(systemName: index < earnedStars ? "star.fill" : "star")
-                                                    .font(.system(size: 7, weight: .black))
-                                                    .foregroundStyle(index < earnedStars
-                                                        ? Color(red: 1, green: 0.84, blue: 0.35)
-                                                        : .white.opacity(0.24))
+                                                Image("StarReward")
+                                                    .resizable()
+                                                    .scaledToFit()
+                                                    .frame(width: 8, height: 8)
+                                                    .opacity(index < earnedStars ? 1 : 0.18)
                                             }
                                         }
                                         .offset(y: 18)
@@ -485,7 +761,7 @@ private struct RealmTrailSection: View {
                                 .frame(width: current ? 62 : 54, height: current ? 62 : 54)
                                 .shadow(color: unlocked ? tint.opacity(current ? 0.54 : 0.25) : .clear,
                                         radius: current ? 15 : 7, y: 3)
-                                .scaleEffect(current ? 1.04 : 1)
+                                .scaleEffect(current ? (ambientPulse && !reduceMotion ? 1.075 : 1.035) : (completed && ambientPulse && !reduceMotion ? 1.018 : 1))
                             }
                             .buttonStyle(.plain)
                             .disabled(!unlocked)
@@ -520,6 +796,12 @@ private struct RealmTrailSection: View {
                             }
                         }
                         .position(x: x, y: y + 28)
+                        // Small depth offsets make every step on the winding route
+                        // float independently like a living candy-world path.
+                        .offset(
+                            x: reduceMotion ? 0 : (ambientPulse ? 1 : -1) * CGFloat((offset % 3) + 1) * 1.35,
+                            y: reduceMotion ? 0 : (ambientPulse ? -1 : 1) * CGFloat((offset % 4) + 1) * 1.15
+                        )
                     }
                 }
                 .frame(height: height)
@@ -528,12 +810,27 @@ private struct RealmTrailSection: View {
         }
         .padding(13)
         .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 28))
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear {
+                        scrollRelativeY = proxy.frame(in: .named("campaignAtlasScroll")).minY
+                    }
+                    .onChange(of: proxy.frame(in: .named("campaignAtlasScroll")).minY) { _, value in
+                        scrollRelativeY = value
+                    }
+            }
+        }
         .overlay(RoundedRectangle(cornerRadius: 28).stroke(tint.opacity(0.25), lineWidth: 1))
         .shadow(color: tint.opacity(0.08 + Double(restoredCount) * 0.025), radius: 18, y: 7)
         .onAppear {
             guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 2.1).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
                 ambientPulse = true
+            }
+            guard unlockedCount > 1 else { return }
+            withAnimation(.linear(duration: 8.5).repeatForever(autoreverses: false)) {
+                routeGlowProgress = 1
             }
         }
     }
@@ -573,6 +870,46 @@ private struct RealmTrailSection: View {
         case 1: return "leaf.circle"
         case 2: return "snowflake"
         default: return "sparkle"
+        }
+    }
+
+    private var realmFarAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldFar"
+        case 2: return "CrystalFar"
+        default: return "CelestialFar"
+        }
+    }
+
+    private var realmMidAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldMid"
+        case 2: return "CrystalMid"
+        default: return "CelestialMid"
+        }
+    }
+
+    private var realmForegroundAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldForeground"
+        case 2: return "CrystalForeground"
+        default: return "CelestialForeground"
+        }
+    }
+
+    private var realmAtmosphereAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldAtmosphere"
+        case 2: return "CrystalAtmosphere"
+        default: return "CelestialAtmosphere"
+        }
+    }
+
+    private var realmRestorationAsset: String {
+        switch chapterNumber {
+        case 1: return "EmeraldRestoration"
+        case 2: return "CrystalRestoration"
+        default: return "CelestialRestoration"
         }
     }
 

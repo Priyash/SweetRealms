@@ -1,4 +1,4 @@
-name: iOS CI
+name: iOS CI — final UI fixture validation
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
+        device: ${{ fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
     steps:
       - uses: actions/checkout@v5
 
@@ -34,6 +34,16 @@ jobs:
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Generate original realm music, ambience and gameplay SFX
+        run: |
+          python3 Tools/Audio/generate_original_audio.py
+          for source in SweetRealms/Audio/*.wav; do
+            destination="${source%.wav}.m4a"
+            afconvert -f m4af -d aac -b 64000 "$source" "$destination"
+            rm "$source"
+          done
+          test "$(find SweetRealms/Audio -maxdepth 1 -name '*.m4a' | wc -l | tr -d ' ')" -eq 26
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -53,22 +63,10 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Run targeted PR UI smoke tests or full milestone regression
+      - name: Run full gameplay UI regression suite
         id: gameplay-ui-tests
         if: matrix.device == 'iPhone 18 Pro'
         run: |
-          TEST_SELECTION=()
-          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
-            # Keep PR feedback fast: exercise the campaign atlas entry point and
-            # a complete win/advance journey. Run the full suite at milestone sign-off.
-            TEST_SELECTION+=(
-              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testCampaignMapShowsThirtyStagesAndLockedProgression"
-              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testWinResultCanAdvanceToNextLevel"
-            )
-          else
-            echo "Running the complete gameplay UI regression suite for milestone validation."
-          fi
-
           xcodebuild test \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
@@ -76,7 +74,6 @@ jobs:
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
             -parallel-testing-enabled NO \
-            "${TEST_SELECTION[@]}" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export visual preview screenshots

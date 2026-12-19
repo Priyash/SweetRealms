@@ -34,6 +34,9 @@ targets:
           - Info.plist
           - GameEngine.swift
           - LevelDesign.swift
+    resources:
+      - path: SweetRealms/Assets.xcassets
+      - path: SweetRealms/Audio
     dependencies:
       - package: GameCore
         product: GameCore
@@ -50,6 +53,7 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   SweetRealmsTests:
     type: bundle.unit-test
     platform: iOS

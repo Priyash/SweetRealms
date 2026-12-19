@@ -161,6 +161,9 @@ struct ContentView: View {
             .onChange(of: game.level) { _, level in
                 GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(level))
             }
+            .onChange(of: game.level) { _, level in
+                GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(level))
+            }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
             .onChange(of: store.pendingGrants, initial: true) { _, grants in
                 for grant in grants {

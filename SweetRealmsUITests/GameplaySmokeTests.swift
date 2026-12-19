@@ -119,9 +119,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
         settingsButton.tap()
 
-        let doneButton = app.buttons["Done"]
+        let doneButton = app.buttons["settings.done"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
-                      "The Settings sheet must expose its Done action.")
+                      "The Settings sheet must expose its identified Done action.")
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
@@ -159,7 +159,7 @@ final class GameplaySmokeTests: XCTestCase {
                       "Gem identity must be announced independently of its colour.")
         firstCell.tap()
         let selectedState = expectation(
-            for: NSPredicate(format: "selected == true"),
+            for: NSPredicate(format: "value == %@", "Selected"),
             evaluatedWith: app.buttons["game.cell.0.0"]
         )
         wait(for: [selectedState], timeout: 8)
@@ -168,7 +168,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
         let clearedState = expectation(
-            for: NSPredicate(format: "selected == false"),
+            for: NSPredicate(format: "value == %@", "Not selected"),
             evaluatedWith: app.buttons["game.cell.0.0"]
         )
         wait(for: [clearedState], timeout: 8)
@@ -209,9 +209,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
         shopButton.tap()
 
-        let doneButton = app.buttons["Done"]
+        let doneButton = app.buttons["shop.done"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
-                      "The Treasure Shop sheet must expose its Done action.")
+                      "The Treasure Shop sheet must expose its identified Done action.")
         attachVisualPreview(of: app, named: "04-treasure-shop")
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))

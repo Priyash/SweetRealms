@@ -241,8 +241,8 @@ final class GameplaySmokeTests: XCTestCase {
 
         let board = app.descendants(matching: .any)["game.board"]
         XCTAssertTrue(board.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 5),
-                      "The deterministic fixture must begin a turn before interruption.")
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10),
+                      "The deterministic fixture must begin a legal turn after SpriteKit has rendered the board.")
 
         // Interrupt while the ordered event queue is deliberately held at its swap checkpoint.
         XCUIDevice.shared.press(.home)

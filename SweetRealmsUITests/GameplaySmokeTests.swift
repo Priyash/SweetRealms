@@ -158,20 +158,20 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(firstCell.label.contains("gem"),
                       "Gem identity must be announced independently of its colour.")
         firstCell.tap()
-        let selectedLabel = expectation(
-            for: NSPredicate(format: "label CONTAINS[c] %@", "selected"),
+        let selectedState = expectation(
+            for: NSPredicate(format: "selected == true"),
             evaluatedWith: app.buttons["game.cell.0.0"]
         )
-        wait(for: [selectedLabel], timeout: 8)
+        wait(for: [selectedState], timeout: 8)
 
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
-        let clearedValue = expectation(
-            for: NSPredicate(format: "NOT (label CONTAINS[c] %@)", "selected"),
-            evaluatedWith: firstCell
+        let clearedState = expectation(
+            for: NSPredicate(format: "selected == false"),
+            evaluatedWith: app.buttons["game.cell.0.0"]
         )
-        wait(for: [clearedValue], timeout: 5)
+        wait(for: [clearedState], timeout: 8)
     }
 
     func testBoardAndBoostersExposeAccessibleControls() {

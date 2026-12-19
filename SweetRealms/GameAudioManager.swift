@@ -17,6 +17,11 @@ enum GameAudioEvent: String {
     case victory = "victory"
     case defeat = "defeat"
     case reward = "reward"
+    case levelSelect = "level_select"
+    case levelLaunch = "level_launch"
+    case starAward = "star_award"
+    case restoration = "restoration"
+    case chapterTransition = "chapter_transition"
 }
 
 @MainActor
@@ -26,8 +31,10 @@ final class GameAudioManager {
     private let defaults = UserDefaults.standard
     private var players: [AVAudioPlayer] = []
     private var musicPlayer: AVAudioPlayer?
+    private var ambiencePlayer: AVAudioPlayer?
     private var interruptionObserver: NSObjectProtocol?
     private var currentMusicTrack = "realm_theme"
+    private var currentAmbienceTrack = "atlas_ambience"
 
     var effectsEnabled: Bool {
         get { defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true }
@@ -45,6 +52,16 @@ final class GameAudioManager {
     var effectsVolume: Float {
         get { defaults.object(forKey: "sr.audio.effects.volume") as? Float ?? 0.8 }
         set { let value = min(1, max(0, newValue)); defaults.set(value, forKey: "sr.audio.effects.volume"); players.forEach { $0.volume = value } }
+    }
+
+    var ambienceEnabled: Bool {
+        get { defaults.object(forKey: "sr.audio.ambience.enabled") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "sr.audio.ambience.enabled"); if newValue { startAmbience(named: currentAmbienceTrack) } else { ambiencePlayer?.pause() } }
+    }
+
+    var ambienceVolume: Float {
+        get { defaults.object(forKey: "sr.audio.ambience.volume") as? Float ?? 0.28 }
+        set { let value = min(1, max(0, newValue)); defaults.set(value, forKey: "sr.audio.ambience.volume"); ambiencePlayer?.volume = value }
     }
 
     var musicVolume: Float {
@@ -66,7 +83,7 @@ final class GameAudioManager {
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
             Task { @MainActor in
                 if type == .ended { self?.resumeMusicIfAvailable() }
-                else { self?.musicPlayer?.pause() }
+                else { self?.musicPlayer?.pause(); self?.ambiencePlayer?.pause() }
             }
         }
     }
@@ -107,18 +124,52 @@ final class GameAudioManager {
             player.prepareToPlay()
             player.play()
             musicPlayer = player
+            let ambience = ambienceForMusicTrack(track)
+            startAmbience(named: ambience)
         } catch {
             musicPlayer = nil
+        }
+    }
+
+    func startAmbience(named track: String) {
+        currentAmbienceTrack = track
+        guard ambienceEnabled, let url = audioURL(named: track) else {
+            ambiencePlayer?.stop()
+            ambiencePlayer = nil
+            return
+        }
+        do {
+            ambiencePlayer?.stop()
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.numberOfLoops = -1
+            player.volume = ambienceVolume
+            player.prepareToPlay()
+            player.play()
+            ambiencePlayer = player
+        } catch {
+            ambiencePlayer = nil
+        }
+    }
+
+    private func ambienceForMusicTrack(_ track: String) -> String {
+        switch track {
+        case "emerald_theme": return "emerald_ambience"
+        case "crystal_theme": return "crystal_ambience"
+        case "celestial_theme": return "celestial_ambience"
+        default: return "atlas_ambience"
         }
     }
 
     func stopMusic() {
         musicPlayer?.stop()
         musicPlayer = nil
+        ambiencePlayer?.stop()
+        ambiencePlayer = nil
     }
 
     func pauseMusic() {
         musicPlayer?.pause()
+        ambiencePlayer?.pause()
     }
 
     func resumeCurrentMusic() {
@@ -128,6 +179,10 @@ final class GameAudioManager {
             musicPlayer.play()
         } else {
             startMusic(named: currentMusicTrack)
+        }
+        if ambienceEnabled {
+            if let ambiencePlayer { ambiencePlayer.volume = ambienceVolume; ambiencePlayer.play() }
+            else { startAmbience(named: currentAmbienceTrack) }
         }
     }
 

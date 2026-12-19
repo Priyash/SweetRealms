@@ -93,7 +93,9 @@ struct ContentView: View {
                     game.selectLevel(selectedLevel)
                     scene.recoverToAuthoritativeState()
                     showingCampaignMap = false
-                    showingLevelStart = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        showingLevelStart = true
+                    }
                 }
                 .environmentObject(game)
             }

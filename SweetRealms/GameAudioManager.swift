@@ -79,7 +79,7 @@ final class GameAudioManager {
         playFile(event.rawValue, volume: effectsVolume)
     }
 
-    func playMatch(gemCount: Int, cascade: Int) {
+    func playMatch(gemCount: Int, cascade _: Int) {
         play(gemCount >= 5 ? .matchFive : (gemCount == 4 ? .matchFour : .matchThree))
     }
 

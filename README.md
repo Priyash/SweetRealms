@@ -19,6 +19,11 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - [Level authoring guide](Docs/LEVEL_AUTHORING_GUIDE.md) — level design constraints and validation checklist.
 - [Player satisfaction framework](Docs/PLAYER_SATISFACTION_FRAMEWORK.md) — immediate, mastery, progression and optional social satisfaction, with design checks and ethical measurement.
 - [Production release readiness](Docs/RELEASE_READINESS.md) — evidence-based P0/P1/P2 release gates and external dependencies.
+- [Player journey acceptance](Docs/PLAYER_JOURNEY_ACCEPTANCE.md) — automated/manual journey matrix and test protocol.
+- [Campaign playtest protocol](Docs/CAMPAIGN_PLAYTEST_PROTOCOL.md) — human cohort design, balancing hypotheses and ethical guardrails.
+- [Physical-device profiling](Docs/PHYSICAL_DEVICE_PROFILING.md) — Instruments workloads and device performance acceptance.
+- [Server-authoritative wallet](Docs/SERVER_AUTHORITATIVE_WALLET.md) — StoreKit transaction verification, ledger and backend API contract.
+- [Privacy, consent and TestFlight](Docs/PRIVACY_CONSENT_AND_TESTFLIGHT.md) — UMP, disclosures, signing, diagnostics and release gates.
 - [Visual direction](Docs/VISUAL_DIRECTION.md) — approved fantasy palette, board-first composition, gem identity, motion and accessibility rules.
 
 ## Build
@@ -53,7 +58,7 @@ Create these identifiers exactly:
 Configure subscription groups, localizations, prices, tax/banking and review metadata in App Store Connect. Test with StoreKit Configuration and sandbox accounts.
 
 ## Monetisation status
-StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. Google Mobile Ads 13.13.0 is integrated with Google's official test app/ad-unit IDs. Release ad requests are disabled in Release builds until the User Messaging Platform consent flow and real publisher application/rewarded-unit configuration are complete. Debug uses Google's official test unit. Test ads are not revenue-generating production inventory.
+StoreKit 2 purchase plumbing is implemented, but App Store products must be created and tested before purchases are live. Consumable grants are applied only after verified transactions and deduplicated on-device. A production wallet should add server-side transaction recovery. Google Mobile Ads 13.13.0 and Google UMP 3.1.0 are integrated through Swift Package Manager. UMP consent refresh/form presentation/privacy-options handling is wired into app startup and ad requests are gated by the SDK's canRequestAds state. Debug uses Google's official test app/ad-unit IDs and EEA test geography. Release fails closed because the publisher application ID is intentionally empty until configured and rewarded-ad delivery remains disabled until production publisher IDs, published privacy messages and regional validation are supplied. Test ads are not revenue-generating production inventory.
 
 ## Production release status
 

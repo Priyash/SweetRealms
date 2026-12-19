@@ -13,8 +13,8 @@
 | Progress persistence | Active board, blockers, score, moves, level, objectives, status, seeded RNG and namespaced gem identity allocator are encoded; engine decoding migrates pre-identity saves | Local relaunch recovery merged in PR #8; identity migration awaits follow-on CI. Cloud/cross-device recovery remains outstanding |
 | StoreKit | StoreKit 2 verification, entitlement refresh and restore plumbing | Not release-verified; sandbox matrix and server transaction recovery required |
 | Purchase grants | Verified grants now have a persisted transaction ledger and pending-grant replay | Improved local crash recovery; not a server-authoritative wallet or exactly-once cross-store credit guarantee |
-| Advertising | Google Mobile Ads SDK uses Google's official test unit in Debug; Release ad initialization is deliberately disabled pending UMP consent and publisher configuration | Not monetisation-ready; production IDs, UMP consent, privacy disclosures and region/device validation required |
-| Privacy | No analytics provider is enabled by the product spec | Not complete; privacy manifest, policy, App Privacy answers and SDK data review required |
+| Advertising | Google Mobile Ads 13.13.0 + UMP 3.1.0 integrated; consent refresh/forms/privacy options wired; ad startup/load/show gated by UMP canRequestAds; Debug uses test IDs; Release GAD_APPLICATION_IDENTIFIER and SWEETREALMS_REWARDED_AD_UNIT_ID are empty | Not monetisation-ready; real publisher app/ad IDs, published messages, regional/device validation and sandbox evidence required |
+| Privacy | First-party privacy manifest present; UMP consent flow and conditional privacy-options UI integrated; no analytics provider enabled | Not complete; third-party SDK data review, approved policy, App Privacy answers and regional UMP validation required |
 | Content | 30 named campaign stages; fixed-seed mechanics stress and first-legal/objective-greedy policy experiments | Simulation evidence is mechanical only; human playtesting and tuning remain required |
 | Accessibility | Board, booster and hint controls have accessible labels/identifiers in follow-on branch | Partial implementation only; full VoiceOver, contrast and Dynamic Type audit remains |
 | Art/audio | Audio event routing, persisted settings and asset manifest merged in PR #10; no audio files included | Not complete; original/licensed sound, music, final art and device listening tests remain |
@@ -27,8 +27,8 @@
 - [ ] Validate stable legal-move enumeration against exhaustive board fixtures and keep policy-simulation outputs as non-human mechanical evidence.
 - [ ] Complete special-power × blocker × booster interaction coverage. Failed shuffle recovery is now transactional and has an impossible-topology rollback regression; exact-head CI remains pending.
 - [ ] Complete exact-head CI validation for identity-preserving SpriteKit gravity/refill, selection feedback, animation-settlement input gating and interruption recovery; profile the animations on physical devices.
-- [x] Persist the full active level state (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption fallback implemented. Automated app-level round-trip/corruption tests are added in the session testability batch and remain pending exact-head CI; cloud/cross-device recovery remains out of scope.
-- [x] Add first-launch guide UI automation for all instructional steps, completion and dismissal persistence after relaunch.
+- [ ] Verify full active-level state persistence (board, blockers, objectives, moves, score, seed/version and status) with versioned migration and corruption fallback. Automated app-level round-trip/corruption tests are added; exact-head CI must pass. Cloud/cross-device recovery remains out of scope.
+- [ ] Pass first-launch guide UI automation for all instructional steps, completion and dismissal persistence after relaunch (test added; exact-head CI pending).
 - [ ] Add the remaining gameplay UI journeys for valid/invalid swaps, win/loss, booster targeting, shop, interrupted purchase and full relaunch/resume. The first-launch guide is a concise primer, not yet an action-reactive tutorial. App-level session tests now cover save/restore, corrupt-save fallback, retry, level progression and life regeneration; exact-head CI is pending.
 - [ ] Complete VoiceOver labels/hints, Dynamic Type review, contrast checks and non-colour-only gem identification. Selection outline and system Reduce Motion handling are implemented in the follow-on UX branch; verify focus order and actual reduced-motion behaviour on device.
 - [ ] Profile frame time, memory, node count, thermal behaviour and animation completion on supported physical iPhones.
@@ -39,7 +39,7 @@
 - [ ] Create and configure the six App Store Connect products documented in the README, including subscription groups, pricing, localization and review metadata.
 - [ ] Run StoreKit sandbox tests for success, cancellation, pending/Ask to Buy, interrupted purchase, duplicate transaction delivery, refund/revocation, expiration, renewal, restore and family/account changes.
 - [ ] Implement a server-authoritative transaction verification and wallet ledger with idempotency, replay/recovery and reconciliation. Local UserDefaults is not an authoritative store of paid currency.
-- [ ] Replace the Google sample application ID in `SweetRealms/Info.plist` and set the `SweetRealmsRewardedAdUnitID` Info.plist key to the publisher's production rewarded-ad unit ID in Release configuration; the app now uses the sample rewarded unit only in Debug and fails closed when the Release unit is absent.
+- [ ] Supply the publisher's production application ID through Release `GAD_APPLICATION_IDENTIFIER` and the production rewarded-ad unit through `SWEETREALMS_REWARDED_AD_UNIT_ID`; Debug uses Google's sample IDs and Release currently fails closed.
 - [ ] Integrate Google User Messaging Platform (UMP) or the appropriate consent solution, gate ad requests on consent/privacy state, and validate reset/withdrawal and applicable regional flows.
 - [ ] Verify reward callback semantics: grant only on the SDK's earned-reward callback; never grant on dismissal or failed presentation.
 - [ ] Complete ATT decision (only if tracking is actually performed), privacy manifest and third-party SDK data-use review.
@@ -73,3 +73,13 @@ A release gate is complete only when there is reproducible evidence (automated t
 - [ ] Complete physical-iPhone VoiceOver testing: 64-cell focus order, spoken labels, two-cell swap, Hammer targeting, focus restoration after cascades, and blocker state updates.
 - [ ] Confirm the board accessibility landmark remains discoverable in both standard and VoiceOver modes; retain UI regression coverage for relaunch and foreground recovery.
 - [ ] Complete Dynamic Type, contrast, colour-independent gem identification and Reduce Motion audits before release.
+
+
+## Accelerated milestone evidence added
+
+- Player journey acceptance and automated/manual test matrix: Docs/PLAYER_JOURNEY_ACCEPTANCE.md.
+- Human campaign balancing protocol and ethical thresholds: Docs/CAMPAIGN_PLAYTEST_PROTOCOL.md. Human sessions are not yet performed.
+- Physical-device animation/performance measurement protocol: Docs/PHYSICAL_DEVICE_PROFILING.md. No physical-device traces are yet available.
+- Server-authoritative wallet contract and StoreKit sandbox matrix: Docs/SERVER_AUTHORITATIVE_WALLET.md. Backend and App Store Connect credentials are not present.
+- UMP consent, privacy inventory and TestFlight operations checklist: Docs/PRIVACY_CONSENT_AND_TESTFLIGHT.md. Consent and production release gates remain incomplete.
+- Local consumable grant delivery is transaction-ID idempotent in the player-journey milestone; it does not replace a server-authoritative wallet.

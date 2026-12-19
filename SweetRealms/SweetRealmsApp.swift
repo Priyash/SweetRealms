@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct SweetRealmsApp: App {
     @StateObject private var store = StoreManager()
+    @StateObject private var consentManager = ConsentManager()
 
     init() {
         let arguments = ProcessInfo.processInfo.arguments
@@ -17,7 +18,9 @@ struct SweetRealmsApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
+                .environmentObject(consentManager)
                 .preferredColorScheme(.dark)
+                .task { await consentManager.gatherConsent() }
         }
     }
 }

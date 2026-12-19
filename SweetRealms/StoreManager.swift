@@ -2,15 +2,22 @@ import Foundation
 import StoreKit
 import Combine
 import GoogleMobileAds
+import UserMessagingPlatform
 import UIKit
+
+struct PendingPurchaseGrant: Identifiable, Equatable {
+    let transactionID: String
+    let coins: Int
+    let lives: Int
+    var id: String { transactionID }
+}
 
 @MainActor
 final class StoreManager: ObservableObject {
     @Published private(set) var products: [Product] = []
     @Published private(set) var purchasedProductIDs = Set<String>()
     @Published var message: String?
-    @Published private(set) var coinGrant = 0
-    @Published private(set) var lifeGrant = 0
+    @Published private(set) var pendingGrants: [PendingPurchaseGrant] = []
 
     static let productIDs: [String] = [
         "com.priyash.sweetrealms.coins.small",
@@ -42,9 +49,7 @@ final class StoreManager: ObservableObject {
         } else {
             grantLedger = PurchaseGrantLedger()
         }
-        let pending = grantLedger.grantsByTransaction.filter { !grantLedger.consumedTransactionIDs.contains($0.key) }
-        coinGrant = pending.values.reduce(0) { $0 + $1.coins }
-        lifeGrant = pending.values.reduce(0) { $0 + $1.lives }
+        refreshPendingGrants()
         updatesTask = Task { await observeTransactions() }
         Task { await refreshEntitlements(); await loadProducts() }
     }
@@ -83,14 +88,13 @@ final class StoreManager: ObservableObject {
         || purchasedProductIDs.contains("com.priyash.sweetrealms.premium.yearly")
     }
 
-    func consumeCoinGrant() {
-        markPendingGrantsConsumed(where: { $0.coins > 0 })
-        coinGrant = 0
-    }
-
-    func consumeLifeGrant() {
-        markPendingGrantsConsumed(where: { $0.lives > 0 })
-        lifeGrant = 0
+    /// Mark one transaction delivered only after GameSession has atomically
+    /// persisted its wallet balances and transaction receipt.
+    func consumeGrant(transactionID: String) {
+        guard grantLedger.grantsByTransaction[transactionID] != nil else { return }
+        grantLedger.consumedTransactionIDs.insert(transactionID)
+        persistGrantLedger()
+        refreshPendingGrants()
     }
 
     /// Persist transaction identity and its unclaimed grant together so a relaunch
@@ -113,20 +117,12 @@ final class StoreManager: ObservableObject {
         refreshPendingGrants()
     }
 
-    private func markPendingGrantsConsumed(where predicate: (PurchaseGrant) -> Bool) {
-        for (transactionID, grant) in grantLedger.grantsByTransaction
-        where !grantLedger.consumedTransactionIDs.contains(transactionID) && predicate(grant) {
-            grantLedger.consumedTransactionIDs.insert(transactionID)
-        }
-        persistGrantLedger()
-    }
-
     private func refreshPendingGrants() {
-        let pending = grantLedger.grantsByTransaction.filter {
-            !grantLedger.consumedTransactionIDs.contains($0.key)
-        }
-        coinGrant = pending.values.reduce(0) { $0 + $1.coins }
-        lifeGrant = pending.values.reduce(0) { $0 + $1.lives }
+        pendingGrants = grantLedger.grantsByTransaction
+            .filter { !grantLedger.consumedTransactionIDs.contains($0.key) }
+            .map { PendingPurchaseGrant(transactionID: $0.key, coins: $0.value.coins, lives: $0.value.lives) }
+            .filter { $0.coins > 0 || $0.lives > 0 }
+            .sorted { $0.transactionID < $1.transactionID }
     }
 
     private func persistGrantLedger() {
@@ -177,30 +173,42 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     @Published private(set) var isLoaded = false
     private var rewardedAd: RewardedAd?
     private var rewardHandler: (() -> Void)?
+    private var hasStartedMobileAds = false
     private static let testAdUnitID = "ca-app-pub-3940256099942544/1712485313"
 
     private static var configuredAdUnitID: String? {
         #if DEBUG
         return testAdUnitID
         #else
-        // Release ads remain disabled until the UMP consent flow is integrated
-        // and the publisher supplies production application/unit identifiers.
-        return nil
+        guard let unitID = Bundle.main.object(
+            forInfoDictionaryKey: "SweetRealmsRewardedAdUnitID"
+        ) as? String, !unitID.isEmpty else {
+            return nil
+        }
+        return unitID
         #endif
     }
 
     override init() {
         super.init()
-        // Debug uses Google's official test unit. Release remains disabled
-        // until consent handling and publisher configuration are implemented.
-        guard Self.configuredAdUnitID != nil else { return }
-        Task { _ = await MobileAds.shared.start(); await loadAd() }
+        // Consent must be gathered by ConsentManager before the SDK is started.
     }
 
     func isReady() -> Bool { isLoaded }
 
+    func startIfConsentAllowsAds() async {
+        guard Self.configuredAdUnitID != nil,
+              ConsentInformation.shared.canRequestAds else { return }
+        if !hasStartedMobileAds {
+            hasStartedMobileAds = true
+            _ = await MobileAds.shared.start()
+        }
+        await loadAd()
+    }
+
     func loadAd() async {
-        guard let adUnitID = Self.configuredAdUnitID else {
+        guard let adUnitID = Self.configuredAdUnitID,
+              ConsentInformation.shared.canRequestAds else {
             rewardedAd = nil
             isLoaded = false
             return
@@ -217,7 +225,9 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     }
 
     func showRewardedAd(onReward: @escaping () -> Void) {
-        guard let ad = rewardedAd, let presenter = topViewController() else { return }
+        guard ConsentInformation.shared.canRequestAds,
+              let ad = rewardedAd,
+              let presenter = topViewController() else { return }
         rewardHandler = onReward
         isLoaded = false
         ad.present(from: presenter) { [weak self] in

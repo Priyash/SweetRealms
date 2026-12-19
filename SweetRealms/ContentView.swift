@@ -6,17 +6,16 @@ import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: StoreManager
+    @EnvironmentObject private var consentManager: ConsentManager
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var voiceOverSelection: GridPoint?
     @StateObject private var game = GameSession()
-    private enum ActiveSheet: String, Identifiable {
-        case shop, settings, campaignMap
-        var id: String { rawValue }
-    }
-    @State private var activeSheet: ActiveSheet?
+    @State private var showingShop = false
+    @State private var showingSettings = false
+    @State private var showingCampaignMap = false
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
-    @State private var showingTutorial = ProcessInfo.processInfo.arguments.contains("--uitesting-first-launch")
+    @State private var showingTutorial = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
 
     var body: some View {
@@ -61,25 +60,33 @@ struct ContentView: View {
                         .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
                 }
             }
-            .sheet(item: $activeSheet) { sheet in
-                switch sheet {
-                case .shop:
-                    ShopView().environmentObject(store).environmentObject(game)
-                case .settings:
-                    settingsSheet
-                case .campaignMap:
-                    CampaignMapView { selectedLevel in
-                        game.selectLevel(selectedLevel)
-                        scene.recoverToAuthoritativeState()
-                        activeSheet = nil
-                    }
+            .sheet(isPresented: $showingShop) {
+                ShopView()
+                    .environmentObject(store)
                     .environmentObject(game)
+                    .environmentObject(consentManager)
+            }
+            .sheet(isPresented: $showingSettings) { settingsSheet }
+            .sheet(isPresented: $showingCampaignMap) {
+                CampaignMapView { selectedLevel in
+                    game.selectLevel(selectedLevel)
+                    scene.recoverToAuthoritativeState()
+                    showingCampaignMap = false
                 }
+                .environmentObject(game)
             }
             .onAppear {
                 scene.session = game
                 scene.scaleMode = .resizeFill
                 game.setPremium(store.isPremium)
+                #if DEBUG
+                let testArguments = ProcessInfo.processInfo.arguments
+                if testArguments.contains("--uitesting-win") {
+                    game.configureTerminalStateForUITesting(.won)
+                } else if testArguments.contains("--uitesting-loss") {
+                    game.configureTerminalStateForUITesting(.lost)
+                }
+                #endif
                 scene.drawBoard()
                 GameAudioManager.shared.startMusic(named: "realm_theme")
                 let launchArguments = ProcessInfo.processInfo.arguments
@@ -107,8 +114,16 @@ struct ContentView: View {
                 }
             }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
-            .onChange(of: store.coinGrant, initial: true) { _, grant in if grant > 0 { game.addCoins(grant); store.consumeCoinGrant() } }
-            .onChange(of: store.lifeGrant, initial: true) { _, grant in if grant > 0 { game.addLives(grant); store.consumeLifeGrant() } }
+            .onChange(of: store.pendingGrants, initial: true) { _, grants in
+                for grant in grants {
+                    game.applyPurchaseGrant(
+                        transactionID: grant.transactionID,
+                        coins: grant.coins,
+                        lives: grant.lives
+                    )
+                    store.consumeGrant(transactionID: grant.transactionID)
+                }
+            }
         }
     }
 
@@ -121,8 +136,8 @@ struct ContentView: View {
             }
             Spacer()
             currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
-            Button { activeSheet = .shop } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
-            Button { activeSheet = .settings } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
+            Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
+            Button { showingSettings = true } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
         }
     }
 
@@ -196,6 +211,7 @@ struct ContentView: View {
                             }
                             .accessibilityLabel(voiceOverLabel(for: point))
                             .accessibilityValue(voiceOverSelection == point ? "Selected" : "Not selected")
+                            .accessibilityAddTraits(voiceOverSelection == point ? .isSelected : [])
                             .accessibilityHint(voiceOverSelection == point
                                 ? "Selected. Choose an adjacent jewel to swap."
                                 : "Double tap to select this cell.")
@@ -307,13 +323,13 @@ struct ContentView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Button { activeSheet = .shop } label: {
+            Button { showingShop = true } label: {
                 Label("TREASURE SHOP", systemImage: "bag.fill").font(.system(size: 11, weight: .black, design: .rounded)).tracking(0.7)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
                     .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
             }
-            Button { activeSheet = .campaignMap } label: {
+            Button { showingCampaignMap = true } label: {
                 Image(systemName: "map.fill")
                     .font(.system(size: 16, weight: .bold))
                     .frame(width: 48, height: 44)
@@ -352,7 +368,7 @@ struct ContentView: View {
                 Image(systemName: game.status == .won ? "crown.fill" : "sparkles").font(.system(size: 42)).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.3))
                 Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY").font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(.white)
                 Text(game.status == .won ? "The crystal magic shines brighter. +80 coins!" : (game.lives > 0 ? "Your next great match is waiting." : "You are out of lives. Visit the Treasure Shop to continue.")).font(.system(.subheadline, design: .rounded)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
-                Button { if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { activeSheet = .shop }; scene.drawBoard() } label: {
+                Button { if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { showingShop = true }; scene.drawBoard() } label: {
                     Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES")).font(.system(.headline, design: .rounded).bold()).frame(maxWidth: .infinity).padding().background(LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing), in: Capsule()).foregroundStyle(.white)
                 }
             }.padding(26).background(Color(red: 0.15, green: 0.12, blue: 0.34), in: RoundedRectangle(cornerRadius: 28)).overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.2), lineWidth: 1)).padding(30)
@@ -382,13 +398,24 @@ struct ContentView: View {
                     LabeledContent("Current level", value: "\(game.level)")
                     Button("Restore purchases") { Task { await store.restore() } }
                 }
+                Section("Privacy") {
+                    if consentManager.isPrivacyOptionsRequired {
+                        Button("Privacy options") {
+                            Task { await consentManager.presentPrivacyOptionsForm() }
+                        }
+                        .accessibilityIdentifier("privacy.options.open")
+                    } else {
+                        Text("No additional privacy options are currently required.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Section("About") {
                     Text("Sweet Realms is an original fantasy jewel-matching adventure. Your progress is stored on this device.")
                     Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { activeSheet = nil } } }
-        }.presentationDetents([.medium, .large])
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("settings.sheet").presentationDetents([.medium, .large])
     }
 }
 
@@ -411,6 +438,7 @@ struct FantasyBackdrop: View {
 struct ShopView: View {
     @EnvironmentObject private var store: StoreManager
     @EnvironmentObject private var game: GameSession
+    @EnvironmentObject private var consentManager: ConsentManager
     @Environment(\.dismiss) private var dismiss
     @StateObject private var rewardedAds = RewardedAdAdapter()
     private let coinPacks: [(String, String, String, Int)] = [
@@ -460,10 +488,14 @@ struct ShopView: View {
             .navigationTitle("Treasure Shop").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white) } }
             .task { await store.loadProducts() }
+            .onChange(of: consentManager.canRequestAds, initial: true) { _, canRequestAds in
+                guard canRequestAds else { return }
+                Task { await rewardedAds.startIfConsentAllowsAds() }
+            }
             .alert("Shop", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
                 Button("OK") { store.message = nil }
             } message: { Text(store.message ?? "") }
-        }.preferredColorScheme(.dark)
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("shop.sheet").preferredColorScheme(.dark)
     }
 
     private var lifeRefillCard: some View {

@@ -191,3 +191,22 @@ Do not approve Emerald from a generic green forest placeholder. The approved sty
 - `Tools/Assets/build_sprite_catalog.py` exports the approved 4×4 source sheet into sixteen individually named, alpha-clean imagesets and rejects low-resolution inputs. The source sheet itself and final integrated imagesets remain outstanding in the repository.
 - Original music, ambience and event-cue synthesis is reproducible from `Tools/Audio/generate_original_audio.py`; the iOS workflow now generates the WAV resources before XcodeGen. Device listening and final mix validation remain outstanding.
 - The actual three 4K layered realm masters, Spark animation pack, complete UI/VFX artwork and final visual acceptance captures remain release gates. Do not treat the reference collage or its cropped panels as shipped assets.
+
+
+## Engineering progress — atlas, gameplay assets, Codex and audio integration
+
+- The Realm Atlas now has scroll-relative multi-depth parallax: realm artwork, a realm-specific atmosphere plane, and the 30-level route move at different rates. The Heartlight spark travels the unlocked path; level nodes float subtly and the current node receives a stronger pulse. Reduce Motion disables the ambient and route motion.
+- Added individual Xcode imagesets for six core gems, special pieces, rockets, bombs, blockers/objectives, Spark and expressions, realm illustrations/atmospheres, VFX, and UI components. The latest catalog audit found 46 Contents.json manifests and no missing referenced image files.
+- Ruby, Sapphire and Emerald now use approved-style transparent raster sprites in the runtime catalog; Citrine, Amethyst and Pearl currently use the coordinated vector exports. The high-detail raster set still needs completion across all six.
+- SpriteKit prefers the named gem/power-up assets, varies blocker material art by position/level while preserving the existing shared hit-point rules, and uses match burst, cascade beam, special trails/vortex and crystal-bloom break effects through bounded transient nodes.
+- The Heartlight Codex now presents Gems, Specials/Blockers, Spark expressions, three Worlds and UI components. Spark appears in the gameplay objective panel, Codex and result states with gentle Reduce Motion-aware movement.
+- The HUD now uses illustrated heart/coin currency, the atlas uses the illustrated Play component, the result uses the illustrated Continue button and reward stars, and the booster dock uses matching booster artwork.
+- Audio routing now has separate music/SFX/ambience preferences and volumes, realm music and ambience switching, level-select/launch cues, match tiers, blocker, restoration and chapter-transition cues. Build generation produces three evolving full-length realm themes, four ambience beds and 19 SFX/progression cues, then packages AAC/M4A before XcodeGen.
+
+### Remaining honest production gates
+- The three realm scenes in the app are original 1536×1024 vector hero illustrations with separate atmospheric overlays, not editable layered 3840×2160 source masters with independently rendered foreground/midground/background and restoration states. Those masters and full parallax depth exports remain outstanding.
+- Complete the high-detail raster export for Citrine, Amethyst and Pearl so all six match the exact premium finish at 8×8 board scale.
+- Spark currently has hero/expression artwork and gentle presentation motion; fully separated animation-ready parts, authored frame sequences and gameplay emotion/state reactions remain outstanding.
+- GameCore still models blockers as shared hit-point obstacles. Different blocker materials are visual variety only until explicit blocker/objective types and their state/damage rules are engineered.
+- Original audio is generated reproducibly at build time, but it has not yet passed human listening, loop-boundary/mix mastering or physical-iPhone validation. Procedural generated cues are not a substitute for final audio review.
+- Full 30-level campaign balance, device profiling, accessibility capture review, complete regression and final CI are still required before the milestone is complete.

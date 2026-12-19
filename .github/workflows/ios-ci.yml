@@ -1,4 +1,4 @@
-name: iOS CI — final milestone AppIcon validation
+name: iOS CI — final SVG asset catalog validation
 
 on:
   push:

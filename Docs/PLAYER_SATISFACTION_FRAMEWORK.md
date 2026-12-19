@@ -95,3 +95,21 @@ A feature is not “satisfying” merely because it increases session length or 
 5. Pause and resume without losing earned progress.
 
 Use simulator tests for correctness, automated simulations for level robustness, and human playtests for emotional outcomes. Do not claim human-validated satisfaction from telemetry alone.
+
+
+## Gameplay Feel & Satisfaction 2.0 implementation contract
+
+The four layers connect into one coherent loop:
+
+- **Moment-to-moment:** ordered swap, cascade, special, blocker, clear, fall, spawn and refill beats; bounded clear particles; concise match/cascade callouts; synchronized sound routing; independently configurable haptics; and an interruptible input lock that settles only at the authoritative terminal checkpoint.
+- **Mastery:** objective counters remain visible; special and blocker changes are explicit; the win summary awards one to three stars from remaining moves (25% and 50% thresholds); hints and readable failure states support learning rather than hidden luck.
+- **Progression:** best star records persist per level; the 30-stage atlas displays earned stars; twelve authored landmark milestones restore from saved campaign progress; chapter finales at levels 10, 20 and 30 include a transparent bonus reward.
+- **Optional social:** a victory can be shared through the system share sheet. Sharing never unlocks content or changes rewards.
+
+Star thresholds are deterministic: one star for a completed level, two when at least one quarter of the authored move budget remains, and three when at least half remains. Replays can improve but never downgrade a saved record. The chapter-finale bonus is 200 coins on top of the standard 80-coin clear reward.
+
+### Evidence and remaining production gates
+
+Automated tests cover star thresholds, best-record persistence, chapter reward presentation, landmark progression, the share action and haptic settings. Simulator tests do not certify human emotional response or physical-device frame pacing.
+
+The repository contains procedural high-resolution gem and board textures and vector-rendered atlas environments, but it does **not** yet contain commissioned 2K/4K layered realm environment masters, companion/collectible artwork, or final original audio files listed in the asset manifest. Those require documented ownership/licensing and final device listening/visual review before production-art completion. Physical iPhone profiling and moderated player playtesting remain explicit acceptance gates; they must not be reported as completed from CI alone.

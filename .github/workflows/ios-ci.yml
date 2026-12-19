@@ -53,10 +53,22 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Run gameplay UI smoke tests
+      - name: Run targeted PR UI smoke tests or full milestone regression
         id: gameplay-ui-tests
         if: matrix.device == 'iPhone 18 Pro'
         run: |
+          TEST_SELECTION=()
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            # Keep PR feedback fast: exercise the campaign atlas entry point and
+            # a complete win/advance journey. Run the full suite at milestone sign-off.
+            TEST_SELECTION+=(
+              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testCampaignMapShowsThirtyStagesAndLockedProgression"
+              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testWinResultCanAdvanceToNextLevel"
+            )
+          else
+            echo "Running the complete gameplay UI regression suite for milestone validation."
+          fi
+
           xcodebuild test \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
@@ -64,6 +76,7 @@ jobs:
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
             -parallel-testing-enabled NO \
+            "${TEST_SELECTION[@]}" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export visual preview screenshots

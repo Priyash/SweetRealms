@@ -803,9 +803,13 @@ final class GameScene: SKScene {
         let event = events[index]
         switch event.phase {
         case .swapCommitted:
-            let interruptionFixtureDelay = ProcessInfo.processInfo.arguments.contains("--uitesting-trigger-turn") ? 1.5 : 0.01
+            let launchArguments = ProcessInfo.processInfo.arguments
+            let holdsTurnForUITest = launchArguments.contains("--uitesting-trigger-turn") ||
+                launchArguments.contains("--uitesting-win-after-turn")
+            // Keep the first committed event observable so UI tests can verify
+            // interruption recovery and that terminal overlays wait for settlement.
             advanceResolutionEvents(events, index: index + 1, generation: generation,
-                                    after: interruptionFixtureDelay)
+                                    after: holdsTurnForUITest ? 1.5 : 0.01)
         case .cascadeStarted:
             if event.cascadeIndex > 1 {
                 GameAudioManager.shared.play(.cascade)

@@ -509,32 +509,50 @@ final class GameScene: SKScene {
     }
 
     private func addBlocker(_ hitPoints: Int, at point: GridPoint, rect: CGRect) {
+        // GameCore currently models blockers as shared hit-point obstacles.
+        // Give each cell a stable themed material while preserving the same rules.
+        let appearances = ["IceBlocker", "ChainLock", "MossStone", "HoneyBlock", "ThornVine"]
+        let appearanceIndex = (point.row * 3 + point.column + (session?.level ?? 1) / 3) % appearances.count
+        let appearance = appearances[appearanceIndex]
+        let existing = blockerNodes[point]
+        let needsRebuild = existing == nil
+            || existing?.userData?["appearance"] as? String != appearance
+            || existing?.userData?["hitPoints"] as? Int != hitPoints
+
         let node: SKNode
-        if let existing = blockerNodes[point] {
+        if let existing, !needsRebuild {
             node = existing
-            if let label = node.childNode(withName: "blocker-hit-points") as? SKLabelNode { label.text = "\(hitPoints)" }
+            if let label = node.childNode(withName: "blocker-hit-points") as? SKLabelNode {
+                label.text = "\(hitPoints)"
+            }
         } else {
+            existing?.removeFromParent()
             node = SKNode()
             node.name = "blocker-\(point.row)-\(point.column)"
-            // GameCore currently models blockers as shared hit-point obstacles.
-            // Vary material artwork by coordinate/level without changing gameplay rules.
-            let appearances = ["IceBlocker", "ChainLock", "MossStone", "HoneyBlock", "ThornVine"]
-            let appearanceIndex = (point.row * 3 + point.column + (session?.level ?? 1) / 3) % appearances.count
-            let appearance = appearances[appearanceIndex]
+            node.userData = NSMutableDictionary()
+            node.userData?["appearance"] = appearance
+            node.userData?["hitPoints"] = hitPoints
+
             if let image = UIImage(named: appearance) {
                 let sprite = SKSpriteNode(texture: SKTexture(image: image))
                 sprite.size = CGSize(width: rect.width * 0.96, height: rect.height * 0.96)
                 sprite.zPosition = 5
                 node.addChild(sprite)
             } else {
-                let ice = SKShapeNode(rect: CGRect(x: -rect.width / 2 + 3, y: -rect.height / 2 + 3, width: rect.width - 6, height: rect.height - 6), cornerRadius: 8)
-                ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
-                ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
-                ice.lineWidth = 2.2
-                ice.glowWidth = 5
-                ice.zPosition = 5
-                node.addChild(ice)
+                let fallback = SKShapeNode(rect: CGRect(
+                    x: -rect.width / 2 + 3,
+                    y: -rect.height / 2 + 3,
+                    width: rect.width - 6,
+                    height: rect.height - 6
+                ), cornerRadius: 8)
+                fallback.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
+                fallback.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
+                fallback.lineWidth = 2.2
+                fallback.glowWidth = 5
+                fallback.zPosition = 5
+                node.addChild(fallback)
             }
+
             if hitPoints <= 1 {
                 let crack = SKShapeNode()
                 let path = CGMutablePath()
@@ -542,12 +560,13 @@ final class GameScene: SKScene {
                 path.addLine(to: CGPoint(x: 0, y: -4))
                 path.addLine(to: CGPoint(x: rect.width / 2 - 8, y: -rect.height / 2 + 9))
                 crack.path = path
-                crack.strokeColor = UIColor.white.withAlphaComponent(0.88)
+                crack.strokeColor = UIColor.white.withAlphaComponent(0.9)
                 crack.lineWidth = 2.6
-                crack.zPosition = 6
                 crack.glowWidth = 2
+                crack.zPosition = 6
                 node.addChild(crack)
             }
+
             let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             label.name = "blocker-hit-points"
             label.text = "\(hitPoints)"
@@ -556,6 +575,7 @@ final class GameScene: SKScene {
             label.verticalAlignmentMode = .center
             label.zPosition = 7
             node.addChild(label)
+
             addChild(node)
             blockerNodes[point] = node
         }

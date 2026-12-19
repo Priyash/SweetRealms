@@ -612,6 +612,8 @@ struct ContentView: View {
 private struct CollectionGalleryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTab = "Gems"
+    @State private var sparkFloats = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let tabs = ["Gems", "Specials", "Companion", "Worlds"]
     private let gems = ["Ruby", "Sapphire", "Emerald", "Citrine", "Amethyst", "Pearl"]
     private let specials = ["RainbowPrism", "StarCrystal", "MagicBomb", "RocketHorizontal", "RocketVertical"]
@@ -686,6 +688,12 @@ private struct CollectionGalleryView: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("collection.gallery")
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) {
+                sparkFloats = true
+            }
+        }
     }
 
     private func galleryGrid(names: [String], title: (String) -> String, description: (String) -> String) -> some View {
@@ -725,6 +733,8 @@ private struct CollectionGalleryView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: 230)
+                .offset(y: reduceMotion ? 0 : (sparkFloats ? -7 : 5))
+                .scaleEffect(reduceMotion ? 1 : (sparkFloats ? 1.015 : 0.99))
                 .shadow(color: Color.purple.opacity(0.45), radius: 20, y: 8)
             Text("SPARK")
                 .font(.system(size: 20, weight: .black, design: .rounded))

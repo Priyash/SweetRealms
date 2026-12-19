@@ -414,7 +414,7 @@ struct ContentView: View {
                     Text("Original music and sound assets are being prepared. Cloud saves and seasonal live events are planned for future updates.")
                 }
             }.navigationTitle("Settings")
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false }.accessibilityIdentifier("settings.done") } }
         }.accessibilityElement(children: .contain).accessibilityIdentifier("settings.sheet").presentationDetents([.medium, .large])
     }
 }

@@ -1,0 +1,356 @@
+import XCTest
+
+final class GameplaySmokeTests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func launchApp(_ app: XCUIApplication, firstLaunch: Bool = false,
+                           voiceOver: Bool = false, scenario: String? = nil,
+                           resetState: Bool = true) {
+        app.launchArguments = ["--uitesting",
+                               firstLaunch ? "--uitesting-first-launch" : "--uitesting-complete-tutorial"]
+        if resetState { app.launchArguments.append("--uitesting-reset-state") }
+        if voiceOver { app.launchArguments.append("--uitesting-voiceover") }
+        if let scenario { app.launchArguments.append(scenario) }
+        app.launch()
+    }
+
+    private func attachVisualPreview(of app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testFirstLaunchGuideCompletesAndStaysDismissedAfterRelaunch() {
+        let app = XCUIApplication()
+        launchApp(app, firstLaunch: true)
+
+        let continueButton = app.buttons["tutorial.continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10),
+                      "The first-launch guide must expose its primary action.")
+        let title = app.staticTexts["tutorial.step.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "Try the glowing swap")
+
+        app.buttons["tutorial.continue"].tap()
+        let specialStep = expectation(for: NSPredicate(format: "label == %@", "Create powerful jewels"), evaluatedWith: title)
+        wait(for: [specialStep], timeout: 5)
+
+        app.buttons["tutorial.continue"].tap()
+        let objectiveStep = expectation(for: NSPredicate(format: "label == %@", "Restore each realm"), evaluatedWith: title)
+        wait(for: [objectiveStep], timeout: 5)
+
+        app.buttons["tutorial.continue"].tap()
+        XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 1))
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        // Keep only the automation switch on relaunch: preserve the completed
+        // tutorial and normal saved state while suppressing external consent UI.
+        app.launchArguments = ["--uitesting"]
+        app.launch()
+        XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
+    }
+
+    func testCampaignMapShowsThirtyStagesAndLockedProgression() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["campaign.map.open"].tap()
+        XCTAssertTrue(app.staticTexts["campaign.map.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["EMERALD ENCHANTMENT"].exists,
+                      "The first realm must use the approved enchanted-forest identity.")
+        XCTAssertTrue(app.staticTexts["CRYSTAL AURORA"].exists,
+                      "The second realm must use the approved floating-crystal identity.")
+        XCTAssertTrue(app.staticTexts["CELESTIAL KINGDOM"].exists,
+                      "The finale realm must use the approved celestial identity.")
+        attachVisualPreview(of: app, named: "02-campaign-world-map")
+        XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["campaign.level.30"].exists,
+                      "The atlas must contain all thirty authored campaign stages.")
+        let levelNodes = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "campaign.level.")
+        )
+        XCTAssertEqual(levelNodes.count, 30,
+                       "Every authored stage must be represented by one map node.")
+        XCTAssertTrue(app.buttons["campaign.level.1"].isEnabled)
+        XCTAssertFalse(app.buttons["campaign.level.2"].isEnabled,
+                       "Stages beyond the unlocked frontier must not be selectable.")
+
+        let nextAdventure = app.buttons["campaign.map.playCurrent"]
+        XCTAssertTrue(nextAdventure.exists,
+                      "The atlas must give the player one clear, accessible next-adventure action.")
+        XCTAssertTrue(nextAdventure.label.contains("Level 1"))
+        nextAdventure.tap()
+        XCTAssertTrue(app.staticTexts["YOUR NEXT CHALLENGE"].waitForExistence(timeout: 8),
+                      "Selecting a level must show the illustrated level-start briefing.")
+        XCTAssertTrue(app.staticTexts["REALM OBJECTIVES"].exists)
+        XCTAssertTrue(app.buttons["levelStart.play"].exists)
+        attachVisualPreview(of: app, named: "03-level-start-briefing")
+        app.buttons["levelStart.play"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 8),
+                      "The level-start Play action must launch the selected level.")
+    }
+
+    func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        let openCollection = app.buttons["collection.open"]
+        XCTAssertTrue(openCollection.waitForExistence(timeout: 10))
+        openCollection.tap()
+
+        XCTAssertTrue(app.staticTexts["THE HEARTLIGHT CODEX"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["collection.tab.gems"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.specials"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.companion"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.worlds"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.ui"].exists)
+        attachVisualPreview(of: app, named: "05-heartlight-codex-gems")
+
+        app.buttons["collection.tab.specials"].tap()
+        XCTAssertTrue(app.staticTexts["Rainbow Prism"].waitForExistence(timeout: 5))
+
+        app.buttons["collection.tab.companion"].tap()
+        XCTAssertTrue(app.staticTexts["SPARK"].waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "06-spark-companion")
+
+        app.buttons["collection.tab.worlds"].tap()
+        XCTAssertTrue(app.staticTexts["Emerald Enchantment"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Crystal Aurora"].exists)
+        XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists)
+        attachVisualPreview(of: app, named: "07-realm-codex")
+
+        app.buttons["collection.tab.ui"].tap()
+        XCTAssertTrue(app.staticTexts["Play Button"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Continue Button"].exists)
+        attachVisualPreview(of: app, named: "08-ui-component-codex")
+    }
+
+    func testCampaignHomeRendersCoreHUD() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Level")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["MOVES"].exists)
+        XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
+        attachVisualPreview(of: app, named: "01-home-gameplay")
+    }
+
+    func testWinResultCanAdvanceToNextLevel() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-win")
+
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["result.stars"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["result.reward"].label, "+80 COINS")
+        XCTAssertTrue(app.buttons["Share victory"].exists)
+        let nextLevel = app.buttons["NEXT LEVEL"]
+        XCTAssertTrue(nextLevel.exists)
+        nextLevel.tap()
+
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Level 2")
+        ).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+    }
+
+    func testVictorySummaryWaitsForTurnAnimationToSettle() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-win-after-turn")
+
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["REALM RESTORED!"].exists,
+                       "The result must not cover the board while its turn events are still animating.")
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["NEXT LEVEL"].exists)
+    }
+
+    func testChapterMilestoneVictoryShowsLandmarkAndBonusReward() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-win-milestone")
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["result.milestone"].label, "Heart-tree castle awakens")
+        XCTAssertEqual(app.staticTexts["result.reward"].label, "+280 COINS")
+        XCTAssertTrue(app.descendants(matching: .any)["result.stars"].label.contains("3 out of 3"))
+    }
+
+    func testCampaignAtlasShowsEarnedStarsAndRestorationState() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-campaign-progress")
+        app.buttons["campaign.map.open"].tap()
+        let firstLevel = app.buttons["campaign.level.1"]
+        XCTAssertTrue(firstLevel.waitForExistence(timeout: 10))
+        XCTAssertTrue(firstLevel.label.contains("3 stars"))
+        XCTAssertEqual(app.staticTexts["campaign.restoration.chapter.1"].label, "4/4 LANDMARKS RESTORED")
+        XCTAssertEqual(app.staticTexts["campaign.restoration.chapter.2"].label, "0/4 LANDMARKS RESTORED")
+    }
+
+    func testLossWithNoLivesRoutesToTreasureShop() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-loss")
+
+        XCTAssertTrue(app.staticTexts["ONE MORE TRY"].waitForExistence(timeout: 10))
+        let restoreLives = app.buttons["RESTORE LIVES"]
+        XCTAssertTrue(restoreLives.exists)
+        XCTAssertTrue(app.staticTexts["result.objective-gap"].exists,
+                      "Defeat must show the remaining objective gap for a fair retry.")
+        restoreLives.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 5))
+    }
+
+    func testSettingsCanOpenAndDismiss() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        let settingsButton = app.buttons["settings.open"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
+        settingsButton.tap()
+
+        let doneButton = app.buttons["settings.done"]
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
+                      "The Settings sheet must expose its identified Done action.")
+        XCTAssertTrue(app.switches["Haptics"].exists,
+                      "Haptic feedback must have an independent accessibility setting.")
+        attachVisualPreview(of: app, named: "02-settings")
+        doneButton.tap()
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+    }
+
+    func testAudioSettingsExposeIndependentMusicEffectsAndRealmAmbience() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["settings.open"].tap()
+        XCTAssertTrue(app.switches["settings.audio.music"].waitForExistence(timeout: 6))
+        let effects = app.switches["settings.audio.effects"]
+        let ambience = app.switches["settings.audio.ambience"]
+        XCTAssertTrue(effects.exists, "Effects must be independently configurable.")
+        XCTAssertTrue(ambience.exists, "Realm ambience must have its own independent setting.")
+
+        let initialMusicState = app.switches["settings.audio.music"].value as? String
+        let initialEffectsState = effects.value as? String
+        let initialAmbienceState = ambience.value as? String
+        ambience.tap()
+        XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
+                          "Toggling ambience must change only the ambience preference.")
+        XCTAssertEqual(app.switches["settings.audio.music"].value as? String, initialMusicState)
+        XCTAssertEqual(effects.value as? String, initialEffectsState)
+        ambience.tap()
+        XCTAssertEqual(ambience.value as? String, initialAmbienceState)
+    }
+
+    func testCampaignCanRelaunchAndRestoreHome() {
+        let app = XCUIApplication()
+        launchApp(app)
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+
+        app.terminate()
+        launchApp(app, resetState: false)
+
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["MOVES"].exists)
+        XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
+    }
+
+
+    func testVoiceOverBoardExposesAllCellsAndSelectionState() {
+        let app = XCUIApplication()
+        launchApp(app, voiceOver: true)
+
+        let board = app.descendants(matching: .any)["game.board"]
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+
+        let cells = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "game.cell.")
+        )
+        XCTAssertEqual(cells.count, 64, "VoiceOver mode must expose all 64 board cells.")
+
+        let firstCell = app.buttons["game.cell.0.0"]
+        XCTAssertTrue(firstCell.exists)
+        XCTAssertTrue(firstCell.label.contains("gem"),
+                      "Gem identity must be announced independently of its colour.")
+        firstCell.tap()
+        let selectedState = expectation(
+            for: NSPredicate(format: "value == %@", "Selected"),
+            evaluatedWith: app.buttons["game.cell.0.0"]
+        )
+        wait(for: [selectedState], timeout: 8)
+
+        let adjacentCell = app.buttons["game.cell.0.1"]
+        XCTAssertTrue(adjacentCell.exists)
+        adjacentCell.tap()
+        let clearedState = expectation(
+            for: NSPredicate(format: "value == %@", "Not selected"),
+            evaluatedWith: app.buttons["game.cell.0.0"]
+        )
+        wait(for: [clearedState], timeout: 8)
+    }
+
+    func testBoardAndBoostersExposeAccessibleControls() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+        XCTAssertTrue(app.buttons["booster.prism"].exists)
+        XCTAssertTrue(app.buttons["booster.shuffle"].exists)
+        XCTAssertTrue(app.buttons["game.hint"].exists)
+        attachVisualPreview(of: app, named: "03-board-and-boosters")
+    }
+
+    func testInterruptionDuringActiveTurnReconcilesFinalBoard() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-trigger-turn")
+
+        let board = app.descendants(matching: .any)["game.board"]
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10),
+                      "The deterministic fixture must begin a legal turn after SpriteKit has rendered the board.")
+
+        // Interrupt while the ordered event queue is deliberately held at its swap checkpoint.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+        XCTAssertTrue(app.buttons["game.hint"].exists)
+    }
+
+    func testForegroundRecoveryRestoresCampaignAfterInterruption() {
+        let app = XCUIApplication()
+        launchApp(app)
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+
+        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["MOVES"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+    }
+
+    func testTreasureShopCanOpenAndDismiss() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        let shopButton = app.buttons["TREASURE SHOP"]
+        XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
+        shopButton.tap()
+
+        let doneButton = app.buttons["shop.done"]
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
+                      "The Treasure Shop sheet must expose its identified Done action.")
+        attachVisualPreview(of: app, named: "04-treasure-shop")
+        doneButton.tap()
+        XCTAssertTrue(shopButton.waitForExistence(timeout: 5))
+    }
+}

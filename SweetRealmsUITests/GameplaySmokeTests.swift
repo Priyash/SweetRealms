@@ -47,7 +47,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 5))
 
         app.terminate()
-        app.launchArguments = []
+        // Keep only the automation switch on relaunch: preserve the completed
+        // tutorial and normal saved state while suppressing external consent UI.
+        app.launchArguments = ["--uitesting"]
         app.launch()
         XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))

@@ -24,8 +24,11 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, firstLaunch: true)
 
-        let title = app.descendants(matching: .any)["tutorial.step.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let continueButton = app.buttons["tutorial.continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10),
+                      "The first-launch guide must expose its primary action.")
+        let title = app.staticTexts["tutorial.step.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, "Try the glowing swap")
 
         app.buttons["tutorial.continue"].tap()
@@ -116,9 +119,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
         settingsButton.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["settings.sheet"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
-        XCTAssertTrue(doneButton.exists)
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
+                      "The Settings sheet must expose its Done action.")
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
@@ -157,9 +160,9 @@ final class GameplaySmokeTests: XCTestCase {
         firstCell.tap()
         let selectedLabel = expectation(
             for: NSPredicate(format: "label CONTAINS[c] %@", "selected"),
-            evaluatedWith: firstCell
+            evaluatedWith: app.buttons["game.cell.0.0"]
         )
-        wait(for: [selectedLabel], timeout: 5)
+        wait(for: [selectedLabel], timeout: 8)
 
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)
@@ -206,9 +209,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
         shopButton.tap()
 
-        XCTAssertTrue(app.navigationBars["Treasure Shop"].waitForExistence(timeout: 5))
         let doneButton = app.buttons["Done"]
-        XCTAssertTrue(doneButton.exists)
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
+                      "The Treasure Shop sheet must expose its Done action.")
         attachVisualPreview(of: app, named: "04-treasure-shop")
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))

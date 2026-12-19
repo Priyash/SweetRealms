@@ -181,3 +181,13 @@ The newly supplied Emerald reference is the visual quality target for this realm
 
 ### Acceptance gate
 Do not approve Emerald from a generic green forest placeholder. The approved style frame must demonstrate the castle, heart-tree, layered waterfalls, pink blossom canopy, turquoise water, warm golden portal, depth and controlled magical life together. Only after this frame is approved should it be split into the layered 3840×2160 production master and mobile runtime exports.
+
+
+## Implementation progress — 2026-12-19
+
+- The asset branch has been transplanted onto the merged Gameplay Feel 2.0 commit so the eventual PR diff is based directly on `main`.
+- SpriteKit now prefers named asset-catalog exports for the six gem families and special-piece overlays, with its existing procedural renderer retained as a safe fallback until the catalog PNGs are added.
+- Blocker rendering now prefers a dedicated `IceBlocker` catalog sprite and retains the shape fallback.
+- `Tools/Assets/build_sprite_catalog.py` exports the approved 4×4 source sheet into sixteen individually named, alpha-clean imagesets and rejects low-resolution inputs. The source sheet itself and final integrated imagesets remain outstanding in the repository.
+- Original music, ambience and event-cue synthesis is reproducible from `Tools/Audio/generate_original_audio.py`; the iOS workflow now generates the WAV resources before XcodeGen. Device listening and final mix validation remain outstanding.
+- The actual three 4K layered realm masters, Spark animation pack, complete UI/VFX artwork and final visual acceptance captures remain release gates. Do not treat the reference collage or its cropped panels as shipped assets.

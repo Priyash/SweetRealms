@@ -218,8 +218,8 @@ struct ContentView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 1.2 : 0.5)) {
             guard !self.isRunningUITestTurn, game.status == .playing else { return }
             // Do not consume a hint or mutate the board while SpriteView is still
-            // attaching. Pick directly from GameCore's stable legal-move enumeration
-            // once all 64 rendered gem nodes are present.
+            // attaching. GameScene readiness requires all 64 cells to have rendered
+            // geometry, each represented by either a gem or a blocker node.
             guard scene.isReadyForUITestTurn else {
                 // SpriteView can attach later than the containing SwiftUI view on
                 // slower simulator boots. Keep the fixture alive until the scene

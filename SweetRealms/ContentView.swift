@@ -227,9 +227,12 @@ struct ContentView: View {
     }
 
     private func triggerUITestTurn() {
-        guard !scene.isTurnAnimating, scene.hasRenderedBoardForUITestTurn,
-              game.status == .playing,
-              let move = game.engine.hint() else { return }
+        guard !scene.isTurnAnimating, game.status == .playing else { return }
+        // The seeded UI-test board can occasionally have no legal move after
+        // initialization. Ask the session to recover it, then redraw before
+        // resolving the deterministic swap against SpriteKit nodes.
+        guard let move = game.hint() ?? game.hint() else { return }
+        scene.drawBoard(animateGems: false)
         _ = scene.performAccessibleSwap(from: move.0, to: move.1, session: game)
     }
     #endif

@@ -648,11 +648,29 @@ struct ContentView: View {
         NavigationStack {
             List {
                 Section("Audio") {
-                    Toggle("Background music", isOn: $musicEnabled.onChange { GameAudioManager.shared.musicEnabled = $0 })
+                    Toggle("Background music", isOn: Binding(
+                        get: { musicEnabled },
+                        set: { enabled in
+                            musicEnabled = enabled
+                            GameAudioManager.shared.musicEnabled = enabled
+                        }
+                    ))
                     .accessibilityIdentifier("settings.audio.music")
-                    Toggle("Sound effects", isOn: $effectsEnabled.onChange { GameAudioManager.shared.effectsEnabled = $0 })
+                    Toggle("Sound effects", isOn: Binding(
+                        get: { effectsEnabled },
+                        set: { enabled in
+                            effectsEnabled = enabled
+                            GameAudioManager.shared.effectsEnabled = enabled
+                        }
+                    ))
                     .accessibilityIdentifier("settings.audio.effects")
-                    Toggle("Realm ambience", isOn: $ambienceEnabled.onChange { GameAudioManager.shared.ambienceEnabled = $0 })
+                    Toggle("Realm ambience", isOn: Binding(
+                        get: { ambienceEnabled },
+                        set: { enabled in
+                            ambienceEnabled = enabled
+                            GameAudioManager.shared.ambienceEnabled = enabled
+                        }
+                    ))
                     .accessibilityIdentifier("settings.audio.ambience")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {

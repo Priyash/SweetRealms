@@ -62,7 +62,16 @@ final class GameAudioManager: ObservableObject {
     @Published var ambienceEnabled: Bool {
         didSet {
             defaults.set(ambienceEnabled, forKey: "sr.audio.ambience.enabled")
-            if ambienceEnabled { startAmbience(named: currentAmbienceTrack) } else { ambiencePlayer?.pause() }
+            // Audio asset lookup and player preparation are optional work.
+            // Keep the SwiftUI switch state update responsive.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if self.ambienceEnabled {
+                    self.startAmbience(named: self.currentAmbienceTrack)
+                } else {
+                    self.ambiencePlayer?.pause()
+                }
+            }
         }
     }
 

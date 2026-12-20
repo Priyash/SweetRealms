@@ -65,7 +65,7 @@ jobs:
 
       - name: Run full gameplay UI regression suite
         id: gameplay-ui-tests
-        if: matrix.device == 'iPhone 18 Pro'
+        if: matrix.device == 'iPhone 18 Pro Max'
         run: |
           xcodebuild test \
             -project SweetRealms.xcodeproj \
@@ -77,7 +77,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export visual preview screenshots
-        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && matrix.device == 'iPhone 18 Pro Max' && steps.gameplay-ui-tests.outcome != 'cancelled'
         timeout-minutes: 5
         run: |
           RESULT_BUNDLE="build/SweetRealms-UI-Tests.xcresult"
@@ -94,7 +94,7 @@ jobs:
           fi
 
       - name: Upload visual preview artifact
-        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && matrix.device == 'iPhone 18 Pro Max' && steps.gameplay-ui-tests.outcome != 'cancelled'
         uses: actions/upload-artifact@v4
         with:
           name: sweetrealms-visual-previews-${{ github.run_number }}-${{ github.sha }}
@@ -103,7 +103,7 @@ jobs:
           retention-days: 14
 
       - name: Install and launch on selected iPhone simulator
-        if: matrix.device != 'iPhone 18 Pro'
+        if: matrix.device != 'iPhone 18 Pro Max'
         env:
           SIMULATOR_NAME: ${{ matrix.device }}
         run: |

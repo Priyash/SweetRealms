@@ -193,7 +193,10 @@ struct ContentView: View {
                 }
             }
             .onChange(of: game.status) { _, status in
-                isShowingResult = status != .playing
+                // GameSession commits the terminal status before SpriteKit has
+                // finished presenting the ordered turn events. Keep the result
+                // overlay hidden until GameScene reports that the turn settled.
+                isShowingResult = status != .playing && !scene.isTurnAnimating
             }
             .onChange(of: game.level) { _, level in
                 GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(level))
@@ -647,20 +650,29 @@ struct ContentView: View {
         NavigationStack {
             List {
                 Section("Audio") {
-                    Toggle("Background music", isOn: $musicEnabled)
-                        .onChange(of: musicEnabled) { _, enabled in
+                    Toggle("Background music", isOn: Binding(
+                        get: { musicEnabled },
+                        set: { enabled in
+                            musicEnabled = enabled
                             GameAudioManager.shared.musicEnabled = enabled
                         }
+                    ))
                     .accessibilityIdentifier("settings.audio.music")
-                    Toggle("Sound effects", isOn: $effectsEnabled)
-                        .onChange(of: effectsEnabled) { _, enabled in
+                    Toggle("Sound effects", isOn: Binding(
+                        get: { effectsEnabled },
+                        set: { enabled in
+                            effectsEnabled = enabled
                             GameAudioManager.shared.effectsEnabled = enabled
                         }
+                    ))
                     .accessibilityIdentifier("settings.audio.effects")
-                    Toggle("Realm ambience", isOn: $ambienceEnabled)
-                        .onChange(of: ambienceEnabled) { _, enabled in
+                    Toggle("Realm ambience", isOn: Binding(
+                        get: { ambienceEnabled },
+                        set: { enabled in
+                            ambienceEnabled = enabled
                             GameAudioManager.shared.ambienceEnabled = enabled
                         }
+                    ))
                     .accessibilityIdentifier("settings.audio.ambience")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {

@@ -12,9 +12,9 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var voiceOverSelection: GridPoint?
     @State private var isRunningUITestTurn = false
-    @State private var musicEnabled = GameAudioManager.shared.musicEnabled
-    @State private var effectsEnabled = GameAudioManager.shared.effectsEnabled
-    @State private var ambienceEnabled = GameAudioManager.shared.ambienceEnabled
+    @AppStorage("sr.audio.music.enabled") private var musicEnabled = true
+    @AppStorage("sr.audio.effects.enabled") private var effectsEnabled = true
+    @AppStorage("sr.audio.ambience.enabled") private var ambienceEnabled = true
     @State private var isShowingResult = false
     @State private var sparkIdlePhase = false
     @StateObject private var game = GameSession()
@@ -86,13 +86,8 @@ struct ContentView: View {
                     .environmentObject(consentManager)
             }
             .sheet(isPresented: $showingSettings) {
-            settingsSheet
-                .onAppear {
-                    musicEnabled = GameAudioManager.shared.musicEnabled
-                    effectsEnabled = GameAudioManager.shared.effectsEnabled
-                    ambienceEnabled = GameAudioManager.shared.ambienceEnabled
-                }
-        }
+                settingsSheet
+            }
             .sheet(isPresented: $showingCollection) {
                 CollectionGalleryView()
                     .presentationDetents([.large])
@@ -143,6 +138,9 @@ struct ContentView: View {
                 let testArguments = ProcessInfo.processInfo.arguments
                 if testArguments.contains("--uitesting-campaign-progress") {
                     game.configureCampaignProgressForUITesting()
+                }
+                if testArguments.contains("--uitesting-trigger-turn") {
+                    game.configurePlayableTurnForUITesting(levelNumber: 1)
                 }
                 if testArguments.contains("--uitesting-win-after-turn") {
                     game.configureReadyToWinForUITesting(levelNumber: 1)
@@ -650,29 +648,11 @@ struct ContentView: View {
         NavigationStack {
             List {
                 Section("Audio") {
-                    Toggle("Background music", isOn: Binding(
-                        get: { musicEnabled },
-                        set: { enabled in
-                            musicEnabled = enabled
-                            GameAudioManager.shared.musicEnabled = enabled
-                        }
-                    ))
+                    Toggle("Background music", isOn: $musicEnabled.onChange { GameAudioManager.shared.musicEnabled = $0 })
                     .accessibilityIdentifier("settings.audio.music")
-                    Toggle("Sound effects", isOn: Binding(
-                        get: { effectsEnabled },
-                        set: { enabled in
-                            effectsEnabled = enabled
-                            GameAudioManager.shared.effectsEnabled = enabled
-                        }
-                    ))
+                    Toggle("Sound effects", isOn: $effectsEnabled.onChange { GameAudioManager.shared.effectsEnabled = $0 })
                     .accessibilityIdentifier("settings.audio.effects")
-                    Toggle("Realm ambience", isOn: Binding(
-                        get: { ambienceEnabled },
-                        set: { enabled in
-                            ambienceEnabled = enabled
-                            GameAudioManager.shared.ambienceEnabled = enabled
-                        }
-                    ))
+                    Toggle("Realm ambience", isOn: $ambienceEnabled.onChange { GameAudioManager.shared.ambienceEnabled = $0 })
                     .accessibilityIdentifier("settings.audio.ambience")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {

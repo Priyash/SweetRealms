@@ -200,17 +200,13 @@ final class GameScene: SKScene {
     var onTurnAnimationSettled: (() -> Void)?
     var isTurnAnimating: Bool { isAnimatingTurn }
     var isReadyForUITestTurn: Bool {
-        // A playable board may contain blocker cells, so requiring 64 gem
-        // sprites incorrectly prevents deterministic fixtures from starting.
-        // Wait for SpriteKit's geometry and at least one rendered gem instead.
-        view != nil && !isPaused && boardRect.width > 0 && boardRect.height > 0 &&
-        renderedGeometrySize == size && tileNodes.count == GameEngine.size * GameEngine.size &&
-        (0..<GameEngine.size).allSatisfy { row in
-            (0..<GameEngine.size).allSatisfy { column in
-                let point = GridPoint(row: row, column: column)
-                return gemNodes[point] != nil || blockerNodes[point] != nil
-            }
-        }
+        // SpriteView may report a fractional final size after its first draw.
+        // The engine is authoritative for cell occupancy; the fixture needs an
+        // attached scene with laid-out board geometry before starting a turn.
+        view != nil && !isPaused &&
+        boardRect.width > 0 && boardRect.height > 0 &&
+        renderedGeometrySize.width > 0 && renderedGeometrySize.height > 0 &&
+        tileNodes.count == GameEngine.size * GameEngine.size
     }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?

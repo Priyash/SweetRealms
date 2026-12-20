@@ -77,6 +77,21 @@ struct ContentView: View {
                         .task { try? await Task.sleep(for: .seconds(1.7)); game.toast = nil }
                 }
             }
+            .overlay(alignment: .bottomTrailing) {
+                #if DEBUG
+                if exposesUITestTurnTrigger {
+                    Button(action: triggerUITestTurn) {
+                        Color.clear
+                            .frame(width: 48, height: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Start deterministic test turn")
+                    .accessibilityIdentifier("uitest.triggerTurn")
+                    .padding(6)
+                }
+                #endif
+            }
             .sheet(isPresented: $showingShop) {
                 ShopView()
                     .environmentObject(store)
@@ -154,14 +169,6 @@ struct ContentView: View {
                 scene.drawBoard()
                 isShowingResult = game.status != .playing
                 let launchArguments = ProcessInfo.processInfo.arguments
-                #if DEBUG
-                if launchArguments.contains("--uitesting-trigger-turn") ||
-                    launchArguments.contains("--uitesting-win-after-turn") {
-                    // Wait for SpriteKit to attach and render the authoritative board.
-                    // The helper retries until the scene can accept a deterministic legal move.
-                    scheduleUITestTurn(scene: scene, game: game, attempt: 0)
-                }
-                #endif
                 GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level))
                 if launchArguments.contains("--uitesting-first-launch") {
                     tutorialCompleted = false
@@ -212,20 +219,17 @@ struct ContentView: View {
     }
 
     #if DEBUG
-    private func scheduleUITestTurn(scene: GameScene, game: GameSession, attempt: Int) {
-        // A UI fixture is driven by the authoritative GameSession, not by whether
-        // SpriteKit has attached its SKView yet. Gating on scene.view/size left the
-        // fixture retrying forever on simulator launches where SpriteView attached
-        // after ContentView.onAppear.
-        guard attempt < 24, !isRunningUITestTurn, game.status == .playing else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.25 : 0.15)) {
-            guard !self.isRunningUITestTurn, game.status == .playing else { return }
-            guard let move = game.engine.legalMoves().first else { return }
-            if scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
-                return
-            }
-            self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
-        }
+    private var exposesUITestTurnTrigger: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("--uitesting") &&
+            (arguments.contains("--uitesting-trigger-turn") ||
+             arguments.contains("--uitesting-win-after-turn"))
+    }
+
+    private func triggerUITestTurn() {
+        guard !scene.isTurnAnimating, game.status == .playing,
+              let move = game.engine.legalMoves().first else { return }
+        _ = scene.performAccessibleSwap(from: move.0, to: move.1, session: game)
     }
     #endif
 

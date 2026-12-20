@@ -164,7 +164,10 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-win-after-turn")
 
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 30))
+        let triggerTurn = app.buttons["uitest.triggerTurn"]
+        XCTAssertTrue(triggerTurn.waitForExistence(timeout: 10))
+        triggerTurn.tap()
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["REALM RESTORED!"].exists,
                        "The result must not cover the board while its turn events are still animating.")
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
@@ -313,8 +316,11 @@ final class GameplaySmokeTests: XCTestCase {
 
         let board = app.descendants(matching: .any)["game.board"]
         XCTAssertTrue(board.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 30),
-                      "The deterministic fixture must begin a legal turn after SpriteKit has rendered the board.")
+        let triggerTurn = app.buttons["uitest.triggerTurn"]
+        XCTAssertTrue(triggerTurn.waitForExistence(timeout: 5))
+        triggerTurn.tap()
+        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10),
+                      "The fixture must start a legal turn when the UI test explicitly triggers it.")
 
         // Interrupt while the ordered event queue is deliberately held at its swap checkpoint.
         XCUIDevice.shared.press(.home)

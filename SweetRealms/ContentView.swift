@@ -215,26 +215,21 @@ struct ContentView: View {
 
     #if DEBUG
     private func scheduleUITestTurn(scene: GameScene, game: GameSession, attempt: Int) {
-        guard attempt < 120, !isRunningUITestTurn, game.status == .playing else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 1.2 : 0.5)) {
+        guard attempt < 300, !isRunningUITestTurn, game.status == .playing else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.35 : 0.10)) {
             guard !self.isRunningUITestTurn, game.status == .playing else { return }
-            // Do not consume a hint or mutate the board while SpriteView is still
-            // attaching. Pick directly from GameCore's stable legal-move enumeration
-            // once all 64 rendered gem nodes are present.
             guard scene.isReadyForUITestTurn else {
-                // SpriteView can attach later than the containing SwiftUI view on
-                // slower simulator boots. Keep the fixture alive until the scene
-                // has its full rendered board instead of silently abandoning it.
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }
-            // Reconcile SpriteKit's node graph with GameCore immediately before
-            // selecting the move. The scene may have attached before its first stable
-            // layout pass, even though the SwiftUI board is already accessible.
+            // Rebuild synchronously, then verify the exact named nodes that
+            // animateSwap resolves. A non-zero SpriteView size alone is not readiness.
             scene.drawBoard(animateGems: false)
-            // A seeded board can expose several candidate moves; attempt them in
-            // order until SpriteKit accepts a genuinely legal swap. Do not assume
-            // the first engine candidate remains legal after a fixture reset.
+            guard scene.hasRenderedBoardForUITestTurn else {
+                self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
+                return
+            }
+            // Iterate the authoritative legal-move list; never synthesize a swap.
             for move in game.engine.legalMoves() {
                 if scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
                     return

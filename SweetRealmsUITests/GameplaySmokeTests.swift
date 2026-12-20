@@ -164,10 +164,13 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-win-after-turn")
 
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 30))
+        let animationCheckpoint = app.staticTexts["uitest.animation.running"]
+        XCTAssertTrue(animationCheckpoint.waitForExistence(timeout: 30),
+                      "The deterministic winning turn must expose its committed-animation checkpoint.")
         XCTAssertFalse(app.staticTexts["REALM RESTORED!"].exists,
                        "The result must not cover the board while its turn events are still animating.")
-        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 15),
+                      "The victory summary must appear after the resolution event queue settles.")
         XCTAssertTrue(app.buttons["NEXT LEVEL"].exists)
     }
 

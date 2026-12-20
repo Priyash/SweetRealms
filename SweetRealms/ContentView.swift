@@ -12,6 +12,9 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var voiceOverSelection: GridPoint?
     @State private var isRunningUITestTurn = false
+    @State private var musicEnabled = GameAudioManager.shared.musicEnabled
+    @State private var effectsEnabled = GameAudioManager.shared.effectsEnabled
+    @State private var ambienceEnabled = GameAudioManager.shared.ambienceEnabled
     @State private var isShowingResult = false
     @State private var sparkIdlePhase = false
     @StateObject private var game = GameSession()
@@ -82,7 +85,14 @@ struct ContentView: View {
                     .environmentObject(game)
                     .environmentObject(consentManager)
             }
-            .sheet(isPresented: $showingSettings) { settingsSheet }
+            .sheet(isPresented: $showingSettings) {
+            settingsSheet
+                .onAppear {
+                    musicEnabled = GameAudioManager.shared.musicEnabled
+                    effectsEnabled = GameAudioManager.shared.effectsEnabled
+                    ambienceEnabled = GameAudioManager.shared.ambienceEnabled
+                }
+        }
             .sheet(isPresented: $showingCollection) {
                 CollectionGalleryView()
                     .presentationDetents([.large])
@@ -637,20 +647,20 @@ struct ContentView: View {
         NavigationStack {
             List {
                 Section("Audio") {
-                    Toggle("Background music", isOn: Binding(
-                        get: { GameAudioManager.shared.musicEnabled },
-                        set: { GameAudioManager.shared.musicEnabled = $0 }
-                    ))
+                    Toggle("Background music", isOn: $musicEnabled)
+                        .onChange(of: musicEnabled) { _, enabled in
+                            GameAudioManager.shared.musicEnabled = enabled
+                        }
                     .accessibilityIdentifier("settings.audio.music")
-                    Toggle("Sound effects", isOn: Binding(
-                        get: { GameAudioManager.shared.effectsEnabled },
-                        set: { GameAudioManager.shared.effectsEnabled = $0 }
-                    ))
+                    Toggle("Sound effects", isOn: $effectsEnabled)
+                        .onChange(of: effectsEnabled) { _, enabled in
+                            GameAudioManager.shared.effectsEnabled = enabled
+                        }
                     .accessibilityIdentifier("settings.audio.effects")
-                    Toggle("Realm ambience", isOn: Binding(
-                        get: { GameAudioManager.shared.ambienceEnabled },
-                        set: { GameAudioManager.shared.ambienceEnabled = $0 }
-                    ))
+                    Toggle("Realm ambience", isOn: $ambienceEnabled)
+                        .onChange(of: ambienceEnabled) { _, enabled in
+                            GameAudioManager.shared.ambienceEnabled = enabled
+                        }
                     .accessibilityIdentifier("settings.audio.ambience")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {

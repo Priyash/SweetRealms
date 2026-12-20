@@ -228,6 +228,10 @@ struct ContentView: View {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }
+            // Reconcile SpriteKit's node graph with GameCore immediately before
+            // selecting the move. The scene may have attached before its first stable
+            // layout pass, even though the SwiftUI board is already accessible.
+            scene.drawBoard(animateGems: false)
             // A seeded board can expose several candidate moves; attempt them in
             // order until SpriteKit accepts a genuinely legal swap. Do not assume
             // the first engine candidate remains legal after a fixture reset.

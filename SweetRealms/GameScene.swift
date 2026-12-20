@@ -200,10 +200,19 @@ final class GameScene: SKScene {
     var onTurnAnimationSettled: (() -> Void)?
     var isTurnAnimating: Bool { isAnimatingTurn }
     var isReadyForUITestTurn: Bool {
-        // SpriteView attachment and non-zero scene size are the only prerequisites.
-        // drawBoard() is called by the scheduler immediately before the fixture move,
-        // so cached node counts must not gate a deterministic turn on first layout.
         view != nil && !isPaused && size.width > 0 && size.height > 0 && session != nil
+    }
+
+    /// True only after SpriteKit has materialized every board cell used by
+    /// animateSwap's coordinate-based node lookup.
+    var hasRenderedBoardForUITestTurn: Bool {
+        guard isReadyForUITestTurn else { return false }
+        for row in 0..<GameEngine.size {
+            for column in 0..<GameEngine.size {
+                guard childNode(withName: "gem-\\(row)-\\(column)") != nil else { return false }
+            }
+        }
+        return true
     }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?

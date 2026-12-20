@@ -312,6 +312,19 @@ final class GameSession: ObservableObject {
         persistProgress()
     }
 
+    func configurePlayableTurnForUITesting(levelNumber: Int) {
+        level = max(1, levelNumber)
+        defaults.set(level, forKey: "sr.level")
+        definition = LevelDesign.definition(for: level)
+        engine = GameEngine(seed: UInt64(level))
+        moves = definition.moves
+        score = 0
+        collectedCount = 0
+        blockersRemaining = 0
+        status = .playing
+        persistProgress()
+    }
+
     func configureReadyToWinForUITesting(levelNumber: Int) {
         level = max(1, levelNumber)
         defaults.set(level, forKey: "sr.level")

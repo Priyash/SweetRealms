@@ -219,19 +219,17 @@ struct ContentView: View {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }
-            // Rebuild synchronously, then verify the exact named nodes that
-            // animateSwap resolves. A non-zero SpriteView size alone is not readiness.
+            // Reconcile the SpriteKit presentation from the authoritative session,
+            // but do not gate turn execution on presentation-node lookup. SpriteKit
+            // can attach its child nodes one frame after SwiftUI reports the scene
+            // ready; animateSwap already has a safe completion path for that case.
             scene.drawBoard(animateGems: false)
-            guard scene.hasRenderedBoardForUITestTurn else {
+            guard let move = game.engine.hint() else {
                 self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
                 return
             }
-            // Iterate the authoritative legal-move list; never synthesize a swap.
-            for move in game.engine.legalMoves() {
-                if scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
-                    return
-                }
-                if scene.isTurnAnimating { return }
+            if scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
+                return
             }
             self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
         }

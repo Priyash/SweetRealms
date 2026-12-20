@@ -227,8 +227,9 @@ struct ContentView: View {
     }
 
     private func triggerUITestTurn() {
-        guard !scene.isTurnAnimating, game.status == .playing,
-              let move = game.engine.legalMoves().first else { return }
+        guard !scene.isTurnAnimating, scene.hasRenderedBoardForUITestTurn,
+              game.status == .playing,
+              let move = game.engine.hint() else { return }
         _ = scene.performAccessibleSwap(from: move.0, to: move.1, session: game)
     }
     #endif
@@ -641,13 +642,10 @@ struct ContentView: View {
                 Section("Audio") {
                     Toggle("Background music", isOn: $audioManager.musicEnabled)
                         .accessibilityIdentifier("settings.audio.music")
-                        .accessibilityValue(audioManager.musicEnabled ? "On" : "Off")
                     Toggle("Sound effects", isOn: $audioManager.effectsEnabled)
                         .accessibilityIdentifier("settings.audio.effects")
-                        .accessibilityValue(audioManager.effectsEnabled ? "On" : "Off")
                     Toggle("Realm ambience", isOn: $audioManager.ambienceEnabled)
                         .accessibilityIdentifier("settings.audio.ambience")
-                        .accessibilityValue(audioManager.ambienceEnabled ? "On" : "Off")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {
                         Text("Music volume")

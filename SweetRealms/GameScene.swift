@@ -203,7 +203,14 @@ final class GameScene: SKScene {
         // A playable board may contain blocker cells, so requiring 64 gem
         // sprites incorrectly prevents deterministic fixtures from starting.
         // Wait for SpriteKit's geometry and at least one rendered gem instead.
-        view != nil && !isPaused && boardRect.width > 0 && boardRect.height > 0 && !gemNodes.isEmpty
+        view != nil && !isPaused && boardRect.width > 0 && boardRect.height > 0 &&
+        renderedGeometrySize == size && tileNodes.count == GameEngine.size * GameEngine.size &&
+        (0..<GameEngine.size).allSatisfy { row in
+            (0..<GameEngine.size).allSatisfy { column in
+                let point = GridPoint(row: row, column: column)
+                return gemNodes[point] != nil || blockerNodes[point] != nil
+            }
+        }
     }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?

@@ -200,13 +200,10 @@ final class GameScene: SKScene {
     var onTurnAnimationSettled: (() -> Void)?
     var isTurnAnimating: Bool { isAnimatingTurn }
     var isReadyForUITestTurn: Bool {
-        // SpriteView may report a fractional final size after its first draw.
-        // The engine is authoritative for cell occupancy; the fixture needs an
-        // attached scene with laid-out board geometry before starting a turn.
-        view != nil && !isPaused &&
-        boardRect.width > 0 && boardRect.height > 0 &&
-        renderedGeometrySize.width > 0 && renderedGeometrySize.height > 0 &&
-        tileNodes.count == GameEngine.size * GameEngine.size
+        // SpriteView attachment and non-zero scene size are the only prerequisites.
+        // drawBoard() is called by the scheduler immediately before the fixture move,
+        // so cached node counts must not gate a deterministic turn on first layout.
+        view != nil && !isPaused && size.width > 0 && size.height > 0 && session != nil
     }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?
@@ -832,27 +829,22 @@ final class GameScene: SKScene {
     @discardableResult
     func performAccessibleSwap(from first: GridPoint, to second: GridPoint, session: GameSession) -> Bool {
         guard !isAnimatingTurn else { return false }
-        let result = session.swap(first, second)
-        // The fixture enumerates legal moves, but board state can change while
-        // SpriteKit is attaching. Never announce/start an animation for a rejected
-        // candidate; let the scheduler try the next legal move.
-        guard result.isValid else { return false }
+        // Mark the turn as active before publishing the session mutation. A winning
+        // swap can publish .won synchronously; the SwiftUI status observer must see
+        // the animation lifecycle already active and defer the result overlay.
         let generation = beginTurnAnimation()
-        if result.isValid {
-            GameAudioManager.shared.play(.swap)
-            GameHaptics.impact(result.cascades > 1 ? .heavy : .medium)
-            animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
-                guard let self, generation == self.animationGeneration else { return }
-                self.playResolutionEvents(result.events, generation: generation)
-            }
-        } else {
-            GameAudioManager.shared.play(.invalidMove)
-            animateSwap(from: first, to: second, returning: true, generation: generation) { [weak self] in
-                guard let self else { return }
-                self.finishTurnAnimation(generation: generation)
-            }
+        let result = session.swap(first, second)
+        guard result.isValid else {
+            finishTurnAnimation(generation: generation)
+            return false
         }
-        return result.isValid
+        GameAudioManager.shared.play(.swap)
+        GameHaptics.impact(result.cascades > 1 ? .heavy : .medium)
+        animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
+            guard let self, generation == self.animationGeneration else { return }
+            self.playResolutionEvents(result.events, generation: generation)
+        }
+        return true
     }
 
     /// Executes a VoiceOver-targeted booster only when the scene can accept a turn.

@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import Foundation
 import UIKit
 
@@ -25,7 +26,7 @@ enum GameAudioEvent: String {
 }
 
 @MainActor
-final class GameAudioManager {
+final class GameAudioManager: ObservableObject {
     static let shared = GameAudioManager()
 
     private let defaults = UserDefaults.standard
@@ -36,16 +37,20 @@ final class GameAudioManager {
     private var currentMusicTrack = "realm_theme"
     private var currentAmbienceTrack = "atlas_ambience"
 
-    var effectsEnabled: Bool {
-        get { defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "sr.audio.effects.enabled"); if !newValue { players.forEach { $0.stop() }; players.removeAll() } }
+    @Published var effectsEnabled: Bool {
+        didSet {
+            defaults.set(effectsEnabled, forKey: "sr.audio.effects.enabled")
+            if !effectsEnabled {
+                players.forEach { $0.stop() }
+                players.removeAll()
+            }
+        }
     }
 
-    var musicEnabled: Bool {
-        get { defaults.object(forKey: "sr.audio.music.enabled") as? Bool ?? true }
-        set {
-            defaults.set(newValue, forKey: "sr.audio.music.enabled")
-            if newValue { resumeMusicIfAvailable() } else { musicPlayer?.pause() }
+    @Published var musicEnabled: Bool {
+        didSet {
+            defaults.set(musicEnabled, forKey: "sr.audio.music.enabled")
+            if musicEnabled { resumeMusicIfAvailable() } else { musicPlayer?.pause() }
         }
     }
 
@@ -54,9 +59,11 @@ final class GameAudioManager {
         set { let value = min(1, max(0, newValue)); defaults.set(value, forKey: "sr.audio.effects.volume"); players.forEach { $0.volume = value } }
     }
 
-    var ambienceEnabled: Bool {
-        get { defaults.object(forKey: "sr.audio.ambience.enabled") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "sr.audio.ambience.enabled"); if newValue { startAmbience(named: currentAmbienceTrack) } else { ambiencePlayer?.pause() } }
+    @Published var ambienceEnabled: Bool {
+        didSet {
+            defaults.set(ambienceEnabled, forKey: "sr.audio.ambience.enabled")
+            if ambienceEnabled { startAmbience(named: currentAmbienceTrack) } else { ambiencePlayer?.pause() }
+        }
     }
 
     var ambienceVolume: Float {
@@ -74,6 +81,9 @@ final class GameAudioManager {
     }
 
     private init() {
+        effectsEnabled = defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true
+        musicEnabled = defaults.object(forKey: "sr.audio.music.enabled") as? Bool ?? true
+        ambienceEnabled = defaults.object(forKey: "sr.audio.ambience.enabled") as? Bool ?? true
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(),

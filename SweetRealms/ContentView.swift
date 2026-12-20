@@ -10,6 +10,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var audioManager = GameAudioManager.shared
     @State private var voiceOverSelection: GridPoint?
     @State private var isRunningUITestTurn = false
     @State private var isShowingResult = false
@@ -212,22 +213,14 @@ struct ContentView: View {
 
     #if DEBUG
     private func scheduleUITestTurn(scene: GameScene, game: GameSession, attempt: Int) {
-        guard attempt < 300, !isRunningUITestTurn, game.status == .playing else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.35 : 0.10)) {
+        // A UI fixture is driven by the authoritative GameSession, not by whether
+        // SpriteKit has attached its SKView yet. Gating on scene.view/size left the
+        // fixture retrying forever on simulator launches where SpriteView attached
+        // after ContentView.onAppear.
+        guard attempt < 24, !isRunningUITestTurn, game.status == .playing else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.25 : 0.15)) {
             guard !self.isRunningUITestTurn, game.status == .playing else { return }
-            guard scene.isReadyForUITestTurn else {
-                self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
-                return
-            }
-            // Reconcile the SpriteKit presentation from the authoritative session,
-            // but do not gate turn execution on presentation-node lookup. SpriteKit
-            // can attach its child nodes one frame after SwiftUI reports the scene
-            // ready; animateSwap already has a safe completion path for that case.
-            scene.drawBoard(animateGems: false)
-            guard let move = game.engine.hint() else {
-                self.scheduleUITestTurn(scene: scene, game: game, attempt: attempt + 1)
-                return
-            }
+            guard let move = game.engine.legalMoves().first else { return }
             if scene.performAccessibleSwap(from: move.0, to: move.1, session: game) {
                 return
             }
@@ -642,21 +635,15 @@ struct ContentView: View {
         NavigationStack {
             List {
                 Section("Audio") {
-                    Toggle("Background music", isOn: Binding(
-                        get: { GameAudioManager.shared.musicEnabled },
-                        set: { GameAudioManager.shared.musicEnabled = $0 }
-                    ))
-                    .accessibilityIdentifier("settings.audio.music")
-                    Toggle("Sound effects", isOn: Binding(
-                        get: { GameAudioManager.shared.effectsEnabled },
-                        set: { GameAudioManager.shared.effectsEnabled = $0 }
-                    ))
-                    .accessibilityIdentifier("settings.audio.effects")
-                    Toggle("Realm ambience", isOn: Binding(
-                        get: { GameAudioManager.shared.ambienceEnabled },
-                        set: { GameAudioManager.shared.ambienceEnabled = $0 }
-                    ))
-                    .accessibilityIdentifier("settings.audio.ambience")
+                    Toggle("Background music", isOn: $audioManager.musicEnabled)
+                        .accessibilityIdentifier("settings.audio.music")
+                        .accessibilityValue(audioManager.musicEnabled ? "On" : "Off")
+                    Toggle("Sound effects", isOn: $audioManager.effectsEnabled)
+                        .accessibilityIdentifier("settings.audio.effects")
+                        .accessibilityValue(audioManager.effectsEnabled ? "On" : "Off")
+                    Toggle("Realm ambience", isOn: $audioManager.ambienceEnabled)
+                        .accessibilityIdentifier("settings.audio.ambience")
+                        .accessibilityValue(audioManager.ambienceEnabled ? "On" : "Off")
                     Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
                     VStack(alignment: .leading) {
                         Text("Music volume")

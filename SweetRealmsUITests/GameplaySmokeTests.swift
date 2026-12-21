@@ -255,9 +255,15 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app)
 
-        app.buttons["game.menu.open"].tap()
-        app.buttons["game.menu.settings"].tap()
+        let menuButton = app.buttons["game.menu.open"]
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
+        menuButton.tap()
+        let settingsEntry = app.buttons["game.menu.settings"]
+        XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5))
+        settingsEntry.tap()
 
+        XCTAssertTrue(app.otherElements["settings.screen"].waitForExistence(timeout: 5),
+                      "Audio preferences must use the illustrated Settings screen.")
         let music = app.descendants(matching: .any)["settings.audio.music"]
         let effects = app.descendants(matching: .any)["settings.audio.effects"]
         let ambience = app.descendants(matching: .any)["settings.audio.ambience"]

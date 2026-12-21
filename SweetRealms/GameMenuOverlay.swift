@@ -549,3 +549,25 @@ struct GameMenuOpenButton: View {
         .accessibilityIdentifier("game.menu.open")
     }
 }
+
+struct GameTitleRibbon: View {
+    var body: some View {
+        GameUIAtlasSprite(rect: GameUIAtlas.banner)
+            .overlay {
+                Text("SWEET REALMS")
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.48), radius: 3, y: 2)
+            }
+            .frame(width: 178, height: 42)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Sweet Realms")
+    }
+}
+
+struct GameCurrencyPillSurface: View {
+    var body: some View {
+        GameUIAtlasSprite(rect: GameUIAtlas.currencyPill)
+    }
+}

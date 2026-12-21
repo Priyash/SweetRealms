@@ -962,7 +962,7 @@ private struct RealmAtlasBackdrop: View {
                 Image("\(realmPrefix)Mid")
                     .resizable()
                     .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
                     .clipped()
                     .opacity(0.44)
                     .accessibilityHidden(true)
@@ -970,7 +970,7 @@ private struct RealmAtlasBackdrop: View {
                 Image("\(realmPrefix)Foreground")
                     .resizable()
                     .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
                     .clipped()
                     .opacity(0.30)
                     .accessibilityHidden(true)
@@ -978,7 +978,7 @@ private struct RealmAtlasBackdrop: View {
                 Image("\(realmPrefix)Atmosphere")
                     .resizable()
                     .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
                     .clipped()
                     .blendMode(.screen)
                     .opacity(0.50)
@@ -1015,7 +1015,7 @@ private struct RealmAtlasBackdrop: View {
                 }
                 .accessibilityHidden(true)
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
             .clipped()
             .ignoresSafeArea()
         }

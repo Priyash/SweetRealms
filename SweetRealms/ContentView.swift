@@ -267,9 +267,10 @@ struct ContentView: View {
                 RoundedRectangle(cornerRadius: 13)
                     .stroke(LinearGradient(colors: [Color.yellow.opacity(0.85), .white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
                     .frame(width: 42, height: 42)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 19, weight: .black))
-                    .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.78, blue: 0.42)], startPoint: .top, endPoint: .bottom))
+                Image("StarCrystal")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(5)
                     .shadow(color: .pink.opacity(0.65), radius: 7)
             }
             VStack(alignment: .leading, spacing: 1) {
@@ -511,52 +512,92 @@ struct ContentView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 9) {
             Button { showingShop = true } label: {
-                Label("TREASURE SHOP", systemImage: "bag.fill").font(.system(size: 11, weight: .black, design: .rounded)).tracking(0.7)
-                    .frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(LinearGradient(colors: [Color(red: 1, green: 0.73, blue: 0.25), Color(red: 0.95, green: 0.43, blue: 0.31)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
-                    .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
+                HStack(spacing: 7) {
+                    Image("RewardChest")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 34, height: 34)
+                    Text("TREASURE SHOP")
+                        .font(.system(size: 10, weight: .black, design: .rounded))
+                        .tracking(0.55)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(LinearGradient(
+                    colors: [Color(red: 1, green: 0.83, blue: 0.39), Color(red: 0.96, green: 0.48, blue: 0.30)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ), in: RoundedRectangle(cornerRadius: 15))
+                .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color(red: 1, green: 0.94, blue: 0.66), lineWidth: 1.5))
+                .shadow(color: .orange.opacity(0.25), radius: 8, y: 3)
+                .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
             }
+            .buttonStyle(.plain)
+
             Button { showingCampaignMap = true } label: {
-                Image(systemName: "map.fill")
-                    .font(.system(size: 16, weight: .bold))
-                    .frame(width: 48, height: 44)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(red: 0.28, green: 0.88, blue: 0.78),
-                                     Color(red: 0.25, green: 0.62, blue: 0.93)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: Capsule()
-                    )
-                    .foregroundStyle(Color(red: 0.07, green: 0.16, blue: 0.28))
-                    .shadow(color: .cyan.opacity(0.24), radius: 8, y: 3)
+                Image(activeRealmMapPreviewAsset)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.cyan.opacity(0.85), lineWidth: 1.5))
+                    .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
             }
             .accessibilityLabel("Open campaign world map")
             .accessibilityIdentifier("campaign.map.open")
+
             Button { showingCollection = true } label: {
-                Image(systemName: "books.vertical.fill")
-                    .font(.system(size: 16, weight: .bold))
-                    .frame(width: 48, height: 44)
-                    .background(LinearGradient(colors: [Color(red: 0.72, green: 0.25, blue: 0.93), Color(red: 0.31, green: 0.14, blue: 0.63)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
-                    .foregroundStyle(.white)
-                    .shadow(color: .purple.opacity(0.32), radius: 8, y: 3)
+                Image("RainbowPrism")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(3)
+                    .frame(width: 48, height: 48)
+                    .background(LinearGradient(colors: [Color(red: 0.42, green: 0.19, blue: 0.73), Color(red: 0.16, green: 0.08, blue: 0.36)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.purple.opacity(0.65), lineWidth: 1.2))
+                    .shadow(color: .purple.opacity(0.28), radius: 8, y: 3)
             }
             .accessibilityLabel("Open jewel collection")
             .accessibilityIdentifier("collection.open")
+
             Button {
                 if let move = game.hint() { scene.showHint(move) }
                 else { scene.drawBoard() }
             } label: {
-                Image(systemName: "lightbulb.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(.white.opacity(0.12), in: Capsule()).foregroundStyle(Color.yellow)
+                Image("ButterflySparkle")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(5)
+                    .frame(width: 48, height: 48)
+                    .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.yellow.opacity(0.22), lineWidth: 1))
             }
             .accessibilityLabel("Show a move hint")
             .accessibilityIdentifier("game.hint")
+
             Button { game.claimDailyReward() } label: {
-                Image(systemName: "gift.fill").font(.system(size: 16, weight: .bold)).frame(width: 48, height: 44).background(game.canClaimDailyReward ? Color.pink.opacity(0.7) : .white.opacity(0.12), in: Capsule()).foregroundStyle(.white)
+                Image("RewardChest")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(3)
+                    .frame(width: 48, height: 48)
+                    .background(game.canClaimDailyReward
+                                ? Color.pink.opacity(0.30)
+                                : Color.white.opacity(0.10),
+                                in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.yellow.opacity(game.canClaimDailyReward ? 0.52 : 0.16), lineWidth: 1))
             }
+            .accessibilityLabel("Claim daily reward")
+        }
+    }
+
+    private var activeRealmMapPreviewAsset: String {
+        switch game.level {
+        case 1...10: return "EmeraldFar"
+        case 11...20: return "CrystalFar"
+        default: return "CelestialFar"
         }
     }
 
@@ -1054,77 +1095,97 @@ private struct CollectionGalleryView: View {
 
 struct FantasyBackdrop: View {
     let realm: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var parallaxPhase = false
+
+    private var realmPrefix: String {
+        if realm.localizedCaseInsensitiveContains("Crystal") { return "Crystal" }
+        if realm.localizedCaseInsensitiveContains("Celestial") { return "Celestial" }
+        return "Emerald"
+    }
+
+    private var isUITesting: Bool {
+        ProcessInfo.processInfo.arguments.contains("--uitesting")
+    }
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 LinearGradient(
                     colors: [
-                        Color(red: 0.035, green: 0.045, blue: 0.15),
-                        Color(red: 0.12, green: 0.055, blue: 0.27),
-                        Color(red: 0.045, green: 0.09, blue: 0.19)
+                        Color(red: 0.025, green: 0.035, blue: 0.13),
+                        Color(red: 0.11, green: 0.045, blue: 0.23),
+                        Color(red: 0.045, green: 0.08, blue: 0.17)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                Image(realm)
+
+                // Realms are built as separate planes so the game world reads as
+                // a place, not a low-opacity wallpaper behind a purple wash.
+                Image("\(realmPrefix)Far")
                     .resizable()
                     .scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
-                    .opacity(0.18)
-                    .overlay(Color(red: 0.045, green: 0.025, blue: 0.15).opacity(0.66))
+                    .opacity(0.96)
+                    .offset(x: reduceMotion || isUITesting ? 0 : (parallaxPhase ? -5 : 5),
+                            y: reduceMotion || isUITesting ? 0 : (parallaxPhase ? -3 : 3))
                     .accessibilityHidden(true)
 
-                Circle()
-                    .fill(Color(red: 0.58, green: 0.28, blue: 1).opacity(0.22))
-                    .frame(width: 280)
-                    .blur(radius: 72)
-                    .offset(x: geo.size.width * 0.40, y: -geo.size.height * 0.34)
-                Circle()
-                    .fill(Color(red: 0.08, green: 0.86, blue: 0.78).opacity(0.15))
-                    .frame(width: 250)
-                    .blur(radius: 70)
-                    .offset(x: -geo.size.width * 0.42, y: geo.size.height * 0.22)
-                Circle()
-                    .fill(Color(red: 1, green: 0.48, blue: 0.36).opacity(0.10))
-                    .frame(width: 230)
-                    .blur(radius: 75)
-                    .offset(x: geo.size.width * 0.30, y: geo.size.height * 0.46)
+                Image("\(realmPrefix)Mid")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                    .opacity(0.88)
+                    .offset(x: reduceMotion || isUITesting ? 0 : (parallaxPhase ? 7 : -7),
+                            y: reduceMotion || isUITesting ? 0 : (parallaxPhase ? 3 : -3))
+                    .accessibilityHidden(true)
 
-                Canvas { context, size in
-                    for index in 0..<104 {
-                        let x = CGFloat((index * 127 + 31) % max(1, Int(size.width)))
-                        let y = CGFloat((index * 193 + 17) % max(1, Int(size.height)))
-                        let radius: CGFloat = index.isMultiple(of: 13) ? 2.0 : (index.isMultiple(of: 4) ? 1.25 : 0.7)
-                        let dot = Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
-                        context.fill(dot, with: .color(.white.opacity(index.isMultiple(of: 13) ? 0.62 : 0.20)))
-                        if index.isMultiple(of: 19) {
-                            var glint = Path()
-                            glint.move(to: CGPoint(x: x - 5, y: y + radius))
-                            glint.addLine(to: CGPoint(x: x + 5, y: y + radius))
-                            glint.move(to: CGPoint(x: x, y: y - 4))
-                            glint.addLine(to: CGPoint(x: x, y: y + 6))
-                            context.stroke(glint, with: .color(Color(red: 1, green: 0.84, blue: 0.54).opacity(0.48)), lineWidth: 0.8)
-                        }
-                    }
+                Image("\(realmPrefix)Foreground")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                    .opacity(0.84)
+                    .offset(x: reduceMotion || isUITesting ? 0 : (parallaxPhase ? -9 : 9),
+                            y: reduceMotion || isUITesting ? 0 : (parallaxPhase ? 5 : -5))
+                    .accessibilityHidden(true)
 
-                    // Quiet aurora ribbons frame the board without crossing its focal area.
-                    for offset in [0.16, 0.22, 0.28] {
-                        var ribbon = Path()
-                        ribbon.move(to: CGPoint(x: -size.width * 0.15, y: size.height * offset))
-                        ribbon.addCurve(
-                            to: CGPoint(x: size.width * 1.15, y: size.height * (offset + 0.08)),
-                            control1: CGPoint(x: size.width * 0.30, y: size.height * (offset - 0.12)),
-                            control2: CGPoint(x: size.width * 0.70, y: size.height * (offset + 0.20))
-                        )
-                        context.stroke(ribbon,
-                                       with: .color(Color(red: 0.48, green: 0.70, blue: 1).opacity(0.045)),
-                                       style: StrokeStyle(lineWidth: 18, lineCap: .round))
-                    }
-                }
+                Image("\(realmPrefix)Atmosphere")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                    .blendMode(.screen)
+                    .opacity(0.70)
+                    .accessibilityHidden(true)
+
+                // A gentle lower-edge shade protects HUD text without burying
+                // the realm artwork in a full-screen dark overlay.
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.03), location: 0),
+                        .init(color: .clear, location: 0.42),
+                        .init(color: Color(red: 0.045, green: 0.025, blue: 0.15).opacity(0.36), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .accessibilityHidden(true)
             }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
             .ignoresSafeArea()
+        }
+        .onAppear {
+            // Continuous ambience is part of the shipped presentation, but
+            // XCTest needs a quiescent scene to synthesize reliable taps.
+            guard !reduceMotion && !isUITesting else { return }
+            withAnimation(.easeInOut(duration: 18).repeatForever(autoreverses: true)) {
+                parallaxPhase = true
+            }
         }
     }
 }

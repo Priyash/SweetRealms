@@ -308,6 +308,9 @@ struct ContentView: View {
             // Constrain the Button itself as well as its label: SwiftUI may
             // otherwise expand a Button to the full ScrollView row proposal.
             .fixedSize(horizontal: true, vertical: true)
+            // A fixed control footprint prevents a decorative atlas crop from
+            // inheriting the ScrollView row's full-width accessibility bounds.
+            .frame(width: 100, height: 42)
             .accessibilityLabel("Coins, \(game.coins)")
             .accessibilityIdentifier("currency.coins")
             GameMenuOpenButton(action: presentGameMenu)

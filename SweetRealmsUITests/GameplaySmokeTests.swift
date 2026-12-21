@@ -231,6 +231,18 @@ final class GameplaySmokeTests: XCTestCase {
                       "The illustrated Settings screen must expose its close medallion.")
         XCTAssertTrue(app.descendants(matching: .any)["settings.audio.haptics"].exists,
                       "Haptic feedback must have an independent accessibility setting.")
+        XCTAssertTrue(app.buttons["settings.tab.sound"].exists)
+        XCTAssertTrue(app.buttons["settings.tab.game"].exists)
+        XCTAssertTrue(app.buttons["settings.tab.accessibility"].exists)
+
+        app.buttons["settings.tab.game"].tap()
+        XCTAssertTrue(app.buttons["settings.restorePurchases"].exists,
+                      "Game settings must expose StoreKit restore through the illustrated control.")
+        app.buttons["settings.tab.accessibility"].tap()
+        XCTAssertTrue(app.staticTexts["Reduce Motion"].exists,
+                      "Accessibility settings must describe the system motion preference.")
+        app.buttons["settings.tab.sound"].tap()
+
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
         XCTAssertTrue(app.buttons["game.menu.resume"].waitForExistence(timeout: 5),

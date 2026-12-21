@@ -123,7 +123,7 @@ struct GameMenuOverlay: View {
     var body: some View {
         GeometryReader { geometry in
             let panelWidth = min(420, max(280, min(geometry.size.width - 28, (geometry.size.height - 36) * 0.5)))
-            let panelHeight = panelWidth * 2
+            let panelHeight = min(panelWidth * 2, geometry.size.height - 24)
 
             ZStack {
                 FantasyBackdrop(realm: realm)
@@ -131,7 +131,7 @@ struct GameMenuOverlay: View {
 
                 ZStack {
                     GameUIAtlasSprite(rect: GameUIAtlas.gameMenuPanel)
-                    VStack(spacing: 12) {
+                    VStack(spacing: 8) {
                         HStack {
                             Spacer()
                             AssetCloseButton(label: "Close game menu",
@@ -168,9 +168,9 @@ struct GameMenuOverlay: View {
                         }
                         Spacer(minLength: 8)
                     }
-                    .padding(.horizontal, panelWidth * 0.125)
-                    .padding(.top, panelHeight * 0.105)
-                    .padding(.bottom, panelHeight * 0.105)
+                    .padding(.horizontal, panelWidth * 0.12)
+                    .padding(.top, panelHeight * 0.045)
+                    .padding(.bottom, panelHeight * 0.055)
                 }
                 .frame(width: panelWidth, height: panelHeight)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

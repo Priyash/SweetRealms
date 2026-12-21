@@ -212,44 +212,56 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app)
 
-        let settingsButton = app.buttons["settings.open"]
-        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
-        settingsButton.tap()
+        let menuButton = app.buttons["game.menu.open"]
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
+        menuButton.tap()
+
+        let settingsEntry = app.buttons["game.menu.settings"]
+        XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5),
+                      "The illustrated game menu must expose Settings as a game action.")
+        XCTAssertTrue(app.buttons["game.menu.resume"].exists)
+        XCTAssertTrue(app.buttons["game.menu.atlas"].exists)
+        XCTAssertTrue(app.buttons["game.menu.collection"].exists)
+        XCTAssertTrue(app.buttons["game.menu.shop"].exists)
+        attachVisualPreview(of: app, named: "01-game-menu")
+        settingsEntry.tap()
 
         let doneButton = app.buttons["settings.done"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
-                      "The Settings sheet must expose its identified Done action.")
-        XCTAssertTrue(app.switches["Haptics"].exists,
+                      "The illustrated Settings screen must expose its close medallion.")
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.haptics"].exists,
                       "Haptic feedback must have an independent accessibility setting.")
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
-        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["game.menu.resume"].waitForExistence(timeout: 5),
+                      "Closing Settings should return to the game menu.")
+        app.buttons["game.menu.resume"].tap()
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 5))
     }
 
     func testAudioSettingsExposeIndependentMusicEffectsAndRealmAmbience() {
         let app = XCUIApplication()
         launchApp(app)
 
-        let settingsButton = app.buttons["settings.open"]
-        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
-        settingsButton.tap()
-        XCTAssertTrue(app.switches["settings.audio.music"].waitForExistence(timeout: 6))
-        let effects = app.switches["settings.audio.effects"]
-        let ambience = app.switches["settings.audio.ambience"]
+        app.buttons["game.menu.open"].tap()
+        app.buttons["game.menu.settings"].tap()
+
+        let music = app.descendants(matching: .any)["settings.audio.music"]
+        let effects = app.descendants(matching: .any)["settings.audio.effects"]
+        let ambience = app.descendants(matching: .any)["settings.audio.ambience"]
+        XCTAssertTrue(music.waitForExistence(timeout: 8))
         XCTAssertTrue(effects.exists, "Effects must be independently configurable.")
         XCTAssertTrue(ambience.exists, "Realm ambience must have its own independent setting.")
 
-        let initialMusicState = app.switches["settings.audio.music"].value as? String
+        let initialMusicState = music.value as? String
         let initialEffectsState = effects.value as? String
         let initialAmbienceState = ambience.value as? String
-        // Tap the native switch itself. A coordinate near its trailing edge
-        // can land outside the interactive thumb on current iOS simulators.
         ambience.tap()
         let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
         wait(for: [ambienceChanged], timeout: 5)
         XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
                           "Toggling ambience must change only the ambience preference.")
-        XCTAssertEqual(app.switches["settings.audio.music"].value as? String, initialMusicState)
+        XCTAssertEqual(music.value as? String, initialMusicState)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
         ambience.tap()
         let ambienceRestored = expectation(for: NSPredicate(format: "value == %@", initialAmbienceState ?? ""), evaluatedWith: ambience)

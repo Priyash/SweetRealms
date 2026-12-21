@@ -63,7 +63,7 @@ struct AssetCloseButton: View {
     var body: some View {
         Button(action: action) {
             GameUIAtlasSprite(rect: GameUIAtlas.close)
-                .frame(width: 42, height: 42)
+                .frame(width: 38, height: 38)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -576,12 +576,12 @@ struct GameTitleRibbon: View {
         GameUIAtlasSprite(rect: GameUIAtlas.banner)
             .overlay {
                 Text("SWEET REALMS")
-                    .font(.system(size: 16, weight: .black, design: .rounded))
-                    .tracking(1.2)
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .tracking(0.8)
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.48), radius: 3, y: 2)
             }
-            .frame(width: 178, height: 42)
+            .frame(width: 128, height: 38)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Sweet Realms")
     }

@@ -319,9 +319,12 @@ struct ContentView: View {
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 7)
+        // Keep the label at its intrinsic size before drawing the atlas skin.
+        // Without this, the sprite's GeometryReader receives the ScrollView's
+        // unbounded proposal and expands the Button's accessibility frame over
+        // neighbouring header controls.
+        .fixedSize(horizontal: true, vertical: true)
         .contentShape(Capsule())
-        // The atlas sprite is decorative. It must never expand the currency
-        // button's hit target over the adjacent game-menu control.
         .background {
             GameCurrencyPillSurface()
                 .accessibilityHidden(true)

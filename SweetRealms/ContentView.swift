@@ -420,6 +420,9 @@ struct ContentView: View {
                                 ? "Selected. Choose an adjacent jewel to swap."
                                 : "Double tap to select this cell.")
                             .accessibilityIdentifier("game.cell.\(row).\(column)")
+                            .accessibilityAction(.default) {
+                                handleVoiceOverBoardTap(point)
+                            }
                             .buttonStyle(.plain)
                         }
                     }

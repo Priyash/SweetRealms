@@ -284,14 +284,14 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 6) {
             ZStack {
                 RoundedRectangle(cornerRadius: 13)
                     .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.20, blue: 0.72), Color(red: 0.20, green: 0.12, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 42, height: 42)
+                    .frame(width: 38, height: 38)
                 RoundedRectangle(cornerRadius: 13)
                     .stroke(LinearGradient(colors: [Color.yellow.opacity(0.85), .white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 38, height: 38)
                 Image("StarCrystal")
                     .resizable()
                     .scaledToFit()
@@ -310,7 +310,7 @@ struct ContentView: View {
             .fixedSize(horizontal: true, vertical: true)
             // A fixed control footprint prevents a decorative atlas crop from
             // inheriting the ScrollView row's full-width accessibility bounds.
-            .frame(width: 100, height: 42)
+            .frame(width: 76, height: 38)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Coins, \(game.coins)")
             .accessibilityIdentifier("currency.coins")
@@ -356,12 +356,13 @@ struct ContentView: View {
                     .shadow(color: Color.purple.opacity(0.42), radius: 9, y: 3)
                     .accessibilityLabel("Spark, your Heartlight companion")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(game.regionTitle).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2).foregroundStyle(activeRealmAccent)
-                    Text("Level \(game.level) · \(game.levelTitle)").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
+                    Text(game.regionTitle).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.2).foregroundStyle(activeRealmAccent).lineLimit(1).minimumScaleFactor(0.78)
+                    Text("Level \(game.level) · \(game.levelTitle)").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.72)
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("MOVES").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.5).foregroundStyle(.white.opacity(0.6))
+                    Text("MOVES")
+                        .lineLimit(1).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.5).foregroundStyle(.white.opacity(0.6))
                     Text("\(game.moves)").font(.system(size: 25, weight: .black, design: .rounded)).foregroundStyle(.white)
                 }
             }

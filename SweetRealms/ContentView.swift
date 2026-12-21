@@ -82,6 +82,9 @@ struct ContentView: View {
                         onOpenCollection: openCollectionFromGameMenu,
                         onOpenShop: openShopFromGameMenu
                     )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.opacity(0.001))
+                    .contentShape(Rectangle())
                     .transition(.opacity)
                     .zIndex(20)
                 }

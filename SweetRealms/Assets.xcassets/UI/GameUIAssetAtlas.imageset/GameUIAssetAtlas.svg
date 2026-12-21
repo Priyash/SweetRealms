@@ -204,4 +204,45 @@
  <rect x="11" y="11" width="234" height="94" rx="47" fill="#29134e" stroke="#c88a44" stroke-width="3"/>
  <path d="M35 29 Q128 4 221 29" stroke="#fff" stroke-width="8" opacity=".35" fill="none" stroke-linecap="round"/>
 </g>
+
+<!-- Match-three booster medallion, 300,2780 -->
+<g transform="translate(300 2780)">
+ <circle cx="96" cy="98" r="92" fill="#100629" opacity=".42"/>
+ <circle cx="96" cy="94" r="91" fill="url(#gold)" stroke="#fff8d7" stroke-width="6"/>
+ <circle cx="96" cy="94" r="75" fill="url(#plum)" stroke="#ffe38a" stroke-width="5"/>
+ <path d="M96 24 L113 63 L156 53 L139 92 L169 124 L124 128 L96 166 L68 128 L23 124 L53 92 L36 53 L79 63Z" fill="url(#amethyst)" stroke="#fff2b4" stroke-width="4"/>
+ <circle cx="96" cy="94" r="18" fill="url(#cyanGem)" stroke="#fff" stroke-width="4"/>
+</g>
+<!-- Selected match-three booster medallion, 510,2780 -->
+<g transform="translate(510 2780)">
+ <circle cx="96" cy="98" r="95" fill="#36f0ff" opacity=".22" filter="url(#shadow)"/>
+ <circle cx="96" cy="98" r="92" fill="#100629" opacity=".42"/>
+ <circle cx="96" cy="94" r="91" fill="url(#gold)" stroke="#fffbdc" stroke-width="8"/>
+ <circle cx="96" cy="94" r="75" fill="url(#purpleButton)" stroke="#fff2bb" stroke-width="6"/>
+ <path d="M96 24 L113 63 L156 53 L139 92 L169 124 L124 128 L96 166 L68 128 L23 124 L53 92 L36 53 L79 63Z" fill="url(#cyanGem)" stroke="#fff" stroke-width="4"/>
+ <circle cx="96" cy="94" r="18" fill="#fff" stroke="#fff" stroke-width="4"/>
+</g>
+<!-- Footer square icon button, 720,2780 -->
+<g transform="translate(720 2780)">
+ <rect x="7" y="8" width="178" height="178" rx="44" fill="#100629" opacity=".42"/>
+ <rect x="4" y="3" width="184" height="184" rx="45" fill="url(#gold)" stroke="#fff8d7" stroke-width="6"/>
+ <rect x="14" y="13" width="164" height="164" rx="36" fill="url(#plum)" stroke="#f8d775" stroke-width="4"/>
+ <path d="M33 43 Q96 15 159 43" fill="none" stroke="#fff" stroke-width="8" opacity=".45" stroke-linecap="round"/>
+ <path d="M36 151 Q96 173 156 151" fill="none" stroke="#16082f" stroke-width="7" opacity=".5" stroke-linecap="round"/>
+</g>
+<!-- Selected footer square icon button, 930,2780 -->
+<g transform="translate(930 2780)">
+ <rect x="7" y="8" width="178" height="178" rx="44" fill="#100629" opacity=".42"/>
+ <rect x="4" y="3" width="184" height="184" rx="45" fill="url(#gold)" stroke="#fffbd7" stroke-width="7"/>
+ <rect x="14" y="13" width="164" height="164" rx="36" fill="url(#green)" stroke="#f8ffca" stroke-width="4"/>
+ <path d="M33 43 Q96 15 159 43" fill="none" stroke="#fff" stroke-width="8" opacity=".55" stroke-linecap="round"/>
+</g>
+<!-- Booster dock plate, 0,3020 -->
+<g transform="translate(0 3020)">
+ <rect x="8" y="14" width="1270" height="300" rx="72" fill="#100629" opacity=".4"/>
+ <rect x="4" y="4" width="1278" height="300" rx="72" fill="url(#gold)" stroke="#fff6d0" stroke-width="7"/>
+ <rect x="17" y="17" width="1252" height="274" rx="60" fill="url(#plum)" stroke="#f7d889" stroke-width="5"/>
+ <path d="M74 58 Q640 4 1204 58" fill="none" stroke="#fff" stroke-width="12" opacity=".25" stroke-linecap="round"/>
+ <path d="M70 245 Q640 297 1210 245" fill="none" stroke="#08041b" stroke-width="9" opacity=".4" stroke-linecap="round"/>
+</g>
 </svg>

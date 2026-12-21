@@ -17,7 +17,9 @@ struct ContentView: View {
     @State private var sparkIdlePhase = false
     @StateObject private var game = GameSession()
     @State private var showingShop = false
+    @State private var showingGameMenu = false
     @State private var showingSettings = false
+    @State private var returnsToGameMenuAfterSettings = false
     @State private var showingCampaignMap = false
     @State private var showingLevelStart = false
     @State private var showingCollection = false
@@ -71,6 +73,25 @@ struct ContentView: View {
                     .transition(.opacity)
                     .zIndex(10)
                 }
+                if showingGameMenu {
+                    GameMenuOverlay(
+                        realm: activeRealmBackgroundAsset,
+                        onResume: resumeFromGameMenu,
+                        onSettings: presentSettingsFromGameMenu,
+                        onOpenAtlas: openAtlasFromGameMenu,
+                        onOpenCollection: openCollectionFromGameMenu,
+                        onOpenShop: openShopFromGameMenu
+                    )
+                    .transition(.opacity)
+                    .zIndex(20)
+                }
+                if showingSettings {
+                    GameSettingsOverlay(game: game, onDismiss: dismissGameSettings)
+                        .environmentObject(store)
+                        .environmentObject(consentManager)
+                        .transition(.opacity)
+                        .zIndex(21)
+                }
                 if let toast = game.toast {
                     VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 96) }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -92,16 +113,17 @@ struct ContentView: View {
                 }
                 #endif
             }
-            .sheet(isPresented: $showingShop) {
+            .sheet(isPresented: $showingShop, onDismiss: {
+                GameAudioManager.shared.resumeCurrentMusic()
+            }) {
                 ShopView()
                     .environmentObject(store)
                     .environmentObject(game)
                     .environmentObject(consentManager)
             }
-            .sheet(isPresented: $showingSettings) {
-                settingsSheet
-            }
-            .sheet(isPresented: $showingCollection) {
+            .sheet(isPresented: $showingCollection, onDismiss: {
+                GameAudioManager.shared.resumeCurrentMusic()
+            }) {
                 CollectionGalleryView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
@@ -281,7 +303,7 @@ struct ContentView: View {
             Spacer()
             currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
             Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
-            Button { showingSettings = true } label: { Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38).background(.white.opacity(0.12), in: Circle()) }.accessibilityIdentifier("settings.open")
+            GameMenuOpenButton(action: presentGameMenu)
         }
     }
 
@@ -690,55 +712,59 @@ struct ContentView: View {
         }
     }
 
-    private var settingsSheet: some View {
-        NavigationStack {
-            List {
-                Section("Audio") {
-                    Toggle("Background music", isOn: $audioManager.musicEnabled)
-                        .accessibilityIdentifier("settings.audio.music")
-                    Toggle("Sound effects", isOn: $audioManager.effectsEnabled)
-                        .accessibilityIdentifier("settings.audio.effects")
-                    Toggle("Realm ambience", isOn: $audioManager.ambienceEnabled)
-                        .accessibilityIdentifier("settings.audio.ambience")
-                    Toggle("Haptics", isOn: Binding(get: { GameHaptics.enabled }, set: { GameHaptics.enabled = $0 }))
-                    VStack(alignment: .leading) {
-                        Text("Music volume")
-                        Slider(value: Binding(get: { Double(GameAudioManager.shared.musicVolume) }, set: { GameAudioManager.shared.musicVolume = Float($0) }), in: 0...1)
-                    }
-                    VStack(alignment: .leading) {
-                        Text("Effects volume")
-                        Slider(value: Binding(get: { Double(GameAudioManager.shared.effectsVolume) }, set: { GameAudioManager.shared.effectsVolume = Float($0) }), in: 0...1)
-                    }
-                    VStack(alignment: .leading) {
-                        Text("Realm ambience volume")
-                        Slider(value: Binding(get: { Double(GameAudioManager.shared.ambienceVolume) }, set: { GameAudioManager.shared.ambienceVolume = Float($0) }), in: 0...1)
-                    }
-                }
-                Section("Your adventure") {
-                    LabeledContent("Best score", value: "\(game.bestScore)")
-                    LabeledContent("Current level", value: "\(game.level)")
-                    Button("Restore purchases") { Task { await store.restore() } }
-                }
-                Section("Privacy") {
-                    if consentManager.isPrivacyOptionsRequired {
-                        Button("Privacy options") {
-                            Task { await consentManager.presentPrivacyOptionsForm() }
-                        }
-                        .accessibilityIdentifier("privacy.options.open")
-                    } else {
-                        Text("No additional privacy options are currently required.")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Section("About") {
-                    Text("Sweet Realms is an original fantasy jewel-matching adventure. Your progress is stored on this device.")
-                    Text("Original realm music, ambience and gameplay sound effects are generated and integrated with this build. Cloud saves and seasonal live events are planned for future updates.")
-                }
-            }.navigationTitle("Settings")
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingSettings = false }.accessibilityIdentifier("settings.done") } }
-        }.accessibilityElement(children: .contain).accessibilityIdentifier("settings.sheet").presentationDetents([.medium, .large])
+
+    private func presentGameMenu() {
+        scene.pauseForInterruption()
+        GameAudioManager.shared.pauseMusic()
+        showingGameMenu = true
     }
-}
+
+    private func resumeFromGameMenu() {
+        showingGameMenu = false
+        scene.recoverToAuthoritativeState()
+        GameAudioManager.shared.resumeCurrentMusic()
+    }
+
+    private func presentSettingsFromGameMenu() {
+        showingGameMenu = false
+        returnsToGameMenuAfterSettings = true
+        showingSettings = true
+    }
+
+    private func dismissGameSettings() {
+        showingSettings = false
+        if returnsToGameMenuAfterSettings {
+            returnsToGameMenuAfterSettings = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                showingGameMenu = true
+            }
+        } else {
+            scene.recoverToAuthoritativeState()
+            GameAudioManager.shared.resumeCurrentMusic()
+        }
+    }
+
+    private func openAtlasFromGameMenu() {
+        showingGameMenu = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            showingCampaignMap = true
+        }
+    }
+
+    private func openCollectionFromGameMenu() {
+        showingGameMenu = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            showingCollection = true
+        }
+    }
+
+    private func openShopFromGameMenu() {
+        showingGameMenu = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            showingShop = true
+        }
+    }
+
 
 
 private struct LevelStartExperience: View {

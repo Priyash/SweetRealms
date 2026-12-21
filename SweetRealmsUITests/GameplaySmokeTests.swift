@@ -230,7 +230,9 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app)
 
-        app.buttons["settings.open"].tap()
+        let settingsButton = app.buttons["settings.open"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
+        settingsButton.tap()
         XCTAssertTrue(app.switches["settings.audio.music"].waitForExistence(timeout: 6))
         let effects = app.switches["settings.audio.effects"]
         let ambience = app.switches["settings.audio.ambience"]
@@ -301,6 +303,8 @@ final class GameplaySmokeTests: XCTestCase {
             evaluatedWith: app.buttons["game.cell.0.0"]
         )
         wait(for: [clearedState], timeout: 8)
+        XCTAssertEqual(app.buttons["game.cell.0.1"].value as? String, "Not selected",
+                       "The second cell must also be unselected once the swap gesture is resolved.")
     }
 
     func testBoardAndBoostersExposeAccessibleControls() {

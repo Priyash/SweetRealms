@@ -22,7 +22,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
+        # PRs use one canonical simulator to reduce runner contention; the full four-device matrix
+        # remains on main and manual dispatch as described below.
+        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro Max"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
     steps:
       - uses: actions/checkout@v5
 

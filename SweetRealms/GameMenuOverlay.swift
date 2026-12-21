@@ -41,6 +41,8 @@ private struct GameUIAtlasSprite: View {
                     .interpolation(.high)
                     .frame(width: 2048 * scale, height: 4096 * scale)
                     .offset(x: -rect.minX * scale, y: -rect.minY * scale)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .clipped()

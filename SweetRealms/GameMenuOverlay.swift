@@ -21,6 +21,11 @@ private enum GameUIAtlas {
     static let ambience = CGRect(x: 1320, y: 2430, width: 192, height: 192)
     static let haptics = CGRect(x: 1530, y: 2430, width: 192, height: 192)
     static let currencyPill = CGRect(x: 0, y: 2780, width: 256, height: 128)
+    static let boosterButton = CGRect(x: 300, y: 2780, width: 192, height: 192)
+    static let boosterButtonSelected = CGRect(x: 510, y: 2780, width: 192, height: 192)
+    static let footerButton = CGRect(x: 720, y: 2780, width: 192, height: 192)
+    static let footerButtonSelected = CGRect(x: 930, y: 2780, width: 192, height: 192)
+    static let boosterDock = CGRect(x: 0, y: 3020, width: 1280, height: 320)
 }
 
 /// Crops one individually authored vector element from the shared 4K UI atlas.
@@ -570,4 +575,26 @@ struct GameCurrencyPillSurface: View {
     var body: some View {
         GameUIAtlasSprite(rect: GameUIAtlas.currencyPill)
     }
+}
+
+struct GamePrimaryActionSurface: View {
+    var body: some View { GameUIAtlasSprite(rect: GameUIAtlas.primaryButton) }
+}
+
+struct GameBoosterButtonSurface: View {
+    let selected: Bool
+    var body: some View {
+        GameUIAtlasSprite(rect: selected ? GameUIAtlas.boosterButtonSelected : GameUIAtlas.boosterButton)
+    }
+}
+
+struct GameFooterButtonSurface: View {
+    let selected: Bool
+    var body: some View {
+        GameUIAtlasSprite(rect: selected ? GameUIAtlas.footerButtonSelected : GameUIAtlas.footerButton)
+    }
+}
+
+struct GameBoosterDockSurface: View {
+    var body: some View { GameUIAtlasSprite(rect: GameUIAtlas.boosterDock) }
 }

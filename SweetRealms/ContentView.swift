@@ -502,22 +502,14 @@ struct ContentView: View {
                 } label: {
                     VStack(spacing: 5) {
                         ZStack {
-                            RoundedRectangle(cornerRadius: 13)
-                                .fill(LinearGradient(
-                                    colors: booster == game.selectedBooster
-                                        ? [Color(red: 0.70, green: 0.30, blue: 0.95), Color(red: 0.30, green: 0.12, blue: 0.58)]
-                                        : [Color(red: 0.28, green: 0.16, blue: 0.44), Color(red: 0.10, green: 0.08, blue: 0.27)],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing
-                                ))
-                            RoundedRectangle(cornerRadius: 13)
-                                .stroke(booster == game.selectedBooster ? Color.yellow.opacity(0.72) : .white.opacity(0.16), lineWidth: 1)
+                            GameBoosterButtonSurface(selected: booster == game.selectedBooster)
                             Image(booster == .hammer ? "MagicHammer" : (booster == .prism ? "RainbowPrism" : "ShuffleSwirl"))
                                 .resizable()
                                 .scaledToFit()
-                                .padding(3)
+                                .padding(7)
                                 .shadow(color: .purple.opacity(0.38), radius: 6, y: 2)
                         }
-                        .frame(width: 48, height: 42)
+                        .frame(width: 48, height: 48)
                         Text(booster.title).font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.white)
                         Text("\(booster.cost) coins").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.55))
                     }.frame(maxWidth: .infinity)
@@ -528,10 +520,10 @@ struct ContentView: View {
                 .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
                 .accessibilityIdentifier("booster.\(booster.rawValue)")
             }
-        }.padding(10)
-            .background(LinearGradient(colors: [Color(red: 0.20, green: 0.12, blue: 0.38), Color(red: 0.09, green: 0.07, blue: 0.23)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.yellow.opacity(0.20), lineWidth: 1))
-            .shadow(color: .purple.opacity(0.20), radius: 12, y: 5)
+        }
+        .padding(10)
+        .background { GameBoosterDockSurface() }
+        .shadow(color: .purple.opacity(0.24), radius: 12, y: 5)
     }
 
     private var footer: some View {
@@ -550,37 +542,37 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(LinearGradient(
-                    colors: [Color(red: 1, green: 0.83, blue: 0.39), Color(red: 0.96, green: 0.48, blue: 0.30)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                ), in: RoundedRectangle(cornerRadius: 15))
-                .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color(red: 1, green: 0.94, blue: 0.66), lineWidth: 1.5))
-                .shadow(color: .orange.opacity(0.25), radius: 8, y: 3)
-                .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.24))
+                .background { GamePrimaryActionSurface() }
+                .shadow(color: .orange.opacity(0.32), radius: 8, y: 3)
+                .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
 
             Button { showingCampaignMap = true } label: {
-                Image(activeRealmMapPreviewAsset)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 48, height: 48)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.cyan.opacity(0.85), lineWidth: 1.5))
-                    .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
+                ZStack {
+                    GameFooterButtonSurface(selected: false)
+                    Image(activeRealmMapPreviewAsset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 35, height: 35)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .frame(width: 48, height: 48)
+                .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
             }
             .accessibilityLabel("Open campaign world map")
             .accessibilityIdentifier("campaign.map.open")
 
             Button { showingCollection = true } label: {
-                Image("RainbowPrism")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(3)
-                    .frame(width: 48, height: 48)
-                    .background(LinearGradient(colors: [Color(red: 0.42, green: 0.19, blue: 0.73), Color(red: 0.16, green: 0.08, blue: 0.36)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.purple.opacity(0.65), lineWidth: 1.2))
-                    .shadow(color: .purple.opacity(0.28), radius: 8, y: 3)
+                ZStack {
+                    GameFooterButtonSurface(selected: false)
+                    Image("RainbowPrism")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 36, height: 36)
+                }
+                .frame(width: 48, height: 48)
+                .shadow(color: .purple.opacity(0.28), radius: 8, y: 3)
             }
             .accessibilityLabel("Open jewel collection")
             .accessibilityIdentifier("collection.open")
@@ -589,28 +581,27 @@ struct ContentView: View {
                 if let move = game.hint() { scene.showHint(move) }
                 else { scene.drawBoard() }
             } label: {
-                Image("StarCrystal")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(5)
-                    .frame(width: 48, height: 48)
-                    .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.yellow.opacity(0.22), lineWidth: 1))
+                ZStack {
+                    GameFooterButtonSurface(selected: false)
+                    Image("StarCrystal")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 36, height: 36)
+                }
+                .frame(width: 48, height: 48)
             }
             .accessibilityLabel("Show a move hint")
             .accessibilityIdentifier("game.hint")
 
             Button { game.claimDailyReward() } label: {
-                Image("RewardChest")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(3)
-                    .frame(width: 48, height: 48)
-                    .background(game.canClaimDailyReward
-                                ? Color.pink.opacity(0.30)
-                                : Color.white.opacity(0.10),
-                                in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.yellow.opacity(game.canClaimDailyReward ? 0.52 : 0.16), lineWidth: 1))
+                ZStack {
+                    GameFooterButtonSurface(selected: game.canClaimDailyReward)
+                    Image("RewardChest")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 36, height: 36)
+                }
+                .frame(width: 48, height: 48)
             }
             .accessibilityLabel("Claim daily reward")
         }

@@ -354,7 +354,7 @@ struct GameSettingsOverlay: View {
                 Task { await store.restore() }
             }
             if consentManager.isPrivacyOptionsRequired {
-                MenuActionButton(title: "Privacy Options", iconName: "SettingsGear",
+                MenuActionButton(title: "Privacy Options", iconName: "__settingsGear",
                                  identifier: "privacy.options.open", style: .secondary) {
                     Task { await consentManager.presentPrivacyOptionsForm() }
                 }

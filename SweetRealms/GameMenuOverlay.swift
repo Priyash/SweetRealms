@@ -581,7 +581,13 @@ struct GameTitleRibbon: View {
 
 struct GameCurrencyPillSurface: View {
     var body: some View {
+        // A background GeometryReader otherwise inherits the header's wide
+        // proposal and expands the coin button's hit frame across the row.
+        // Keep the decorative sprite bounded to the currency pill itself.
         GameUIAtlasSprite(rect: GameUIAtlas.currencyPill)
+            .frame(width: 64, height: 32)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }
 

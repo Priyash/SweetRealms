@@ -319,7 +319,14 @@ struct ContentView: View {
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 7)
-        .background { GameCurrencyPillSurface() }
+        .contentShape(Capsule())
+        // The atlas sprite is decorative. It must never expand the currency
+        // button's hit target over the adjacent game-menu control.
+        .background {
+            GameCurrencyPillSurface()
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
     }
 
     private var levelCard: some View {
@@ -384,7 +391,10 @@ struct ContentView: View {
             ZStack {
                 SpriteView(scene: scene, options: [.ignoresSiblingOrder])
                     .frame(width: geo.size.width, height: geo.size.width)
-                    .accessibilityHidden(voiceOverEnabled)
+                    // In the UI-test accessibility mode, the transparent SwiftUI
+                    // grid owns board interaction; SpriteKit must not swallow taps.
+                    .allowsHitTesting(!exposesVoiceOverControls)
+                    .accessibilityHidden(exposesVoiceOverControls)
 
                 if exposesVoiceOverControls {
                     LazyVGrid(

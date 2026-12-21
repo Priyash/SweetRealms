@@ -301,7 +301,12 @@ struct ContentView: View {
             GameTitleRibbon()
             Spacer()
             currencyPill(symbol: "heart.fill", value: "\(game.lives)")
-            Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)") }.buttonStyle(.plain)
+            Button { showingShop = true } label: {
+                currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Coins, \(game.coins)")
+            .accessibilityIdentifier("currency.coins")
             GameMenuOpenButton(action: presentGameMenu)
         }
     }

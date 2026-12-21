@@ -50,7 +50,7 @@ private struct GameUIAtlasSprite: View {
     }
 }
 
-private struct AssetCloseButton: View {
+struct AssetCloseButton: View {
     let label: String
     let identifier: String
     let action: () -> Void

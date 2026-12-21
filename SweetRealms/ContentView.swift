@@ -719,9 +719,13 @@ struct ContentView: View {
 
 
     private func presentGameMenu() {
-        scene.pauseForInterruption()
+        // Publish the SwiftUI overlay before pausing SpriteKit. This keeps the
+        // menu transition responsive even when a turn is being interrupted.
+        withAnimation(.easeOut(duration: 0.18)) {
+            showingGameMenu = true
+        }
         GameAudioManager.shared.pauseMusic()
-        showingGameMenu = true
+        scene.pauseForInterruption()
     }
 
     private func resumeFromGameMenu() {

@@ -432,9 +432,9 @@ private struct RealmTrailSection: View {
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height)
                         .clipped()
-                        .opacity(ambientPulse ? 0.31 : 0.23)
+                        .opacity(ambientPulse ? 0.58 : 0.48)
                         .overlay(LinearGradient(
-                            colors: [deepTint.opacity(0.34), deepTint.opacity(0.58), deepTint.opacity(0.72)],
+                            colors: [deepTint.opacity(0.12), deepTint.opacity(0.23), deepTint.opacity(0.40)],
                             startPoint: .top, endPoint: .bottom
                         ))
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 5 : -5),
@@ -447,7 +447,7 @@ private struct RealmTrailSection: View {
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height)
                         .clipped()
-                        .opacity(ambientPulse ? 0.62 : 0.54)
+                        .opacity(ambientPulse ? 0.80 : 0.70)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -3 : 3),
                                 y: reduceMotion ? 0 : -scrollRelativeY * 0.22 + (ambientPulse ? 2 : -2))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
@@ -458,7 +458,7 @@ private struct RealmTrailSection: View {
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height)
                         .clipped()
-                        .opacity(ambientPulse ? 0.56 : 0.48)
+                        .opacity(ambientPulse ? 0.70 : 0.61)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 6 : -6),
                                 y: reduceMotion ? 0 : -scrollRelativeY * 0.34 + (ambientPulse ? 4 : -4))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
@@ -469,7 +469,7 @@ private struct RealmTrailSection: View {
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height)
                         .clipped()
-                        .opacity(ambientPulse ? 0.43 : 0.30)
+                        .opacity(ambientPulse ? 0.58 : 0.45)
                         .blendMode(.screen)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -10 : 10),
                                 y: reduceMotion ? 0 : -scrollRelativeY * 0.44 + (ambientPulse ? 7 : -7))
@@ -693,58 +693,57 @@ private struct RealmTrailSection: View {
                                 onSelect(levelNumber)
                             } label: {
                                 ZStack {
-                                    Circle()
-                                        .fill(unlocked
-                                              ? LinearGradient(colors: [tint, tint.opacity(0.66)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                              : LinearGradient(colors: [Color(red: 0.30, green: 0.30, blue: 0.40), Color(red: 0.15, green: 0.16, blue: 0.26)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    Circle().stroke(
-                                        LinearGradient(
-                                            colors: unlocked
-                                                ? [Color.white.opacity(0.98), Color(red: 1, green: 0.82, blue: 0.42).opacity(0.92), tint.opacity(0.72)]
-                                                : [.white.opacity(0.22), .white.opacity(0.08)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: current ? 3 : 1.4
-                                    )
-                                    // Glossy top facet and tiny jewel glint keep the
-                                    // level tokens dimensional while preserving their numeral.
-                                    Ellipse()
-                                        .fill(LinearGradient(colors: [.white.opacity(unlocked ? 0.44 : 0.12), .white.opacity(0.01)],
-                                                             startPoint: .top, endPoint: .bottom))
-                                        .frame(width: current ? 35 : 30, height: 10)
-                                        .offset(y: current ? -17 : -14)
-                                        .blur(radius: 1)
-                                    Image(systemName: "sparkle")
-                                        .font(.system(size: current ? 10 : 7, weight: .black))
-                                        .foregroundStyle(Color.white.opacity(unlocked ? 0.95 : 0.25))
-                                        .offset(x: current ? 17 : 14, y: current ? -16 : -14)
+                                    if unlocked {
+                                        Image(current ? "StarCrystal" : realmGemAsset)
+                                            .resizable()
+                                            .scaledToFit()
+                                            .padding(current ? 0 : 3)
+                                            .shadow(color: tint.opacity(current ? 0.78 : 0.48),
+                                                    radius: current ? 16 : 9, y: 4)
+                                    } else {
+                                        Circle()
+                                            .fill(LinearGradient(
+                                                colors: [Color(red: 0.23, green: 0.24, blue: 0.36),
+                                                         Color(red: 0.09, green: 0.10, blue: 0.20)],
+                                                startPoint: .topLeading, endPoint: .bottomTrailing
+                                            ))
+                                            .overlay(Circle().stroke(.white.opacity(0.25), lineWidth: 1))
+                                        Image("ChainLock")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .padding(7)
+                                            .opacity(0.78)
+                                    }
+
+                                    if unlocked {
+                                        Text("\(levelNumber)")
+                                            .font(.system(size: current ? 18 : 15, weight: .black, design: .rounded))
+                                            .foregroundStyle(.white)
+                                            .shadow(color: .black.opacity(0.95), radius: 3, y: 1)
+                                            .padding(6)
+                                            .background(.black.opacity(0.30), in: Circle())
+                                            .overlay(Circle().stroke(.white.opacity(0.38), lineWidth: 0.8))
+                                    }
+
                                     if current {
-                                        Circle().stroke(tint.opacity(0.72), lineWidth: 2.2)
-                                            .padding(-6)
-                                            .shadow(color: tint.opacity(0.9), radius: 12)
-                                        Circle().stroke(Color.white.opacity(0.55), lineWidth: 1)
-                                            .padding(-11)
+                                        Circle().stroke(tint.opacity(0.84), lineWidth: 2.2)
+                                            .padding(-5)
+                                            .shadow(color: tint.opacity(0.95), radius: 13)
+                                        Circle().stroke(Color.white.opacity(0.58), lineWidth: 1)
+                                            .padding(-10)
                                             .scaleEffect(ambientPulse && !reduceMotion ? 1.10 : 0.96)
                                             .opacity(ambientPulse && !reduceMotion ? 0.28 : 0.62)
                                     }
+
                                     if levelNumber == 10 || levelNumber == 20 || levelNumber == 30 {
-                                        Image(systemName: "crown.fill")
-                                            .font(.system(size: 18, weight: .black))
-                                            .foregroundStyle(.white)
-                                    } else if completed {
-                                        Image(systemName: "checkmark")
-                                            .font(.system(size: 18, weight: .black))
-                                            .foregroundStyle(Color(red: 0.08, green: 0.20, blue: 0.20))
-                                    } else if unlocked {
-                                        Text("\(levelNumber)")
-                                            .font(.system(size: 17, weight: .black, design: .rounded))
-                                            .foregroundStyle(Color(red: 0.08, green: 0.20, blue: 0.20))
-                                    } else {
-                                        Image(systemName: "lock.fill")
-                                            .font(.system(size: 15, weight: .bold))
-                                            .foregroundStyle(.white.opacity(0.60))
+                                        Image("RewardChest")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 22, height: 22)
+                                            .offset(x: 22, y: -22)
+                                            .shadow(color: .yellow.opacity(0.7), radius: 6)
                                     }
+
                                     if completed {
                                         HStack(spacing: 1) {
                                             ForEach(0..<3, id: \.self) { index in
@@ -755,10 +754,10 @@ private struct RealmTrailSection: View {
                                                     .opacity(index < earnedStars ? 1 : 0.18)
                                             }
                                         }
-                                        .offset(y: 18)
+                                        .offset(y: 22)
                                     }
                                 }
-                                .frame(width: current ? 62 : 54, height: current ? 62 : 54)
+                                .frame(width: current ? 64 : 56, height: current ? 64 : 56)
                                 .shadow(color: unlocked ? tint.opacity(current ? 0.54 : 0.25) : .clear,
                                         radius: current ? 15 : 7, y: 3)
                                 .scaleEffect(current ? (ambientPulse && !reduceMotion ? 1.075 : 1.035) : (completed && ambientPulse && !reduceMotion ? 1.018 : 1))
@@ -913,6 +912,14 @@ private struct RealmTrailSection: View {
         }
     }
 
+    private var realmGemAsset: String {
+        switch chapterNumber {
+        case 1: return "Emerald"
+        case 2: return "Sapphire"
+        default: return "Pearl"
+        }
+    }
+
     private var chapterSymbol: String {
         switch chapterNumber {
         case 1: return "leaf.fill"
@@ -923,36 +930,73 @@ private struct RealmTrailSection: View {
 }
 
 private struct RealmAtlasBackdrop: View {
+    @EnvironmentObject private var game: GameSession
+
+    private var realmPrefix: String {
+        switch game.level {
+        case 1...10: return "Emerald"
+        case 11...20: return "Crystal"
+        default: return "Celestial"
+        }
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 LinearGradient(
-                    colors: [Color(red: 0.035, green: 0.045, blue: 0.14),
-                             Color(red: 0.12, green: 0.06, blue: 0.25),
-                             Color(red: 0.045, green: 0.085, blue: 0.18)],
+                    colors: [Color(red: 0.025, green: 0.03, blue: 0.12),
+                             Color(red: 0.10, green: 0.045, blue: 0.21),
+                             Color(red: 0.035, green: 0.075, blue: 0.16)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
 
-                Circle()
-                    .fill(Color(red: 0.22, green: 0.85, blue: 0.64).opacity(0.18))
-                    .frame(width: 260)
-                    .blur(radius: 80)
-                    .offset(x: -geometry.size.width * 0.38, y: -geometry.size.height * 0.32)
-                Circle()
-                    .fill(Color(red: 0.24, green: 0.58, blue: 1).opacity(0.18))
-                    .frame(width: 280)
-                    .blur(radius: 85)
-                    .offset(x: geometry.size.width * 0.42, y: 0)
-                Circle()
-                    .fill(Color(red: 1, green: 0.34, blue: 0.24).opacity(0.16))
-                    .frame(width: 250)
-                    .blur(radius: 80)
-                    .offset(x: -geometry.size.width * 0.30, y: geometry.size.height * 0.36)
+                Image("\(realmPrefix)Far")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+                    .opacity(0.68)
+                    .accessibilityHidden(true)
+
+                Image("\(realmPrefix)Mid")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+                    .opacity(0.44)
+                    .accessibilityHidden(true)
+
+                Image("\(realmPrefix)Foreground")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+                    .opacity(0.30)
+                    .accessibilityHidden(true)
+
+                Image("\(realmPrefix)Atmosphere")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+                    .blendMode(.screen)
+                    .opacity(0.50)
+                    .accessibilityHidden(true)
+
+                LinearGradient(
+                    stops: [
+                        .init(color: Color(red: 0.035, green: 0.025, blue: 0.14).opacity(0.12), location: 0),
+                        .init(color: .clear, location: 0.40),
+                        .init(color: Color(red: 0.035, green: 0.025, blue: 0.14).opacity(0.40), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .accessibilityHidden(true)
 
                 Canvas { context, size in
-                    // Fine-grained stardust plus larger four-point glints create depth.
-                    for index in 0..<150 {
+                    for index in 0..<120 {
                         let x = CGFloat((index * 127 + 31) % max(1, Int(size.width)))
                         let y = CGFloat((index * 193 + 17) % max(1, Int(size.height)))
                         let radius: CGFloat = index.isMultiple(of: 13) ? 2.2 : (index.isMultiple(of: 5) ? 1.4 : 0.8)
@@ -969,7 +1013,10 @@ private struct RealmAtlasBackdrop: View {
                         }
                     }
                 }
+                .accessibilityHidden(true)
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
             .ignoresSafeArea()
         }
     }

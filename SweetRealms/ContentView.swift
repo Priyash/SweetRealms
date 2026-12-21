@@ -310,7 +310,7 @@ struct ContentView: View {
                 .scaledToFit()
                 .frame(width: 18, height: 18)
             Text(value)
-                .font(.system(.caption, design: .rounded).black)
+                .font(.system(size: 11, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.white)
         }

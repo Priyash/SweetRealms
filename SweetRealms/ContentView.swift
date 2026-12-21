@@ -305,6 +305,9 @@ struct ContentView: View {
                 currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)")
             }
             .buttonStyle(.plain)
+            // Constrain the Button itself as well as its label: SwiftUI may
+            // otherwise expand a Button to the full ScrollView row proposal.
+            .fixedSize(horizontal: true, vertical: true)
             .accessibilityLabel("Coins, \(game.coins)")
             .accessibilityIdentifier("currency.coins")
             GameMenuOpenButton(action: presentGameMenu)
@@ -1251,7 +1254,19 @@ struct ShopView: View {
         NavigationStack {
             ZStack {
                 FantasyBackdrop(realm: game.level <= 10 ? "EmeraldEnchantment" : (game.level <= 20 ? "CrystalAurora" : "CelestialKingdom"))
-                ScrollView {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text("TREASURE SHOP")
+                            .font(.system(size: 16, weight: .black, design: .rounded))
+                            .tracking(1.4)
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+                        Spacer()
+                        AssetCloseButton(label: "Done", identifier: "shop.done") { dismiss() }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    ScrollView {
                     VStack(spacing: 16) {
                         premiumCard
                         VStack(alignment: .leading, spacing: 10) {
@@ -1373,10 +1388,9 @@ struct ShopView: View {
                         Button("Restore purchases") { Task { await store.restore() } }.font(.footnote.bold()).foregroundStyle(.white.opacity(0.8))
                         Text("Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.").font(.caption2).foregroundStyle(.white.opacity(0.45)).multilineTextAlignment(.center)
                     }.padding(18)
+                    }
                 }
             }
-            .navigationTitle("Treasure Shop").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.white).accessibilityIdentifier("shop.done") } }
             .task { await store.loadProducts() }
             .onChange(of: consentManager.canRequestAds, initial: true) { _, canRequestAds in
                 guard canRequestAds else { return }

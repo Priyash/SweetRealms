@@ -566,7 +566,7 @@ struct ContentView: View {
                 if let move = game.hint() { scene.showHint(move) }
                 else { scene.drawBoard() }
             } label: {
-                Image("ButterflySparkle")
+                Image("StarCrystal")
                     .resizable()
                     .scaledToFit()
                     .padding(5)

@@ -557,6 +557,7 @@ struct GameMenuOpenButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Open game menu")
         .accessibilityIdentifier("game.menu.open")
+        .accessibilityAction(.default, action)
     }
 }
 

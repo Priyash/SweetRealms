@@ -405,7 +405,7 @@ private struct AssetToggleStyle: ToggleStyle {
         HStack(spacing: 8) {
             configuration.label
             Spacer(minLength: 6)
-            GameUIAtlasSprite(rect: configuration.isOn.wrappedValue
+            GameUIAtlasSprite(rect: configuration.isOn
                               ? GameUIAtlas.toggleOn : GameUIAtlas.toggleOff)
                 .frame(width: 60, height: 30)
                 .accessibilityHidden(true)
@@ -416,7 +416,7 @@ private struct AssetToggleStyle: ToggleStyle {
         .contentShape(RoundedRectangle(cornerRadius: 18))
         .onTapGesture {
             withAnimation(.spring(response: 0.22, dampingFraction: 0.72)) {
-                configuration.isOn.wrappedValue.toggle()
+                configuration.isOn.toggle()
             }
         }
     }

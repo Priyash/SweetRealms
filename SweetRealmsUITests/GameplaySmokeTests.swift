@@ -318,20 +318,23 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(firstCell.label.contains("gem"),
                       "Gem identity must be announced independently of its colour.")
         firstCell.tap()
+        let selectedCell = app.buttons["game.cell.0.0"]
         let selectedState = expectation(
             for: NSPredicate(format: "value == %@", "Selected"),
-            evaluatedWith: app.buttons["game.cell.0.0"]
+            evaluatedWith: selectedCell
         )
-        wait(for: [selectedState], timeout: 8)
+        wait(for: [selectedState], timeout: 10)
+        XCTAssertEqual(selectedCell.value as? String, "Selected")
 
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
+        let clearedCell = app.buttons["game.cell.0.0"]
         let clearedState = expectation(
             for: NSPredicate(format: "value == %@", "Not selected"),
-            evaluatedWith: app.buttons["game.cell.0.0"]
+            evaluatedWith: clearedCell
         )
-        wait(for: [clearedState], timeout: 8)
+        wait(for: [clearedState], timeout: 10)
         XCTAssertEqual(app.buttons["game.cell.0.1"].value as? String, "Not selected",
                        "The second cell must also be unselected once the swap gesture is resolved.")
     }

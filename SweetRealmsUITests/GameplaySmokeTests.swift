@@ -167,7 +167,7 @@ final class GameplaySmokeTests: XCTestCase {
         let triggerTurn = app.buttons["uitest.triggerTurn"]
         XCTAssertTrue(triggerTurn.waitForExistence(timeout: 10))
         triggerTurn.tap()
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["uitest.animation.running"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["REALM RESTORED!"].exists,
                        "The result must not cover the board while its turn events are still animating.")
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
@@ -240,14 +240,19 @@ final class GameplaySmokeTests: XCTestCase {
         let initialMusicState = app.switches["settings.audio.music"].value as? String
         let initialEffectsState = effects.value as? String
         let initialAmbienceState = ambience.value as? String
-        ambience.tap()
+        // The identifier is attached to the row-level Toggle container. Tap the
+        // trailing native switch itself rather than the centre of the full row.
+        let ambienceControl = ambience.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.50))
+        ambienceControl.tap()
         let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
         wait(for: [ambienceChanged], timeout: 3)
         XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
                           "Toggling ambience must change only the ambience preference.")
         XCTAssertEqual(app.switches["settings.audio.music"].value as? String, initialMusicState)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
-        ambience.tap()
+        ambienceControl.tap()
+        let ambienceRestored = expectation(for: NSPredicate(format: "value == %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
+        wait(for: [ambienceRestored], timeout: 3)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
     }
 
@@ -319,7 +324,7 @@ final class GameplaySmokeTests: XCTestCase {
         let triggerTurn = app.buttons["uitest.triggerTurn"]
         XCTAssertTrue(triggerTurn.waitForExistence(timeout: 5))
         triggerTurn.tap()
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["uitest.animation.running"].waitForExistence(timeout: 10),
                       "The fixture must start a legal turn when the UI test explicitly triggers it.")
 
         // Interrupt while the ordered event queue is deliberately held at its swap checkpoint.

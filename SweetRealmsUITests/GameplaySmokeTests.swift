@@ -214,6 +214,14 @@ final class GameplaySmokeTests: XCTestCase {
 
         let menuButton = app.buttons["game.menu.open"]
         XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
+        let coinButton = app.buttons["currency.coins"]
+        XCTAssertTrue(coinButton.waitForExistence(timeout: 5))
+        XCTAssertLessThan(coinButton.frame.width, 140,
+                          "The coin pill must retain its intrinsic width.")
+        XCTAssertLessThan(coinButton.frame.height, 50,
+                          "The coin pill must not inherit the full-screen atlas frame.")
+        XCTAssertFalse(coinButton.frame.intersects(menuButton.frame),
+                       "The decorative currency atlas must not overlap the game-menu hit target.")
         menuButton.tap()
 
         let settingsEntry = app.buttons["game.menu.settings"]

@@ -311,6 +311,7 @@ struct ContentView: View {
             // A fixed control footprint prevents a decorative atlas crop from
             // inheriting the ScrollView row's full-width accessibility bounds.
             .frame(width: 100, height: 42)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Coins, \(game.coins)")
             .accessibilityIdentifier("currency.coins")
             GameMenuOpenButton(action: presentGameMenu)
@@ -545,6 +546,7 @@ struct ContentView: View {
                     }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(booster.title) booster")
                 .accessibilityValue("\(booster.cost) coins")
                 .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
@@ -577,6 +579,8 @@ struct ContentView: View {
                 .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("TREASURE SHOP")
 
             Button { showingCampaignMap = true } label: {
                 ZStack {

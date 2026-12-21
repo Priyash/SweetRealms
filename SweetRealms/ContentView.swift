@@ -764,8 +764,7 @@ struct ContentView: View {
             showingShop = true
         }
     }
-
-
+}
 
 private struct LevelStartExperience: View {
     @EnvironmentObject private var game: GameSession

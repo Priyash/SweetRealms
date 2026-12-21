@@ -222,7 +222,7 @@ struct GameSettingsOverlay: View {
     var body: some View {
         GeometryReader { geometry in
             let panelWidth = min(440, max(280, min(geometry.size.width - 18, (geometry.size.height - 28) * 0.5)))
-            let panelHeight = panelWidth * 2
+            let panelHeight = min(panelWidth * 2, geometry.size.height - 24)
 
             ZStack {
                 FantasyBackdrop(realm: realmForLevel(game.level))
@@ -269,8 +269,8 @@ struct GameSettingsOverlay: View {
                         .accessibilityIdentifier("settings.content")
                     }
                     .padding(.horizontal, panelWidth * 0.12)
-                    .padding(.top, panelHeight * 0.085)
-                    .padding(.bottom, panelHeight * 0.095)
+                    .padding(.top, panelHeight * 0.055)
+                    .padding(.bottom, panelHeight * 0.065)
                 }
                 .frame(width: panelWidth, height: panelHeight)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -331,19 +331,7 @@ struct GameSettingsOverlay: View {
     }
 
     private func audioToggle(_ title: String, icon: CGRect, binding: Binding<Bool>, identifier: String) -> some View {
-        Toggle(isOn: binding) {
-            HStack(spacing: 9) {
-                GameUIAtlasSprite(rect: icon).frame(width: 34, height: 34)
-                Text(title)
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color(red: 0.26, green: 0.13, blue: 0.31))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .toggleStyle(AssetToggleStyle())
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(identifier)
+        AssetToggleButton(title: title, icon: icon, binding: binding, identifier: identifier)
     }
 
     private var gamePage: some View {
@@ -400,25 +388,42 @@ struct GameSettingsOverlay: View {
     }
 }
 
-private struct AssetToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 8) {
-            configuration.label
-            Spacer(minLength: 6)
-            GameUIAtlasSprite(rect: configuration.isOn
-                              ? GameUIAtlas.toggleOn : GameUIAtlas.toggleOff)
-                .frame(width: 60, height: 30)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 11)
-        .background { GameUIAtlasSprite(rect: GameUIAtlas.row) }
-        .frame(height: 55)
-        .contentShape(RoundedRectangle(cornerRadius: 18))
-        .onTapGesture {
+private struct AssetToggleButton: View {
+    let title: String
+    let icon: CGRect
+    @Binding var binding: Bool
+    let identifier: String
+
+    var body: some View {
+        Button {
             withAnimation(.spring(response: 0.22, dampingFraction: 0.72)) {
-                configuration.isOn.toggle()
+                binding.toggle()
             }
+        } label: {
+            HStack(spacing: 8) {
+                HStack(spacing: 9) {
+                    GameUIAtlasSprite(rect: icon).frame(width: 34, height: 34)
+                    Text(title)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(red: 0.26, green: 0.13, blue: 0.31))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 6)
+                GameUIAtlasSprite(rect: binding
+                                  ? GameUIAtlas.toggleOn : GameUIAtlas.toggleOff)
+                    .frame(width: 60, height: 30)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 11)
+            .background { GameUIAtlasSprite(rect: GameUIAtlas.row) }
+            .frame(height: 55)
+            .contentShape(RoundedRectangle(cornerRadius: 18))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(binding ? "On" : "Off")
+        .accessibilityIdentifier(identifier)
     }
 }
 

@@ -262,7 +262,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5))
         settingsEntry.tap()
 
-        XCTAssertTrue(app.otherElements["settings.screen"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.screen"].waitForExistence(timeout: 5),
                       "Audio preferences must use the illustrated Settings screen.")
         let music = app.descendants(matching: .any)["settings.audio.music"]
         let effects = app.descendants(matching: .any)["settings.audio.effects"]

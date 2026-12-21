@@ -47,6 +47,11 @@ private struct GameUIAtlasSprite: View {
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .clipped()
         }
+        // The atlas bitmap is decorative. Hide the entire cropped sprite container,
+        // not just its Image child, so its 4K source-image bounds cannot become
+        // an accessibility frame or an interactive hit target inside parent buttons.
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }
 

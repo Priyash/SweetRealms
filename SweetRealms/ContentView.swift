@@ -295,27 +295,28 @@ struct ContentView: View {
                     .padding(5)
                     .shadow(color: .pink.opacity(0.65), radius: 7)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text("SWEET REALMS").font(.system(size: 20, weight: .black, design: .rounded)).tracking(1.6)
-                    .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.77, blue: 0.95)], startPoint: .top, endPoint: .bottom))
-                Text("THE ENCHANTED KINGDOM").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(2.1).foregroundStyle(.white.opacity(0.62))
-            }
+            GameTitleRibbon()
             Spacer()
-            currencyPill(symbol: "heart.fill", value: "\(game.lives)", tint: .pink)
-            Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)", tint: Color(red: 1, green: 0.76, blue: 0.24)) }.buttonStyle(.plain)
+            currencyPill(symbol: "heart.fill", value: "\(game.lives)")
+            Button { showingShop = true } label: { currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)") }.buttonStyle(.plain)
             GameMenuOpenButton(action: presentGameMenu)
         }
     }
 
-    private func currencyPill(symbol: String, value: String, tint: Color) -> some View {
+    private func currencyPill(symbol: String, value: String) -> some View {
         HStack(spacing: 5) {
             Image(symbol == "heart.fill" ? "HeartCurrency" : "CoinCurrency")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 18, height: 18)
-            Text(value).font(.system(.caption, design: .rounded).bold()).monospacedDigit()
+            Text(value)
+                .font(.system(.caption, design: .rounded).black)
+                .monospacedDigit()
+                .foregroundStyle(.white)
         }
-            .padding(.horizontal, 10).padding(.vertical, 8).background(.black.opacity(0.25), in: Capsule()).overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background { GameCurrencyPillSurface() }
     }
 
     private var levelCard: some View {

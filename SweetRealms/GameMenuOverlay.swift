@@ -76,11 +76,15 @@ private struct MenuActionButton: View {
                     ? GameUIAtlas.primaryButton
                     : GameUIAtlas.secondaryButton)
                 HStack(spacing: 12) {
-                    Image(iconName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 31, height: 31)
-                        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                    Group {
+                        if iconName == "__settingsGear" {
+                            GameUIAtlasSprite(rect: GameUIAtlas.gear)
+                        } else {
+                            Image(iconName).resizable().scaledToFit()
+                        }
+                    }
+                    .frame(width: 31, height: 31)
+                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                     Text(title.uppercased())
                         .font(.system(size: 13, weight: .black, design: .rounded))
                         .tracking(0.9)
@@ -148,7 +152,7 @@ struct GameMenuOverlay: View {
                         VStack(spacing: 8) {
                             MenuActionButton(title: "Resume", iconName: "StarCrystal",
                                              identifier: "game.menu.resume", style: .primary, action: onResume)
-                            MenuActionButton(title: "Settings", iconName: "SettingsGear",
+                            MenuActionButton(title: "Settings", iconName: "__settingsGear",
                                              identifier: "game.menu.settings", style: .secondary, action: onSettings)
                             MenuActionButton(title: "Realm Atlas", iconName: "EmeraldFar",
                                              identifier: "game.menu.atlas", style: .secondary, action: onOpenAtlas)
@@ -528,5 +532,20 @@ private struct SettingsInfoRow: View {
                 .padding(.horizontal, 10)
             }
             .frame(minHeight: 62)
+    }
+}
+
+struct GameMenuOpenButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            GameUIAtlasSprite(rect: GameUIAtlas.gameMenu)
+                .frame(width: 42, height: 42)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open game menu")
+        .accessibilityIdentifier("game.menu.open")
     }
 }

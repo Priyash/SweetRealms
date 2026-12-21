@@ -54,10 +54,10 @@ struct ContentView: View {
                 #if DEBUG
                 if isRunningUITestTurn {
                     Text("Animation running")
-                        .font(.system(size: 1))
-                        .opacity(0.01)
-                        .accessibilityElement()
-                        .accessibilityLabel("Animation running")
+                        .font(.system(size: 1, weight: .regular))
+                        .frame(width: 1, height: 1)
+                        .opacity(0.08)
+                        .accessibilityHidden(false)
                         .accessibilityIdentifier("uitest.animation.running")
                 }
                 #endif

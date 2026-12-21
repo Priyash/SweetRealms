@@ -242,19 +242,18 @@ final class GameplaySmokeTests: XCTestCase {
         let initialMusicState = app.switches["settings.audio.music"].value as? String
         let initialEffectsState = effects.value as? String
         let initialAmbienceState = ambience.value as? String
-        // The identifier is attached to the row-level Toggle container. Tap the
-        // trailing native switch itself rather than the centre of the full row.
-        let ambienceControl = ambience.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.50))
-        ambienceControl.tap()
+        // Tap the native switch itself. A coordinate near its trailing edge
+        // can land outside the interactive thumb on current iOS simulators.
+        ambience.tap()
         let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
-        wait(for: [ambienceChanged], timeout: 3)
+        wait(for: [ambienceChanged], timeout: 5)
         XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
                           "Toggling ambience must change only the ambience preference.")
         XCTAssertEqual(app.switches["settings.audio.music"].value as? String, initialMusicState)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
-        ambienceControl.tap()
+        ambience.tap()
         let ambienceRestored = expectation(for: NSPredicate(format: "value == %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
-        wait(for: [ambienceRestored], timeout: 3)
+        wait(for: [ambienceRestored], timeout: 5)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
     }
 

@@ -1215,24 +1215,114 @@ struct ShopView: View {
                                 let pack = coinPacks[index]
                                 let product = store.products.first { $0.id.hasSuffix(pack.2) }
                                 HStack(spacing: 12) {
-                                    Image(systemName: "shippingbox.fill").font(.system(size: 25)).foregroundStyle(Color.yellow).frame(width: 52, height: 52).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(pack.0).font(.system(.headline, design: .rounded).bold()).foregroundStyle(.white)
-                                        Text(pack.1).font(.caption).foregroundStyle(.white.opacity(0.6))
-                                        Text("\(pack.3) COINS").font(.system(size: 10, weight: .black, design: .rounded)).foregroundStyle(Color.yellow)
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 15)
+                                            .fill(LinearGradient(
+                                                colors: [Color(red: 0.36, green: 0.20, blue: 0.58),
+                                                         Color(red: 0.12, green: 0.08, blue: 0.30)],
+                                                startPoint: .topLeading, endPoint: .bottomTrailing
+                                            ))
+                                        RoundedRectangle(cornerRadius: 15)
+                                            .stroke(Color(red: 1, green: 0.83, blue: 0.43).opacity(0.64), lineWidth: 1)
+                                        Image(index == 0 ? "CoinCurrency" : (index == 1 ? "RewardChest" : "StarCrystal"))
+                                            .resizable()
+                                            .scaledToFit()
+                                            .padding(5)
+                                            .shadow(color: .yellow.opacity(0.34), radius: 7, y: 2)
                                     }
-                                    Spacer()
-                                    Button(product?.displayPrice ?? "Unavailable") {
+                                    .frame(width: 58, height: 58)
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(pack.0)
+                                            .font(.system(.headline, design: .rounded).bold())
+                                            .foregroundStyle(.white)
+                                        Text(pack.1)
+                                            .font(.caption)
+                                            .foregroundStyle(.white.opacity(0.64))
+                                        HStack(spacing: 4) {
+                                            Image("CoinCurrency")
+                                                .resizable()
+                                                .scaledToFit()
+                                                .frame(width: 13, height: 13)
+                                            Text("\(pack.3) COINS")
+                                                .font(.system(size: 10, weight: .black, design: .rounded))
+                                                .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.48))
+                                        }
+                                    }
+                                    Spacer(minLength: 4)
+                                    Button {
                                         if let product { Task { await store.purchase(product) } }
-                                    }.font(.system(.caption, design: .rounded).bold()).padding(.horizontal, 13).padding(.vertical, 10).background(Color.orange, in: Capsule()).foregroundStyle(.black).disabled(product == nil)
-                                }.padding(12).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Image("CoinCurrency")
+                                                .resizable()
+                                                .scaledToFit()
+                                                .frame(width: 16, height: 16)
+                                            Text(product?.displayPrice ?? "Unavailable")
+                                                .font(.system(size: 11, weight: .black, design: .rounded))
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.78)
+                                        }
+                                        .padding(.horizontal, 11)
+                                        .frame(minHeight: 42)
+                                        .background(LinearGradient(
+                                            colors: [Color(red: 0.83, green: 1, blue: 0.56),
+                                                     Color(red: 0.24, green: 0.83, blue: 0.36)],
+                                            startPoint: .top, endPoint: .bottom
+                                        ), in: RoundedRectangle(cornerRadius: 13))
+                                        .overlay(RoundedRectangle(cornerRadius: 13)
+                                            .stroke(Color(red: 1, green: 0.97, blue: 0.72), lineWidth: 1.2))
+                                        .shadow(color: .green.opacity(0.22), radius: 7, y: 3)
+                                        .foregroundStyle(Color(red: 0.08, green: 0.22, blue: 0.12))
+                                    }
+                                    .disabled(product == nil)
+                                    .accessibilityLabel("Buy \(pack.0), \(product?.displayPrice ?? "Unavailable")")
+                                }
+                                .padding(12)
+                                .background(LinearGradient(
+                                    colors: [Color(red: 0.22, green: 0.13, blue: 0.40),
+                                             Color(red: 0.09, green: 0.07, blue: 0.23)],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing
+                                ), in: RoundedRectangle(cornerRadius: 18))
+                                .overlay(RoundedRectangle(cornerRadius: 18)
+                                    .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.20), lineWidth: 1))
                             }
                         }
                         lifeRefillCard
                         VStack(spacing: 5) {
                             Button { rewardedAds.showRewardedAd { Task { @MainActor in game.grantRewardedLife() } } } label: {
-                                Label("Watch a short video for 1 life", systemImage: "play.rectangle.fill").font(.subheadline.bold()).frame(maxWidth: .infinity).padding(12).background(.white.opacity(0.1), in: Capsule()).foregroundStyle(.white)
-                            }.disabled(!rewardedAds.isReady())
+                                HStack(spacing: 10) {
+                                    Image("RewardChest")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 28, height: 28)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("WATCH & EARN")
+                                            .font(.system(size: 10, weight: .black, design: .rounded))
+                                            .tracking(0.8)
+                                        Text("1 extra life")
+                                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                            .foregroundStyle(.white.opacity(0.66))
+                                    }
+                                    Spacer()
+                                    Image("HeartCurrency")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 24, height: 24)
+                                }
+                                .padding(.horizontal, 14)
+                                .frame(maxWidth: .infinity, minHeight: 54)
+                                .background(LinearGradient(
+                                    colors: [Color(red: 0.34, green: 0.18, blue: 0.55),
+                                             Color(red: 0.13, green: 0.09, blue: 0.31)],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing
+                                ), in: RoundedRectangle(cornerRadius: 15))
+                                .overlay(RoundedRectangle(cornerRadius: 15)
+                                    .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.26), lineWidth: 1))
+                                .foregroundStyle(.white)
+                            }
+                            .disabled(!rewardedAds.isReady())
+                            .accessibilityIdentifier("shop.rewardedLife")
                             Text("Development uses Google test ads. Replace test IDs before release.").font(.caption2).foregroundStyle(.white.opacity(0.5))
                         }
                         Button("Restore purchases") { Task { await store.restore() } }.font(.footnote.bold()).foregroundStyle(.white.opacity(0.8))
@@ -1256,11 +1346,44 @@ struct ShopView: View {
     private var lifeRefillCard: some View {
         let product = store.products.first { $0.id.hasSuffix("lives.pack") }
         return HStack(spacing: 12) {
-            Image(systemName: "heart.fill").foregroundStyle(.pink).font(.title2).frame(width: 48, height: 48).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 13))
-            VStack(alignment: .leading, spacing: 3) { Text("Life Elixir").font(.headline).foregroundStyle(.white); Text("Restore up to five lives").font(.caption).foregroundStyle(.white.opacity(0.65)) }
-            Spacer()
-            Button(product?.displayPrice ?? "Unavailable") { if let product { Task { await store.purchase(product) } } }
-                .font(.caption.bold()).padding(10).background(Color.pink, in: Capsule()).foregroundStyle(.white).disabled(product == nil)
+            Image("HeartCurrency")
+                .resizable()
+                .scaledToFit()
+                .padding(5)
+                .frame(width: 52, height: 52)
+                .background(LinearGradient(
+                    colors: [Color(red: 0.40, green: 0.15, blue: 0.40),
+                             Color(red: 0.14, green: 0.07, blue: 0.26)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ), in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.pink.opacity(0.46), lineWidth: 1))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Life Elixir").font(.headline).foregroundStyle(.white)
+                Text("Restore up to five lives").font(.caption).foregroundStyle(.white.opacity(0.65))
+            }
+            Spacer(minLength: 4)
+            Button {
+                if let product { Task { await store.purchase(product) } }
+            } label: {
+                HStack(spacing: 4) {
+                    Image("HeartCurrency").resizable().scaledToFit().frame(width: 15, height: 15)
+                    Text(product?.displayPrice ?? "Unavailable")
+                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                }
+                .padding(.horizontal, 10)
+                .frame(minHeight: 42)
+                .background(LinearGradient(
+                    colors: [Color(red: 1, green: 0.57, blue: 0.77),
+                             Color(red: 0.83, green: 0.19, blue: 0.50)],
+                    startPoint: .top, endPoint: .bottom
+                ), in: RoundedRectangle(cornerRadius: 13))
+                .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.65), lineWidth: 1))
+                .foregroundStyle(.white)
+            }
+            .disabled(product == nil)
+            .accessibilityLabel("Buy Life Elixir, \(product?.displayPrice ?? "Unavailable")")
         }.padding(12).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
     }
 

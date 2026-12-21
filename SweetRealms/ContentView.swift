@@ -128,7 +128,13 @@ struct ContentView: View {
                 .presentationDragIndicator(.hidden)
             }
             .onAppear {
-                if !reduceMotion {
+                // XCTest's launch/tap synchronization waits for the app to become
+                // quiescent. A perpetual ambient animation can keep the first cold
+                // launch non-idle and prevent UI automation from reaching controls.
+                // Keep the production idle animation, but suppress it in UI tests.
+                let launchArguments = ProcessInfo.processInfo.arguments
+                let isUITesting = launchArguments.contains("--uitesting")
+                if !reduceMotion && !isUITesting {
                     withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
                         sparkIdlePhase = true
                     }
@@ -168,7 +174,6 @@ struct ContentView: View {
                 #endif
                 scene.drawBoard()
                 isShowingResult = game.status != .playing
-                let launchArguments = ProcessInfo.processInfo.arguments
                 GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level))
                 if launchArguments.contains("--uitesting-first-launch") {
                     tutorialCompleted = false
@@ -451,8 +456,13 @@ struct ContentView: View {
             return
         }
 
+        // Finish the synchronous session/scene transition before publishing
+        // the cleared selection. This ensures the accessibility values are
+        // refreshed after a valid or rejected swap, not folded into the
+        // intermediate board-state update.
+        let didSwap = scene.performAccessibleSwap(from: selected, to: point, session: game)
         voiceOverSelection = nil
-        if scene.performAccessibleSwap(from: selected, to: point, session: game) {
+        if didSwap {
             UIAccessibility.post(notification: .announcement, argument: "Swap made.")
         } else {
             UIAccessibility.post(notification: .announcement, argument: "That swap does not make a match.")

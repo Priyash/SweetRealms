@@ -67,6 +67,7 @@ struct AssetCloseButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityIdentifier(identifier)
     }
@@ -114,6 +115,7 @@ private struct MenuActionButton: View {
             .contentShape(RoundedRectangle(cornerRadius: 30))
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)
     }
@@ -428,6 +430,7 @@ private struct AssetToggleButton: View {
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(binding ? "On" : "Off")
         .accessibilityIdentifier(identifier)

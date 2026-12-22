@@ -677,7 +677,7 @@ private struct RealmTrailSection: View {
                             )
                             .offset(
                                 x: reduceMotion ? 0 : (ambientPulse ? 9 : -9) * CGFloat(index.isMultiple(of: 2) ? 1 : -1),
-                                y: reduceMotion ? 0 : -scrollRelativeY * 0.10 + (ambientPulse ? -7 : 7)
+                                y: reduceMotion ? 0 : atmosphereParallaxOffset + (ambientPulse ? -7 : 7)
                             )
                             .rotationEffect(.degrees(reduceMotion ? 0 : (ambientPulse ? 8 : -8)))
                             .opacity(ambientPulse ? 0.82 : 0.52)

@@ -319,6 +319,7 @@ struct ContentView: View {
                 currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)")
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
             // Constrain the Button itself as well as its label: SwiftUI may
             // otherwise expand a Button to the full ScrollView row proposal.
             .fixedSize(horizontal: true, vertical: true)
@@ -546,20 +547,25 @@ struct ContentView: View {
                     else { game.select(booster); scene.drawBoard() }
                 } label: {
                     VStack(spacing: 5) {
-                        ZStack {
-                            GameBoosterButtonSurface(selected: booster == game.selectedBooster)
-                            Image(booster == .hammer ? "MagicHammer" : (booster == .prism ? "RainbowPrism" : "ShuffleSwirl"))
-                                .resizable()
-                                .scaledToFit()
-                                .padding(7)
-                                .shadow(color: .purple.opacity(0.38), radius: 6, y: 2)
-                        }
-                        .frame(width: 48, height: 48)
+                        Image(booster == .hammer ? "MagicHammer" : (booster == .prism ? "RainbowPrism" : "ShuffleSwirl"))
+                            .resizable()
+                            .scaledToFit()
+                            .padding(7)
+                            .shadow(color: .purple.opacity(0.38), radius: 6, y: 2)
+                            .frame(width: 48, height: 48)
+                            .background {
+                                GameBoosterButtonSurface(selected: booster == game.selectedBooster)
+                                    .accessibilityHidden(true)
+                                    .allowsHitTesting(false)
+                            }
                         Text(booster.title).font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.white)
                         Text("\(booster.cost) coins").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.55))
-                    }.frame(maxWidth: .infinity)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(booster.title) booster")
                 .accessibilityValue("\(booster.cost) coins")
                 .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
@@ -587,11 +593,20 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background { GamePrimaryActionSurface() }
+                .background {
+                    GamePrimaryActionSurface()
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
                 .shadow(color: .orange.opacity(0.32), radius: 8, y: 3)
                 .foregroundStyle(.white)
+                .contentShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .clipped()
             .accessibilityLabel("TREASURE SHOP")
 
             Button { showingCampaignMap = true } label: {
@@ -606,6 +621,7 @@ struct ContentView: View {
                 .frame(width: 48, height: 48)
                 .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
             }
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open campaign world map")
             .accessibilityIdentifier("campaign.map.open")
 
@@ -620,6 +636,7 @@ struct ContentView: View {
                 .frame(width: 48, height: 48)
                 .shadow(color: .purple.opacity(0.28), radius: 8, y: 3)
             }
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open jewel collection")
             .accessibilityIdentifier("collection.open")
 
@@ -636,6 +653,7 @@ struct ContentView: View {
                 }
                 .frame(width: 48, height: 48)
             }
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Show a move hint")
             .accessibilityIdentifier("game.hint")
 
@@ -649,6 +667,7 @@ struct ContentView: View {
                 }
                 .frame(width: 48, height: 48)
             }
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Claim daily reward")
         }
     }

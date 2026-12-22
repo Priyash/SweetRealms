@@ -1277,7 +1277,6 @@ private struct AtlasBottomDock: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .shadow(color: Color.black.opacity(0.34), radius: 9, y: 4)
-        .accessibilityIdentifier("campaign.map.dock")
     }
 
     private func dockButton(
@@ -1289,15 +1288,17 @@ private struct AtlasBottomDock: View {
     ) -> some View {
         Button(action: action) {
             VStack(spacing: 0) {
-                ZStack {
-                    GameUIAtlasSprite(rect: selected ? GameUIAtlas.footerButtonSelected : GameUIAtlas.footerButton)
-                    Image(icon)
-                        .resizable()
-                        .scaledToFit()
-                        .padding(selected ? 8 : 10)
-                        .shadow(color: .black.opacity(0.28), radius: 2, y: 2)
-                }
-                .frame(width: selected ? 54 : 44, height: selected ? 54 : 44)
+                Image(icon)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(selected ? 8 : 10)
+                    .shadow(color: .black.opacity(0.28), radius: 2, y: 2)
+                    .frame(width: selected ? 54 : 44, height: selected ? 54 : 44)
+                    .background {
+                        GameUIAtlasSprite(rect: selected ? GameUIAtlas.footerButtonSelected : GameUIAtlas.footerButton)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
 
                 Text(title)
                     .font(.system(size: 8, weight: .black, design: .rounded))
@@ -1311,6 +1312,7 @@ private struct AtlasBottomDock: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(AtlasPressButtonStyle())
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
     }
@@ -1393,6 +1395,7 @@ private struct AtlasDockInfoSheet: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(destination == .powerUps ? "POWER-UPS" : "SPARK'S QUEST")
+                            .accessibilityIdentifier(destination == .powerUps ? "atlas.powerUps.sheet" : "atlas.quests.sheet")
                             .font(.system(size: 16, weight: .black, design: .rounded))
                             .tracking(1)
                             .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.51))
@@ -1445,7 +1448,6 @@ private struct AtlasDockInfoSheet: View {
             .padding(16)
         }
         .preferredColorScheme(.dark)
-        .accessibilityIdentifier(destination == .powerUps ? "atlas.powerUps.sheet" : "atlas.quests.sheet")
     }
 
     private func powerUpRow(_ title: String, asset: String, detail: String) -> some View {

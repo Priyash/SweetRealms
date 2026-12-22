@@ -298,6 +298,10 @@ final class GameplaySmokeTests: XCTestCase {
         let settingsEntry = app.buttons["game.menu.settings"]
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5),
                       "The illustrated game menu must expose Settings as a game action.")
+        XCTAssertTrue(settingsEntry.isHittable,
+                      "Settings must remain independently reachable inside the illustrated menu.")
+        XCTAssertLessThan(settingsEntry.frame.height, 80,
+                          "The Settings hit frame must match the illustrated button.")
         XCTAssertTrue(app.buttons["game.menu.resume"].exists)
         XCTAssertTrue(app.buttons["game.menu.atlas"].exists)
         XCTAssertTrue(app.buttons["game.menu.collection"].exists)
@@ -349,6 +353,8 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(music.waitForExistence(timeout: 8))
         XCTAssertTrue(effects.exists, "Effects must be independently configurable.")
         XCTAssertTrue(ambience.exists, "Realm ambience must have its own independent setting.")
+        XCTAssertTrue(music.isHittable && effects.isHittable && ambience.isHittable,
+                      "Each audio preference must have its own reachable hit target.")
 
         let initialMusicState = music.value as? String
         let initialEffectsState = effects.value as? String
@@ -423,9 +429,14 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app)
 
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["booster.hammer"].exists)
-        XCTAssertTrue(app.buttons["booster.prism"].exists)
-        XCTAssertTrue(app.buttons["booster.shuffle"].exists)
+        let hammer = app.buttons["booster.hammer"]
+        let prism = app.buttons["booster.prism"]
+        let shuffle = app.buttons["booster.shuffle"]
+        XCTAssertTrue(hammer.waitForExistence(timeout: 8))
+        XCTAssertTrue(prism.exists)
+        XCTAssertTrue(shuffle.exists)
+        XCTAssertTrue(hammer.isHittable && prism.isHittable && shuffle.isHittable,
+                      "Booster controls must have separate, hittable frames.")
         XCTAssertTrue(app.buttons["game.hint"].exists)
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }
@@ -473,11 +484,17 @@ final class GameplaySmokeTests: XCTestCase {
 
         let shopButton = app.buttons["TREASURE SHOP"]
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(shopButton.isHittable,
+                      "The Treasure Shop button must be tappable inside its illustrated footer bounds.")
+        XCTAssertLessThan(shopButton.frame.height, 80,
+                          "The Treasure Shop button must not inherit the sprite atlas geometry.")
         shopButton.tap()
 
         let doneButton = app.buttons["shop.done"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
                       "The Treasure Shop sheet must expose its identified Done action.")
+        XCTAssertTrue(doneButton.isHittable,
+                      "The Shop close button must be a reachable illustrated control.")
         attachVisualPreview(of: app, named: "04-treasure-shop")
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))

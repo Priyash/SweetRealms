@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum GameUIAtlas {
+private enum GameUIAtlas {
     static let settingsPanel = CGRect(x: 0, y: 0, width: 768, height: 1536)
     static let gameMenuPanel = CGRect(x: 800, y: 0, width: 768, height: 1536)
     static let banner = CGRect(x: 0, y: 1560, width: 768, height: 192)
@@ -29,7 +29,7 @@ enum GameUIAtlas {
 }
 
 /// Crops one individually authored vector element from the shared 4K UI atlas.
-struct GameUIAtlasSprite: View {
+private struct GameUIAtlasSprite: View {
     let rect: CGRect
 
     var body: some View {

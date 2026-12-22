@@ -1295,7 +1295,7 @@ private struct AtlasBottomDock: View {
                     .shadow(color: .black.opacity(0.28), radius: 2, y: 2)
                     .frame(width: selected ? 54 : 44, height: selected ? 54 : 44)
                     .background {
-                        GameUIAtlasSprite(rect: selected ? GameUIAtlas.footerButtonSelected : GameUIAtlas.footerButton)
+                        AtlasUIAssetSprite(rect: selected ? AtlasUIAssetRects.footerButtonSelected : AtlasUIAssetRects.footerButton)
                             .accessibilityHidden(true)
                             .allowsHitTesting(false)
                     }
@@ -1471,5 +1471,36 @@ private struct AtlasDockInfoSheet: View {
         .padding(10)
         .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 15))
         .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+}
+
+
+private enum AtlasUIAssetRects {
+    // Existing approved button surfaces from GameUIAssetAtlas; these coordinates
+    // deliberately mirror the corresponding menu asset rectangles.
+    static let footerButton = CGRect(x: 720, y: 2780, width: 192, height: 192)
+    static let footerButtonSelected = CGRect(x: 930, y: 2780, width: 192, height: 192)
+}
+
+private struct AtlasUIAssetSprite: View {
+    let rect: CGRect
+
+    var body: some View {
+        GeometryReader { geometry in
+            let scale = geometry.size.width / rect.width
+            ZStack(alignment: .topLeading) {
+                Image("GameUIAssetAtlas")
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 2048 * scale, height: 4096 * scale)
+                    .offset(x: -rect.minX * scale, y: -rect.minY * scale)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            .clipped()
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }

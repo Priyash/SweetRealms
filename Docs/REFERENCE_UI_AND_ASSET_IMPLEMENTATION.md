@@ -106,3 +106,21 @@ No status in the asset manifest should be changed to integrated until the separa
 ## Authoritative visual reference contract
 
 For the precise reference mapping, gem-by-gem art treatment, three realm identities, UI visual tokens, Candy Crush genre-craft benchmarks (without copying protected expression), asset production pipeline and definition of done, follow `Docs/ART_STYLE_BIBLE.md`. That document supersedes any earlier generic or muted visual exploration. The user-provided reference images are the quality bar; concept boards are not shippable sprite atlases.
+
+
+## Protected, approved game menu and Settings design — do not redesign
+
+The asset-built **Game Menu** and **Settings** implementation is an approved design and is out of scope for atlas refinement. Treat SweetRealms/GameMenuOverlay.swift, its GameUIAssetAtlas source rectangles, and the corresponding menu/settings routing in ContentView.swift as protected.
+
+Non-regression requirements:
+- Preserve the existing game-menu layout, hierarchy, spacing, panel art, typography and navigation actions.
+- Preserve the authored 4K asset-backed button surfaces, illustrated icons and gold/enamel framing. Do not replace them with plain SwiftUI/system buttons, generic rounded rectangles or newly invented visual treatments.
+- Preserve the Settings visual design: asset-built panels, tabs, toggles, sliders, close medallion, audio controls and their existing interaction/persistence behaviour.
+- Do not change menu/settings colours, asset crops, button labels, hit-target geometry, accessibility identifiers, transition behaviour or screen hierarchy as part of the atlas milestone.
+- Atlas-specific navigation may reuse the same approved GameUIAssetAtlas artwork. Keep any atlas crop helper local to CampaignMapView.swift; do not modify the menu's source implementation merely to share rendering code.
+- The atlas bottom dock is a separate atlas screen component. Its visual style may use the same existing wood/gold and selected/unselected button sprite surfaces, but must not alter the main game menu or Settings.
+
+Required regression evidence:
+- Keep testSettingsCanOpenAndDismiss and testAudioSettingsExposeIndependentMusicEffectsAndRealmAmbience passing.
+- Preserve the game-menu and Settings visual preview attachments (01-game-menu, 02-settings) for simulator review.
+- Any future PR that changes a protected menu/settings file must show an explicit, separately approved menu/settings request and include before/after visual review. Atlas work alone is not a reason to change those files.

@@ -158,3 +158,8 @@ Realm gates are progression-driven:
 The realm artwork should read as a continuous vertical world rather than three separate selection cards. Preserve each realm's distinct approved environment, remove card-like framing at scene boundaries and use a clear portal/gate treatment between scenes. Locked realm art stays previewable at reduced brightness; its level nodes remain locked and disabled. When the prerequisite finale is won, the portal changes to an open state and the next realm becomes selectable. Keep the existing current-level auto-positioning and Map dock recenter action.
 
 Living motion remains part of the continuous world: realm-specific waterfall highlights, realm-coloured lantern/portal pulses, drifting butterfly/moth sprites, route Heartlight glint and separate parallax planes. Effects remain subtle, clipped to their own realm plane and respect Reduce Motion, including runtime changes to the accessibility setting.
+
+
+## Protected UI boundary — approved Game Menu and Settings
+
+The approved asset-built Game Menu and Settings screens are not part of the atlas redesign scope. Their GameMenuOverlay.swift source, asset-atlas coordinates, illustrated button surfaces, Settings toggles/sliders/tabs, layout and navigation behaviour must remain unchanged. Atlas-specific controls may reuse the shared artwork but must not modify the menu/settings implementation. The existing game-menu/Settings UI regression tests and the 01-game-menu / 02-settings simulator preview attachments remain required non-regression checks.

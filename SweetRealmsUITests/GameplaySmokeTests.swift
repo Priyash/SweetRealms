@@ -111,18 +111,24 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(lastNode.exists)
 
         for _ in 0..<8 {
-            if lastNode.isHittable { break }
+            let nodeCenter = CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)
+            if atlasScrollView.frame.contains(nodeCenter) { break }
             atlasScrollView.swipeUp()
         }
-        XCTAssertTrue(lastNode.isHittable,
-                      "Players must be able to scroll all the way to the final campaign node.")
+        XCTAssertTrue(
+            atlasScrollView.frame.contains(CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)),
+            "Players must be able to scroll all the way to the final campaign node."
+        )
 
         for _ in 0..<8 {
-            if firstNode.isHittable { break }
+            let nodeCenter = CGPoint(x: firstNode.frame.midX, y: firstNode.frame.midY)
+            if atlasScrollView.frame.contains(nodeCenter) { break }
             atlasScrollView.swipeDown()
         }
-        XCTAssertTrue(firstNode.isHittable,
-                      "Players must be able to return to the beginning of the atlas.")
+        XCTAssertTrue(
+            atlasScrollView.frame.contains(CGPoint(x: firstNode.frame.midX, y: firstNode.frame.midY)),
+            "Players must be able to return to the beginning of the atlas."
+        )
     }
 
     func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {

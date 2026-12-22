@@ -15,6 +15,10 @@ struct CampaignMapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onSelectLevel: (Int) -> Void
 
+    private var currentLevel: LevelDefinition {
+        LevelDesign.definition(for: game.level)
+    }
+
     private let chapters: [(title: String, subtitle: String, tint: Color, deep: Color)] = [
         ("EMERALD ENCHANTMENT", "Restore the heart of the enchanted forest", Color(red: 0.41, green: 0.93, blue: 0.48), Color(red: 0.035, green: 0.29, blue: 0.20)),
         ("CRYSTAL AURORA", "Follow the light across floating crystal islands", Color(red: 0.31, green: 0.78, blue: 1.0), Color(red: 0.10, green: 0.17, blue: 0.43)),

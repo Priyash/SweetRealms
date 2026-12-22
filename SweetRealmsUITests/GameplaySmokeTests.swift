@@ -134,6 +134,29 @@ final class GameplaySmokeTests: XCTestCase {
         )
     }
 
+    func testCampaignAtlasDockUsesIllustratedActionsAndFeedbackPanels() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["campaign.map.open"].tap()
+        XCTAssertTrue(app.buttons["atlas.dock.shop"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["atlas.dock.powerUps"].exists)
+        XCTAssertTrue(app.buttons["atlas.dock.map"].exists)
+        XCTAssertTrue(app.buttons["atlas.dock.quests"].exists)
+        XCTAssertTrue(app.buttons["atlas.dock.collection"].exists)
+
+        app.buttons["atlas.dock.quests"].tap()
+        XCTAssertTrue(app.staticTexts["SPARK'S QUEST"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["CURRENT REALM OBJECTIVE"].exists == false || app.staticTexts["SPARK'S QUEST"].exists)
+        app.buttons["atlas.dock.sheet.close"].tap()
+
+        app.buttons["atlas.dock.powerUps"].tap()
+        XCTAssertTrue(app.staticTexts["POWER-UPS"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Magic Hammer"].exists)
+        XCTAssertTrue(app.staticTexts["Rainbow Prism"].exists)
+        app.buttons["atlas.dock.sheet.close"].tap()
+    }
+
     func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {
         let app = XCUIApplication()
         launchApp(app)

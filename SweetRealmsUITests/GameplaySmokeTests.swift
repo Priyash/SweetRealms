@@ -147,7 +147,7 @@ final class GameplaySmokeTests: XCTestCase {
 
         app.buttons["atlas.dock.quests"].tap()
         XCTAssertTrue(app.staticTexts["SPARK'S QUEST"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["CURRENT REALM OBJECTIVE"].exists == false || app.staticTexts["SPARK'S QUEST"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Crystal Grove")).firstMatch.exists)
         app.buttons["atlas.dock.sheet.close"].tap()
 
         app.buttons["atlas.dock.powerUps"].tap()

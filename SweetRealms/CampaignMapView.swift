@@ -13,7 +13,10 @@ struct CampaignMapView: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var activeDockSheet: AtlasDockDestination?
     let onSelectLevel: (Int) -> Void
+    var onOpenShop: () -> Void = {}
+    var onOpenCollection: () -> Void = {}
 
     private var currentLevel: LevelDefinition {
         LevelDesign.definition(for: game.level)
@@ -73,6 +76,26 @@ struct CampaignMapView: View {
                 .coordinateSpace(name: "campaignAtlasScroll")
                 .scrollIndicators(.hidden)
                 .accessibilityIdentifier("campaign.map.scroll")
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    AtlasBottomDock(
+                        onShop: onOpenShop,
+                        onPowerUps: { activeDockSheet = .powerUps },
+                        onMap: {
+                            if reduceMotion {
+                                proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+                            } else {
+                                withAnimation(.easeInOut(duration: 0.38)) {
+                                    proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+                                }
+                            }
+                        },
+                        onQuests: { activeDockSheet = .quests },
+                        onCollection: onOpenCollection
+                    )
+                    .padding(.horizontal, 8)
+                    .padding(.top, 5)
+                    .padding(.bottom, 3)
+                }
                 .onAppear {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
                         // The opening levels already sit within the initial viewport;
@@ -89,6 +112,12 @@ struct CampaignMapView: View {
                 }
             }
         }
+        .sheet(item: $activeDockSheet) { destination in
+            AtlasDockInfoSheet(destination: destination)
+                .environmentObject(game)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("campaign.map")
         .onAppear {
@@ -102,16 +131,10 @@ struct CampaignMapView: View {
     private var mapHeader: some View {
         VStack(spacing: 12) {
             HStack {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 13, weight: .black))
-                        .foregroundStyle(.white)
-                        .frame(width: 42, height: 42)
-                        .background(.white.opacity(0.10), in: Circle())
-                        .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
+                AssetCloseButton(label: "Close world map", identifier: "campaign.map.close") {
+                    dismiss()
                 }
-                .accessibilityLabel("Close world map")
-                .accessibilityIdentifier("campaign.map.close")
+                .buttonStyle(AtlasPressButtonStyle())
 
                 Spacer()
 
@@ -129,11 +152,11 @@ struct CampaignMapView: View {
 
                 Spacer()
 
-                Image(systemName: "map.fill")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.43))
-                    .frame(width: 42, height: 42)
-                    .background(Color(red: 1, green: 0.82, blue: 0.43).opacity(0.12), in: Circle())
+                Image("AtlasMapIcon")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 38, height: 38)
+                    .accessibilityHidden(true)
             }
 
             VStack(alignment: .leading, spacing: 7) {
@@ -231,7 +254,7 @@ struct CampaignMapView: View {
                 .overlay(RoundedRectangle(cornerRadius: 18)
                     .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(AtlasPressButtonStyle())
             .accessibilityLabel("Level \(game.level) — Play \(game.levelTitle)")
             .accessibilityIdentifier("campaign.map.playCurrent")
         }
@@ -314,6 +337,7 @@ private struct RealmTrailSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var ambientPulse = false
     @State private var routeGlowProgress: CGFloat = 0
+    @State private var waterFlowProgress: CGFloat = 0
     @State private var scrollRelativeY: CGFloat = 0
 
     var body: some View {
@@ -505,6 +529,12 @@ private struct RealmTrailSection: View {
                             .clipShape(RoundedRectangle(cornerRadius: 24))
                             .accessibilityHidden(true)
                     }
+
+                    AtlasWaterfallShimmer(progress: waterFlowProgress, reducedMotion: reduceMotion)
+                        .frame(width: geometry.size.width, height: height)
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
 
                     Circle()
                         .fill(tint.opacity(ambientPulse ? 0.16 : 0.08))
@@ -778,7 +808,7 @@ private struct RealmTrailSection: View {
                                         radius: current ? 15 : 7, y: 3)
                                 .scaleEffect(current ? (ambientPulse && !reduceMotion ? 1.075 : 1.035) : (completed && ambientPulse && !reduceMotion ? 1.018 : 1))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(AtlasPressButtonStyle())
                             .disabled(!unlocked)
                             .accessibilityLabel(unlocked
                                 ? "Level \(levelNumber), \(level.name)\(current ? ", current level" : "")\(completed ? ", \(earnedStars) stars" : "")"
@@ -858,12 +888,16 @@ private struct RealmTrailSection: View {
             withTransaction(transaction) {
                 ambientPulse = false
                 routeGlowProgress = 0
+                waterFlowProgress = 0
             }
             return
         }
 
         withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
             ambientPulse = true
+        }
+        withAnimation(.linear(duration: 2.9).repeatForever(autoreverses: false)) {
+            waterFlowProgress = 1
         }
         guard unlockedCount > 1 else { return }
         withAnimation(.linear(duration: 8.5).repeatForever(autoreverses: false)) {
@@ -1056,5 +1090,228 @@ private struct RealmAtlasBackdrop: View {
             .clipped()
             .ignoresSafeArea()
         }
+    }
+}
+
+
+private enum AtlasDockDestination: String, Identifiable, Equatable {
+    case powerUps
+    case quests
+    var id: String { rawValue }
+}
+
+private struct AtlasBottomDock: View {
+    let onShop: () -> Void
+    let onPowerUps: () -> Void
+    let onMap: () -> Void
+    let onQuests: () -> Void
+    let onCollection: () -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            dockButton("SHOP", icon: "AtlasShopIcon", id: "atlas.dock.shop", selected: false, action: onShop)
+            dockButton("POWER-UPS", icon: "AtlasPowerUpsIcon", id: "atlas.dock.powerUps", selected: false, action: onPowerUps)
+            dockButton("MAP", icon: "AtlasMapIcon", id: "atlas.dock.map", selected: true, action: onMap)
+            dockButton("QUESTS", icon: "AtlasQuestsIcon", id: "atlas.dock.quests", selected: false, action: onQuests)
+            dockButton("COLLECTION", icon: "AtlasCollectionIcon", id: "atlas.dock.collection", selected: false, action: onCollection)
+        }
+        .padding(.horizontal, 13)
+        .frame(height: 86)
+        .background {
+            Image("AtlasWoodDock")
+                .resizable()
+                .scaledToFill()
+                .accessibilityHidden(true)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .shadow(color: Color.black.opacity(0.34), radius: 9, y: 4)
+        .accessibilityIdentifier("campaign.map.dock")
+    }
+
+    private func dockButton(
+        _ title: String,
+        icon: String,
+        id: String,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                ZStack {
+                    GameUIAtlasSprite(rect: selected ? GameUIAtlas.footerButtonSelected : GameUIAtlas.footerButton)
+                    Image(icon)
+                        .resizable()
+                        .scaledToFit()
+                        .padding(selected ? 8 : 10)
+                        .shadow(color: .black.opacity(0.28), radius: 2, y: 2)
+                }
+                .frame(width: selected ? 54 : 44, height: selected ? 54 : 44)
+
+                Text(title)
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .tracking(0.25)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                    .foregroundStyle(Color(red: 1, green: 0.92, blue: 0.73))
+                    .shadow(color: .black.opacity(0.88), radius: 2, y: 1)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AtlasPressButtonStyle())
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(id)
+    }
+}
+
+private struct AtlasPressButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1.025 : 1.065) : 1)
+            .brightness(configuration.isPressed ? 0.035 : 0)
+            .shadow(
+                color: .black.opacity(configuration.isPressed ? 0.10 : 0.20),
+                radius: configuration.isPressed ? 2 : 5,
+                y: configuration.isPressed ? 1 : 3
+            )
+            .animation(
+                reduceMotion
+                    ? .easeOut(duration: 0.08)
+                    : .spring(response: 0.20, dampingFraction: 0.58),
+                value: configuration.isPressed
+            )
+    }
+}
+
+private struct AtlasWaterfallShimmer: View {
+    let progress: CGFloat
+    let reducedMotion: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let anchors: [(CGFloat, CGFloat, CGFloat)] = [
+                (0.13, 0.27, 0.15),
+                (0.23, 0.56, 0.12),
+                (0.79, 0.39, 0.17),
+                (0.88, 0.68, 0.14),
+                (0.55, 0.77, 0.10)
+            ]
+            for (index, anchor) in anchors.enumerated() {
+                let phase = reducedMotion ? 0.42 : (progress + CGFloat(index) * 0.21).truncatingRemainder(dividingBy: 1)
+                let x = size.width * anchor.0
+                let y = size.height * (anchor.1 + phase * anchor.2)
+                let length = size.height * 0.085
+                var streak = Path()
+                streak.move(to: CGPoint(x: x, y: y))
+                streak.addCurve(
+                    to: CGPoint(x: x + 3, y: y + length),
+                    control1: CGPoint(x: x - 5, y: y + length * 0.32),
+                    control2: CGPoint(x: x + 8, y: y + length * 0.68)
+                )
+                context.stroke(
+                    streak,
+                    with: .color(Color(red: 0.72, green: 0.96, blue: 1.0).opacity(reducedMotion ? 0.10 : 0.22)),
+                    style: StrokeStyle(lineWidth: index.isMultiple(of: 2) ? 2.0 : 1.2, lineCap: .round)
+                )
+            }
+        }
+        .blendMode(.screen)
+    }
+}
+
+private struct AtlasDockInfoSheet: View {
+    @EnvironmentObject private var game: GameSession
+    @Environment(\.dismiss) private var dismiss
+    let destination: AtlasDockDestination
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(red: 0.14, green: 0.07, blue: 0.25), Color(red: 0.035, green: 0.025, blue: 0.11)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(destination == .powerUps ? "POWER-UPS" : "SPARK'S QUEST")
+                            .font(.system(size: 16, weight: .black, design: .rounded))
+                            .tracking(1)
+                            .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.51))
+                        Text(destination == .powerUps ? "Helpful magic for your next match" : "Your current realm objective")
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.68))
+                    }
+                    Spacer()
+                    AssetCloseButton(label: "Close panel", identifier: "atlas.dock.sheet.close") {
+                        dismiss()
+                    }
+                    .buttonStyle(AtlasPressButtonStyle())
+                }
+                .padding(12)
+                .background { GameUIAtlasSprite(rect: GameUIAtlas.banner) }
+
+                if destination == .powerUps {
+                    VStack(spacing: 10) {
+                        powerUpRow("Magic Hammer", asset: "MagicHammer", detail: "Break a chosen blocker or jewel.")
+                        powerUpRow("Rainbow Prism", asset: "RainbowPrism", detail: "Clear a colour from the board.")
+                        powerUpRow("Shuffle", asset: "ShuffleSwirl", detail: "Rearrange the board when you need a new plan.")
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("LEVEL \(game.level) · \(game.levelTitle)")
+                            .font(.system(size: 13, weight: .black, design: .rounded))
+                            .foregroundStyle(.white)
+                        Text(game.objectiveSummary)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.84))
+                        GeometryReader { geometry in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(.white.opacity(0.13))
+                                Capsule()
+                                    .fill(LinearGradient(colors: [Color(red: 0.38, green: 0.95, blue: 0.60), Color(red: 1, green: 0.79, blue: 0.35)], startPoint: .leading, endPoint: .trailing))
+                                    .frame(width: geometry.size.width * game.progress)
+                            }
+                        }
+                        .frame(height: 9)
+                        Text("Complete this challenge to earn stars and restore the next realm landmark.")
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.64))
+                    }
+                    .padding(14)
+                    .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 1, green: 0.82, blue: 0.43).opacity(0.22), lineWidth: 1))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+        }
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier(destination == .powerUps ? "atlas.powerUps.sheet" : "atlas.quests.sheet")
+    }
+
+    private func powerUpRow(_ title: String, asset: String, detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(asset)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 48, height: 48)
+                .padding(7)
+                .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 13))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 12, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(detail)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.65))
+            }
+            Spacer()
+        }
+        .padding(10)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.white.opacity(0.08), lineWidth: 1))
     }
 }

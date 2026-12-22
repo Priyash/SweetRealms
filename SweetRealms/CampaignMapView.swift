@@ -189,7 +189,7 @@ struct CampaignMapView: View {
                             .font(.system(size: 8, weight: .black, design: .rounded))
                             .tracking(1.2)
                             .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.48))
-                        Text("LEVEL \(game.level)  ·  \(currentLevel.name)")
+                        Text("LEVEL \(game.level)  ·  \(game.levelTitle)")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -228,7 +228,7 @@ struct CampaignMapView: View {
                     .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Level \(game.level) — Play \(currentLevel.name)")
+            .accessibilityLabel("Level \(game.level) — Play \(game.levelTitle)")
             .accessibilityIdentifier("campaign.map.playCurrent")
         }
     }

@@ -68,6 +68,7 @@ struct CampaignMapView: View {
                 }
                 .coordinateSpace(name: "campaignAtlasScroll")
                 .scrollIndicators(.hidden)
+                .accessibilityIdentifier("campaign.map.scroll")
                 .onAppear {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
                         if reduceMotion {
@@ -419,6 +420,13 @@ private struct RealmTrailSection: View {
             GeometryReader { geometry in
                 let height = CGFloat(levels.count) * 82 + 56
                 let restorationGlow = Double(restoredCount) / 4.0
+                // Keep the approved four-plane parallax rates, but cap travel so
+                // distant off-screen chapters never pull artwork out of its frame.
+                let farParallaxOffset = boundedParallaxOffset(factor: 0.10, maximum: 12)
+                let midParallaxOffset = boundedParallaxOffset(factor: 0.22, maximum: 20)
+                let foregroundParallaxOffset = boundedParallaxOffset(factor: 0.34, maximum: 28)
+                let atmosphereParallaxOffset = boundedParallaxOffset(factor: 0.44, maximum: 32)
+                let restorationParallaxOffset = boundedParallaxOffset(factor: 0.28, maximum: 24)
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 24)
                         .fill(LinearGradient(
@@ -431,14 +439,15 @@ private struct RealmTrailSection: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                        .clipped()
+                        // A small fixed overscan keeps the panel edges covered as planes drift.
+                        .scaleEffect(1.10)
                         .opacity(ambientPulse ? 0.58 : 0.48)
                         .overlay(LinearGradient(
                             colors: [deepTint.opacity(0.12), deepTint.opacity(0.23), deepTint.opacity(0.40)],
                             startPoint: .top, endPoint: .bottom
                         ))
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 5 : -5),
-                                y: reduceMotion ? 0 : -scrollRelativeY * 0.10 + (ambientPulse ? -3 : 3))
+                                y: reduceMotion ? 0 : farParallaxOffset + (ambientPulse ? -3 : 3))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -446,10 +455,10 @@ private struct RealmTrailSection: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                        .clipped()
+                        .scaleEffect(1.10)
                         .opacity(ambientPulse ? 0.80 : 0.70)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -3 : 3),
-                                y: reduceMotion ? 0 : -scrollRelativeY * 0.22 + (ambientPulse ? 2 : -2))
+                                y: reduceMotion ? 0 : midParallaxOffset + (ambientPulse ? 2 : -2))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -457,10 +466,10 @@ private struct RealmTrailSection: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                        .clipped()
+                        .scaleEffect(1.10)
                         .opacity(ambientPulse ? 0.70 : 0.61)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 6 : -6),
-                                y: reduceMotion ? 0 : -scrollRelativeY * 0.34 + (ambientPulse ? 4 : -4))
+                                y: reduceMotion ? 0 : foregroundParallaxOffset + (ambientPulse ? 4 : -4))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -468,11 +477,11 @@ private struct RealmTrailSection: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                        .clipped()
+                        .scaleEffect(1.10)
                         .opacity(ambientPulse ? 0.58 : 0.45)
                         .blendMode(.screen)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -10 : 10),
-                                y: reduceMotion ? 0 : -scrollRelativeY * 0.44 + (ambientPulse ? 7 : -7))
+                                y: reduceMotion ? 0 : atmosphereParallaxOffset + (ambientPulse ? 7 : -7))
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                         .accessibilityHidden(true)
 
@@ -481,11 +490,11 @@ private struct RealmTrailSection: View {
                             .resizable()
                             .scaledToFill()
                             .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                            .clipped()
+                            .scaleEffect(1.10)
                             .opacity(min(0.78, 0.18 + Double(restoredCount) * 0.15))
                             .blendMode(.screen)
                             .offset(x: reduceMotion ? 0 : (ambientPulse ? 2 : -2),
-                                    y: reduceMotion ? 0 : -scrollRelativeY * 0.28)
+                                    y: reduceMotion ? 0 : restorationParallaxOffset)
                             .clipShape(RoundedRectangle(cornerRadius: 24))
                             .accessibilityHidden(true)
                     }
@@ -823,14 +832,35 @@ private struct RealmTrailSection: View {
         .overlay(RoundedRectangle(cornerRadius: 28).stroke(tint.opacity(0.25), lineWidth: 1))
         .shadow(color: tint.opacity(0.08 + Double(restoredCount) * 0.025), radius: 18, y: 7)
         .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
-                ambientPulse = true
+            updateAmbientMotion(for: reduceMotion)
+        }
+        .onChange(of: reduceMotion) { _, isReduced in
+            updateAmbientMotion(for: isReduced)
+        }
+    }
+
+    private func boundedParallaxOffset(factor: CGFloat, maximum: CGFloat) -> CGFloat {
+        guard !reduceMotion else { return 0 }
+        return min(max(-scrollRelativeY * factor, -maximum), maximum)
+    }
+
+    private func updateAmbientMotion(for isReduced: Bool) {
+        guard !isReduced else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                ambientPulse = false
+                routeGlowProgress = 0
             }
-            guard unlockedCount > 1 else { return }
-            withAnimation(.linear(duration: 8.5).repeatForever(autoreverses: false)) {
-                routeGlowProgress = 1
-            }
+            return
+        }
+
+        withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
+            ambientPulse = true
+        }
+        guard unlockedCount > 1 else { return }
+        withAnimation(.linear(duration: 8.5).repeatForever(autoreverses: false)) {
+            routeGlowProgress = 1
         }
     }
 

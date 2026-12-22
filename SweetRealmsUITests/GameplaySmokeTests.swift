@@ -60,7 +60,10 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app)
 
         app.buttons["campaign.map.open"].tap()
-        XCTAssertTrue(app.staticTexts["campaign.map.title"].waitForExistence(timeout: 10))
+        let atlasTitle = app.staticTexts["campaign.map.title"]
+        XCTAssertTrue(atlasTitle.waitForExistence(timeout: 10))
+        XCTAssertTrue(atlasTitle.isHittable,
+                      "Opening the first levels must preserve the Atlas title and navigation context.")
         XCTAssertTrue(app.staticTexts["EMERALD ENCHANTMENT"].exists,
                       "The first realm must use the approved enchanted-forest identity.")
         XCTAssertTrue(app.staticTexts["CRYSTAL AURORA"].exists,

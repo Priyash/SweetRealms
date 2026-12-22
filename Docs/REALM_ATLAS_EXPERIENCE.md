@@ -144,3 +144,17 @@ The supplied portrait Emerald Enchantment screenshot and the accompanying all-re
 - A subtle animated water-highlight layer is integrated and follows the Reduce Motion preference.
 - The clean Emerald environment exploration remains a style frame until it has production-ready portrait framing, aligned parallax planes and an approved runtime export. Uploaded screenshots with embedded controls/nodes are reference-only.
 - Final sign-off still requires actual simulator screenshots at supported iPhone sizes, artwork quality review, scroll/parallax validation and physical-device performance checks.
+
+
+## Continuous three-realm scroll and sealed progression — 2026-12-22
+
+The atlas is one vertical ScrollView for the complete 30-level journey. Do not add swipe-right realm paging or require a horizontal gesture to discover the next act. Players can scroll ahead to preview the later environments, including the full Celestial end of the route, while locked nodes remain visible but non-interactive.
+
+Realm gates are progression-driven:
+- **Emerald Enchantment (levels 1–10):** available from the start.
+- **Crystal Aurora (levels 11–20):** visible in the same scroll, but sealed until level 10 is completed and the unlocked frontier reaches level 11.
+- **Celestial Kingdom (levels 21–30):** visible in the same scroll, but sealed until level 20 is completed and the unlocked frontier reaches level 21.
+
+The realm artwork should read as a continuous vertical world rather than three separate selection cards. Preserve each realm's distinct approved environment, remove card-like framing at scene boundaries and use a clear portal/gate treatment between scenes. Locked realm art stays previewable at reduced brightness; its level nodes remain locked and disabled. When the prerequisite finale is won, the portal changes to an open state and the next realm becomes selectable. Keep the existing current-level auto-positioning and Map dock recenter action.
+
+Living motion remains part of the continuous world: realm-specific waterfall highlights, realm-coloured lantern/portal pulses, drifting butterfly/moth sprites, route Heartlight glint and separate parallax planes. Effects remain subtle, clipped to their own realm plane and respect Reduce Motion, including runtime changes to the accessibility setting.

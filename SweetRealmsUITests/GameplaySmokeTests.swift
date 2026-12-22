@@ -70,6 +70,14 @@ final class GameplaySmokeTests: XCTestCase {
                       "The second realm must use the approved floating-crystal identity.")
         XCTAssertTrue(app.staticTexts["CELESTIAL KINGDOM"].exists,
                       "The finale realm must use the approved celestial identity.")
+        XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.2"].exists,
+                      "Crystal Aurora must be visible behind a sealed transition until level 10 is cleared.")
+        XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.3"].exists,
+                      "Celestial Kingdom must remain part of the same scrollable journey behind its own gate.")
+        XCTAssertFalse(app.buttons["campaign.level.11"].isEnabled,
+                       "The next realm's nodes must remain locked before completing level 10.")
+        XCTAssertFalse(app.buttons["campaign.level.21"].isEnabled,
+                       "The final realm's nodes must remain locked before completing level 20.")
         attachVisualPreview(of: app, named: "02-campaign-world-map")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["campaign.level.30"].exists,
@@ -112,6 +120,8 @@ final class GameplaySmokeTests: XCTestCase {
         let lastNode = app.buttons["campaign.level.30"]
         XCTAssertTrue(firstNode.waitForExistence(timeout: 5))
         XCTAssertTrue(lastNode.exists)
+        XCTAssertFalse(lastNode.isEnabled,
+                       "Players may preview the final realm by scrolling, but its nodes stay locked.")
 
         for _ in 0..<8 {
             let nodeCenter = CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)

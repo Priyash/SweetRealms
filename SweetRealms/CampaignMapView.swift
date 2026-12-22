@@ -57,6 +57,19 @@ struct CampaignMapView: View {
                                 restoredLevel: game.completedCampaignLevels,
                                 onSelect: onSelectLevel
                             )
+
+                            if chapterIndex < chapters.count - 1 {
+                                let nextChapter = chapters[chapterIndex + 1]
+                                RealmTransitionGate(
+                                    destinationChapter: chapterIndex + 2,
+                                    destinationTitle: nextChapter.title,
+                                    prerequisiteLevel: start + 10,
+                                    isUnlocked: game.highestUnlockedLevel >= start + 11,
+                                    fromTint: chapter.tint,
+                                    toTint: nextChapter.tint
+                                )
+                                .padding(.horizontal, 4)
+                            }
                         }
 
                         HStack(spacing: 8) {
@@ -367,12 +380,32 @@ private struct RealmTrailSection: View {
 
                 Spacer()
 
-                Text("\(unlockedCount)/10")
-                    .font(.system(size: 9, weight: .black, design: .rounded))
-                    .foregroundStyle(tint)
+                if isRealmUnlocked {
+                    Text("\(unlockedCount)/10")
+                        .font(.system(size: 9, weight: .black, design: .rounded))
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(tint.opacity(0.12), in: Capsule())
+                        .accessibilityIdentifier("campaign.realm.\(chapterNumber).progress")
+                } else {
+                    HStack(spacing: 5) {
+                        Image("ChainLock")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 13, height: 13)
+                        Text("LOCKED")
+                            .font(.system(size: 8, weight: .black, design: .rounded))
+                            .tracking(0.6)
+                    }
+                    .foregroundStyle(.white.opacity(0.82))
                     .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(tint.opacity(0.12), in: Capsule())
+                    .padding(.vertical, 6)
+                    .background(Color.black.opacity(0.34), in: Capsule())
+                    .overlay(Capsule().stroke(tint.opacity(0.28), lineWidth: 1))
+                    .accessibilityIdentifier("campaign.realm.\(chapterNumber).status")
+                    .accessibilityLabel("\(title), locked. Complete level \(startLevel - 1) to unlock.")
+                }
             }
 
             HStack(spacing: 7) {
@@ -458,6 +491,16 @@ private struct RealmTrailSection: View {
                 let foregroundParallaxOffset = boundedParallaxOffset(factor: 0.34, maximum: 28)
                 let atmosphereParallaxOffset = boundedParallaxOffset(factor: 0.44, maximum: 32)
                 let restorationParallaxOffset = boundedParallaxOffset(factor: 0.28, maximum: 24)
+                let ambientGlowColor = chapterNumber == 1
+                    ? Color(red: 1, green: 0.78, blue: 0.34)
+                    : (chapterNumber == 2
+                        ? Color(red: 0.50, green: 0.90, blue: 1.0)
+                        : Color(red: 1, green: 0.72, blue: 0.48))
+                let ambientGlowPoints: [(CGFloat, CGFloat)] = chapterNumber == 1
+                    ? [(0.12, 0.19), (0.88, 0.34), (0.18, 0.70), (0.82, 0.80)]
+                    : (chapterNumber == 2
+                        ? [(0.18, 0.22), (0.82, 0.43), (0.28, 0.72), (0.76, 0.84)]
+                        : [(0.22, 0.18), (0.78, 0.30), (0.16, 0.67), (0.84, 0.78)])
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 24)
                         .fill(LinearGradient(
@@ -479,7 +522,7 @@ private struct RealmTrailSection: View {
                         ))
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 5 : -5),
                                 y: reduceMotion ? 0 : farParallaxOffset + (ambientPulse ? -3 : 3))
-                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .clipped()
                         .accessibilityHidden(true)
 
                     Image(realmMidAsset)
@@ -490,7 +533,7 @@ private struct RealmTrailSection: View {
                         .opacity(ambientPulse ? 0.80 : 0.70)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -3 : 3),
                                 y: reduceMotion ? 0 : midParallaxOffset + (ambientPulse ? 2 : -2))
-                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .clipped()
                         .accessibilityHidden(true)
 
                     Image(realmForegroundAsset)
@@ -501,7 +544,7 @@ private struct RealmTrailSection: View {
                         .opacity(ambientPulse ? 0.70 : 0.61)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 6 : -6),
                                 y: reduceMotion ? 0 : foregroundParallaxOffset + (ambientPulse ? 4 : -4))
-                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .clipped()
                         .accessibilityHidden(true)
 
                     Image(realmAtmosphereAsset)
@@ -513,7 +556,7 @@ private struct RealmTrailSection: View {
                         .blendMode(.screen)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -10 : 10),
                                 y: reduceMotion ? 0 : atmosphereParallaxOffset + (ambientPulse ? 7 : -7))
-                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .clipped()
                         .accessibilityHidden(true)
 
                     if restoredCount > 0 {
@@ -526,26 +569,37 @@ private struct RealmTrailSection: View {
                             .blendMode(.screen)
                             .offset(x: reduceMotion ? 0 : (ambientPulse ? 2 : -2),
                                     y: reduceMotion ? 0 : restorationParallaxOffset)
-                            .clipShape(RoundedRectangle(cornerRadius: 24))
+                            .clipped()
                             .accessibilityHidden(true)
                     }
 
-                    AtlasWaterfallShimmer(progress: waterFlowProgress, reducedMotion: reduceMotion)
+                    if !isRealmUnlocked {
+                        RoundedRectangle(cornerRadius: 24)
+                            .fill(Color.black.opacity(0.20))
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+
+                    AtlasWaterfallShimmer(
+                        progress: waterFlowProgress,
+                        reducedMotion: reduceMotion,
+                        realmNumber: chapterNumber
+                    )
                         .frame(width: geometry.size.width, height: height)
-                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .clipped()
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
 
                     // Warm lantern/portal light blooms pulse gently around the scenery.
-                    ForEach(0..<4, id: \.self) { index in
+                    ForEach(0..<ambientGlowPoints.count, id: \.self) { index in
                         Circle()
-                            .fill(Color(red: 1, green: 0.78, blue: 0.34).opacity(ambientPulse ? 0.19 : 0.08))
+                            .fill(ambientGlowColor.opacity(ambientPulse ? 0.19 : 0.08))
                             .frame(width: CGFloat(18 + (index % 2) * 8), height: CGFloat(18 + (index % 2) * 8))
                             .blur(radius: 13)
                             .scaleEffect(ambientPulse ? 1.18 : 0.82)
                             .position(
-                                x: geometry.size.width * [0.12, 0.88, 0.18, 0.82][index],
-                                y: height * [0.19, 0.34, 0.70, 0.80][index]
+                                x: geometry.size.width * ambientGlowPoints[index].0,
+                                y: height * ambientGlowPoints[index].1
                             )
                             .accessibilityHidden(true)
                             .allowsHitTesting(false)
@@ -677,7 +731,7 @@ private struct RealmTrailSection: View {
                             context.fill(star, with: .color(.white.opacity(index.isMultiple(of: 7) ? 0.52 : 0.20)))
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    .clipped()
 
                     // A small Heartlight spark travels along the unlocked candy trail.
                     if !reduceMotion && unlockedCount > 1 {
@@ -868,8 +922,8 @@ private struct RealmTrailSection: View {
             }
             .frame(height: CGFloat(levels.count) * 82 + 56)
         }
-        .padding(13)
-        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 28))
+        .padding(.horizontal, 4)
+        .padding(.vertical, 10)
         .background {
             GeometryReader { proxy in
                 Color.clear
@@ -881,8 +935,7 @@ private struct RealmTrailSection: View {
                     }
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: 28).stroke(tint.opacity(0.25), lineWidth: 1))
-        .shadow(color: tint.opacity(0.08 + Double(restoredCount) * 0.025), radius: 18, y: 7)
+        .shadow(color: tint.opacity(0.08 + Double(restoredCount) * 0.025), radius: 14, y: 5)
         .onAppear {
             updateAmbientMotion(for: reduceMotion)
         }
@@ -921,6 +974,7 @@ private struct RealmTrailSection: View {
     }
 
     private var chapterRange: String { "\(startLevel)–\(startLevel + levels.count - 1)" }
+    private var isRealmUnlocked: Bool { highestUnlockedLevel >= startLevel }
     private var unlockedCount: Int { levels.indices.filter { startLevel + $0 <= highestUnlockedLevel }.count }
     private var restoredCount: Int { landmarkMilestones.filter { $0.level <= restoredLevel }.count }
 
@@ -1012,6 +1066,89 @@ private struct RealmTrailSection: View {
         case 2: return "sparkles"
         default: return "sun.max.fill"
         }
+    }
+}
+
+private struct RealmTransitionGate: View {
+    let destinationChapter: Int
+    let destinationTitle: String
+    let prerequisiteLevel: Int
+    let isUnlocked: Bool
+    let fromTint: Color
+    let toTint: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Rectangle()
+                .fill(LinearGradient(colors: [fromTint.opacity(0.08), fromTint.opacity(0.72)], startPoint: .leading, endPoint: .trailing))
+                .frame(height: 1)
+
+            ZStack {
+                Circle()
+                    .fill(LinearGradient(
+                        colors: isUnlocked
+                            ? [toTint.opacity(0.42), fromTint.opacity(0.26)]
+                            : [Color.black.opacity(0.62), toTint.opacity(0.18)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                Circle()
+                    .stroke(isUnlocked ? toTint.opacity(0.70) : .white.opacity(0.26), lineWidth: 1.2)
+                if isUnlocked {
+                    Image("StarCrystal")
+                        .resizable()
+                        .scaledToFit()
+                        .padding(9)
+                        .shadow(color: toTint.opacity(0.85), radius: 8)
+                } else {
+                    Image("ChainLock")
+                        .resizable()
+                        .scaledToFit()
+                        .padding(10)
+                }
+            }
+            .frame(width: 42, height: 42)
+
+            VStack(spacing: 2) {
+                Text(isUnlocked ? "PORTAL OPEN" : "SEALED REALM GATE")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .tracking(0.9)
+                    .foregroundStyle(isUnlocked ? toTint : .white.opacity(0.82))
+                Text(isUnlocked
+                     ? "Continue to \(destinationTitle)"
+                     : "Complete level \(prerequisiteLevel) to unlock \(destinationTitle)")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.78))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+            Rectangle()
+                .fill(LinearGradient(colors: [toTint.opacity(0.72), toTint.opacity(0.08)], startPoint: .leading, endPoint: .trailing))
+                .frame(height: 1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            LinearGradient(
+                colors: [fromTint.opacity(0.16), Color(red: 0.055, green: 0.035, blue: 0.12).opacity(0.90), toTint.opacity(0.16)],
+                startPoint: .leading,
+                endPoint: .trailing
+            ),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(isUnlocked ? toTint.opacity(0.45) : .white.opacity(0.18), lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            isUnlocked
+                ? "Portal open. Continue to \(destinationTitle)."
+                : "Sealed realm gate. Complete level \(prerequisiteLevel) to unlock \(destinationTitle)."
+        )
+        .accessibilityIdentifier("campaign.realm.gate.to.\(destinationChapter)")
     }
 }
 
@@ -1203,16 +1340,20 @@ private struct AtlasPressButtonStyle: ButtonStyle {
 private struct AtlasWaterfallShimmer: View {
     let progress: CGFloat
     let reducedMotion: Bool
+    let realmNumber: Int
 
     var body: some View {
         Canvas { context, size in
-            let anchors: [(CGFloat, CGFloat, CGFloat)] = [
-                (0.13, 0.27, 0.15),
-                (0.23, 0.56, 0.12),
-                (0.79, 0.39, 0.17),
-                (0.88, 0.68, 0.14),
-                (0.55, 0.77, 0.10)
-            ]
+            let anchors: [(CGFloat, CGFloat, CGFloat)] = {
+                switch realmNumber {
+                case 1: // Emerald waterfalls and turquoise pools.
+                    return [(0.18, 0.24, 0.16), (0.78, 0.36, 0.18), (0.29, 0.58, 0.14), (0.86, 0.70, 0.16), (0.57, 0.82, 0.10)]
+                case 2: // Crystal falls beneath floating islands and bridges.
+                    return [(0.22, 0.30, 0.17), (0.72, 0.43, 0.16), (0.38, 0.60, 0.13), (0.84, 0.75, 0.13), (0.58, 0.86, 0.09)]
+                default: // Celestial cascades spilling from cloud temples.
+                    return [(0.26, 0.20, 0.14), (0.80, 0.38, 0.15), (0.18, 0.59, 0.13), (0.68, 0.72, 0.15), (0.46, 0.84, 0.10)]
+                }
+            }()
             for (index, anchor) in anchors.enumerated() {
                 let phase = reducedMotion ? 0.42 : (progress + CGFloat(index) * 0.21).truncatingRemainder(dividingBy: 1)
                 let x = size.width * anchor.0

@@ -536,6 +536,21 @@ private struct RealmTrailSection: View {
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
 
+                    // Warm lantern/portal light blooms pulse gently around the scenery.
+                    ForEach(0..<4, id: \.self) { index in
+                        Circle()
+                            .fill(Color(red: 1, green: 0.78, blue: 0.34).opacity(ambientPulse ? 0.19 : 0.08))
+                            .frame(width: CGFloat(18 + (index % 2) * 8), height: CGFloat(18 + (index % 2) * 8))
+                            .blur(radius: 13)
+                            .scaleEffect(ambientPulse ? 1.18 : 0.82)
+                            .position(
+                                x: geometry.size.width * [0.12, 0.88, 0.18, 0.82][index],
+                                y: height * [0.19, 0.34, 0.70, 0.80][index]
+                            )
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+
                     Circle()
                         .fill(tint.opacity(ambientPulse ? 0.16 : 0.08))
                         .frame(width: 205, height: 205)

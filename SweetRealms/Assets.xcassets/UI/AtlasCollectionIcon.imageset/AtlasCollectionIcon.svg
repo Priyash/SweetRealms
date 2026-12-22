@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff9d4"/><stop offset=".4" stop-color="#e6ae4f"/><stop offset="1" stop-color="#783a1b"/></linearGradient><linearGradient id="cover" x2="0" y2="1"><stop stop-color="#ad64d8"/><stop offset=".45" stop-color="#6d2aa5"/><stop offset="1" stop-color="#2a104d"/></linearGradient><linearGradient id="gem" x2="1" y2="1"><stop stop-color="#f8ffff"/><stop offset=".4" stop-color="#50e8ff"/><stop offset="1" stop-color="#15528d"/></linearGradient></defs>
+<path d="M35 29 Q69 18 94 41 Q124 18 158 29 V151 Q125 139 96 164 Q66 139 34 151Z" fill="url(#gold)" stroke="#663315" stroke-width="6"/>
+<path d="M43 37 Q70 29 91 49 V151 Q66 133 43 141Z" fill="url(#cover)" stroke="#ffe6a3" stroke-width="4"/>
+<path d="M149 37 Q122 29 101 49 V151 Q126 133 149 141Z" fill="url(#cover)" stroke="#ffe6a3" stroke-width="4"/>
+<path d="M96 45 V158" stroke="#e9b85f" stroke-width="5"/>
+<path d="M96 63 L114 82 L96 119 L78 82Z" fill="url(#gem)" stroke="url(#gold)" stroke-width="5"/>
+<path d="M96 63 V119 M78 82 H114" stroke="#fff" stroke-width="3" opacity=".8"/>
+<path d="M57 56 Q72 50 83 60 M109 60 Q121 50 137 56" fill="none" stroke="#f9d981" stroke-width="4" stroke-linecap="round"/>
+<circle cx="96" cy="31" r="10" fill="#ec55b8" stroke="url(#gold)" stroke-width="4"/>
+</svg>

@@ -1410,7 +1410,11 @@ private struct AtlasDockInfoSheet: View {
                     .buttonStyle(AtlasPressButtonStyle())
                 }
                 .padding(12)
-                .background { GameUIAtlasSprite(rect: GameUIAtlas.banner) }
+                .background {
+                    AtlasUIAssetSprite(rect: AtlasUIAssetRects.banner)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
 
                 if destination == .powerUps {
                     VStack(spacing: 10) {
@@ -1476,8 +1480,9 @@ private struct AtlasDockInfoSheet: View {
 
 
 private enum AtlasUIAssetRects {
-    // Existing approved button surfaces from GameUIAssetAtlas; these coordinates
-    // deliberately mirror the corresponding menu asset rectangles.
+    // Atlas-local copies of the approved GameUIAssetAtlas crops. Keep the
+    // menu/settings atlas implementation file-private and unchanged.
+    static let banner = CGRect(x: 0, y: 1560, width: 768, height: 192)
     static let footerButton = CGRect(x: 720, y: 2780, width: 192, height: 192)
     static let footerButtonSelected = CGRect(x: 930, y: 2780, width: 192, height: 192)
 }

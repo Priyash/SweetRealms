@@ -67,7 +67,6 @@ struct AssetCloseButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityIdentifier(identifier)
     }
@@ -84,41 +83,37 @@ private struct MenuActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Group {
-                    if iconName == "__settingsGear" {
-                        GameUIAtlasSprite(rect: GameUIAtlas.gear)
-                    } else {
-                        Image(iconName).resizable().scaledToFit()
-                    }
-                }
-                .frame(width: 31, height: 31)
-                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
-                Text(title.uppercased())
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .tracking(0.9)
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.48), radius: 3, y: 2)
-                Spacer(minLength: 4)
-                Image("StarCrystal")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 22, height: 22)
-            }
-            .padding(.horizontal, 22)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
-            .background {
+            ZStack {
                 GameUIAtlasSprite(rect: style == .primary
                     ? GameUIAtlas.primaryButton
                     : GameUIAtlas.secondaryButton)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
+                HStack(spacing: 12) {
+                    Group {
+                        if iconName == "__settingsGear" {
+                            GameUIAtlasSprite(rect: GameUIAtlas.gear)
+                        } else {
+                            Image(iconName).resizable().scaledToFit()
+                        }
+                    }
+                    .frame(width: 31, height: 31)
+                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                    Text(title.uppercased())
+                        .font(.system(size: 13, weight: .black, design: .rounded))
+                        .tracking(0.9)
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.48), radius: 3, y: 2)
+                    Spacer(minLength: 4)
+                    Image("StarCrystal")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
+                }
+                .padding(.horizontal, 22)
             }
+            .frame(height: 62)
             .contentShape(RoundedRectangle(cornerRadius: 30))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)
     }
@@ -154,7 +149,6 @@ struct GameMenuOverlay: View {
                         GameUIAtlasSprite(rect: GameUIAtlas.banner)
                             .overlay {
                                 Text("GAME MENU")
-                                    .accessibilityIdentifier("game.menu")
                                     .font(.system(size: 20, weight: .black, design: .rounded))
                                     .tracking(1.3)
                                     .foregroundStyle(.white)
@@ -191,6 +185,7 @@ struct GameMenuOverlay: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .accessibilityIdentifier("game.menu")
     }
 }
 
@@ -253,7 +248,6 @@ struct GameSettingsOverlay: View {
                         GameUIAtlasSprite(rect: GameUIAtlas.banner)
                             .overlay {
                                 Text("SETTINGS")
-                                    .accessibilityIdentifier("settings.screen")
                                     .font(.system(size: 20, weight: .black, design: .rounded))
                                     .tracking(1.5)
                                     .foregroundStyle(.white)
@@ -279,6 +273,7 @@ struct GameSettingsOverlay: View {
                             .padding(.bottom, 8)
                         }
                         .scrollIndicators(.hidden)
+                        .accessibilityIdentifier("settings.content")
                     }
                     .padding(.horizontal, panelWidth * 0.12)
                     .padding(.top, panelHeight * 0.055)
@@ -290,6 +285,7 @@ struct GameSettingsOverlay: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .accessibilityIdentifier("settings.screen")
     }
 
     private func settingsTabButton(_ tab: GameSettingsTab, width: CGFloat) -> some View {
@@ -307,7 +303,6 @@ struct GameSettingsOverlay: View {
                 .frame(width: width, height: width * 0.3625)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(tab.title.capitalized)
         .accessibilityIdentifier("settings.tab.\(tab.rawValue)")
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -433,7 +428,6 @@ private struct AssetToggleButton: View {
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(binding ? "On" : "Off")
         .accessibilityIdentifier(identifier)
@@ -568,7 +562,6 @@ struct GameMenuOpenButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Open game menu")
         .accessibilityIdentifier("game.menu.open")
         .accessibilityAction(.default, action)

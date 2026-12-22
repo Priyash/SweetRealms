@@ -295,42 +295,42 @@ final class GameplaySmokeTests: XCTestCase {
                        "The decorative currency atlas must not overlap the game-menu hit target.")
         menuButton.tap()
 
-        let settingsEntry = app.buttons["game.menu.settings"]
+        let settingsEntry = app.buttons["Settings"]
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5),
                       "The illustrated game menu must expose Settings as a game action.")
         XCTAssertTrue(settingsEntry.isHittable,
                       "Settings must remain independently reachable inside the illustrated menu.")
         XCTAssertLessThan(settingsEntry.frame.height, 80,
                           "The Settings hit frame must match the illustrated button.")
-        XCTAssertTrue(app.buttons["game.menu.resume"].exists)
-        XCTAssertTrue(app.buttons["game.menu.atlas"].exists)
-        XCTAssertTrue(app.buttons["game.menu.collection"].exists)
-        XCTAssertTrue(app.buttons["game.menu.shop"].exists)
+        XCTAssertTrue(app.buttons["Resume"].exists)
+        XCTAssertTrue(app.buttons["Realm Atlas"].exists)
+        XCTAssertTrue(app.buttons["Collection"].exists)
+        XCTAssertTrue(app.buttons["Treasure Shop"].exists)
         attachVisualPreview(of: app, named: "01-game-menu")
         settingsEntry.tap()
 
-        let doneButton = app.buttons["settings.done"]
+        let doneButton = app.buttons["Close settings"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
                       "The illustrated Settings screen must expose its close medallion.")
-        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.haptics"].exists,
+        XCTAssertTrue(app.buttons["Haptic Feedback"].exists,
                       "Haptic feedback must have an independent accessibility setting.")
-        XCTAssertTrue(app.buttons["settings.tab.sound"].exists)
-        XCTAssertTrue(app.buttons["settings.tab.game"].exists)
-        XCTAssertTrue(app.buttons["settings.tab.accessibility"].exists)
+        XCTAssertTrue(app.buttons["Sound"].exists)
+        XCTAssertTrue(app.buttons["Game"].exists)
+        XCTAssertTrue(app.buttons["Access"].exists)
 
-        app.buttons["settings.tab.game"].tap()
-        XCTAssertTrue(app.buttons["settings.restorePurchases"].exists,
+        app.buttons["Game"].tap()
+        XCTAssertTrue(app.buttons["Restore Purchases"].exists,
                       "Game settings must expose StoreKit restore through the illustrated control.")
-        app.buttons["settings.tab.accessibility"].tap()
+        app.buttons["Access"].tap()
         XCTAssertTrue(app.staticTexts["Reduce Motion"].exists,
                       "Accessibility settings must describe the system motion preference.")
-        app.buttons["settings.tab.sound"].tap()
+        app.buttons["Sound"].tap()
 
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
-        XCTAssertTrue(app.buttons["game.menu.resume"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 5),
                       "Closing Settings should return to the game menu.")
-        app.buttons["game.menu.resume"].tap()
+        app.buttons["Resume"].tap()
         XCTAssertTrue(menuButton.waitForExistence(timeout: 5))
     }
 
@@ -341,15 +341,15 @@ final class GameplaySmokeTests: XCTestCase {
         let menuButton = app.buttons["game.menu.open"]
         XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
         menuButton.tap()
-        let settingsEntry = app.buttons["game.menu.settings"]
+        let settingsEntry = app.buttons["Settings"]
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5))
         settingsEntry.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["settings.screen"].waitForExistence(timeout: 5),
                       "Audio preferences must use the illustrated Settings screen.")
-        let music = app.descendants(matching: .any)["settings.audio.music"]
-        let effects = app.descendants(matching: .any)["settings.audio.effects"]
-        let ambience = app.descendants(matching: .any)["settings.audio.ambience"]
+        let music = app.buttons["Music"]
+        let effects = app.buttons["Sound Effects"]
+        let ambience = app.buttons["Realm Ambience"]
         XCTAssertTrue(music.waitForExistence(timeout: 8))
         XCTAssertTrue(effects.exists, "Effects must be independently configurable.")
         XCTAssertTrue(ambience.exists, "Realm ambience must have its own independent setting.")

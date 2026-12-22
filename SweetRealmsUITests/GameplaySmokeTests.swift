@@ -96,6 +96,35 @@ final class GameplaySmokeTests: XCTestCase {
                       "The level-start Play action must launch the selected level.")
     }
 
+    func testCampaignAtlasScrollsBetweenFirstAndLastRealm() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["campaign.map.open"].tap()
+        let atlasScrollView = app.descendants(matching: .any)["campaign.map.scroll"]
+        XCTAssertTrue(atlasScrollView.waitForExistence(timeout: 8),
+                      "The full three-realm atlas must expose its vertical scroll container.")
+
+        let firstNode = app.buttons["campaign.level.1"]
+        let lastNode = app.buttons["campaign.level.30"]
+        XCTAssertTrue(firstNode.waitForExistence(timeout: 5))
+        XCTAssertTrue(lastNode.exists)
+
+        for _ in 0..<8 {
+            if lastNode.isHittable { break }
+            atlasScrollView.swipeUp()
+        }
+        XCTAssertTrue(lastNode.isHittable,
+                      "Players must be able to scroll all the way to the final campaign node.")
+
+        for _ in 0..<8 {
+            if firstNode.isHittable { break }
+            atlasScrollView.swipeDown()
+        }
+        XCTAssertTrue(firstNode.isHittable,
+                      "Players must be able to return to the beginning of the atlas.")
+    }
+
     func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {
         let app = XCUIApplication()
         launchApp(app)

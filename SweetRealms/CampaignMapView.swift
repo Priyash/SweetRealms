@@ -71,6 +71,9 @@ struct CampaignMapView: View {
                 .accessibilityIdentifier("campaign.map.scroll")
                 .onAppear {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                        // The opening levels already sit within the initial viewport;
+                        // do not scroll the Atlas title and entry context off-screen.
+                        guard game.level > 3 else { return }
                         if reduceMotion {
                             proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
                         } else {
@@ -186,7 +189,7 @@ struct CampaignMapView: View {
                             .font(.system(size: 8, weight: .black, design: .rounded))
                             .tracking(1.2)
                             .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.48))
-                        Text("LEVEL \\(game.level)  ·  \\(currentLevel.name)")
+                        Text("LEVEL \(game.level)  ·  \(currentLevel.name)")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -225,7 +228,7 @@ struct CampaignMapView: View {
                     .stroke(Color(red: 1, green: 0.82, blue: 0.42).opacity(0.30), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Level \\(game.level) — Play \\(currentLevel.name)")
+            .accessibilityLabel("Level \(game.level) — Play \(currentLevel.name)")
             .accessibilityIdentifier("campaign.map.playCurrent")
         }
     }

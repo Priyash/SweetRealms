@@ -114,9 +114,15 @@ final class CampaignPolicySimulationTests: XCTestCase {
     }
 
     func testCampaignPoliciesProduceDeterministicComparableReports() {
-        let seeds: [UInt64] = [7, 42, 2026, 20261218]
+        // Full 30-level / eight-seed mechanical coverage lives in
+        // CampaignSimulationTests. This comparative heuristic is much more
+        // expensive because objectiveGreedy previews every legal swap by
+        // resolving a copied engine. Sample the six realm-boundary levels so
+        // this report stays useful without multiplying the full campaign cost.
+        let sampledLevels = [1, 10, 11, 20, 21, 30]
+        let seeds: [UInt64] = [20261218]
         var runs: [Run] = []
-        for level in 1...LevelDesign.campaign.count {
+        for level in sampledLevels {
             for seed in seeds {
                 for policy in Policy.allCases {
                     runs.append(simulate(level: level, seed: seed, policy: policy))

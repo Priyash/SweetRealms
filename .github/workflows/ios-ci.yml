@@ -52,6 +52,7 @@ jobs:
         run: xcodegen generate
 
       - name: Run GameCore unit tests
+        timeout-minutes: 15
         run: swift test --package-path Packages/GameCore
 
       - name: Resolve app packages

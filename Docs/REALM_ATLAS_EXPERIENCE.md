@@ -123,3 +123,24 @@ Current vector source groups are EmeraldFar/Mid/Foreground/Atmosphere, CrystalFa
 - Remaining non-CI review: compare actual atlas screenshots with the approved art board; check scroll comfort, text/node contrast, thermal/memory/frame pacing on target iPhones; run human playtests for memorability and discovery.
 
 The route borrows match-3 genre conventions for clear winding progression, completed-star feedback and a prominent current level, while keeping SweetRealms' own art and motion language.
+
+
+## User-approved atlas presentation reference — 2026-12-22
+
+The supplied portrait Emerald Enchantment screenshot and the accompanying all-realm / navigation references are now the approval target for the in-game atlas presentation.
+
+### Visual and UI lock
+- Emerald Enchantment must read as a luminous fairytale destination: a pink blossom canopy and ancient heart-tree framing an illuminated emerald citadel, turquoise tiered waterfalls and pools, mossy islands, crystal accents, a warm stone route and carefully placed lantern light.
+- Keep the established three realm identities and the 30-level winding route. Crystal Aurora and Celestial Kingdom must remain distinct destinations; do not turn the atlas into one generic recoloured backdrop.
+- The route, level nodes, numbers, stars, labels, Spark, HUD and controls remain native/data-driven game elements. Never ship a reference screenshot or a flattened generated UI mockup as a runtime screen.
+- Atlas navigation uses a fixed, illustrated wood-and-gold dock with the five actions **Shop**, **Power-ups**, **Map**, **Quests** and **Collection**. The selected Map control receives the larger jewel-medallion treatment.
+- Buttons use authored enamel/gold asset surfaces and original illustrated icons, not plain system-button styling or generic filled rounded rectangles.
+- Press feedback: a small spring scale-up (about 1.06×), a brief highlight lift, then a fast settle. Reduce the scale to a minimal response when Reduce Motion is enabled.
+- Environmental motion is restrained and purposeful: waterfall glints, portal/lantern light pulses, drifting petals/butterflies and a travelling Heartlight route glint. Avoid noisy full-screen particle layers. All continuous motion is disabled or reduced under Reduce Motion.
+
+### Implementation evidence / remaining sign-off
+- The atlas now uses a wood-and-gold dock asset with individual navigation icon assets and a reusable pressed-button style.
+- Shop and Collection route to their existing game screens; Power-ups and Quests open contextual information panels; Map recentres the current level.
+- A subtle animated water-highlight layer is integrated and follows the Reduce Motion preference.
+- The clean Emerald environment exploration remains a style frame until it has production-ready portrait framing, aligned parallax planes and an approved runtime export. Uploaded screenshots with embedded controls/nodes are reference-only.
+- Final sign-off still requires actual simulator screenshots at supported iPhone sizes, artwork quality review, scroll/parallax validation and physical-device performance checks.

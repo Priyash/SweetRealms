@@ -132,14 +132,28 @@ struct ContentView: View {
                     .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $showingCampaignMap) {
-                CampaignMapView { selectedLevel in
-                    game.selectLevel(selectedLevel)
-                    scene.recoverToAuthoritativeState()
-                    showingCampaignMap = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                        showingLevelStart = true
+                CampaignMapView(
+                    onSelectLevel: { selectedLevel in
+                        game.selectLevel(selectedLevel)
+                        scene.recoverToAuthoritativeState()
+                        showingCampaignMap = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            showingLevelStart = true
+                        }
+                    },
+                    onOpenShop: {
+                        showingCampaignMap = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            showingShop = true
+                        }
+                    },
+                    onOpenCollection: {
+                        showingCampaignMap = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            showingCollection = true
+                        }
                     }
-                }
+                )
                 .environmentObject(game)
             }
             .sheet(isPresented: $showingLevelStart) {

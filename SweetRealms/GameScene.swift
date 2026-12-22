@@ -209,7 +209,7 @@ final class GameScene: SKScene {
         guard isReadyForUITestTurn else { return false }
         for row in 0..<GameEngine.size {
             for column in 0..<GameEngine.size {
-                guard childNode(withName: "gem-\\(row)-\\(column)") != nil else { return false }
+                guard childNode(withName: "gem-\(row)-\(column)") != nil else { return false }
             }
         }
         return true

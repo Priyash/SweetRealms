@@ -7,7 +7,7 @@ This map defines the boundary for replacing provisional realm art. The current `
 | Consumer | Current source | Viewport / role | Migration rule |
 |---|---|---|---|
 | 30-level campaign atlas | `CampaignMapView.swift` → `RealmTrailSection` / `RealmAtlasBackdrop` | One continuous vertical scroll; three realm sections, native winding route and level nodes | Use dedicated portrait `Atlas{Realm}{Far,Mid,Foreground,Atmosphere}` planes, aligned to the atlas content viewport. |
-| Gameplay screen | `ContentView.swift` → `FantasyBackdrop(realm: activeRealmBackgroundAsset)` | Full gameplay background behind the board, HUD and boosters | Split into a dedicated `GameplayRealmBackdrop` consuming `Gameplay{Realm}{Far,Mid,Foreground,Atmosphere}`. Do not point it at atlas planes; its crop and focal balance are different. |
+| Gameplay screen | `ContentView.swift` → `FantasyBackdrop(realm: activeRealmBackgroundAsset, useGameplayAssets: true)` | Full gameplay background behind the board, HUD and boosters | Now consumes the dedicated `Gameplay{Realm}{Far,Mid,Foreground,Atmosphere}` namespace through the explicit `useGameplayAssets` opt-in. Do not point it at atlas planes; its crop and focal balance are different. |
 | Treasure Shop | `ContentView.swift` → `FantasyBackdrop(realm: ...)` | Shop background behind the store UI | Keep the legacy background until an approved shop-specific migration; do not inherit atlas art implicitly. |
 | Game Menu and Settings | `GameMenuOverlay.swift` → `FantasyBackdrop` | Approved, protected menu/settings screens and controls | Keep the current `FantasyBackdrop` and legacy asset names unchanged. No menu/settings redesign or backdrop replacement is part of this atlas migration. |
 | Game Menu Atlas action / Settings stat icon | `GameMenuOverlay.swift` → `EmeraldFar` | Small decorative sprite in approved menu/settings UI | Preserve the legacy `EmeraldFar` asset name and content until a separate approved UI asset change. |
@@ -33,4 +33,12 @@ The same approved realm master may inform more than one export, but each export 
 5. Review gameplay board/HUD contrast and the separate preview-card crops. Separately confirm that the Game Menu, Settings, their game-asset controls and the five-action atlas dock have not changed.
 6. Record per-realm reference, compact/large simulator, physical-device and provenance sign-off in `REALM_ART_APPROVAL.json`. The strict CI gate must remain red until the new assets and all sign-offs are real.
 
-The current provisional landscape SVGs are not production-ready. A portrait viewBox, a vector extension, a mockup screenshot or a higher export resolution alone is not visual approval.
+The legacy landscape SVGs remain preserved for protected surfaces. The new Atlas portrait vectors and Gameplay landscape copies are structurally separated and geometry-checked, but are still awaiting visual comparison, provenance verification, simulator/device review and named approval. A portrait viewBox, a vector extension, a mockup screenshot or a higher export resolution alone is not visual approval.
+
+
+## 2026-12-23 implementation state
+
+- Atlas namespace: added 12 portrait SVG planes (three realms × four planes) and routed `CampaignMapView` to them.
+- Gameplay namespace: added 12 landscape SVG copies (three realms × four planes) and routed the gameplay `ContentView` backdrop and realm preview through the explicit `useGameplayAssets` opt-in.
+- Protected legacy namespace: retained the original names and content; `GameMenuOverlay` continues to use the default legacy backdrop path.
+- Preview namespace: dedicated `RealmPreview*` exports remain outstanding. Level-start/collection preview framing must be handled separately rather than reusing Atlas art.

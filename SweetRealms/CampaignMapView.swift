@@ -1363,6 +1363,57 @@ private struct AtlasWaterfallShimmer: View {
                     style: StrokeStyle(lineWidth: index.isMultiple(of: 2) ? 2.0 : 1.2, lineCap: .round)
                 )
             }
+
+            // Small, restrained life details make each realm feel inhabited
+            // without replacing or competing with the approved environment art.
+            for index in 0..<3 {
+                let phase = (progress + CGFloat(index) * 0.34) * .pi * 2
+                let x = size.width * (0.22 + CGFloat(index) * 0.27) + sin(phase) * size.width * 0.035
+                let y = size.height * (0.28 + CGFloat(index % 2) * 0.25) + cos(phase * 0.72) * size.height * 0.035
+                let wingBeat = reducedMotion ? 0.72 : 0.42 + abs(sin(phase * 2.1)) * 0.48
+                let wingWidth = size.width * 0.009
+                let wingHeight = size.width * 0.014
+                let wingColor: Color = chapterNumber == 1
+                    ? Color(red: 1.0, green: 0.56, blue: 0.78)
+                    : (chapterNumber == 2
+                        ? Color(red: 0.58, green: 0.91, blue: 1.0)
+                        : Color(red: 1.0, green: 0.82, blue: 0.55))
+
+                let leftWing = Path(ellipseIn: CGRect(
+                    x: x - wingWidth * wingBeat,
+                    y: y - wingHeight * 0.5,
+                    width: wingWidth * wingBeat,
+                    height: wingHeight
+                ))
+                let rightWing = Path(ellipseIn: CGRect(
+                    x: x,
+                    y: y - wingHeight * 0.5,
+                    width: wingWidth * wingBeat,
+                    height: wingHeight
+                ))
+                context.fill(leftWing, with: .color(wingColor.opacity(reducedMotion ? 0.30 : 0.62)))
+                context.fill(rightWing, with: .color(wingColor.opacity(reducedMotion ? 0.30 : 0.62)))
+                var body = Path()
+                body.move(to: CGPoint(x: x, y: y - wingHeight * 0.42))
+                body.addLine(to: CGPoint(x: x, y: y + wingHeight * 0.42))
+                context.stroke(body, with: .color(.white.opacity(0.78)), lineWidth: 1.1)
+            }
+
+            // Warm lantern-like motes in Emerald; cool crystal/celestial glints
+            // elsewhere. Motion follows the existing water loop and respects Reduce Motion.
+            let moteColor: Color = chapterNumber == 1
+                ? Color(red: 1.0, green: 0.78, blue: 0.36)
+                : (chapterNumber == 2
+                    ? Color(red: 0.54, green: 0.91, blue: 1.0)
+                    : Color(red: 1.0, green: 0.84, blue: 0.62))
+            for index in 0..<8 {
+                let phase = reducedMotion ? 0.35 : (progress + CGFloat(index) * 0.125).truncatingRemainder(dividingBy: 1)
+                let x = size.width * (0.10 + CGFloat((index * 37) % 80) / 100)
+                let y = size.height * (0.16 + CGFloat((index * 23) % 68) / 100) + sin(phase * .pi * 2) * size.height * 0.008
+                let radius = index.isMultiple(of: 3) ? 2.2 : 1.25
+                let mote = Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
+                context.fill(mote, with: .color(moteColor.opacity(reducedMotion ? 0.22 : 0.35 + 0.35 * abs(sin(phase * .pi * 2)))))
+            }
         }
         .blendMode(.screen)
     }

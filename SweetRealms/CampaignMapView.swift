@@ -1255,68 +1255,28 @@ private struct AtlasBottomDock: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: -1) {
-                ZStack {
-                    if selected {
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        Color(red: 1.0, green: 0.34, blue: 0.86).opacity(0.48),
-                                        Color(red: 0.56, green: 0.16, blue: 0.92).opacity(0.30),
-                                        .clear
-                                    ],
-                                    center: .center,
-                                    startRadius: 5,
-                                    endRadius: 43
-                                )
-                            )
-                            .frame(width: 84, height: 84)
-                            .blur(radius: 8)
-                            .accessibilityHidden(true)
-                    }
-
-                    AtlasUIAssetSprite(rect: AtlasUIAssetRects.footerButton)
-                        .frame(width: selected ? 70 : 50, height: selected ? 70 : 50)
-                        .overlay {
-                            if selected {
-                                RoundedRectangle(cornerRadius: 21)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [
-                                                Color.white.opacity(0.98),
-                                                Color(red: 1, green: 0.79, blue: 0.34),
-                                                Color(red: 1, green: 0.54, blue: 0.91),
-                                                Color.white.opacity(0.94)
-                                            ],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 2
-                                    )
-                                    .padding(2)
-                            }
-                        }
-                        .shadow(color: selected ? Color.purple.opacity(0.62) : .black.opacity(0.24),
-                                radius: selected ? 12 : 4, y: selected ? 2 : 3)
-
-                    AtlasNavigationIconSprite(column: iconColumn, row: iconRow)
-                        .padding(selected ? 5 : 4)
-                        .frame(width: selected ? 60 : 43, height: selected ? 60 : 43)
-                        .shadow(color: .black.opacity(0.24), radius: 2, y: 2)
-                }
-                .frame(width: selected ? 76 : 56, height: selected ? 76 : 56)
+            VStack(spacing: 0) {
+                AtlasNavigationIconSprite(column: iconColumn, row: iconRow)
+                    .padding(selected ? 2 : 5)
+                    .frame(width: selected ? 68 : 50, height: selected ? 64 : 50)
+                    .shadow(
+                        color: selected ? Color.purple.opacity(0.58) : .black.opacity(0.34),
+                        radius: selected ? 9 : 3,
+                        y: 2
+                    )
+                    .frame(maxHeight: .infinity, alignment: .bottom)
 
                 Text(title)
-                    .font(.system(size: selected ? 11.2 : 10.0, weight: .black, design: .rounded))
-                    .tracking(selected ? 0.45 : 0.25)
+                    .font(.system(size: selected ? 11.5 : 9.8, weight: .black, design: .rounded))
+                    .tracking(selected ? 0.55 : 0.3)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.70)
-                    .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.76))
-                    .shadow(color: .black.opacity(0.92), radius: 2, y: 1)
-                    .padding(.top, 1)
+                    .minimumScaleFactor(0.68)
+                    .foregroundStyle(Color(red: 1, green: 0.94, blue: 0.78))
+                    .shadow(color: .black.opacity(0.96), radius: 2, y: 1)
+                    .padding(.top, selected ? 0 : 2)
+                    .padding(.bottom, 7)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(AtlasPressButtonStyle())

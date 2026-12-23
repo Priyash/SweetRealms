@@ -51,17 +51,19 @@ jobs:
       - name: Install build tools
         run: brew install xcodegen ffmpeg
 
-      - name: Generate original realm music, ambience and gameplay SFX
+      - name: Test audio pack validator
+        run: python3 -m unittest discover -s Tools/Audio/tests -p 'test_*.py' -v
+
+      - name: Generate and validate original realm music, ambience and gameplay SFX
         run: |
           python3 Tools/Audio/generate_original_audio.py
+          python3 Tools/Audio/validate_audio_pack.py --stage wav
           for source in SweetRealms/Audio/*.wav; do
             destination="${source%.wav}.m4a"
-            ffmpeg -hide_banner -loglevel error -y -i "$source" -vn -c:a aac -b:a 128k -movflags +faststart "$destination"
+            ffmpeg -hide_banner -loglevel error -y -i "$source" -vn -c:a aac -ar 22050 -b:a 128k -movflags +faststart "$destination"
             rm "$source"
           done
-          count="$(find SweetRealms/Audio -maxdepth 1 -name '*.m4a' | wc -l | tr -d ' ')"
-          echo "Encoded AAC resources: $count"
-          test "$count" -eq 26
+          python3 Tools/Audio/validate_audio_pack.py --stage m4a
           while IFS= read -r resource; do ffmpeg -v error -i "$resource" -f null -; done < <(find SweetRealms/Audio -maxdepth 1 -name '*.m4a' -print)
 
       - name: Generate Xcode project

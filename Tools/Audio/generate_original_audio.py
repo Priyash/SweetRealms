@@ -111,7 +111,7 @@ def synth_sfx(name: str, duration: float, tones: list[tuple[float, float, float]
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    # 24-second harmonic loops: lush forest, crystalline aurora and celestial sky.
+    # Evolving 24-second harmony sections form three full-length realm scores.
     synth_theme("emerald_theme", 261.63, .20, .42, 168.0)
     synth_theme("crystal_theme", 293.66, .25, .50, 172.0)
     synth_theme("celestial_theme", 220.00, .30, .58, 186.0)

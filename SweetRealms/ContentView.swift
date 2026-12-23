@@ -283,9 +283,9 @@ struct ContentView: View {
 
     private var activeRealmBackgroundAsset: String {
         switch game.level {
-        case 1...10: "EmeraldEnchantment"
-        case 11...20: "CrystalAurora"
-        default: "CelestialKingdom"
+        case 1...10: "RealmPreviewEmerald"
+        case 11...20: "RealmPreviewCrystal"
+        default: "RealmPreviewCelestial"
         }
     }
 
@@ -720,9 +720,9 @@ struct ContentView: View {
 
     private var activeRealmMapPreviewAsset: String {
         switch game.level {
-        case 1...10: return "GameplayEmeraldFar"
-        case 11...20: return "GameplayCrystalFar"
-        default: return "GameplayCelestialFar"
+        case 1...10: return "RealmPreviewEmerald"
+        case 11...20: return "RealmPreviewCrystal"
+        default: return "RealmPreviewCelestial"
         }
     }
 
@@ -1198,9 +1198,9 @@ private struct CollectionGalleryView: View {
 
     private var worldsGrid: some View {
         VStack(spacing: 12) {
-            worldCard("EmeraldEnchantment", title: "Emerald Enchantment", subtitle: "Levels 1–10", accent: Color(red: 0.35, green: 0.95, blue: 0.60))
-            worldCard("CrystalAurora", title: "Crystal Aurora", subtitle: "Levels 11–20", accent: Color(red: 0.40, green: 0.85, blue: 1))
-            worldCard("CelestialKingdom", title: "Celestial Kingdom", subtitle: "Levels 21–30", accent: Color(red: 1, green: 0.77, blue: 0.42))
+            worldCard("RealmPreviewEmerald", title: "Emerald Enchantment", subtitle: "Levels 1–10", accent: Color(red: 0.35, green: 0.95, blue: 0.60))
+            worldCard("RealmPreviewCrystal", title: "Crystal Aurora", subtitle: "Levels 11–20", accent: Color(red: 0.40, green: 0.85, blue: 1))
+            worldCard("RealmPreviewCelestial", title: "Celestial Kingdom", subtitle: "Levels 21–30", accent: Color(red: 1, green: 0.77, blue: 0.42))
         }
     }
 

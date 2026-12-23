@@ -38,4 +38,22 @@ class AudioPackValidationTests(unittest.TestCase):
         p=self.root/"short.wav"; write_fixture(p,duration=.75)
         self.assertTrue(any("duration" in e for e in validator.validate_wav_file(p,1.0,False)))
 
+    def test_short_aac_clip_accepts_realistic_vbr_bitrate(self):
+        p=self.root/"level_select.m4a"
+        p.write_bytes(b"x"*2048)
+        payload={"streams":[{"codec_type":"audio","codec_name":"aac","channels":1,
+            "sample_rate":"22050","duration":"0.420","bit_rate":"81373"}],"format":{"duration":"0.420"}}
+        result=__import__("subprocess").CompletedProcess([],0,__import__("json").dumps(payload),"")
+        with unittest.mock.patch.object(validator.subprocess,"run",return_value=result):
+            self.assertEqual(validator.validate_m4a_file(p,0.42),[])
+
+    def test_aac_bitrate_below_short_clip_floor_fails(self):
+        p=self.root/"quiet.m4a"
+        p.write_bytes(b"x"*2048)
+        payload={"streams":[{"codec_type":"audio","codec_name":"aac","channels":1,
+            "sample_rate":"22050","duration":"0.420","bit_rate":"60000"}],"format":{"duration":"0.420"}}
+        result=__import__("subprocess").CompletedProcess([],0,__import__("json").dumps(payload),"")
+        with unittest.mock.patch.object(validator.subprocess,"run",return_value=result):
+            self.assertTrue(any("bitrate" in error for error in validator.validate_m4a_file(p,0.42)))
+
 if __name__=="__main__": unittest.main()

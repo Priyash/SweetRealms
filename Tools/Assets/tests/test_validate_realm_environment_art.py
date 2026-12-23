@@ -66,7 +66,7 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
         self.assertTrue(any("EmeraldAtmosphere: missing SVG source" in failure for failure in failures))
 
     def test_invalid_svg_is_rejected(self) -> None:
-        self.write_pack("Emerald", override={"Far": "<not-svg>"})
+        self.write_pack("Emerald", override={"Far": "<svg>"})
         failures, _, _ = validator.check_realm(self.root, "Emerald")
         self.assertTrue(any("cannot parse SVG" in failure for failure in failures))
 

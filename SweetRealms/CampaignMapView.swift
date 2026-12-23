@@ -1275,9 +1275,10 @@ private struct AtlasBottomDock: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(AtlasPressButtonStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(id)
+        .accessibilityRepresentation {
+            Button(title, action: action)
+                .accessibilityIdentifier(id)
+        }
     }
 }
 

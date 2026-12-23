@@ -72,6 +72,15 @@ struct AssetCloseButton: View {
     }
 }
 
+private struct GameMenuPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.965 : 1)
+            .brightness(configuration.isPressed ? 0.06 : 0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.62), value: configuration.isPressed)
+    }
+}
+
 private struct MenuActionButton: View {
     enum Style: Equatable { case primary, secondary }
 
@@ -113,7 +122,7 @@ private struct MenuActionButton: View {
             .frame(height: 62)
             .contentShape(RoundedRectangle(cornerRadius: 30))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(GameMenuPressStyle())
         .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)
     }
@@ -127,14 +136,21 @@ struct GameMenuOverlay: View {
     let onOpenCollection: () -> Void
     let onOpenShop: () -> Void
 
+    @Environment(\\.accessibilityReduceMotion) private var reduceMotion
+    @State private var panelPresented = false
+    @State private var glowPulse = false
+
     var body: some View {
         GeometryReader { geometry in
-            let panelWidth = min(420, max(280, min(geometry.size.width - 28, (geometry.size.height - 36) * 0.5)))
-            let panelHeight = min(panelWidth * 2, geometry.size.height - 24)
+            let panelWidth = min(480, max(300, min(geometry.size.width - 20, (geometry.size.height - 12) * 0.5)))
+            let panelHeight = min(panelWidth * 2, geometry.size.height - 12)
 
             ZStack {
                 FantasyBackdrop(realm: realm)
-                Color(red: 0.035, green: 0.018, blue: 0.09).opacity(0.62)
+                Color(red: 0.035, green: 0.018, blue: 0.09).opacity(0.54)
+                AtlasAmbientParticleField(tint: Color(red: 0.88, green: 0.46, blue: 1),
+                                          realmNumber: 4, reducedMotion: reduceMotion)
+                    .opacity(0.82)
 
                 ZStack {
                     GameUIAtlasSprite(rect: GameUIAtlas.gameMenuPanel)
@@ -180,7 +196,28 @@ struct GameMenuOverlay: View {
                     .padding(.bottom, panelHeight * 0.055)
                 }
                 .frame(width: panelWidth, height: panelHeight)
+                .scaleEffect(panelPresented ? 1 : 0.92)
+                .opacity(panelPresented ? 1 : 0)
+                .shadow(color: Color.purple.opacity(glowPulse ? 0.42 : 0.18),
+                        radius: glowPulse ? 28 : 14, y: 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .onAppear {
+                withAnimation(.spring(response: 0.52, dampingFraction: 0.78)) {
+                    panelPresented = true
+                }
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+                    glowPulse = true
+                }
+            }
+            .onChange(of: reduceMotion) { _, reduced in
+                if reduced { glowPulse = false }
+                else {
+                    withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+                        glowPulse = true
+                    }
+                }
             }
         }
         .ignoresSafeArea()

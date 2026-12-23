@@ -91,3 +91,16 @@ Once all three realm packs pass this gate, replace the current realm plane image
 ### Explicit production sign-off
 
 Portrait geometry cannot promote provisional art to production. CI also reads `Docs/Art/REALM_ART_APPROVAL.json`. Each realm must explicitly record approved reference comparison, compact and large simulator reviews, physical-device review, source-art provenance, and a named reviewer. Keep these fields false/blank until the reviews are actually completed.
+
+
+### Runtime consumer isolation and protected screens
+
+The current `EmeraldFar/Mid/Foreground/Atmosphere`, `Crystal*` and `Celestial*` plane names are shared by more than one surface:
+
+- `CampaignMapView.swift` uses them as the four parallax planes behind the vertically scrolling 30-level atlas.
+- `ContentView.swift` uses the same family in `FantasyBackdrop` for the gameplay screen.
+- `GameMenuOverlay.swift` uses `FantasyBackdrop` behind the approved Game Menu and Settings overlays. Those screens and their current illustrated controls/layout are protected from this atlas correction.
+
+Therefore, do not overwrite the shared legacy names as part of the production atlas pack. The controlled replacement must use distinct asset namespaces for the campaign atlas and gameplay screen (for example, `AtlasEmeraldFar` / `GameplayEmeraldFar`, with equivalent names for all 3 realms and all 4 planes). Update only the relevant campaign/gameplay consumers to those new names. Leave `FantasyBackdrop` and its existing asset names available to GameMenuOverlay and Settings until a separate, explicitly approved menu/settings art change is requested.
+
+The atlas and gameplay environments may share the same underlying approved realm master as their art source, but must be exported/framed independently for their real viewports. A portrait scrolling atlas master is not automatically a suitable gameplay backdrop, and neither is a suitable menu/settings panel background without its own visual review.

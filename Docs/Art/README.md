@@ -24,3 +24,8 @@ The generated Emerald Enchantment style frame is a preview only (`1279×720`); i
 ## Human approval record
 
 `REALM_ART_APPROVAL.json` is the production sign-off record. Do not mark a realm approved based only on geometry or a generated preview. All three realms require reference comparison, compact and large simulator review, physical-device review, provenance verification, and a named reviewer.
+
+
+## Protected runtime consumers
+
+The legacy `Emerald*`, `Crystal*`, and `Celestial*` plane names are consumed by both the campaign atlas and `FantasyBackdrop`, which also sits behind the protected Game Menu and Settings. Do not replace those shared names in place. Production atlas and gameplay packs must be namespaced separately (for example `Atlas*` and `Gameplay*`) and wired only to those screens. Keep the existing menu/settings background assets and `GameMenuOverlay.swift` unchanged.

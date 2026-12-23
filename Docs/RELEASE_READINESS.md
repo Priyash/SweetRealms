@@ -17,7 +17,7 @@
 | Privacy | First-party privacy manifest present; UMP consent flow and conditional privacy-options UI integrated; no analytics provider enabled | Not complete; third-party SDK data review, approved policy, App Privacy answers and regional UMP validation required |
 | Content | 30 named campaign stages; fixed-seed mechanics stress and first-legal/objective-greedy policy experiments | Simulation evidence is mechanical only; human playtesting and tuning remain required |
 | Accessibility | Board, booster and hint controls have accessible labels/identifiers in follow-on branch | Partial implementation only; full VoiceOver, contrast and Dynamic Type audit remains |
-| Art/audio | 26 generated AAC music/ambience/SFX resources; deterministic source generator; audio validation; dedicated portrait Atlas SVG planes and separate landscape Gameplay packs; protected legacy menu backdrop retained | Automated geometry and audio validation pending exact-head CI; vector compositions still require reference comparison, provenance verification, simulator/device review and named human approval; physical listening/mix review remains |
+| Art/audio | 26 generated AAC music/ambience/SFX resources; deterministic source generator; audio validation; dedicated portrait Atlas SVG planes, separate landscape Gameplay packs and wide RealmPreview assets; protected legacy menu backdrop retained | Automated geometry and audio validation pending exact-head CI; vector compositions still require reference comparison, provenance verification, simulator/device review and named human approval; physical listening/mix review remains |
 | Release operations | CI exists; no release signing, TestFlight, crash monitoring or support operations evidence | Not complete |
 
 ## P0 — Required before external TestFlight
@@ -87,7 +87,7 @@ A release gate is complete only when there is reproducible evidence (automated t
 
 ## 2026-12-23 milestone update
 
-- The campaign atlas now has a dedicated portrait namespace: 12 SVG planes across Emerald, Crystal and Celestial, with a shared 864 × 2048 design viewBox per realm.
+- The campaign atlas now has a dedicated portrait namespace: 12 SVG planes across Emerald, Crystal and Celestial, with a shared 864 × 2048 design viewBox per realm. Three dedicated wide RealmPreview assets are wired to the level-start hero, collection cards and campaign launcher thumbnail.
 - Gameplay now has a separate 12-asset landscape namespace. The legacy realm assets remain available to the approved Game Menu and Settings backdrop, which was not redirected during the atlas correction.
 - The CI art validator now checks the portrait Atlas namespace. A separate namespace contract test verifies Atlas/Gameplay geometry, aligned planes, legacy asset preservation and consumer routing.
 - The audio validator now accepts realistic AAC variable-bitrate readings for short effects while retaining a lower bound; regression tests cover the observed 81,373 bps clip and a below-floor rejection.

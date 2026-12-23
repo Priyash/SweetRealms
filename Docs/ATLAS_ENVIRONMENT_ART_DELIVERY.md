@@ -104,3 +104,10 @@ The current `EmeraldFar/Mid/Foreground/Atmosphere`, `Crystal*` and `Celestial*` 
 Therefore, do not overwrite the shared legacy names as part of the production atlas pack. The controlled replacement must use distinct asset namespaces for the campaign atlas and gameplay screen (for example, `AtlasEmeraldFar` / `GameplayEmeraldFar`, with equivalent names for all 3 realms and all 4 planes). Update only the relevant campaign/gameplay consumers to those new names. Leave `FantasyBackdrop` and its existing asset names available to GameMenuOverlay and Settings until a separate, explicitly approved menu/settings art change is requested.
 
 The atlas and gameplay environments may share the same underlying approved realm master as their art source, but must be exported/framed independently for their real viewports. A portrait scrolling atlas master is not automatically a suitable gameplay backdrop, and neither is a suitable menu/settings panel background without its own visual review.
+
+
+### Portrait-first atlas plane integration (engineering pass)
+
+- Added independent `AtlasEmerald*`, `AtlasCrystal*` and `AtlasCelestial*` vector asset sets with a shared 864 × 2048 portrait viewBox across each realm's Far, Mid, Foreground and Atmosphere planes.
+- `CampaignMapView` now consumes only the `Atlas*` namespace. Legacy realm asset names remain unchanged for gameplay and the protected Game Menu / Settings `FantasyBackdrop` consumer.
+- This is a first portrait composition pass and automated geometry readiness only. It does not record visual approval, source provenance verification, compact/large simulator review or physical-device sign-off. Those fields remain pending until those reviews actually happen.

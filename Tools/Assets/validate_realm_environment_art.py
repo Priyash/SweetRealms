@@ -171,7 +171,7 @@ def main() -> int:
     rows: list[tuple[str, str, str, str]] = []
     total_failures = 0
     for prefix, display_name in REALMS.items():
-        failures, ratio_summary, crop_summary = check_realm(repo_root, prefix)
+        failures, ratio_summary, crop_summary = check_realm(repo_root, f"Atlas{prefix}")
         total_failures += len(failures)
         status = "PASS" if not failures else "NOT READY"
         detail = "Portrait framing and plane geometry checks passed." if not failures else "; ".join(failures)

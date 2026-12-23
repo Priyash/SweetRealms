@@ -32,43 +32,43 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
             target.write_text(content, encoding="utf-8")
 
     def test_aligned_portrait_planes_pass(self) -> None:
-        self.write_pack("Emerald")
-        failures, ratios, crop = validator.check_realm(self.root, "Emerald")
+        self.write_pack("AtlasEmerald")
+        failures, ratios, crop = validator.check_realm(self.root, "AtlasEmerald")
         self.assertEqual(failures, [])
         self.assertEqual(ratios, "0.422–0.422")
         self.assertIn("horizontal 0.0%", crop)
 
     def test_current_landscape_planes_fail_portrait_gate(self) -> None:
-        self.write_pack("Emerald", "0 0 1536 1024")
-        failures, ratios, crop = validator.check_realm(self.root, "Emerald")
+        self.write_pack("AtlasEmerald", "0 0 1536 1024")
+        failures, ratios, crop = validator.check_realm(self.root, "AtlasEmerald")
         self.assertEqual(len([f for f in failures if "wrong framing viewBox" in f]), 4)
         self.assertEqual(ratios, "1.500–1.500")
         self.assertIn("horizontal 74.4%", crop)
 
     def test_plane_viewboxes_must_align(self) -> None:
-        self.write_pack("Emerald")
-        target = self.root / "SweetRealms/Assets.xcassets/Realms/EmeraldMid.imageset/EmeraldMid.svg"
+        self.write_pack("AtlasEmerald")
+        target = self.root / "SweetRealms/Assets.xcassets/Realms/AtlasEmeraldMid.imageset/AtlasEmeraldMid.svg"
         target.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 2048"/>', encoding="utf-8")
-        failures, _, _ = validator.check_realm(self.root, "Emerald")
+        failures, _, _ = validator.check_realm(self.root, "AtlasEmerald")
         self.assertIn("planes do not share the same viewBox; compositing alignment is unsafe", failures)
 
     def test_embedded_text_is_rejected(self) -> None:
-        self.write_pack("Emerald", override={
+        self.write_pack("AtlasEmerald", override={
             "Far": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 2048"><text>Level 1</text></svg>'
         })
-        failures, _, _ = validator.check_realm(self.root, "Emerald")
+        failures, _, _ = validator.check_realm(self.root, "AtlasEmerald")
         self.assertTrue(any("embedded text" in failure for failure in failures))
 
     def test_missing_plane_is_rejected(self) -> None:
-        self.write_pack("Emerald")
-        target = self.root / "SweetRealms/Assets.xcassets/Realms/EmeraldAtmosphere.imageset/EmeraldAtmosphere.svg"
+        self.write_pack("AtlasEmerald")
+        target = self.root / "SweetRealms/Assets.xcassets/Realms/AtlasEmeraldAtmosphere.imageset/AtlasEmeraldAtmosphere.svg"
         target.unlink()
-        failures, _, _ = validator.check_realm(self.root, "Emerald")
-        self.assertTrue(any("EmeraldAtmosphere: missing SVG source" in failure for failure in failures))
+        failures, _, _ = validator.check_realm(self.root, "AtlasEmerald")
+        self.assertTrue(any("AtlasEmeraldAtmosphere: missing SVG source" in failure for failure in failures))
 
     def test_invalid_svg_is_rejected(self) -> None:
-        self.write_pack("Emerald", override={"Far": "<svg>"})
-        failures, _, _ = validator.check_realm(self.root, "Emerald")
+        self.write_pack("AtlasEmerald", override={"Far": "<svg>"})
+        failures, _, _ = validator.check_realm(self.root, "AtlasEmerald")
         self.assertTrue(any("cannot parse SVG" in failure for failure in failures))
 
     def test_visual_signoff_required(self) -> None:

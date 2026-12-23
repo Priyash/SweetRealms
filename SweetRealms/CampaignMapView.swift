@@ -1022,33 +1022,33 @@ private struct RealmTrailSection: View {
 
     private var realmFarAsset: String {
         switch chapterNumber {
-        case 1: return "EmeraldFar"
-        case 2: return "CrystalFar"
-        default: return "CelestialFar"
+        case 1: return "AtlasEmeraldFar"
+        case 2: return "AtlasCrystalFar"
+        default: return "AtlasCelestialFar"
         }
     }
 
     private var realmMidAsset: String {
         switch chapterNumber {
-        case 1: return "EmeraldMid"
-        case 2: return "CrystalMid"
-        default: return "CelestialMid"
+        case 1: return "AtlasEmeraldMid"
+        case 2: return "AtlasCrystalMid"
+        default: return "AtlasCelestialMid"
         }
     }
 
     private var realmForegroundAsset: String {
         switch chapterNumber {
-        case 1: return "EmeraldForeground"
-        case 2: return "CrystalForeground"
-        default: return "CelestialForeground"
+        case 1: return "AtlasEmeraldForeground"
+        case 2: return "AtlasCrystalForeground"
+        default: return "AtlasCelestialForeground"
         }
     }
 
     private var realmAtmosphereAsset: String {
         switch chapterNumber {
-        case 1: return "EmeraldAtmosphere"
-        case 2: return "CrystalAtmosphere"
-        default: return "CelestialAtmosphere"
+        case 1: return "AtlasEmeraldAtmosphere"
+        case 2: return "AtlasCrystalAtmosphere"
+        default: return "AtlasCelestialAtmosphere"
         }
     }
 

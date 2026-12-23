@@ -1,7 +1,21 @@
 # Runtime asset catalog
 
-This directory is the app-bundled runtime catalog. Production source masters and layered authoring files are tracked separately in the asset delivery archive described by `Docs/ASSET_LIBRARY_PRODUCTION_PLAN.md`.
+This directory contains the app-bundled assets used by the current build. Keep production source masters and layered authoring files documented in the asset delivery archive described by `Docs/ASSET_LIBRARY_PRODUCTION_PLAN.md`.
 
-No placeholder art is shipped here. Add each asset as an individual named image set only after it passes the art-direction and small-cell readability gates. Use semantic asset names and update `Docs/ASSET_LIBRARY_MANIFEST.csv` with its dimensions, export status and provenance before integration.
+## Realm environment status
 
-The generated Emerald Enchantment style frame is a preview only (1279×720); it is not a 4K master and must not be used as the final in-game background.
+The Emerald, Crystal and Celestial SVG plane sets currently in this catalog are **provisional layout artwork**, not approved production environment masters. Each examined plane uses a landscape `1536×1024` design viewBox, while its runtime section is tall portrait. SwiftUI currently uses `scaledToFill()` and clips the result, which discards most of the horizontal composition. The fact that these files are integrated, vector-scalable or used by the parallax code does not make them production-approved.
+
+The production replacement must provide three original portrait-composed realm masters, each separated into aligned Far, Mid, Foreground and Atmosphere planes. Keep the native route, level nodes, labels, HUD and dock outside the artwork. The approved Emerald heart-tree/citadel/waterfalls/blossom composition, Crystal floating-island/crystal-palace/aurora identity, and Celestial gold-and-rose palace/planet/cloud-garden identity remain the art-direction locks.
+
+Run the framing/structure check before proposing an environment pack for integration:
+
+```sh
+python3 Tools/Assets/validate_realm_environment_art.py --strict
+```
+
+CI runs the same check in report-only mode while the provisional artwork remains in place. Passing the automated framing check is not visual approval: side-by-side reference review, simulator review at compact and large iPhone sizes, layer seam/transparency checks, provenance review and physical-device performance sign-off are still required.
+
+## Style-frame note
+
+The generated Emerald Enchantment style frame is a preview only (`1279×720`); it is not a 4K master and must not be used as the final in-game background.

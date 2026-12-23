@@ -29,6 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Report realm environment portrait-art readiness
+        run: python3 Tools/Assets/validate_realm_environment_art.py --report-only --github-summary
+
       - name: Verify runner Xcode installation
         run: |
           xcode-select -p

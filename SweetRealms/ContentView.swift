@@ -354,9 +354,23 @@ struct ContentView: View {
         .fixedSize(horizontal: true, vertical: true)
         .contentShape(Capsule())
         .background {
-            GameCurrencyPillSurface()
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
+            // Draw only the 256×128 currency sprite into a bounded canvas.
+            // GameUIAtlasSprite uses an oversized image inside GeometryReader;
+            // inside a Button label that oversized child can leak into the AX
+            // frame even when visually clipped. Canvas keeps this decoration
+            // inside the 64×32 pill without changing the approved atlas art.
+            Canvas { context, size in
+                let scale = size.width / 256
+                let atlas = context.resolve(Image("GameUIAssetAtlas"))
+                context.draw(
+                    atlas,
+                    in: CGRect(x: 0, y: -2780 * scale,
+                               width: 2048 * scale, height: 4096 * scale)
+                )
+            }
+            .frame(width: 64, height: 32)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
         }
     }
 

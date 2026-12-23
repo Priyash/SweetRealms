@@ -34,7 +34,7 @@ struct ContentView: View {
             let boardLimit = min(viewport.size.width - horizontalInset * 2,
                                  viewport.size.height * (compactHeight ? 0.46 : 0.54))
             ZStack {
-                FantasyBackdrop(realm: activeRealmBackgroundAsset)
+                FantasyBackdrop(realm: activeRealmBackgroundAsset, useGameplayAssets: true)
                 ScrollView(.vertical) {
                     VStack(spacing: compactHeight ? 8 : 12) {
                         header
@@ -720,9 +720,9 @@ struct ContentView: View {
 
     private var activeRealmMapPreviewAsset: String {
         switch game.level {
-        case 1...10: return "EmeraldFar"
-        case 11...20: return "CrystalFar"
-        default: return "CelestialFar"
+        case 1...10: return "GameplayEmeraldFar"
+        case 11...20: return "GameplayCrystalFar"
+        default: return "GameplayCelestialFar"
         }
     }
 
@@ -1227,13 +1227,16 @@ private struct CollectionGalleryView: View {
 
 struct FantasyBackdrop: View {
     let realm: String
+    var useGameplayAssets: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var parallaxPhase = false
 
     private var realmPrefix: String {
-        if realm.localizedCaseInsensitiveContains("Crystal") { return "Crystal" }
-        if realm.localizedCaseInsensitiveContains("Celestial") { return "Celestial" }
-        return "Emerald"
+        let prefix: String
+        if realm.localizedCaseInsensitiveContains("Crystal") { prefix = "Crystal" }
+        else if realm.localizedCaseInsensitiveContains("Celestial") { prefix = "Celestial" }
+        else { prefix = "Emerald" }
+        return useGameplayAssets ? "Gameplay" + prefix : prefix
     }
 
     private var isUITesting: Bool {

@@ -654,29 +654,38 @@ struct ContentView: View {
             } label: {
                 ZStack {
                     GameFooterButtonSurface(selected: false)
+                        .accessibilityHidden(true)
                     Image("StarCrystal")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 36, height: 36)
+                        .accessibilityHidden(true)
                 }
                 .frame(width: 48, height: 48)
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Show a move hint")
+                .accessibilityIdentifier("game.hint")
             }
-
-            .accessibilityLabel("Show a move hint")
-            .accessibilityIdentifier("game.hint")
+            .buttonStyle(.plain)
 
             Button { game.claimDailyReward() } label: {
                 ZStack {
                     GameFooterButtonSurface(selected: game.canClaimDailyReward)
+                        .accessibilityHidden(true)
                     Image("RewardChest")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 36, height: 36)
+                        .accessibilityHidden(true)
                 }
                 .frame(width: 48, height: 48)
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Claim daily reward")
+                .accessibilityIdentifier("daily.reward.claim")
             }
-
-            .accessibilityLabel("Claim daily reward")
+            .buttonStyle(.plain)
         }
     }
 

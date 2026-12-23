@@ -31,99 +31,107 @@ struct CampaignMapView: View {
     var body: some View {
         ZStack {
             RealmAtlasBackdrop()
+            VStack(spacing: 10) {
+                mapHeader
+                mapIdentityPanel
+                realmLegend
 
-            ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    VStack(spacing: 18) {
-                        mapHeader
-                        mapIdentityPanel
-                        realmLegend
-
-                        ForEach(0..<chapters.count, id: \.self) { chapterIndex in
-                            let chapter = chapters[chapterIndex]
-                            let start = chapterIndex * 10
-                            let levels = Array(LevelDesign.campaign[start..<(start + 10)])
-                            RealmTrailSection(
-                                chapterNumber: chapterIndex + 1,
-                                title: chapter.title,
-                                subtitle: chapter.subtitle,
-                                tint: chapter.tint,
-                                deepTint: chapter.deep,
-                                startLevel: start + 1,
-                                levels: levels,
-                                highestUnlockedLevel: game.highestUnlockedLevel,
-                                currentLevel: game.level,
-                                levelStars: game.levelStars,
-                                restoredLevel: game.completedCampaignLevels,
-                                onSelect: onSelectLevel
-                            )
-
-                            if chapterIndex < chapters.count - 1 {
-                                let nextChapter = chapters[chapterIndex + 1]
-                                RealmTransitionGate(
-                                    destinationChapter: chapterIndex + 2,
-                                    destinationTitle: nextChapter.title,
-                                    prerequisiteLevel: start + 10,
-                                    isUnlocked: game.highestUnlockedLevel >= start + 11,
-                                    fromTint: chapter.tint,
-                                    toTint: nextChapter.tint
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        VStack(spacing: 0) {
+                            // Later realms sit above earlier realms; level 1 starts
+                            // at the bottom and players climb upward through the map.
+                            ForEach(Array(chapters.indices.reversed()), id: \.self) { chapterIndex in
+                                let chapter = chapters[chapterIndex]
+                                let start = chapterIndex * 10
+                                let levels = Array(LevelDesign.campaign[start..<(start + 10)])
+                                RealmTrailSection(
+                                    chapterNumber: chapterIndex + 1,
+                                    title: chapter.title,
+                                    subtitle: chapter.subtitle,
+                                    tint: chapter.tint,
+                                    deepTint: chapter.deep,
+                                    startLevel: start + 1,
+                                    levels: levels,
+                                    highestUnlockedLevel: game.highestUnlockedLevel,
+                                    currentLevel: game.level,
+                                    levelStars: game.levelStars,
+                                    restoredLevel: game.completedCampaignLevels,
+                                    onSelect: onSelectLevel
                                 )
-                                .padding(.horizontal, 4)
-                            }
-                        }
 
-                        HStack(spacing: 8) {
-                            Image(systemName: "sparkles")
-                                .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.42))
-                            Text("30 LEVELS  ·  3 REALMS  ·  ONE ENCHANTED JOURNEY")
-                                .font(.system(size: 9, weight: .black, design: .rounded))
-                                .tracking(1)
-                                .foregroundStyle(.white.opacity(0.62))
-                        }
-                        .padding(.vertical, 20)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 14)
-                    .padding(.bottom, 36)
-                }
-                .coordinateSpace(name: "campaignAtlasScroll")
-                .scrollIndicators(.hidden)
-                .accessibilityIdentifier("campaign.map.scroll")
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    AtlasBottomDock(
-                        onShop: onOpenShop,
-                        onPowerUps: { activeDockSheet = .powerUps },
-                        onMap: {
-                            if reduceMotion {
-                                proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
-                            } else {
-                                withAnimation(.easeInOut(duration: 0.38)) {
-                                    proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+                                if chapterIndex > 0 {
+                                    let previousChapter = chapters[chapterIndex - 1]
+                                    RealmTransitionGate(
+                                        destinationChapter: chapterIndex + 1,
+                                        destinationTitle: chapter.title,
+                                        prerequisiteLevel: start,
+                                        isUnlocked: game.highestUnlockedLevel >= start + 1,
+                                        fromTint: previousChapter.tint,
+                                        toTint: chapter.tint
+                                    )
+                                    .padding(.horizontal, 4)
                                 }
                             }
-                        },
-                        onQuests: { activeDockSheet = .quests },
-                        onCollection: onOpenCollection
-                    )
-                    .padding(.horizontal, 8)
-                    .padding(.top, 5)
-                    .padding(.bottom, 3)
-                }
-                .onAppear {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-                        // The opening levels already sit within the initial viewport;
-                        // do not scroll the Atlas title and entry context off-screen.
-                        guard game.level > 3 else { return }
-                        if reduceMotion {
-                            proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
-                        } else {
-                            withAnimation(.easeInOut(duration: 0.45)) {
-                                proxy.scrollTo("campaign.level.\(min(game.level, 30))", anchor: .center)
+
+                            HStack(spacing: 8) {
+                                Image(systemName: "sparkles")
+                                    .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.42))
+                                Text("30 LEVELS  ·  3 REALMS  ·  ONE ENCHANTED JOURNEY")
+                                    .font(.system(size: 9, weight: .black, design: .rounded))
+                                    .tracking(1)
+                                    .foregroundStyle(.white.opacity(0.62))
+                            }
+                            .padding(.vertical, 20)
+                        }
+                        .padding(.top, 6)
+                        .padding(.bottom, 24)
+                    }
+                    .coordinateSpace(name: "campaignAtlasScroll")
+                    .scrollIndicators(.hidden)
+                    .accessibilityIdentifier("campaign.map.scroll")
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        AtlasBottomDock(
+                            onShop: onOpenShop,
+                            onPowerUps: { activeDockSheet = .powerUps },
+                            onMap: {
+                                let target = "campaign.level.\(min(game.level, 30))"
+                                let anchor: UnitPoint = game.level <= 2 ? .bottom : .center
+                                if reduceMotion {
+                                    proxy.scrollTo(target, anchor: anchor)
+                                } else {
+                                    withAnimation(.easeInOut(duration: 0.38)) {
+                                        proxy.scrollTo(target, anchor: anchor)
+                                    }
+                                }
+                            },
+                            onQuests: { activeDockSheet = .quests },
+                            onCollection: onOpenCollection
+                        )
+                        .padding(.horizontal, 8)
+                        .padding(.top, 5)
+                        .padding(.bottom, 3)
+                    }
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                            let target = "campaign.level.\(min(game.level, 30))"
+                            if game.level <= 2 {
+                                proxy.scrollTo(target, anchor: .bottom)
+                            } else if reduceMotion {
+                                proxy.scrollTo(target, anchor: .center)
+                            } else {
+                                withAnimation(.easeInOut(duration: 0.45)) {
+                                    proxy.scrollTo(target, anchor: .center)
+                                }
                             }
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .sheet(item: $activeDockSheet) { destination in
             AtlasDockInfoSheet(destination: destination)
@@ -667,7 +675,7 @@ private struct RealmTrailSection: View {
 
                         let points = levels.indices.map { index in
                             CGPoint(x: size.width * horizontalTrail[index],
-                                     y: 38 + CGFloat(index) * 82)
+                                     y: size.height - 38 - CGFloat(index) * 82)
                         }
                         var trail = Path()
                         if let first = points.first {
@@ -740,9 +748,9 @@ private struct RealmTrailSection: View {
                         let segment = min(unlockedCount - 2, Int(routePosition))
                         let fraction = routePosition - CGFloat(segment)
                         let start = CGPoint(x: geometry.size.width * horizontalTrail[segment],
-                                            y: 38 + CGFloat(segment) * 82)
+                                            y: height - 38 - CGFloat(segment) * 82)
                         let end = CGPoint(x: geometry.size.width * horizontalTrail[segment + 1],
-                                          y: 38 + CGFloat(segment + 1) * 82)
+                                          y: height - 38 - CGFloat(segment + 1) * 82)
                         let x = start.x + (end.x - start.x) * fraction
                         let y = start.y + (end.y - start.y) * fraction
                         Circle()
@@ -800,7 +808,7 @@ private struct RealmTrailSection: View {
                         let current = levelNumber == currentLevel
                         let earnedStars = levelStars[levelNumber] ?? 0
                         let x = geometry.size.width * horizontalTrail[offset]
-                        let y = 38 + CGFloat(offset) * 82
+                        let y = height - 38 - CGFloat(offset) * 82
 
                         VStack(spacing: 4) {
                             Button {
@@ -1153,71 +1161,25 @@ private struct RealmTransitionGate: View {
 }
 
 private struct RealmAtlasBackdrop: View {
-    @EnvironmentObject private var game: GameSession
-
-    private var realmPrefix: String {
-        switch game.level {
-        case 1...10: return "Emerald"
-        case 11...20: return "Crystal"
-        default: return "Celestial"
-        }
-    }
-
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 LinearGradient(
-                    colors: [Color(red: 0.025, green: 0.03, blue: 0.12),
-                             Color(red: 0.10, green: 0.045, blue: 0.21),
-                             Color(red: 0.035, green: 0.075, blue: 0.16)],
+                    colors: [
+                        Color(red: 0.025, green: 0.03, blue: 0.12),
+                        Color(red: 0.10, green: 0.045, blue: 0.21),
+                        Color(red: 0.035, green: 0.075, blue: 0.16)
+                    ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-
-                Image("\(realmPrefix)Far")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
-                    .clipped()
-                    .opacity(0.68)
-                    .accessibilityHidden(true)
-
-                Image("\(realmPrefix)Mid")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
-                    .clipped()
-                    .opacity(0.44)
-                    .accessibilityHidden(true)
-
-                Image("\(realmPrefix)Foreground")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
-                    .clipped()
-                    .opacity(0.30)
-                    .accessibilityHidden(true)
-
-                Image("\(realmPrefix)Atmosphere")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
-                    .clipped()
-                    .blendMode(.screen)
-                    .opacity(0.50)
-                    .accessibilityHidden(true)
-
-                LinearGradient(
-                    stops: [
-                        .init(color: Color(red: 0.035, green: 0.025, blue: 0.14).opacity(0.12), location: 0),
-                        .init(color: .clear, location: 0.40),
-                        .init(color: Color(red: 0.035, green: 0.025, blue: 0.14).opacity(0.40), location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
+                RadialGradient(
+                    colors: [Color(red: 0.37, green: 0.22, blue: 0.65).opacity(0.24), .clear],
+                    center: .top,
+                    startRadius: 20,
+                    endRadius: geometry.size.width * 1.2
                 )
                 .accessibilityHidden(true)
-
                 Canvas { context, size in
                     for index in 0..<120 {
                         let x = CGFloat((index * 127 + 31) % max(1, Int(size.width)))
@@ -1231,20 +1193,21 @@ private struct RealmAtlasBackdrop: View {
                             glint.addLine(to: CGPoint(x: x + 4, y: y + radius))
                             glint.move(to: CGPoint(x: x, y: y - 3))
                             glint.addLine(to: CGPoint(x: x, y: y + 5))
-                            context.stroke(glint, with: .color(Color(red: 1, green: 0.86, blue: 0.56).opacity(0.52)),
-                                           lineWidth: 0.8)
+                            context.stroke(
+                                glint,
+                                with: .color(Color(red: 1, green: 0.86, blue: 0.56).opacity(0.52)),
+                                lineWidth: 0.8
+                            )
                         }
                     }
                 }
                 .accessibilityHidden(true)
             }
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: realmPrefix == "Emerald" ? .leading : .trailing)
-            .clipped()
+            .frame(width: geometry.size.width, height: geometry.size.height)
             .ignoresSafeArea()
         }
     }
 }
-
 
 private enum AtlasDockDestination: String, Identifiable, Equatable {
     case powerUps

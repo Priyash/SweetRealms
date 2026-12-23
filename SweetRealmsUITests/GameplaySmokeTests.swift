@@ -122,6 +122,8 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(lastNode.exists)
         XCTAssertFalse(lastNode.isEnabled,
                        "Players may preview the final realm by scrolling, but its nodes stay locked.")
+        XCTAssertGreaterThan(firstNode.frame.midY, lastNode.frame.midY,
+                       "Level 1 starts at the bottom of the continuous map and level 30 ends at the top.")
 
         for _ in 0..<8 {
             let nodeCenter = CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)
@@ -310,7 +312,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(atlasEntry.exists)
         XCTAssertTrue(collectionEntry.exists)
         XCTAssertTrue(shopEntry.exists)
-        XCTAssertTrue([settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry].allSatisfy(\.isHittable),
+        XCTAssertTrue([settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry].allSatisfy { $0.isHittable },
                       "Every illustrated menu action must remain independently reachable.")
         for entry in [settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry] {
             XCTAssertLessThan(entry.frame.height, 80,

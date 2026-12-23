@@ -12,8 +12,8 @@ permissions:
 
 concurrency:
   group: sweetrealms-ios-ci-${{ github.ref }}
-  # Keep exact-head validation alive; newer pushes queue rather than cancelling in-flight simulator tests.
-  cancel-in-progress: false
+  # Validate the newest exact head; discard superseded queued/in-flight PR simulations.
+  cancel-in-progress: true
 
 jobs:
   realm-art-production-readiness:

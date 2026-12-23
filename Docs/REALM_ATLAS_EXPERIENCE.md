@@ -163,3 +163,10 @@ Living motion remains part of the continuous world: realm-specific waterfall hig
 ## Protected UI boundary — approved Game Menu and Settings
 
 The approved asset-built Game Menu and Settings screens are not part of the atlas redesign scope. Their GameMenuOverlay.swift source, asset-atlas coordinates, illustrated button surfaces, Settings toggles/sliders/tabs, layout and navigation behaviour must remain unchanged. Atlas-specific controls may reuse the shared artwork but must not modify the menu/settings implementation. The existing game-menu/Settings UI regression tests and the 01-game-menu / 02-settings simulator preview attachments remain required non-regression checks.
+
+
+## Bottom-up campaign navigation — 2026-12-23
+
+The player begins at **level 1 at the bottom** of Emerald Enchantment and advances upward through levels 2–10. After the level-10 finale, the sealed Crystal Aurora portal is encountered; levels 11–20 continue upward. After level 20, the sealed Celestial Kingdom portal opens; levels 21–30 continue to the crown at the top.
+
+This is one vertical ScrollView, not horizontal realm paging. The scroll content is ordered Celestial (top), Crystal (middle), Emerald (bottom), with each realm's own level nodes ordered bottom-to-top. The viewport initially anchors to the player's current level; level 1 uses a bottom anchor so the journey begins at the bottom, while later progress recentres on the current node. The map title, current-level action, restoration summary and legend remain fixed while the world scrolls beneath them. The wood-and-gold Atlas dock remains accessible throughout scrolling.

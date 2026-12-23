@@ -494,10 +494,10 @@ private struct RealmTrailSection: View {
                 let restorationGlow = Double(restoredCount) / 4.0
                 // Keep the approved four-plane parallax rates, but cap travel so
                 // distant off-screen chapters never pull artwork out of its frame.
-                let farParallaxOffset = boundedParallaxOffset(factor: 0.10, maximum: 12)
-                let midParallaxOffset = boundedParallaxOffset(factor: 0.22, maximum: 20)
-                let foregroundParallaxOffset = boundedParallaxOffset(factor: 0.34, maximum: 28)
-                let atmosphereParallaxOffset = boundedParallaxOffset(factor: 0.44, maximum: 32)
+                let farParallaxOffset = boundedParallaxOffset(factor: 0.14, maximum: 18)
+                let midParallaxOffset = boundedParallaxOffset(factor: 0.30, maximum: 34)
+                let foregroundParallaxOffset = boundedParallaxOffset(factor: 0.46, maximum: 50)
+                let atmosphereParallaxOffset = boundedParallaxOffset(factor: 0.58, maximum: 60)
                 let restorationParallaxOffset = boundedParallaxOffset(factor: 0.28, maximum: 24)
                 let ambientGlowColor = chapterNumber == 1
                     ? Color(red: 1, green: 0.78, blue: 0.34)
@@ -522,8 +522,8 @@ private struct RealmTrailSection: View {
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
                         // A small fixed overscan keeps the panel edges covered as planes drift.
-                        .scaleEffect(1.10)
-                        .opacity(ambientPulse ? 0.58 : 0.48)
+                        .scaleEffect(1.14)
+                        .opacity(ambientPulse ? 0.76 : 0.68)
                         .overlay(LinearGradient(
                             colors: [deepTint.opacity(0.12), deepTint.opacity(0.23), deepTint.opacity(0.40)],
                             startPoint: .top, endPoint: .bottom
@@ -537,8 +537,8 @@ private struct RealmTrailSection: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                        .scaleEffect(1.10)
-                        .opacity(ambientPulse ? 0.80 : 0.70)
+                        .scaleEffect(1.16)
+                        .opacity(ambientPulse ? 0.66 : 0.58)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -3 : 3),
                                 y: reduceMotion ? 0 : midParallaxOffset + (ambientPulse ? 2 : -2))
                         .clipped()
@@ -548,8 +548,8 @@ private struct RealmTrailSection: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                        .scaleEffect(1.10)
-                        .opacity(ambientPulse ? 0.70 : 0.61)
+                        .scaleEffect(1.18)
+                        .opacity(ambientPulse ? 0.46 : 0.38)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? 6 : -6),
                                 y: reduceMotion ? 0 : foregroundParallaxOffset + (ambientPulse ? 4 : -4))
                         .clipped()
@@ -559,8 +559,8 @@ private struct RealmTrailSection: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: height, alignment: chapterNumber == 1 ? .leading : .trailing)
-                        .scaleEffect(1.10)
-                        .opacity(ambientPulse ? 0.58 : 0.45)
+                        .scaleEffect(1.20)
+                        .opacity(ambientPulse ? 0.66 : 0.54)
                         .blendMode(.screen)
                         .offset(x: reduceMotion ? 0 : (ambientPulse ? -10 : 10),
                                 y: reduceMotion ? 0 : atmosphereParallaxOffset + (ambientPulse ? 7 : -7))
@@ -597,6 +597,10 @@ private struct RealmTrailSection: View {
                         .clipped()
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
+
+                    AtlasAmbientParticleField(tint: tint, realmNumber: chapterNumber, reducedMotion: reduceMotion)
+                        .frame(width: geometry.size.width, height: height)
+                        .clipped()
 
                     // Warm lantern/portal light blooms pulse gently around the scenery.
                     ForEach(0..<ambientGlowPoints.count, id: \.self) { index in

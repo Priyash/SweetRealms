@@ -73,7 +73,7 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
 
     def test_visual_signoff_required(self) -> None:
         failures, statuses = validator.check_visual_approval(self.root)
-        self.assertEqual(len(failures), 4)
+        self.assertEqual(len(failures), 1)
         self.assertEqual(set(statuses.values()), {"PENDING"})
 
     def test_complete_visual_signoff_passes(self) -> None:

@@ -962,12 +962,17 @@ final class GameScene: SKScene {
             // Reconcile coordinate indexes after the swap before pulsing the
             // identity that actually activated (not the node's old grid slot).
             drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
-            if event.specialActivations.contains(where: { $0.power == .prism }) {
+            let isOverdrive = event.specialActivations.count >= 2 || event.cascadeIndex >= 3
+            if isOverdrive {
+                GameAudioManager.shared.play(.overdrive)
+            } else if event.specialActivations.contains(where: { $0.power == .bomb }) {
+                GameAudioManager.shared.play(.wrappedJewel)
+            } else if event.specialActivations.contains(where: { $0.power == .prism }) {
                 GameAudioManager.shared.play(.prism)
             } else {
                 GameAudioManager.shared.play(.cascade)
             }
-            animateSpecialActivations(event.specialActivations)
+            animateSpecialActivations(event.specialActivations, cascadeIndex: event.cascadeIndex)
             advanceResolutionEvents(events, index: index + 1, generation: generation,
                                     after: reduceMotionEnabled ? 0.04 : 0.16)
         case .blockersDamaged:
@@ -1041,21 +1046,65 @@ final class GameScene: SKScene {
         ]), withKey: "turn-resolution")
     }
 
-    private func animateSpecialActivations(_ activations: [SpecialActivation]) {
+    private func animateSpecialActivations(_ activations: [SpecialActivation], cascadeIndex: Int) {
+        // Overdrive is presentation-only. GameCore remains authoritative for
+        // the clear set, blocker damage, score, move consumption and cascade order.
+        let isOverdrive = activations.count >= 2 || cascadeIndex >= 3
+        if isOverdrive, let image = UIImage(named: "HeartlightOverdriveVortex") {
+            let center = CGPoint(x: boardRect.midX, y: boardRect.midY)
+            let overdrive = SKSpriteNode(texture: SKTexture(image: image))
+            overdrive.position = center
+            overdrive.size = CGSize(width: boardRect.width * 0.94, height: boardRect.height * 0.94)
+            overdrive.zPosition = 18
+            overdrive.alpha = 0.82
+            addBoundedEffectNode(overdrive, name: "fx.heartlight-overdrive", limit: 8)
+            emitPowerUpParticles(at: center,
+                                 color: UIColor(red: 1, green: 0.82, blue: 0.42, alpha: 1),
+                                 intensity: 1.35)
+            let duration: TimeInterval = reduceMotionEnabled ? 0.12 : 0.58
+            overdrive.run(.sequence([
+                .group([
+                    .scale(to: reduceMotionEnabled ? 1.03 : 1.18, duration: duration),
+                    .fadeOut(withDuration: duration),
+                    .rotate(byAngle: reduceMotionEnabled ? 0 : .pi * 0.55, duration: duration)
+                ]),
+                .removeFromParent()
+            ]), withKey: "fx.heartlight-overdrive")
+            if !reduceMotionEnabled { GameHaptics.impact(.heavy) }
+        }
+
         for activation in activations {
             guard let node = gemNodes[activation.point] else { continue }
-            let assetName = activation.power == .prism ? "PrismVortex" : "RainbowTrail"
+            let assetName: String
+            let particleColor: UIColor
+            switch activation.power {
+            case .none:
+                assetName = "MatchBurst"
+                particleColor = .white
+            case .row, .column:
+                assetName = "RainbowTrail"
+                particleColor = UIColor(red: 0.34, green: 0.82, blue: 1, alpha: 1)
+            case .prism:
+                assetName = "PrismaticSurgeVortex"
+                particleColor = UIColor(red: 0.95, green: 0.52, blue: 1, alpha: 1)
+            case .bomb:
+                assetName = "HeartlightShockwave"
+                particleColor = UIColor(red: 1, green: 0.34, blue: 0.82, alpha: 1)
+            }
+            emitPowerUpParticles(at: node.position, color: particleColor, intensity: isOverdrive ? 1.2 : 1)
             if let image = UIImage(named: assetName) {
                 let effect = SKSpriteNode(texture: SKTexture(image: image))
                 effect.position = node.position
-                effect.size = CGSize(width: boardRect.width * 0.78, height: boardRect.height * 0.78)
+                let scale: CGFloat = activation.power == .bomb ? 0.68 : 0.78
+                effect.size = CGSize(width: boardRect.width * scale, height: boardRect.height * scale)
                 effect.zPosition = node.zPosition + 2
-                effect.alpha = 0.86
+                effect.alpha = 0.88
                 addBoundedEffectNode(effect, name: "fx.special-combo")
-                let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.42
+                let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.46
                 effect.run(.sequence([
                     .group([
-                        .scale(to: reduceMotionEnabled ? 1.04 : 1.25, duration: duration),
+                        .scale(to: reduceMotionEnabled ? 1.04 : (activation.power == .bomb ? 1.38 : 1.25),
+                               duration: duration),
                         .fadeOut(withDuration: duration),
                         .rotate(byAngle: reduceMotionEnabled ? 0 : .pi / 4, duration: duration)
                     ]),
@@ -1068,6 +1117,34 @@ final class GameScene: SKScene {
             ])
             node.run(pulse, withKey: "special-activation")
         }
+    }
+
+    private func emitPowerUpParticles(at position: CGPoint, color: UIColor, intensity: CGFloat) {
+        guard !reduceMotionEnabled else { return }
+        let emitter = SKEmitterNode()
+        emitter.particleTexture = SKTexture(imageNamed: "StarCrystal")
+        emitter.particleBirthRate = 110 * intensity
+        emitter.numParticlesToEmit = Int(28 * intensity)
+        emitter.particleLifetime = 0.58
+        emitter.particleLifetimeRange = 0.18
+        emitter.particleSpeed = 142 * intensity
+        emitter.particleSpeedRange = 84 * intensity
+        emitter.emissionAngleRange = .pi * 2
+        emitter.particleScale = 0.12
+        emitter.particleScaleRange = 0.07
+        emitter.particleScaleSpeed = -0.13
+        emitter.particleAlpha = 0.92
+        emitter.particleAlphaSpeed = -1.55
+        emitter.particleColor = color
+        emitter.particleColorBlendFactor = 0.82
+        emitter.particleBlendMode = .add
+        emitter.position = position
+        emitter.zPosition = 19
+        addBoundedEffectNode(emitter, name: "fx.powerup-particles", limit: 18)
+        emitter.run(.sequence([
+            .wait(forDuration: 0.92),
+            .removeFromParent()
+        ]), withKey: "fx.emitter-cleanup")
     }
 
     private func animateBlockerDamage(_ changes: [BlockerChange]) {

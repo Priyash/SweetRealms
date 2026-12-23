@@ -563,7 +563,7 @@ struct ContentView: View {
                     else { game.select(booster); scene.drawBoard() }
                 } label: {
                     VStack(spacing: 5) {
-                        Image(booster == .hammer ? "MagicHammer" : (booster == .prism ? "RainbowPrism" : "ShuffleSwirl"))
+                        Image(booster == .hammer ? "MagicHammer" : (booster == .prism ? "PrismaticSurge" : "ShuffleSwirl"))
                             .resizable()
                             .scaledToFit()
                             .padding(7)
@@ -979,9 +979,9 @@ private struct LevelStartExperience: View {
                         }
                         Divider().overlay(.white.opacity(0.12))
                         HStack(spacing: 10) {
-                            boosterPreview("MagicHammer", "HAMMER")
-                            boosterPreview("MagicBomb", "MAGIC BOMB")
-                            boosterPreview("RainbowPrism", "PRISM")
+                            boosterPreview("HeartlightWrappedJewel", "WRAPPED")
+                            boosterPreview("PrismaticSurge", "PRISMATIC")
+                            boosterPreview("HeartlightOverdrive", "OVERDRIVE")
                         }
                     }
                     .padding(16)
@@ -1039,7 +1039,7 @@ private struct CollectionGalleryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let tabs = ["Gems", "Specials", "Companion", "Worlds", "UI"]
     private let gems = ["Ruby", "Sapphire", "Emerald", "Citrine", "Amethyst", "Pearl"]
-    private let specials = ["RainbowPrism", "StarCrystal", "MagicBomb", "RocketHorizontal", "RocketVertical"]
+    private let specials = ["HeartlightWrappedJewel", "PrismaticSurge", "HeartlightOverdrive", "RainbowPrism", "StarCrystal", "MagicBomb", "RocketHorizontal", "RocketVertical"]
     private let blockers = ["IceBlocker", "ChainLock", "MossStone", "HoneyBlock", "ThornVine", "BlossomObjective", "GiftChest"]
     private let uiAssets = ["PlayButton", "ContinueButton", "StarReward", "HeartCurrency", "CoinCurrency", "CrystalCurrency", "RewardChest"]
 

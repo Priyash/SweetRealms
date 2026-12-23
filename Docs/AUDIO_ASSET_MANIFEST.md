@@ -87,3 +87,11 @@ The app has separate music, SFX and realm ambience toggles/volumes. The realm am
 **Automated pack gate:** `Tools/Audio/validate_audio_pack.py` validates all 26 stems before and after encoding, including duration, mono PCM format, 22.05 kHz sample rate, clipping, loop-edge fades, AAC codec, channel count and encoded duration.
 
 **Final audio gate remains open:** review the produced tracks by listening, not only by checking file existence. Perform iPhone speaker/headphone listening, loop-boundary checks, volume balance, interruptions, mute behavior and a frequency fatigue review before calling the audio milestone finished.
+
+## Power-ups & Magical VFX 2.0
+
+- `wrapped_jewel.m4a`: warm descending-to-rising crystal burst with a gold chime tail.
+- `overdrive.m4a`: layered rising harmonic surge reserved for actual chained special activations and deep cascades.
+
+Both cues are generated deterministically, follow the independent effects-volume setting and are included in the validated AAC/M4A pack. Final physical-device listening, loudness balance and loop/event review remain required.
+

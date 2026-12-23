@@ -14,6 +14,8 @@ enum GameAudioEvent: String {
     case blockerBreak = "blocker_break"
     case hammer = "hammer"
     case prism = "prism"
+    case wrappedJewel = "wrapped_jewel"
+    case overdrive = "overdrive"
     case shuffle = "shuffle"
     case victory = "victory"
     case defeat = "defeat"

@@ -10,6 +10,7 @@ EXPECTED_DURATIONS = {
     "emerald_ambience":20.0, "crystal_ambience":20.0, "celestial_ambience":20.0, "atlas_ambience":20.0,
     "swap":.34, "invalid_move":.22, "match_3":.62, "match_4":.78, "match_5":1.0,
     "cascade":.8, "blocker_hit":.32, "blocker_break":.75, "hammer":.5, "prism":.95,
+    "wrapped_jewel":.88, "overdrive":1.25,
     "shuffle":.72, "victory":1.5, "defeat":1.0, "reward":.85, "level_select":.28,
     "level_launch":.55, "star_award":.9, "restoration":1.4, "chapter_transition":1.8,
 }

@@ -100,6 +100,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["YOUR NEXT CHALLENGE"].waitForExistence(timeout: 8),
                       "Selecting a level must show the illustrated level-start briefing.")
         XCTAssertTrue(app.staticTexts["REALM OBJECTIVES"].exists)
+        XCTAssertTrue(app.staticTexts["WRAPPED"].exists)
+        XCTAssertTrue(app.staticTexts["PRISMATIC"].exists)
+        XCTAssertTrue(app.staticTexts["OVERDRIVE"].exists)
         XCTAssertTrue(app.buttons["levelStart.play"].exists)
         attachVisualPreview(of: app, named: "03-level-start-briefing")
         app.buttons["levelStart.play"].tap()
@@ -186,7 +189,11 @@ final class GameplaySmokeTests: XCTestCase {
         attachVisualPreview(of: app, named: "05-heartlight-codex-gems")
 
         app.buttons["collection.tab.specials"].tap()
-        XCTAssertTrue(app.staticTexts["Rainbow Prism"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Heartlight Wrapped Jewel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Prismatic Surge"].exists)
+        XCTAssertTrue(app.staticTexts["Heartlight Overdrive"].exists)
+        XCTAssertTrue(app.staticTexts["Rainbow Prism"].exists)
+        attachVisualPreview(of: app, named: "05-heartlight-powerups-codex")
 
         app.buttons["collection.tab.companion"].tap()
         XCTAssertTrue(app.staticTexts["SPARK"].waitForExistence(timeout: 5))

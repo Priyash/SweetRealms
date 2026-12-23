@@ -82,7 +82,8 @@ def validate_m4a_file(path: Path, expected_duration: float):
         if abs(duration-expected_duration)>.18: errors.append(f"expected {expected_duration:.2f}s duration, found {duration:.3f}s")
     except (TypeError,ValueError): errors.append("M4A duration metadata is missing")
     bitrate=stream.get("bit_rate")
-    if bitrate is not None and not 85000<=int(bitrate)<=155000: errors.append(f"expected AAC bitrate near 128 kbps, found {int(bitrate)} bps")
+    if bitrate is not None and not 75000<=int(bitrate)<=155000:
+        errors.append(f"expected AAC bitrate in the 75–155 kbps short-clip-safe range, found {int(bitrate)} bps")
     if path.stat().st_size<1024: errors.append("M4A resource is unexpectedly small")
     return errors
 

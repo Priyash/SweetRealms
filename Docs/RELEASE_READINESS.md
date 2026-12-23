@@ -1,6 +1,6 @@
 # Sweet Realms — Production Release Readiness
 
-**Assessment date:** 2026-12-18  
+**Assessment date:** 2026-12-23  
 **Release status:** Not approved for App Store submission. Phase 1 device priority is iPhone 17 / 17e and iPhone 18 Pro / Pro Max. Simulator CI is not physical-device certification.
 
 ## Evidence-based status
@@ -8,7 +8,7 @@
 | Area | Current evidence | Release status |
 |---|---|---|
 | GameCore rules | Seeded tests; stable legal-move enumeration; two-policy campaign experiment; namespaced immutable gem IDs; legacy-save migration; forced cutoff-recovery and identity-preservation tests added in follow-on branch | Pending exact-head CI; exhaustive interaction matrix remains |
-| iOS build | Four iOS 27.2 simulator jobs (iPhone 17, 17e, 18 Pro and 18 Pro Max) build, install and launch | Passing in CI; physical devices not verified |
+| iOS build | CI workflow builds the PR on the canonical iPhone 18 Pro Max simulator and retains the four-device matrix for main/manual dispatch | Current exact-head run is queued/pending; physical devices not verified |
 | SpriteKit rendering | Gem nodes indexed by immutable identity; board checkpoints diff survivor positions and animate refill entry; interruption/resize snaps to authoritative engine state | Pending exact-head simulator UI validation and physical-device profiling |
 | Progress persistence | Active board, blockers, score, moves, level, objectives, status, seeded RNG and namespaced gem identity allocator are encoded; engine decoding migrates pre-identity saves | Local relaunch recovery merged in PR #8; identity migration awaits follow-on CI. Cloud/cross-device recovery remains outstanding |
 | StoreKit | StoreKit 2 verification, entitlement refresh and restore plumbing | Not release-verified; sandbox matrix and server transaction recovery required |
@@ -17,7 +17,7 @@
 | Privacy | First-party privacy manifest present; UMP consent flow and conditional privacy-options UI integrated; no analytics provider enabled | Not complete; third-party SDK data review, approved policy, App Privacy answers and regional UMP validation required |
 | Content | 30 named campaign stages; fixed-seed mechanics stress and first-legal/objective-greedy policy experiments | Simulation evidence is mechanical only; human playtesting and tuning remain required |
 | Accessibility | Board, booster and hint controls have accessible labels/identifiers in follow-on branch | Partial implementation only; full VoiceOver, contrast and Dynamic Type audit remains |
-| Art/audio | Audio event routing, persisted settings and asset manifest merged in PR #10; no audio files included | Not complete; original/licensed sound, music, final art and device listening tests remain |
+| Art/audio | 26 generated AAC music/ambience/SFX resources; deterministic source generator; audio validation; dedicated portrait Atlas SVG planes, separate landscape Gameplay packs and wide RealmPreview assets; protected legacy menu backdrop retained | Automated geometry and audio validation pending exact-head CI; vector compositions still require reference comparison, provenance verification, simulator/device review and named human approval; physical listening/mix review remains |
 | Release operations | CI exists; no release signing, TestFlight, crash monitoring or support operations evidence | Not complete |
 
 ## P0 — Required before external TestFlight
@@ -83,3 +83,12 @@ A release gate is complete only when there is reproducible evidence (automated t
 - Server-authoritative wallet contract and StoreKit sandbox matrix: Docs/SERVER_AUTHORITATIVE_WALLET.md. Backend and App Store Connect credentials are not present.
 - UMP consent, privacy inventory and TestFlight operations checklist: Docs/PRIVACY_CONSENT_AND_TESTFLIGHT.md. Consent and production release gates remain incomplete.
 - Local consumable grant delivery is transaction-ID idempotent in the player-journey milestone; it does not replace a server-authoritative wallet.
+
+
+## 2026-12-23 milestone update
+
+- The campaign atlas now has a dedicated portrait namespace: 12 SVG planes across Emerald, Crystal and Celestial, with a shared 864 × 2048 design viewBox per realm. Three dedicated wide RealmPreview assets are wired to the level-start hero, collection cards and campaign launcher thumbnail.
+- Gameplay now has a separate 12-asset landscape namespace. The legacy realm assets remain available to the approved Game Menu and Settings backdrop, which was not redirected during the atlas correction.
+- The CI art validator now checks the portrait Atlas namespace. A separate namespace contract test verifies Atlas/Gameplay geometry, aligned planes, legacy asset preservation and consumer routing.
+- The audio validator now accepts realistic AAC variable-bitrate readings for short effects while retaining a lower bound; regression tests cover the observed 81,373 bps clip and a below-floor rejection.
+- These changes are source-level progress, not release approval. The exact-head PR CI run and all manual/device/StoreKit/privacy/TestFlight gates remain outstanding.

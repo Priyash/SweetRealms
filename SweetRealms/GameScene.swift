@@ -5,7 +5,18 @@ import GameCore
 private enum GemTextureFactory {
     static let textures: [GemKind: SKTexture] = {
         Dictionary(uniqueKeysWithValues: GemKind.allCases.map { kind in
-            let image = renderGem(kind)
+            let assetName: String
+            switch kind {
+            case .ruby: assetName = "Ruby"
+            case .sapphire: assetName = "Sapphire"
+            case .emerald: assetName = "Emerald"
+            case .citrine: assetName = "Citrine"
+            case .amethyst: assetName = "Amethyst"
+            case .pearl: assetName = "Pearl"
+            }
+            // Production art takes precedence; the vector renderer remains a safe
+            // fallback while optional platform-specific exports are being delivered.
+            let image = UIImage(named: assetName) ?? renderGem(kind)
             let texture = SKTexture(image: image)
             texture.filteringMode = .linear
             texture.usesMipmaps = true
@@ -189,7 +200,19 @@ final class GameScene: SKScene {
     var onTurnAnimationSettled: (() -> Void)?
     var isTurnAnimating: Bool { isAnimatingTurn }
     var isReadyForUITestTurn: Bool {
-        view != nil && !isPaused && gemNodes.count == GameEngine.size * GameEngine.size
+        view != nil && !isPaused && size.width > 0 && size.height > 0 && session != nil
+    }
+
+    /// True only after SpriteKit has materialized every board cell used by
+    /// animateSwap's coordinate-based node lookup.
+    var hasRenderedBoardForUITestTurn: Bool {
+        guard isReadyForUITestTurn else { return false }
+        for row in 0..<GameEngine.size {
+            for column in 0..<GameEngine.size {
+                guard childNode(withName: "gem-\(row)-\(column)") != nil else { return false }
+            }
+        }
+        return true
     }
     private var firstTouch: GridPoint?
     private var selectionNode: SKShapeNode?
@@ -462,50 +485,100 @@ final class GameScene: SKScene {
         node.addChild(sprite)
 
         if gem.power != .none {
-            let badge = SKShapeNode(circleOfRadius: cell * 0.13)
-            badge.position = CGPoint(x: cell * 0.24, y: -cell * 0.25)
-            badge.fillColor = UIColor(red: 1, green: 0.88, blue: 0.35, alpha: 1)
-            badge.strokeColor = .white
-            badge.lineWidth = 1.5
-            badge.glowWidth = 5
-            badge.zPosition = 3
-            node.addChild(badge)
-            let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-            label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
-            label.fontSize = cell * 0.18
-            label.fontColor = .white
-            label.verticalAlignmentMode = .center
-            label.position = badge.position
-            label.zPosition = 4
-            node.addChild(label)
+            let assetName: String
+            switch gem.power {
+            case .none: assetName = ""
+            case .row: assetName = "RocketHorizontal"
+            case .column: assetName = "RocketVertical"
+            case .prism: assetName = "RainbowPrism"
+            case .bomb: assetName = "MagicBomb"
+            }
+            if let image = UIImage(named: assetName) {
+                let power = SKSpriteNode(texture: SKTexture(image: image))
+                power.size = CGSize(width: cell * 0.48, height: cell * 0.48)
+                power.position = CGPoint(x: cell * 0.25, y: -cell * 0.25)
+                power.zPosition = 4
+                node.addChild(power)
+            } else {
+                let badge = SKShapeNode(circleOfRadius: cell * 0.13)
+                badge.position = CGPoint(x: cell * 0.24, y: -cell * 0.25)
+                badge.fillColor = UIColor(red: 1, green: 0.88, blue: 0.35, alpha: 1)
+                badge.strokeColor = .white
+                badge.lineWidth = 1.5
+                badge.glowWidth = 5
+                badge.zPosition = 3
+                node.addChild(badge)
+                let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+                label.text = gem.power == .prism ? "✦" : (gem.power == .bomb ? "✹" : "✧")
+                label.fontSize = cell * 0.18
+                label.fontColor = .white
+                label.verticalAlignmentMode = .center
+                label.position = badge.position
+                label.zPosition = 4
+                node.addChild(label)
+            }
         }
     }
 
     private func addBlocker(_ hitPoints: Int, at point: GridPoint, rect: CGRect) {
+        // GameCore currently models blockers as shared hit-point obstacles.
+        // Give each cell a stable themed material while preserving the same rules.
+        let appearances = ["IceBlocker", "ChainLock", "MossStone", "HoneyBlock", "ThornVine"]
+        let appearanceIndex = (point.row * 3 + point.column + (session?.level ?? 1) / 3) % appearances.count
+        let appearance = appearances[appearanceIndex]
+        let existing = blockerNodes[point]
+        let needsRebuild = existing == nil
+            || existing?.userData?["appearance"] as? String != appearance
+            || existing?.userData?["hitPoints"] as? Int != hitPoints
+
         let node: SKNode
-        if let existing = blockerNodes[point] {
+        if let existing, !needsRebuild {
             node = existing
-            if let label = node.childNode(withName: "blocker-hit-points") as? SKLabelNode { label.text = "\(hitPoints)" }
+            if let label = node.childNode(withName: "blocker-hit-points") as? SKLabelNode {
+                label.text = "\(hitPoints)"
+            }
         } else {
+            existing?.removeFromParent()
             node = SKNode()
             node.name = "blocker-\(point.row)-\(point.column)"
-            let ice = SKShapeNode(rect: CGRect(x: -rect.width / 2 + 3, y: -rect.height / 2 + 3, width: rect.width - 6, height: rect.height - 6), cornerRadius: 8)
-            ice.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
-            ice.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
-            ice.lineWidth = 2.2
-            ice.glowWidth = 5
-            ice.zPosition = 5
-            node.addChild(ice)
-            let crack = SKShapeNode()
-            let path = CGMutablePath()
-            path.move(to: CGPoint(x: -rect.width / 2 + 8, y: 8))
-            path.addLine(to: CGPoint(x: 0, y: -4))
-            path.addLine(to: CGPoint(x: rect.width / 2 - 8, y: -rect.height / 2 + 9))
-            crack.path = path
-            crack.strokeColor = UIColor.white.withAlphaComponent(0.7)
-            crack.lineWidth = 2
-            crack.zPosition = 6
-            node.addChild(crack)
+            node.userData = NSMutableDictionary()
+            node.userData?["appearance"] = appearance
+            node.userData?["hitPoints"] = hitPoints
+
+            if let image = UIImage(named: appearance) {
+                let sprite = SKSpriteNode(texture: SKTexture(image: image))
+                sprite.size = CGSize(width: rect.width * 0.96, height: rect.height * 0.96)
+                sprite.zPosition = 5
+                node.addChild(sprite)
+            } else {
+                let fallback = SKShapeNode(rect: CGRect(
+                    x: -rect.width / 2 + 3,
+                    y: -rect.height / 2 + 3,
+                    width: rect.width - 6,
+                    height: rect.height - 6
+                ), cornerRadius: 8)
+                fallback.fillColor = UIColor(red: 0.55, green: 0.88, blue: 1, alpha: 0.58)
+                fallback.strokeColor = UIColor(red: 0.88, green: 0.98, blue: 1, alpha: 0.95)
+                fallback.lineWidth = 2.2
+                fallback.glowWidth = 5
+                fallback.zPosition = 5
+                node.addChild(fallback)
+            }
+
+            if hitPoints <= 1 {
+                let crack = SKShapeNode()
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: -rect.width / 2 + 8, y: 8))
+                path.addLine(to: CGPoint(x: 0, y: -4))
+                path.addLine(to: CGPoint(x: rect.width / 2 - 8, y: -rect.height / 2 + 9))
+                crack.path = path
+                crack.strokeColor = UIColor.white.withAlphaComponent(0.9)
+                crack.lineWidth = 2.6
+                crack.glowWidth = 2
+                crack.zPosition = 6
+                node.addChild(crack)
+            }
+
             let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             label.name = "blocker-hit-points"
             label.text = "\(hitPoints)"
@@ -514,6 +587,7 @@ final class GameScene: SKScene {
             label.verticalAlignmentMode = .center
             label.zPosition = 7
             node.addChild(label)
+
             addChild(node)
             blockerNodes[point] = node
         }
@@ -557,19 +631,56 @@ final class GameScene: SKScene {
         let orderedPoints = points.sorted { ($0.row, $0.column) < ($1.row, $1.column) }
         for (pointIndex, point) in orderedPoints.prefix(18).enumerated() {
             let center = centerPoint(for: point, cell: cell)
-            for index in 0..<3 {
-                let spark = SKShapeNode(circleOfRadius: max(2, cell * 0.032))
+            if let image = UIImage(named: "MatchBurst") {
+                let burst = SKSpriteNode(texture: SKTexture(image: image))
+                burst.position = center
+                burst.size = CGSize(width: cell * 1.18, height: cell * 1.18)
+                burst.alpha = 0.92
+                burst.zPosition = 12
+                addBoundedEffectNode(burst, name: "fx.match-burst")
+                let duration: TimeInterval = 0.30
+                burst.run(.sequence([
+                    .group([
+                        .scale(to: 1.28, duration: duration),
+                        .fadeOut(withDuration: duration),
+                        .rotate(byAngle: .pi / 7, duration: duration)
+                    ]),
+                    .removeFromParent()
+                ]), withKey: "fx.match-burst")
+                continue
+            }
+            let palette: [UIColor] = [
+                UIColor(red: 1, green: 0.96, blue: 0.77, alpha: 1),
+                UIColor(red: 1, green: 0.72, blue: 0.24, alpha: 1),
+                UIColor(red: 0.28, green: 0.94, blue: 1, alpha: 1),
+                UIColor(red: 1, green: 0.35, blue: 0.82, alpha: 1)
+            ]
+            for index in 0..<4 {
+                let radius = max(2.4, cell * (index.isMultiple(of: 2) ? 0.046 : 0.030))
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: 0, y: radius * 1.7))
+                path.addLine(to: CGPoint(x: radius * 0.30, y: radius * 0.30))
+                path.addLine(to: CGPoint(x: radius * 1.7, y: 0))
+                path.addLine(to: CGPoint(x: radius * 0.30, y: -radius * 0.30))
+                path.addLine(to: CGPoint(x: 0, y: -radius * 1.7))
+                path.addLine(to: CGPoint(x: -radius * 0.30, y: -radius * 0.30))
+                path.addLine(to: CGPoint(x: -radius * 1.7, y: 0))
+                path.addLine(to: CGPoint(x: -radius * 0.30, y: radius * 0.30))
+                path.closeSubpath()
+                let spark = SKShapeNode(path: path)
                 spark.position = center
-                spark.fillColor = [UIColor.white, .systemYellow, .systemCyan][index]
-                spark.strokeColor = .clear
-                spark.glowWidth = 4
+                spark.fillColor = palette[(index + pointIndex) % palette.count]
+                spark.strokeColor = .white.withAlphaComponent(0.82)
+                spark.lineWidth = 0.8
+                spark.glowWidth = 5
                 spark.zPosition = 9
-                let angle = CGFloat(index) * (.pi * 2 / 3) + CGFloat(pointIndex % 5) * 0.16
-                let distance = cell * CGFloat(0.15 + Double(pointIndex % 3) * 0.035)
-                let duration: TimeInterval = 0.24
+                let angle = CGFloat(index) * (.pi / 2) + CGFloat(pointIndex % 5) * 0.16
+                let distance = cell * CGFloat(0.18 + Double(pointIndex % 3) * 0.045)
+                let duration: TimeInterval = 0.30
                 let burst = SKAction.group([
                     .moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: duration),
-                    .scale(to: 0.12, duration: duration),
+                    .rotate(byAngle: angle * 0.45, duration: duration),
+                    .scale(to: 0.08, duration: duration),
                     .fadeOut(withDuration: duration)
                 ])
                 addBoundedEffectNode(spark, name: "fx.clear-spark")
@@ -603,6 +714,22 @@ final class GameScene: SKScene {
             .scale(to: 1, duration: duration),
             .moveBy(x: 0, y: reduceMotionEnabled ? 0 : cell * 0.10, duration: duration)
         ])
+        if cascade > 1, let image = UIImage(named: "CascadeBeam") {
+            let beam = SKSpriteNode(texture: SKTexture(image: image))
+            beam.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
+            beam.size = CGSize(width: cell * 2.2, height: boardRect.height * 0.92)
+            beam.alpha = 0.58
+            beam.zPosition = 8
+            addBoundedEffectNode(beam, name: "fx.cascade-beam")
+            let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.34
+            beam.run(.sequence([
+                .group([
+                    .fadeOut(withDuration: duration),
+                    .scale(to: 1.12, duration: duration)
+                ]),
+                .removeFromParent()
+            ]), withKey: "fx.cascade-beam")
+        }
         label.run(.sequence([
             appear,
             .wait(forDuration: reduceMotionEnabled ? 0.08 : 0.18),
@@ -711,23 +838,22 @@ final class GameScene: SKScene {
     @discardableResult
     func performAccessibleSwap(from first: GridPoint, to second: GridPoint, session: GameSession) -> Bool {
         guard !isAnimatingTurn else { return false }
-        let result = session.swap(first, second)
+        // Mark the turn as active before publishing the session mutation. A winning
+        // swap can publish .won synchronously; the SwiftUI status observer must see
+        // the animation lifecycle already active and defer the result overlay.
         let generation = beginTurnAnimation()
-        if result.isValid {
-            GameAudioManager.shared.play(.swap)
-            GameHaptics.impact(result.cascades > 1 ? .heavy : .medium)
-            animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
-                guard let self, generation == self.animationGeneration else { return }
-                self.playResolutionEvents(result.events, generation: generation)
-            }
-        } else {
-            GameAudioManager.shared.play(.invalidMove)
-            animateSwap(from: first, to: second, returning: true, generation: generation) { [weak self] in
-                guard let self else { return }
-                self.finishTurnAnimation(generation: generation)
-            }
+        let result = session.swap(first, second)
+        guard result.isValid else {
+            finishTurnAnimation(generation: generation)
+            return false
         }
-        return result.isValid
+        GameAudioManager.shared.play(.swap)
+        GameHaptics.impact(result.cascades > 1 ? .heavy : .medium)
+        animateSwap(from: first, to: second, returning: false, generation: generation) { [weak self] in
+            guard let self, generation == self.animationGeneration else { return }
+            self.playResolutionEvents(result.events, generation: generation)
+        }
+        return true
     }
 
     /// Executes a VoiceOver-targeted booster only when the scene can accept a turn.
@@ -887,8 +1013,19 @@ final class GameScene: SKScene {
             let recoveryDuration = reduceMotionEnabled ? 0.06 : max(0.18, pendingBoardMotionDuration + 0.04)
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: recoveryDuration)
         case .turnCompleted:
-            if session?.status == .won { GameAudioManager.shared.play(.victory) }
-            else if session?.status == .lost { GameAudioManager.shared.play(.defeat) }
+            if session?.status == .won {
+                GameAudioManager.shared.play(.victory)
+                if session?.victoryMilestoneTitle != nil {
+                    GameAudioManager.shared.play(.restoration)
+                    if [10, 20, 30].contains(session?.level ?? 0) {
+                        GameAudioManager.shared.play(.chapterTransition)
+                    } else {
+                        GameAudioManager.shared.play(.starAward)
+                    }
+                }
+            } else if session?.status == .lost {
+                GameAudioManager.shared.play(.defeat)
+            }
             finishTurnAnimation(generation: generation)
         }
     }
@@ -907,6 +1044,24 @@ final class GameScene: SKScene {
     private func animateSpecialActivations(_ activations: [SpecialActivation]) {
         for activation in activations {
             guard let node = gemNodes[activation.point] else { continue }
+            let assetName = activation.power == .prism ? "PrismVortex" : "RainbowTrail"
+            if let image = UIImage(named: assetName) {
+                let effect = SKSpriteNode(texture: SKTexture(image: image))
+                effect.position = node.position
+                effect.size = CGSize(width: boardRect.width * 0.78, height: boardRect.height * 0.78)
+                effect.zPosition = node.zPosition + 2
+                effect.alpha = 0.86
+                addBoundedEffectNode(effect, name: "fx.special-combo")
+                let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.42
+                effect.run(.sequence([
+                    .group([
+                        .scale(to: reduceMotionEnabled ? 1.04 : 1.25, duration: duration),
+                        .fadeOut(withDuration: duration),
+                        .rotate(byAngle: reduceMotionEnabled ? 0 : .pi / 4, duration: duration)
+                    ]),
+                    .removeFromParent()
+                ]), withKey: "fx.special-combo")
+            }
             let pulse = SKAction.sequence([
                 .scale(to: reduceMotionEnabled ? 1.05 : 1.28, duration: reduceMotionEnabled ? 0.02 : 0.07),
                 .scale(to: 1.0, duration: reduceMotionEnabled ? 0.02 : 0.09)
@@ -933,6 +1088,22 @@ final class GameScene: SKScene {
 
     private func emitBlockerBreak(at position: CGPoint) {
         let cell = boardRect.width / CGFloat(GameEngine.size)
+        if let image = UIImage(named: "CrystalBloom") {
+            let bloom = SKSpriteNode(texture: SKTexture(image: image))
+            bloom.position = position
+            bloom.size = CGSize(width: cell * 1.55, height: cell * 1.55)
+            bloom.zPosition = 16
+            bloom.alpha = 0.92
+            addBoundedEffectNode(bloom, name: "fx.crystal-bloom")
+            let duration: TimeInterval = reduceMotionEnabled ? 0.08 : 0.34
+            bloom.run(.sequence([
+                .group([
+                    .scale(to: 1.32, duration: duration),
+                    .fadeOut(withDuration: duration)
+                ]),
+                .removeFromParent()
+            ]), withKey: "fx.crystal-bloom")
+        }
         let distance = reduceMotionEnabled ? cell * 0.12 : cell * 0.42
         let duration: TimeInterval = reduceMotionEnabled ? 0.07 : 0.22
         for index in 0..<6 {

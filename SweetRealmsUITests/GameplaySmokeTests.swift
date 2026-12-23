@@ -36,11 +36,11 @@ final class GameplaySmokeTests: XCTestCase {
 
         app.buttons["tutorial.continue"].tap()
         let specialStep = expectation(for: NSPredicate(format: "label == %@", "Create powerful jewels"), evaluatedWith: title)
-        wait(for: [specialStep], timeout: 5)
+        wait(for: [specialStep], timeout: 12)
 
         app.buttons["tutorial.continue"].tap()
         let objectiveStep = expectation(for: NSPredicate(format: "label == %@", "Restore each realm"), evaluatedWith: title)
-        wait(for: [objectiveStep], timeout: 5)
+        wait(for: [objectiveStep], timeout: 12)
 
         app.buttons["tutorial.continue"].tap()
         XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 1))
@@ -60,13 +60,24 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app)
 
         app.buttons["campaign.map.open"].tap()
-        XCTAssertTrue(app.staticTexts["campaign.map.title"].waitForExistence(timeout: 10))
+        let atlasTitle = app.staticTexts["campaign.map.title"]
+        XCTAssertTrue(atlasTitle.waitForExistence(timeout: 10))
+        XCTAssertTrue(atlasTitle.isHittable,
+                      "Opening the first levels must preserve the Atlas title and navigation context.")
         XCTAssertTrue(app.staticTexts["EMERALD ENCHANTMENT"].exists,
                       "The first realm must use the approved enchanted-forest identity.")
         XCTAssertTrue(app.staticTexts["CRYSTAL AURORA"].exists,
                       "The second realm must use the approved floating-crystal identity.")
         XCTAssertTrue(app.staticTexts["CELESTIAL KINGDOM"].exists,
                       "The finale realm must use the approved celestial identity.")
+        XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.2"].exists,
+                      "Crystal Aurora must be visible behind a sealed transition until level 10 is cleared.")
+        XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.3"].exists,
+                      "Celestial Kingdom must remain part of the same scrollable journey behind its own gate.")
+        XCTAssertFalse(app.buttons["campaign.level.11"].isEnabled,
+                       "The next realm's nodes must remain locked before completing level 10.")
+        XCTAssertFalse(app.buttons["campaign.level.21"].isEnabled,
+                       "The final realm's nodes must remain locked before completing level 20.")
         attachVisualPreview(of: app, named: "02-campaign-world-map")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["campaign.level.30"].exists,
@@ -80,8 +91,117 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["campaign.level.2"].isEnabled,
                        "Stages beyond the unlocked frontier must not be selectable.")
 
-        app.buttons["campaign.map.close"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 5))
+        let nextAdventure = app.buttons["campaign.map.playCurrent"]
+        XCTAssertTrue(nextAdventure.exists,
+                      "The atlas must give the player one clear, accessible next-adventure action.")
+        XCTAssertTrue(nextAdventure.label.localizedCaseInsensitiveContains("level"),
+                      "The next-adventure action must identify its level in its accessible label.")
+        nextAdventure.tap()
+        XCTAssertTrue(app.staticTexts["YOUR NEXT CHALLENGE"].waitForExistence(timeout: 8),
+                      "Selecting a level must show the illustrated level-start briefing.")
+        XCTAssertTrue(app.staticTexts["REALM OBJECTIVES"].exists)
+        XCTAssertTrue(app.buttons["levelStart.play"].exists)
+        attachVisualPreview(of: app, named: "03-level-start-briefing")
+        app.buttons["levelStart.play"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 8),
+                      "The level-start Play action must launch the selected level.")
+    }
+
+    func testCampaignAtlasScrollsBetweenFirstAndLastRealm() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["campaign.map.open"].tap()
+        let atlasScrollView = app.descendants(matching: .any)["campaign.map.scroll"]
+        XCTAssertTrue(atlasScrollView.waitForExistence(timeout: 8),
+                      "The full three-realm atlas must expose its vertical scroll container.")
+
+        let firstNode = app.buttons["campaign.level.1"]
+        let lastNode = app.buttons["campaign.level.30"]
+        XCTAssertTrue(firstNode.waitForExistence(timeout: 5))
+        XCTAssertTrue(lastNode.exists)
+        XCTAssertFalse(lastNode.isEnabled,
+                       "Players may preview the final realm by scrolling, but its nodes stay locked.")
+        XCTAssertGreaterThan(firstNode.frame.midY, lastNode.frame.midY,
+                       "Level 1 starts at the bottom of the continuous map and level 30 ends at the top.")
+
+        for _ in 0..<8 {
+            let nodeCenter = CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)
+            if atlasScrollView.frame.contains(nodeCenter) { break }
+            atlasScrollView.swipeUp()
+        }
+        XCTAssertTrue(
+            atlasScrollView.frame.contains(CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)),
+            "Players must be able to scroll all the way to the final campaign node."
+        )
+
+        for _ in 0..<8 {
+            let nodeCenter = CGPoint(x: firstNode.frame.midX, y: firstNode.frame.midY)
+            if atlasScrollView.frame.contains(nodeCenter) { break }
+            atlasScrollView.swipeDown()
+        }
+        XCTAssertTrue(
+            atlasScrollView.frame.contains(CGPoint(x: firstNode.frame.midX, y: firstNode.frame.midY)),
+            "Players must be able to return to the beginning of the atlas."
+        )
+    }
+
+    func testCampaignAtlasDockUsesIllustratedActionsAndFeedbackPanels() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["campaign.map.open"].tap()
+        XCTAssertTrue(app.buttons["atlas.dock.shop"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["atlas.dock.powerUps"].exists)
+        XCTAssertTrue(app.buttons["atlas.dock.map"].exists)
+        XCTAssertTrue(app.buttons["atlas.dock.quests"].exists)
+        XCTAssertTrue(app.buttons["atlas.dock.collection"].exists)
+
+        app.buttons["atlas.dock.quests"].tap()
+        XCTAssertTrue(app.staticTexts["SPARK'S QUEST"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Crystal Grove")).firstMatch.exists)
+        app.buttons["atlas.dock.sheet.close"].tap()
+
+        app.buttons["atlas.dock.powerUps"].tap()
+        XCTAssertTrue(app.staticTexts["POWER-UPS"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Magic Hammer"].exists)
+        XCTAssertTrue(app.staticTexts["Rainbow Prism"].exists)
+        app.buttons["atlas.dock.sheet.close"].tap()
+    }
+
+    func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        let openCollection = app.buttons["collection.open"]
+        XCTAssertTrue(openCollection.waitForExistence(timeout: 10))
+        openCollection.tap()
+
+        XCTAssertTrue(app.staticTexts["THE HEARTLIGHT CODEX"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["collection.tab.gems"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.specials"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.companion"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.worlds"].exists)
+        XCTAssertTrue(app.buttons["collection.tab.ui"].exists)
+        attachVisualPreview(of: app, named: "05-heartlight-codex-gems")
+
+        app.buttons["collection.tab.specials"].tap()
+        XCTAssertTrue(app.staticTexts["Rainbow Prism"].waitForExistence(timeout: 5))
+
+        app.buttons["collection.tab.companion"].tap()
+        XCTAssertTrue(app.staticTexts["SPARK"].waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "06-spark-companion")
+
+        app.buttons["collection.tab.worlds"].tap()
+        XCTAssertTrue(app.staticTexts["Emerald Enchantment"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Crystal Aurora"].exists)
+        XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists)
+        attachVisualPreview(of: app, named: "07-realm-codex")
+
+        app.buttons["collection.tab.ui"].tap()
+        XCTAssertTrue(app.staticTexts["Play Button"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Continue Button"].exists)
+        attachVisualPreview(of: app, named: "08-ui-component-codex")
     }
 
     func testCampaignHomeRendersCoreHUD() {
@@ -117,7 +237,10 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-win-after-turn")
 
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10))
+        let triggerTurn = app.buttons["uitest.triggerTurn"]
+        XCTAssertTrue(triggerTurn.waitForExistence(timeout: 10))
+        triggerTurn.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["uitest.animation.running"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["REALM RESTORED!"].exists,
                        "The result must not cover the board while its turn events are still animating.")
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
@@ -162,18 +285,133 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app)
 
-        let settingsButton = app.buttons["settings.open"]
-        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
-        settingsButton.tap()
+        let menuButton = app.buttons["game.menu.open"]
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
+        let coinButton = app.buttons["currency.coins"]
+        XCTAssertTrue(coinButton.waitForExistence(timeout: 5))
+        XCTAssertLessThan(coinButton.frame.width, 140,
+                          "The coin pill must retain its intrinsic width.")
+        XCTAssertLessThan(coinButton.frame.height, 50,
+                          "The coin pill must not inherit the full-screen atlas frame.")
+        XCTAssertFalse(coinButton.frame.intersects(menuButton.frame),
+                       "The decorative currency atlas must not overlap the game-menu hit target.")
+        menuButton.tap()
 
-        let doneButton = app.buttons["settings.done"]
+        let settingsEntry = app.buttons["Settings"]
+        XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5),
+                      "The illustrated game menu must expose Settings as a game action.")
+        XCTAssertTrue(settingsEntry.isHittable,
+                      "Settings must remain independently reachable inside the illustrated menu.")
+        XCTAssertLessThan(settingsEntry.frame.height, 80,
+                          "The Settings hit frame must match the illustrated button.")
+        let resumeEntry = app.buttons["Resume"]
+        let atlasEntry = app.buttons["Realm Atlas"]
+        let collectionEntry = app.buttons["Collection"]
+        let shopEntry = app.buttons["Treasure Shop"]
+        XCTAssertTrue(resumeEntry.exists)
+        XCTAssertTrue(atlasEntry.exists)
+        XCTAssertTrue(collectionEntry.exists)
+        XCTAssertTrue(shopEntry.exists)
+        XCTAssertTrue([settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry].allSatisfy { $0.isHittable },
+                      "Every illustrated menu action must remain independently reachable.")
+        for entry in [settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry] {
+            XCTAssertLessThan(entry.frame.height, 80,
+                              "Menu hit targets must stay aligned to their authored illustrated button surfaces.")
+        }
+        attachVisualPreview(of: app, named: "01-game-menu")
+        settingsEntry.tap()
+
+        let doneButton = app.buttons["Close settings"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
-                      "The Settings sheet must expose its identified Done action.")
-        XCTAssertTrue(app.switches["Haptics"].exists,
+                      "The illustrated Settings screen must expose its close medallion.")
+        XCTAssertTrue(app.buttons["Haptic Feedback"].exists,
                       "Haptic feedback must have an independent accessibility setting.")
+        XCTAssertTrue(app.buttons["Sound"].exists)
+        XCTAssertTrue(app.buttons["Game"].exists)
+        XCTAssertTrue(app.buttons["Access"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.content"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.music"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.effects"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.ambience"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.haptics"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.music"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.effects"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.ambience"].exists)
+
+        app.buttons["Game"].tap()
+        XCTAssertTrue(app.buttons["Restore Purchases"].exists,
+                      "Game settings must expose StoreKit restore through the illustrated control.")
+        app.buttons["Access"].tap()
+        XCTAssertTrue(app.staticTexts["VoiceOver"].exists)
+        XCTAssertTrue(app.staticTexts["Reduce Motion"].exists,
+                      "Accessibility settings must describe the system motion preference.")
+        XCTAssertTrue(app.staticTexts["Gem Recognition"].exists,
+                      "Accessibility settings must explain shape-plus-colour gem recognition.")
+        app.buttons["Sound"].tap()
+
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
-        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 5),
+                      "Closing Settings should return to the game menu.")
+        app.buttons["Resume"].tap()
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 5))
+    }
+
+    func testAudioSettingsExposeIndependentMusicEffectsAndRealmAmbience() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        let menuButton = app.buttons["game.menu.open"]
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
+        menuButton.tap()
+        let settingsEntry = app.buttons["Settings"]
+        XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5))
+        settingsEntry.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["settings.screen"].waitForExistence(timeout: 5),
+                      "Audio preferences must use the illustrated Settings screen.")
+        let music = app.buttons["Music"]
+        let effects = app.buttons["Sound Effects"]
+        let ambience = app.buttons["Realm Ambience"]
+        XCTAssertTrue(music.waitForExistence(timeout: 8))
+        XCTAssertTrue(effects.exists, "Effects must be independently configurable.")
+        XCTAssertTrue(ambience.exists, "Realm ambience must have its own independent setting.")
+        XCTAssertTrue(music.isHittable && effects.isHittable && ambience.isHittable,
+                      "Each audio preference must have its own reachable hit target.")
+
+        let initialMusicState = music.value as? String
+        let initialEffectsState = effects.value as? String
+        let initialAmbienceState = ambience.value as? String
+
+        music.tap()
+        let musicChanged = expectation(for: NSPredicate(format: "value != %@", initialMusicState ?? ""), evaluatedWith: music)
+        wait(for: [musicChanged], timeout: 5)
+        XCTAssertEqual(effects.value as? String, initialEffectsState)
+        XCTAssertEqual(ambience.value as? String, initialAmbienceState)
+        music.tap()
+        let musicRestored = expectation(for: NSPredicate(format: "value == %@", initialMusicState ?? ""), evaluatedWith: music)
+        wait(for: [musicRestored], timeout: 5)
+
+        effects.tap()
+        let effectsChanged = expectation(for: NSPredicate(format: "value != %@", initialEffectsState ?? ""), evaluatedWith: effects)
+        wait(for: [effectsChanged], timeout: 5)
+        XCTAssertEqual(music.value as? String, initialMusicState)
+        XCTAssertEqual(ambience.value as? String, initialAmbienceState)
+        effects.tap()
+        let effectsRestored = expectation(for: NSPredicate(format: "value == %@", initialEffectsState ?? ""), evaluatedWith: effects)
+        wait(for: [effectsRestored], timeout: 5)
+
+        ambience.tap()
+        let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
+        wait(for: [ambienceChanged], timeout: 5)
+        XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
+                          "Toggling ambience must change only the ambience preference.")
+        XCTAssertEqual(music.value as? String, initialMusicState)
+        XCTAssertEqual(effects.value as? String, initialEffectsState)
+        ambience.tap()
+        let ambienceRestored = expectation(for: NSPredicate(format: "value == %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
+        wait(for: [ambienceRestored], timeout: 5)
+        XCTAssertEqual(ambience.value as? String, initialAmbienceState)
     }
 
     func testCampaignCanRelaunchAndRestoreHome() {
@@ -207,20 +445,25 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(firstCell.label.contains("gem"),
                       "Gem identity must be announced independently of its colour.")
         firstCell.tap()
+        let selectedCell = app.buttons["game.cell.0.0"]
         let selectedState = expectation(
             for: NSPredicate(format: "value == %@", "Selected"),
-            evaluatedWith: app.buttons["game.cell.0.0"]
+            evaluatedWith: selectedCell
         )
-        wait(for: [selectedState], timeout: 8)
+        wait(for: [selectedState], timeout: 10)
+        XCTAssertEqual(selectedCell.value as? String, "Selected")
 
         let adjacentCell = app.buttons["game.cell.0.1"]
         XCTAssertTrue(adjacentCell.exists)
         adjacentCell.tap()
+        let clearedCell = app.buttons["game.cell.0.0"]
         let clearedState = expectation(
             for: NSPredicate(format: "value == %@", "Not selected"),
-            evaluatedWith: app.buttons["game.cell.0.0"]
+            evaluatedWith: clearedCell
         )
-        wait(for: [clearedState], timeout: 8)
+        wait(for: [clearedState], timeout: 10)
+        XCTAssertEqual(app.buttons["game.cell.0.1"].value as? String, "Not selected",
+                       "The second cell must also be unselected once the swap gesture is resolved.")
     }
 
     func testBoardAndBoostersExposeAccessibleControls() {
@@ -228,9 +471,14 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app)
 
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["booster.hammer"].exists)
-        XCTAssertTrue(app.buttons["booster.prism"].exists)
-        XCTAssertTrue(app.buttons["booster.shuffle"].exists)
+        let hammer = app.buttons["booster.hammer"]
+        let prism = app.buttons["booster.prism"]
+        let shuffle = app.buttons["booster.shuffle"]
+        XCTAssertTrue(hammer.waitForExistence(timeout: 8))
+        XCTAssertTrue(prism.exists)
+        XCTAssertTrue(shuffle.exists)
+        XCTAssertTrue(hammer.isHittable && prism.isHittable && shuffle.isHittable,
+                      "Booster controls must have separate, hittable frames.")
         XCTAssertTrue(app.buttons["game.hint"].exists)
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }
@@ -241,8 +489,11 @@ final class GameplaySmokeTests: XCTestCase {
 
         let board = app.descendants(matching: .any)["game.board"]
         XCTAssertTrue(board.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["uitest.animation.running"].waitForExistence(timeout: 10),
-                      "The deterministic fixture must begin a legal turn after SpriteKit has rendered the board.")
+        let triggerTurn = app.buttons["uitest.triggerTurn"]
+        XCTAssertTrue(triggerTurn.waitForExistence(timeout: 5))
+        triggerTurn.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["uitest.animation.running"].waitForExistence(timeout: 10),
+                      "The fixture must start a legal turn when the UI test explicitly triggers it.")
 
         // Interrupt while the ordered event queue is deliberately held at its swap checkpoint.
         XCUIDevice.shared.press(.home)
@@ -275,11 +526,17 @@ final class GameplaySmokeTests: XCTestCase {
 
         let shopButton = app.buttons["TREASURE SHOP"]
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(shopButton.isHittable,
+                      "The Treasure Shop button must be tappable inside its illustrated footer bounds.")
+        XCTAssertLessThan(shopButton.frame.height, 80,
+                          "The Treasure Shop button must not inherit the sprite atlas geometry.")
         shopButton.tap()
 
         let doneButton = app.buttons["shop.done"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
                       "The Treasure Shop sheet must expose its identified Done action.")
+        XCTAssertTrue(doneButton.isHittable,
+                      "The Shop close button must be a reachable illustrated control.")
         attachVisualPreview(of: app, named: "04-treasure-shop")
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))

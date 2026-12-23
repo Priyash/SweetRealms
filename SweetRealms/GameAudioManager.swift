@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import Foundation
 import UIKit
 
@@ -17,27 +18,49 @@ enum GameAudioEvent: String {
     case victory = "victory"
     case defeat = "defeat"
     case reward = "reward"
+    case levelSelect = "level_select"
+    case levelLaunch = "level_launch"
+    case starAward = "star_award"
+    case restoration = "restoration"
+    case chapterTransition = "chapter_transition"
 }
 
 @MainActor
-final class GameAudioManager {
+final class GameAudioManager: ObservableObject {
     static let shared = GameAudioManager()
 
     private let defaults = UserDefaults.standard
     private var players: [AVAudioPlayer] = []
     private var musicPlayer: AVAudioPlayer?
+    private var ambiencePlayer: AVAudioPlayer?
     private var interruptionObserver: NSObjectProtocol?
+    private var currentMusicTrack = "realm_theme"
+    private var currentAmbienceTrack = "atlas_ambience"
+    private var retiringMusicPlayers: [AVAudioPlayer] = []
+    private var retiringAmbiencePlayers: [AVAudioPlayer] = []
+    private var musicFadeTask: Task<Void, Never>?
+    private var ambienceFadeTask: Task<Void, Never>?
+    private let trackTransitionDuration: TimeInterval = 0.75
 
-    var effectsEnabled: Bool {
-        get { defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "sr.audio.effects.enabled"); if !newValue { players.forEach { $0.stop() }; players.removeAll() } }
+    @Published var effectsEnabled: Bool {
+        didSet {
+            defaults.set(effectsEnabled, forKey: "sr.audio.effects.enabled")
+            if !effectsEnabled {
+                players.forEach { $0.stop() }
+                players.removeAll()
+            }
+        }
     }
 
-    var musicEnabled: Bool {
-        get { defaults.object(forKey: "sr.audio.music.enabled") as? Bool ?? true }
-        set {
-            defaults.set(newValue, forKey: "sr.audio.music.enabled")
-            if newValue { resumeMusicIfAvailable() } else { musicPlayer?.pause() }
+    @Published var musicEnabled: Bool {
+        didSet {
+            defaults.set(musicEnabled, forKey: "sr.audio.music.enabled")
+            if musicEnabled {
+                resumeMusicIfAvailable()
+            } else {
+                musicPlayer?.pause()
+                stopRetiringMusicPlayers()
+            }
         }
     }
 
@@ -46,16 +69,45 @@ final class GameAudioManager {
         set { let value = min(1, max(0, newValue)); defaults.set(value, forKey: "sr.audio.effects.volume"); players.forEach { $0.volume = value } }
     }
 
+    @Published var ambienceEnabled: Bool {
+        didSet {
+            defaults.set(ambienceEnabled, forKey: "sr.audio.ambience.enabled")
+            // Audio asset lookup and player preparation are optional work.
+            // Keep the SwiftUI switch state update responsive.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if self.ambienceEnabled {
+                    self.startAmbience(named: self.currentAmbienceTrack)
+                } else {
+                    self.ambiencePlayer?.pause()
+                    self.stopRetiringAmbiencePlayers()
+                }
+            }
+        }
+    }
+
+    var ambienceVolume: Float {
+        get { defaults.object(forKey: "sr.audio.ambience.volume") as? Float ?? 0.28 }
+        set {
+            let value = min(1, max(0, newValue))
+            defaults.set(value, forKey: "sr.audio.ambience.volume")
+            ambiencePlayer?.setVolume(value, fadeDuration: 0.12)
+        }
+    }
+
     var musicVolume: Float {
         get { defaults.object(forKey: "sr.audio.music.volume") as? Float ?? 0.45 }
         set {
             let value = min(1, max(0, newValue))
             defaults.set(value, forKey: "sr.audio.music.volume")
-            musicPlayer?.volume = value
+            musicPlayer?.setVolume(value, fadeDuration: 0.12)
         }
     }
 
     private init() {
+        effectsEnabled = defaults.object(forKey: "sr.audio.effects.enabled") as? Bool ?? true
+        musicEnabled = defaults.object(forKey: "sr.audio.music.enabled") as? Bool ?? true
+        ambienceEnabled = defaults.object(forKey: "sr.audio.ambience.enabled") as? Bool ?? true
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(),
@@ -63,9 +115,22 @@ final class GameAudioManager {
         ) { [weak self] notification in
             guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let options = AVAudioSession.InterruptionOptions(rawValue: rawOptions)
             Task { @MainActor in
-                if type == .ended { self?.resumeMusicIfAvailable() }
-                else { self?.musicPlayer?.pause() }
+                switch type {
+                case .began:
+                    self?.musicPlayer?.pause()
+                    self?.ambiencePlayer?.pause()
+                case .ended:
+                    // The system may end an interruption without granting the
+                    // session permission to resume. Respect that decision.
+                    if options.contains(.shouldResume) {
+                        self?.resumeMusicIfAvailable()
+                    }
+                @unknown default:
+                    break
+                }
             }
         }
     }
@@ -83,28 +148,207 @@ final class GameAudioManager {
         play(gemCount >= 5 ? .matchFive : (gemCount == 4 ? .matchFour : .matchThree))
     }
 
+    func trackForCurrentLevel(_ level: Int) -> String {
+        switch level {
+        case 1...10: return "emerald_theme"
+        case 11...20: return "crystal_theme"
+        default: return "celestial_theme"
+        }
+    }
+
     func startMusic(named track: String) {
-        guard musicEnabled, let url = audioURL(named: track) else { return }
-        do {
-            let player = try AVAudioPlayer(contentsOf: url)
-            player.numberOfLoops = -1
-            player.volume = musicVolume
-            player.prepareToPlay()
-            player.play()
-            musicPlayer = player
-        } catch {
+        let trackChanged = currentMusicTrack != track
+
+        guard musicEnabled else {
+            currentMusicTrack = track
+            musicPlayer?.stop()
             musicPlayer = nil
+            stopRetiringMusicPlayers()
+            startAmbience(named: ambienceForMusicTrack(track))
+            return
+        }
+
+        guard let url = audioURL(named: track) else {
+            currentMusicTrack = track
+            musicPlayer?.stop()
+            musicPlayer = nil
+            stopRetiringMusicPlayers()
+            startAmbience(named: ambienceForMusicTrack(track))
+            return
+        }
+
+        // Level changes inside one realm must not restart the same score.
+        if !trackChanged, let musicPlayer {
+            if !musicPlayer.isPlaying { musicPlayer.play() }
+            musicPlayer.setVolume(musicVolume, fadeDuration: 0.15)
+            startAmbience(named: ambienceForMusicTrack(track))
+            return
+        }
+
+        do {
+            let nextPlayer = try AVAudioPlayer(contentsOf: url)
+            nextPlayer.numberOfLoops = -1
+            nextPlayer.volume = 0
+            nextPlayer.prepareToPlay()
+            nextPlayer.play()
+
+            if let outgoingPlayer = musicPlayer, outgoingPlayer.isPlaying {
+                outgoingPlayer.setVolume(0, fadeDuration: trackTransitionDuration)
+                retiringMusicPlayers.append(outgoingPlayer)
+            } else {
+                musicPlayer?.stop()
+            }
+
+            currentMusicTrack = track
+            musicPlayer = nextPlayer
+            nextPlayer.setVolume(musicVolume, fadeDuration: trackTransitionDuration)
+            scheduleMusicRetirement()
+        } catch {
+            // A failed optional transition leaves the currently playing score
+            // intact; an audio error must never interrupt the game.
+        }
+
+        // Ambience remains an independent layer when music is muted.
+        startAmbience(named: ambienceForMusicTrack(track))
+    }
+
+    func startAmbience(named track: String) {
+        let trackChanged = currentAmbienceTrack != track
+
+        guard ambienceEnabled else {
+            currentAmbienceTrack = track
+            ambiencePlayer?.stop()
+            ambiencePlayer = nil
+            stopRetiringAmbiencePlayers()
+            return
+        }
+
+        guard let url = audioURL(named: track) else {
+            currentAmbienceTrack = track
+            ambiencePlayer?.stop()
+            ambiencePlayer = nil
+            stopRetiringAmbiencePlayers()
+            return
+        }
+
+        if !trackChanged, let ambiencePlayer {
+            if !ambiencePlayer.isPlaying { ambiencePlayer.play() }
+            ambiencePlayer.setVolume(ambienceVolume, fadeDuration: 0.15)
+            return
+        }
+
+        do {
+            let nextPlayer = try AVAudioPlayer(contentsOf: url)
+            nextPlayer.numberOfLoops = -1
+            nextPlayer.volume = 0
+            nextPlayer.prepareToPlay()
+            nextPlayer.play()
+
+            if let outgoingPlayer = ambiencePlayer, outgoingPlayer.isPlaying {
+                outgoingPlayer.setVolume(0, fadeDuration: trackTransitionDuration)
+                retiringAmbiencePlayers.append(outgoingPlayer)
+            } else {
+                ambiencePlayer?.stop()
+            }
+
+            currentAmbienceTrack = track
+            ambiencePlayer = nextPlayer
+            nextPlayer.setVolume(ambienceVolume, fadeDuration: trackTransitionDuration)
+            scheduleAmbienceRetirement()
+        } catch {
+            // Keep the previous bed active if the next optional ambience fails.
+        }
+    }
+
+    private func ambienceForMusicTrack(_ track: String) -> String {
+        switch track {
+        case "emerald_theme": return "emerald_ambience"
+        case "crystal_theme": return "crystal_ambience"
+        case "celestial_theme": return "celestial_ambience"
+        default: return "atlas_ambience"
         }
     }
 
     func stopMusic() {
         musicPlayer?.stop()
         musicPlayer = nil
+        ambiencePlayer?.stop()
+        ambiencePlayer = nil
+        stopRetiringMusicPlayers()
+        stopRetiringAmbiencePlayers()
+    }
+
+    func pauseMusic() {
+        musicPlayer?.pause()
+        ambiencePlayer?.pause()
+        retiringMusicPlayers.forEach { $0.pause() }
+        retiringAmbiencePlayers.forEach { $0.pause() }
+    }
+
+    private func scheduleMusicRetirement() {
+        guard !retiringMusicPlayers.isEmpty else { return }
+        musicFadeTask?.cancel()
+        musicFadeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.retiringMusicPlayers.forEach { $0.stop() }
+            self.retiringMusicPlayers.removeAll()
+            self.musicFadeTask = nil
+        }
+    }
+
+    private func scheduleAmbienceRetirement() {
+        guard !retiringAmbiencePlayers.isEmpty else { return }
+        ambienceFadeTask?.cancel()
+        ambienceFadeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.retiringAmbiencePlayers.forEach { $0.stop() }
+            self.retiringAmbiencePlayers.removeAll()
+            self.ambienceFadeTask = nil
+        }
+    }
+
+    private func stopRetiringMusicPlayers() {
+        musicFadeTask?.cancel()
+        musicFadeTask = nil
+        retiringMusicPlayers.forEach { $0.stop() }
+        retiringMusicPlayers.removeAll()
+    }
+
+    private func stopRetiringAmbiencePlayers() {
+        ambienceFadeTask?.cancel()
+        ambienceFadeTask = nil
+        retiringAmbiencePlayers.forEach { $0.stop() }
+        retiringAmbiencePlayers.removeAll()
+    }
+
+    func resumeCurrentMusic() {
+        if musicEnabled {
+            if let musicPlayer {
+                musicPlayer.setVolume(musicVolume, fadeDuration: 0.18)
+                musicPlayer.play()
+            } else {
+                startMusic(named: currentMusicTrack)
+            }
+        } else {
+            musicPlayer?.pause()
+        }
+
+        if ambienceEnabled {
+            if let ambiencePlayer {
+                ambiencePlayer.setVolume(ambienceVolume, fadeDuration: 0.18)
+                ambiencePlayer.play()
+            } else {
+                startAmbience(named: currentAmbienceTrack)
+            }
+        } else {
+            ambiencePlayer?.pause()
+        }
     }
 
     private func resumeMusicIfAvailable() {
-        guard musicEnabled else { return }
-        if let musicPlayer { musicPlayer.volume = musicVolume; musicPlayer.play() }
+        resumeCurrentMusic()
     }
 
     private func playFile(_ name: String, volume: Float) {

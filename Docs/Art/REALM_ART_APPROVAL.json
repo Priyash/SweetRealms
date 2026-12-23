@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "status": "pending",
+  "note": "No portrait production realm master has been visually approved.",
+  "realms": {
+    "Emerald": {
+      "approved": false,
+      "compactSimulatorReviewed": false,
+      "largeSimulatorReviewed": false,
+      "physicalDeviceReviewed": false,
+      "provenanceVerified": false,
+      "reviewer": ""
+    },
+    "Crystal": {
+      "approved": false,
+      "compactSimulatorReviewed": false,
+      "largeSimulatorReviewed": false,
+      "physicalDeviceReviewed": false,
+      "provenanceVerified": false,
+      "reviewer": ""
+    },
+    "Celestial": {
+      "approved": false,
+      "compactSimulatorReviewed": false,
+      "largeSimulatorReviewed": false,
+      "physicalDeviceReviewed": false,
+      "provenanceVerified": false,
+      "reviewer": ""
+    }
+  }
+}

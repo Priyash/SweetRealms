@@ -692,11 +692,11 @@ final class GameEngineTests: XCTestCase {
     }
 
     func testEveryCampaignLevelHasValidObjectivesAndBlockerCoordinates() {
-        for (index, level) in LevelDesign.campaign.enumerated() {
-            XCTAssertFalse(level.name.isEmpty, "Level \\(index + 1) needs a name")
-            XCTAssertFalse(level.region.isEmpty, "Level \\(index + 1) needs a region")
-            XCTAssertGreaterThan(level.moves, 0, "Level \\(index + 1) needs moves")
-            XCTAssertGreaterThan(level.scoreTarget, 0, "Level \\(index + 1) needs a score target")
+        for level in LevelDesign.campaign {
+            XCTAssertFalse(level.name.isEmpty)
+            XCTAssertFalse(level.region.isEmpty)
+            XCTAssertGreaterThan(level.moves, 0)
+            XCTAssertGreaterThan(level.scoreTarget, 0)
             XCTAssertGreaterThanOrEqual(level.collectionTarget, 0)
             XCTAssertTrue(level.blockers.allSatisfy { point, hitPoints in
                 (0..<GameEngine.size).contains(point.row) &&

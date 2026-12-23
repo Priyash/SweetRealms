@@ -1,4 +1,4 @@
-name: iOS CI
+name: iOS CI — final UI fixture validation
 
 on:
   push:
@@ -12,9 +12,22 @@ permissions:
 
 concurrency:
   group: sweetrealms-ios-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Let an active simulator/UI run finish; newer commits queue behind it.
+  cancel-in-progress: false
 
 jobs:
+  realm-art-production-readiness:
+    name: Realm Art Framing & Approval Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Test realm environment art validator
+        run: python3 -m unittest discover -s Tools/Assets/tests -p 'test_*.py' -v
+
+      - name: Enforce portrait geometry and recorded sign-off
+        run: python3 Tools/Assets/validate_realm_environment_art.py --strict --github-summary
+
   build-and-test:
     name: iOS 27.2 / ${{ matrix.device }}
     runs-on: xcode-27
@@ -22,9 +35,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
+        # PRs use one canonical simulator to reduce runner contention; the full four-device matrix
+        # remains on main and manual dispatch as described below.
+        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro Max"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
     steps:
       - uses: actions/checkout@v5
+
 
       - name: Verify runner Xcode installation
         run: |
@@ -32,13 +48,29 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphonesimulator --show-sdk-version
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install build tools
+        run: brew install xcodegen ffmpeg
+
+      - name: Test audio pack validator
+        run: python3 -m unittest discover -s Tools/Audio/tests -p 'test_*.py' -v
+
+      - name: Generate and validate original realm music, ambience and gameplay SFX
+        run: |
+          python3 Tools/Audio/generate_original_audio.py
+          python3 Tools/Audio/validate_audio_pack.py --stage wav
+          for source in SweetRealms/Audio/*.wav; do
+            destination="${source%.wav}.m4a"
+            ffmpeg -hide_banner -loglevel error -y -i "$source" -vn -c:a aac -ar 22050 -b:a 128k -movflags +faststart "$destination"
+            rm "$source"
+          done
+          python3 Tools/Audio/validate_audio_pack.py --stage m4a
+          while IFS= read -r resource; do ffmpeg -v error -i "$resource" -f null -; done < <(find SweetRealms/Audio -maxdepth 1 -name '*.m4a' -print)
 
       - name: Generate Xcode project
         run: xcodegen generate
 
       - name: Run GameCore unit tests
+        timeout-minutes: 15
         run: swift test --package-path Packages/GameCore
 
       - name: Resolve app packages
@@ -53,22 +85,10 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Run targeted PR UI smoke tests or full milestone regression
+      - name: Run full gameplay UI regression suite
         id: gameplay-ui-tests
-        if: matrix.device == 'iPhone 18 Pro'
+        if: matrix.device == 'iPhone 18 Pro Max'
         run: |
-          TEST_SELECTION=()
-          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
-            # Keep PR feedback fast: exercise the campaign atlas entry point and
-            # a complete win/advance journey. Run the full suite at milestone sign-off.
-            TEST_SELECTION+=(
-              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testCampaignMapShowsThirtyStagesAndLockedProgression"
-              "-only-testing:SweetRealmsUITests/GameplaySmokeTests/testWinResultCanAdvanceToNextLevel"
-            )
-          else
-            echo "Running the complete gameplay UI regression suite for milestone validation."
-          fi
-
           xcodebuild test \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
@@ -76,11 +96,10 @@ jobs:
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
             -parallel-testing-enabled NO \
-            "${TEST_SELECTION[@]}" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export visual preview screenshots
-        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && matrix.device == 'iPhone 18 Pro Max' && steps.gameplay-ui-tests.outcome != 'cancelled'
         timeout-minutes: 5
         run: |
           RESULT_BUNDLE="build/SweetRealms-UI-Tests.xcresult"
@@ -97,7 +116,7 @@ jobs:
           fi
 
       - name: Upload visual preview artifact
-        if: always() && matrix.device == 'iPhone 18 Pro' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && matrix.device == 'iPhone 18 Pro Max' && steps.gameplay-ui-tests.outcome != 'cancelled'
         uses: actions/upload-artifact@v4
         with:
           name: sweetrealms-visual-previews-${{ github.run_number }}-${{ github.sha }}
@@ -106,7 +125,7 @@ jobs:
           retention-days: 14
 
       - name: Install and launch on selected iPhone simulator
-        if: matrix.device != 'iPhone 18 Pro'
+        if: matrix.device != 'iPhone 18 Pro Max'
         env:
           SIMULATOR_NAME: ${{ matrix.device }}
         run: |

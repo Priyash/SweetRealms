@@ -326,8 +326,10 @@ struct ContentView: View {
             // A fixed control footprint prevents a decorative atlas crop from
             // inheriting the ScrollView row's full-width accessibility bounds.
             .frame(width: 76, height: 38)
-            .accessibilityLabel("Coins, \(game.coins)")
-            .accessibilityIdentifier("currency.coins")
+            .accessibilityRepresentation {
+                Button("Coins, \(game.coins)") { showingShop = true }
+                    .accessibilityIdentifier("currency.coins")
+            }
             GameMenuOpenButton(action: presentGameMenu)
         }
     }
@@ -565,11 +567,17 @@ struct ContentView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(booster.title) booster")
-                .accessibilityValue("\(booster.cost) coins")
-                .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
-                .accessibilityIdentifier("booster.\(booster.rawValue)")
+                .accessibilityRepresentation {
+                    Button {
+                        if booster == .hammer { game.select(.hammer) }
+                        else { game.select(booster); scene.drawBoard() }
+                    } label: {
+                        Text("\(booster.title) booster")
+                    }
+                    .accessibilityValue("\(booster.cost) coins")
+                    .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
+                    .accessibilityIdentifier("booster.\(booster.rawValue)")
+                }
             }
         }
         .padding(10)
@@ -623,11 +631,12 @@ struct ContentView: View {
                 .frame(width: 48, height: 48)
                 .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
                 .contentShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Open campaign world map")
-                .accessibilityIdentifier("campaign.map.open")
             }
             .buttonStyle(.plain)
+            .accessibilityRepresentation {
+                Button("Open campaign world map") { showingCampaignMap = true }
+                    .accessibilityIdentifier("campaign.map.open")
+            }
 
             Button { showingCollection = true } label: {
                 ZStack {
@@ -642,11 +651,12 @@ struct ContentView: View {
                 .frame(width: 48, height: 48)
                 .shadow(color: .purple.opacity(0.28), radius: 8, y: 3)
                 .contentShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Open jewel collection")
-                .accessibilityIdentifier("collection.open")
             }
             .buttonStyle(.plain)
+            .accessibilityRepresentation {
+                Button("Open jewel collection") { showingCollection = true }
+                    .accessibilityIdentifier("collection.open")
+            }
 
             Button {
                 if let move = game.hint() { scene.showHint(move) }
@@ -663,11 +673,15 @@ struct ContentView: View {
                 }
                 .frame(width: 48, height: 48)
                 .contentShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Show a move hint")
-                .accessibilityIdentifier("game.hint")
             }
             .buttonStyle(.plain)
+            .accessibilityRepresentation {
+                Button("Show a move hint") {
+                    if let move = game.hint() { scene.showHint(move) }
+                    else { scene.drawBoard() }
+                }
+                .accessibilityIdentifier("game.hint")
+            }
 
             Button { game.claimDailyReward() } label: {
                 ZStack {
@@ -681,11 +695,12 @@ struct ContentView: View {
                 }
                 .frame(width: 48, height: 48)
                 .contentShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Claim daily reward")
-                .accessibilityIdentifier("daily.reward.claim")
             }
             .buttonStyle(.plain)
+            .accessibilityRepresentation {
+                Button("Claim daily reward") { game.claimDailyReward() }
+                    .accessibilityIdentifier("daily.reward.claim")
+            }
         }
     }
 

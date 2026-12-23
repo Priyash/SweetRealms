@@ -44,7 +44,7 @@ final class GameplaySmokeTests: XCTestCase {
 
         app.buttons["tutorial.continue"].tap()
         XCTAssertFalse(app.buttons["tutorial.continue"].waitForExistence(timeout: 1))
-        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["home.open"].waitForExistence(timeout: 5))
 
         app.terminate()
         // Keep only the automation switch on relaunch: preserve the completed
@@ -162,20 +162,21 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["atlas.dock.collection"].exists)
 
         app.buttons["atlas.dock.quests"].tap()
-        XCTAssertTrue(app.staticTexts["SPARK'S QUEST"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Quests"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Crystal Grove")).firstMatch.exists)
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "daily.challenge.")).count, 3,
                        "The quest panel must list today's three challenges.")
         app.buttons["atlas.dock.sheet.close"].tap()
 
         app.buttons["atlas.dock.powerUps"].tap()
-        XCTAssertTrue(app.staticTexts["POWER-UPS"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Magic Hammer"].exists)
-        XCTAssertTrue(app.staticTexts["Rainbow Prism"].exists)
+        XCTAssertTrue(app.staticTexts["Power-Ups"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Row Rocket")).firstMatch.exists)
+        app.buttons["powers.tab.boosters"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.waitForExistence(timeout: 5))
         app.buttons["atlas.dock.sheet.close"].tap()
     }
 
-    func testCollectionGalleryShowsProductionAssetFamiliesAndRealmCodex() {
+    func testCollectionShowsWhatThePlayerHasFound() {
         let app = XCUIApplication()
         launchApp(app)
 
@@ -183,42 +184,52 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(openCollection.waitForExistence(timeout: 10))
         openCollection.tap()
 
-        XCTAssertTrue(app.staticTexts["THE HEARTLIGHT CODEX"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["collection.tab.gems"].exists)
-        XCTAssertTrue(app.buttons["collection.tab.specials"].exists)
-        XCTAssertTrue(app.buttons["collection.tab.companion"].exists)
-        XCTAssertTrue(app.buttons["collection.tab.worlds"].exists)
-        XCTAssertTrue(app.buttons["collection.tab.ui"].exists)
-        attachVisualPreview(of: app, named: "05-heartlight-codex-gems")
+        XCTAssertTrue(app.staticTexts["Collection"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["collection.count"].label.hasSuffix("of 15 found"))
+        XCTAssertTrue(app.buttons["collection.jewel.ruby"].exists)
+        XCTAssertTrue(app.buttons["collection.lock.chain"].exists)
+        attachVisualPreview(of: app, named: "05-collection-gems")
 
-        app.buttons["collection.tab.specials"].tap()
-        XCTAssertTrue(app.staticTexts["Heartlight Wrapped Jewel"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Prismatic Surge"].exists)
-        XCTAssertTrue(app.staticTexts["Heartlight Overdrive"].exists)
-        XCTAssertTrue(app.staticTexts["Rainbow Prism"].exists)
-        attachVisualPreview(of: app, named: "05-heartlight-powerups-codex")
+        app.buttons["collection.tab.powers"].tap()
+        XCTAssertTrue(app.buttons["collection.power.heartlight"].waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "06-collection-power-ups")
 
-        app.buttons["collection.tab.companion"].tap()
-        XCTAssertTrue(app.staticTexts["SPARK"].waitForExistence(timeout: 5))
-        attachVisualPreview(of: app, named: "06-spark-companion")
+        app.buttons["collection.tab.artifacts"].tap()
+        let castle = app.buttons["collection.artifact.10"]
+        XCTAssertTrue(castle.waitForExistence(timeout: 5))
+        XCTAssertTrue(castle.value as? String == "Found" || castle.value as? String == "Locked")
+        attachVisualPreview(of: app, named: "07-collection-artifacts")
 
-        app.buttons["collection.tab.worlds"].tap()
-        XCTAssertTrue(app.staticTexts["Emerald Enchantment"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Crystal Aurora"].exists)
-        XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists)
-        attachVisualPreview(of: app, named: "07-realm-codex")
+        app.buttons["collection.close"].tap()
+        XCTAssertTrue(openCollection.waitForExistence(timeout: 5))
+    }
 
-        app.buttons["collection.tab.ui"].tap()
-        XCTAssertTrue(app.staticTexts["Play Button"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Continue Button"].exists)
-        attachVisualPreview(of: app, named: "08-ui-component-codex")
+    func testHomeLeadsBackIntoTheLevel() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        app.buttons["home.open"].tap()
+        let play = app.buttons["home.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 8))
+        XCTAssertTrue(play.isHittable)
+        for id in ["home.companion", "home.powers", "home.quests", "home.shop", "home.collection", "home.atlas", "home.profile", "home.settings"] {
+            XCTAssertTrue(app.buttons[id].isHittable, "\(id) must be reachable")
+        }
+        attachVisualPreview(of: app, named: "08-home")
+        app.buttons["home.powers"].tap()
+        XCTAssertTrue(app.buttons["powers.tab.boosters"].waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "09-power-ups")
+        app.buttons["atlas.dock.sheet.close"].tap()
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        play.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 8))
     }
 
     func testCampaignHomeRendersCoreHUD() {
         let app = XCUIApplication()
         launchApp(app)
 
-        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.open"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Level")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["game.surge"].exists,
@@ -439,12 +450,12 @@ final class GameplaySmokeTests: XCTestCase {
     func testCampaignCanRelaunchAndRestoreHome() {
         let app = XCUIApplication()
         launchApp(app)
-        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.open"].waitForExistence(timeout: 10))
 
         app.terminate()
         launchApp(app, resetState: false)
 
-        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.open"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
     }
@@ -499,8 +510,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(hammer.waitForExistence(timeout: 8))
         XCTAssertTrue(prism.exists)
         XCTAssertTrue(shuffle.exists)
-        XCTAssertTrue(hammer.isHittable && prism.isHittable && shuffle.isHittable,
-                      "Booster controls must have separate, hittable frames.")
+        XCTAssertTrue(hammer.isHittable, "Booster controls must have separate, hittable frames.")
+        hammer.swipeLeft()
+        XCTAssertTrue(prism.isHittable && shuffle.isHittable, "Every booster must be reachable by sliding the shelf.")
         XCTAssertTrue(app.buttons["game.hint"].exists)
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }
@@ -521,7 +533,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         app.activate()
 
-        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.open"].waitForExistence(timeout: 10))
         XCTAssertTrue(board.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["booster.hammer"].exists)
         XCTAssertTrue(app.buttons["game.hint"].exists)
@@ -530,13 +542,13 @@ final class GameplaySmokeTests: XCTestCase {
     func testForegroundRecoveryRestoresCampaignAfterInterruption() {
         let app = XCUIApplication()
         launchApp(app)
-        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.open"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
 
         XCUIDevice.shared.press(.home)
         app.activate()
 
-        XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.open"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
         XCTAssertTrue(app.buttons["booster.hammer"].exists)
@@ -575,6 +587,10 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(doneButton.isHittable,
                       "The Shop close button must be a reachable illustrated control.")
         attachVisualPreview(of: app, named: "04-treasure-shop")
+        for tab in ["pass", "boosters", "lives", "coins"] {
+            app.buttons["shop.tab.\(tab)"].tap()
+            XCTAssertTrue(app.buttons["shop.tab.\(tab)"].isSelected)
+        }
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))
     }

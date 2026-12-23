@@ -8,6 +8,10 @@ public enum GemPower: String, Codable, Equatable {
     case none, row, column, prism, bomb
     /// Heartlight Wrapped Jewel: earned only from a player-made square.
     case heartlight
+    /// Clears its row and its column. Made where two lines cross as a T or a plus.
+    case star
+    /// Flies to the cells that need help most: obstacles, then locks, then jewels.
+    case butterfly
 }
 
 public struct GemIdentity: Codable, Hashable {
@@ -80,9 +84,12 @@ public enum TurnEventPhase: String {
 public struct SpecialActivation: Equatable {
     public let point: GridPoint
     public let power: GemPower
-    public init(point: GridPoint, power: GemPower) {
+    /// Where a butterfly lands; empty for every other power.
+    public let targets: [GridPoint]
+    public init(point: GridPoint, power: GemPower, targets: [GridPoint] = []) {
         self.point = point
         self.power = power
+        self.targets = targets
     }
 }
 
@@ -135,6 +142,9 @@ public struct TurnEvent {
     public let gemMovements: [GemMovement]
     public let spawnedGems: [GemSpawn]
     public let rareReward: RareReward?
+    public let lockChanges: [LockChange]
+    /// Locks still closed when this event was recorded.
+    public let locks: [GridPoint: JewelLock]
 
     public init(phase: TurnEventPhase, cascadeIndex: Int, affected: Set<GridPoint>,
                 board: [[Gem?]], blockers: [GridPoint: Int],
@@ -142,7 +152,9 @@ public struct TurnEvent {
                 blockerChanges: [BlockerChange] = [],
                 gemMovements: [GemMovement] = [],
                 spawnedGems: [GemSpawn] = [],
-                rareReward: RareReward? = nil) {
+                rareReward: RareReward? = nil,
+                lockChanges: [LockChange] = [],
+                locks: [GridPoint: JewelLock] = [:]) {
         self.phase = phase
         self.cascadeIndex = cascadeIndex
         self.affected = affected
@@ -153,6 +165,8 @@ public struct TurnEvent {
         self.gemMovements = gemMovements
         self.spawnedGems = spawnedGems
         self.rareReward = rareReward
+        self.lockChanges = lockChanges
+        self.locks = locks
     }
 }
 
@@ -160,6 +174,7 @@ public struct TurnResult {
     public var cleared: Set<GridPoint> = []
     public var collected: [GemKind: Int] = [:]
     public var blockersCleared = 0
+    public var locksOpened = 0
     public var score = 0
     public var cascades = 0
     public var createdPower: GemPower = .none
@@ -200,6 +215,8 @@ public struct GameEngine: Codable {
     /// Behaviour per obstacle; anything not listed is plain ice.
     public private(set) var blockerKinds: [GridPoint: BlockerKind] = [:]
     private var honeyLimit = 0
+    /// Jewels held in place, and what holds them.
+    public private(set) var locks: [GridPoint: JewelLock] = [:]
     private var generator: SeededGenerator
     private var resolutionWaveLimit: Int
     private var identityNamespace: UInt64
@@ -265,7 +282,7 @@ public struct GameEngine: Codable {
 
     private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit, identityNamespace, nextGemIdentity, refillScript, refillScriptCursor
         case surgeCharge, surgesReleased, overdriveTier, overdriveMovesRemaining
-        case blockerKinds, honeyLimit
+        case blockerKinds, honeyLimit, locks
     }
 
     public init(from decoder: Decoder) throws {
@@ -274,6 +291,7 @@ public struct GameEngine: Codable {
         blockers = try values.decode([GridPoint: Int].self, forKey: .blockers)
         blockerKinds = try values.decodeIfPresent([GridPoint: BlockerKind].self, forKey: .blockerKinds) ?? [:]
         honeyLimit = max(0, try values.decodeIfPresent(Int.self, forKey: .honeyLimit) ?? 0)
+        locks = try values.decodeIfPresent([GridPoint: JewelLock].self, forKey: .locks) ?? [:]
         generator = try values.decode(SeededGenerator.self, forKey: .generator)
         resolutionWaveLimit = max(0, min(30, try values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
         identityNamespace = try values.decodeIfPresent(UInt64.self, forKey: .identityNamespace) ?? 0x5357454554524541
@@ -296,6 +314,7 @@ public struct GameEngine: Codable {
         try values.encode(blockers, forKey: .blockers)
         try values.encode(blockerKinds, forKey: .blockerKinds)
         try values.encode(honeyLimit, forKey: .honeyLimit)
+        try values.encode(locks, forKey: .locks)
         try values.encode(generator, forKey: .generator)
         try values.encode(resolutionWaveLimit, forKey: .resolutionWaveLimit)
         try values.encode(identityNamespace, forKey: .identityNamespace)
@@ -309,7 +328,7 @@ public struct GameEngine: Codable {
     }
 
     public init(blockers initialBlockers: [GridPoint: Int] = [:], kinds: [GridPoint: BlockerKind] = [:],
-                seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
+                locks initialLocks: [GridPoint: JewelLock] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
         generator = SeededGenerator(seed: seed)
         resolutionWaveLimit = 30
         identityNamespace = seed == 0 ? 0x5357454554524541 : seed
@@ -319,6 +338,7 @@ public struct GameEngine: Codable {
         blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         adoptKinds(kinds)
+        locks = initialLocks.filter { Self.isInside($0.key) && blockers[$0.key] == nil }
         for row in 0..<Self.size {
             for column in 0..<Self.size where blockers[GridPoint(row: row, column: column)] == nil {
                 let choices = GemKind.allCases.filter { kind in
@@ -332,9 +352,11 @@ public struct GameEngine: Codable {
         ensurePlayable()
     }
 
-    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], kinds: [GridPoint: BlockerKind] = [:], seed: UInt64 = 0xA11CE) {
+    public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], kinds: [GridPoint: BlockerKind] = [:],
+                locks: [GridPoint: JewelLock] = [:], seed: UInt64 = 0xA11CE) {
         self.init(seedBoard: seedBoard, blockers: blockers, seed: seed, resolutionWaveLimit: 30)
         adoptKinds(kinds)
+        self.locks = locks.filter { Self.isInside($0.key) && self.blockers[$0.key] == nil && board[$0.key.row][$0.key.column] != nil }
     }
 
     /// Internal deterministic seam for exercising safety-cutoff recovery.
@@ -391,6 +413,7 @@ public struct GameEngine: Codable {
         guard Self.isInside(first), Self.isInside(second),
               abs(first.row - second.row) + abs(first.column - second.column) == 1,
               blockers[first] == nil, blockers[second] == nil,
+              locks[first] == nil, locks[second] == nil,
               let firstGem = board[first.row][first.column],
               let secondGem = board[second.row][second.column] else { return TurnResult() }
 
@@ -526,7 +549,7 @@ public struct GameEngine: Codable {
         let ordered = points.sorted { ($0.row, $0.column) < ($1.row, $1.column) }
         var planted: [SpecialActivation] = []
         for (index, point) in ordered.enumerated() {
-            guard let gem = board[point.row][point.column], gem.power == .none else { continue }
+            guard let gem = board[point.row][point.column], gem.power == .none, locks[point] == nil else { continue }
             let given: GemPower
             switch power {
             case .row, .column: given = index.isMultiple(of: 2) ? .row : .column
@@ -547,7 +570,7 @@ public struct GameEngine: Codable {
         for row in 0..<Self.size {
             for column in 0..<Self.size {
                 guard let gem = board[row][column] else { continue }
-                if gem.power == .none { plain.append(GridPoint(row: row, column: column)) } else { armed += 1 }
+                if gem.power != .none { armed += 1 } else if locks[GridPoint(row: row, column: column)] == nil { plain.append(GridPoint(row: row, column: column)) }
             }
         }
         let count = min(max(0, moves), FinaleRules.maximumPlanted)
@@ -589,6 +612,15 @@ public struct GameEngine: Codable {
         let horizontal = lineLength(at: point, kind: gem.kind, horizontal: true)
         let vertical = lineLength(at: point, kind: gem.kind, horizontal: false)
         if !square.isEmpty && max(horizontal, vertical) < 5 { return .heartlight }
+        if horizontal >= 3 && vertical >= 3 && max(horizontal, vertical) < 5 {
+            // A corner makes a bomb; a T or a plus, where a line passes through, makes a star.
+            func same(_ row: Int, _ column: Int) -> Bool {
+                Self.isInside(GridPoint(row: row, column: column)) && board[row][column]?.kind == gem.kind
+            }
+            let passesThrough = (same(point.row, point.column - 1) && same(point.row, point.column + 1))
+                || (same(point.row - 1, point.column) && same(point.row + 1, point.column))
+            return passesThrough ? .star : .bomb
+        }
         return horizontal >= 3 && vertical >= 3 ? .bomb
             : max(horizontal, vertical) >= 5 ? .prism
             : horizontal >= 4 ? .row
@@ -644,6 +676,13 @@ public struct GameEngine: Codable {
             ))
         }
 
+        if cascade >= RareMatchRules.butterflyCascades, let point = plantButterfly() {
+            result.events.append(TurnEvent(
+                phase: .powersPlanted, cascadeIndex: cascade, affected: [], board: board, blockers: blockers,
+                specialActivations: [SpecialActivation(point: point, power: .butterfly)], locks: locks
+            ))
+        }
+
         let gained = RareMatchRules.surgeCharge(forCreated: result.createdPower)
             + RareMatchRules.surgeCharge(forCascades: result.cascades)
         surgeCharge += min(RareMatchRules.maximumSurgeChargePerTurn, gained)
@@ -664,12 +703,49 @@ public struct GameEngine: Codable {
         }
     }
 
+    private mutating func plantButterfly() -> GridPoint? {
+        var plain: [GridPoint] = []
+        for row in 0..<Self.size {
+            for column in 0..<Self.size where board[row][column]?.power == GemPower.none && locks[GridPoint(row: row, column: column)] == nil {
+                plain.append(GridPoint(row: row, column: column))
+            }
+        }
+        guard let point = plain.randomElement(using: &generator), let gem = board[point.row][point.column] else { return nil }
+        board[point.row][point.column] = Gem(kind: gem.kind, power: .butterfly, id: gem.id)
+        return point
+    }
+
+    /// The cells butterflies are drawn to, most useful first. Deterministic, so the
+    /// same board always sends them to the same place.
+    private func butterflyTargets(_ count: Int, avoiding taken: Set<GridPoint>, salt: UInt64) -> [GridPoint] {
+        let order: (GridPoint, GridPoint) -> Bool = { ($0.row, $0.column) < ($1.row, $1.column) }
+        var picks = blockers.keys.filter { !taken.contains($0) }.sorted { a, b in
+            (blockers[a] ?? 0, a.row, a.column) < (blockers[b] ?? 0, b.row, b.column)
+        }
+        picks += locks.keys.filter { !taken.contains($0) }.sorted(by: order)
+        if picks.count < count {
+            var plain: [GridPoint] = []
+            for row in 0..<Self.size {
+                for column in 0..<Self.size {
+                    let point = GridPoint(row: row, column: column)
+                    if board[row][column] != nil, locks[point] == nil, !taken.contains(point) { plain.append(point) }
+                }
+            }
+            func scatter(_ point: GridPoint) -> UInt64 {
+                (UInt64(point.row * 8 + point.column + 1) &* 0x9E3779B97F4A7C15) ^ (salt &* 0xBF58476D1CE4E5B9)
+            }
+            picks += plain.sorted { scatter($0) < scatter($1) }
+        }
+        return Array(picks.prefix(count))
+    }
+
     /// Transforms plain jewels in place. Colour and identity are preserved, so a
     /// settled board stays settled and renderers can animate the same nodes.
     private mutating func releasePrismaticSurge() -> RareReward? {
         let plain = (0..<Self.size).flatMap { row in
             (0..<Self.size).compactMap { column -> GridPoint? in
-                board[row][column]?.power == GemPower.none ? GridPoint(row: row, column: column) : nil
+                board[row][column]?.power == GemPower.none && locks[GridPoint(row: row, column: column)] == nil
+                    ? GridPoint(row: row, column: column) : nil
             }
         }
         guard !plain.isEmpty else { return nil }
@@ -744,10 +820,11 @@ public struct GameEngine: Codable {
                 affected: pending, board: board, blockers: blockers
             ))
 
-            var expanded = expandSpecials(pending)
+            var flights: [GridPoint: [GridPoint]] = [:]
+            var expanded = expandSpecials(pending, flights: &flights)
             let activations = expanded.compactMap { point -> SpecialActivation? in
                 guard let gem = board[point.row][point.column], gem.power != .none else { return nil }
-                return SpecialActivation(point: point, power: gem.power)
+                return SpecialActivation(point: point, power: gem.power, targets: flights[point] ?? [])
             }.sorted { ($0.point.row, $0.point.column) < ($1.point.row, $1.point.column) }
             if !activations.isEmpty {
                 result.events.append(TurnEvent(
@@ -758,6 +835,15 @@ public struct GameEngine: Codable {
             }
 
             expanded.formUnion(thornBurst(from: expanded, activations: activations))
+
+            // A held jewel is loosened instead of cleared.
+            let touched = expanded
+            let lockChanges = loosenLocks(touchedBy: touched, powered: !activations.isEmpty)
+            expanded.subtract(lockChanges.map(\.point))
+            expanded.subtract(locks.keys)
+            let opened = lockChanges.filter { $0.remainingLayers == 0 }.count
+            result.locksOpened += opened
+            result.score += opened * LockRules.scorePerOpening
 
             for point in expanded {
                 guard let gem = board[point.row][point.column] else { continue }
@@ -771,7 +857,7 @@ public struct GameEngine: Codable {
 
             let blockersBefore = blockers
             result.blockersCleared += damageBlockers(
-                affectedBy: expanded,
+                affectedBy: touched,
                 opensChains: !activations.isEmpty || gemCount >= BlockerRules.chainClearSize,
                 shattering: activations.filter { $0.power == .heartlight }
                     .reduce(into: Set<GridPoint>()) {
@@ -784,17 +870,17 @@ public struct GameEngine: Codable {
                 guard before != after else { return nil }
                 return BlockerChange(point: point, previousHitPoints: before, remainingHitPoints: after)
             }.sorted { ($0.point.row, $0.point.column) < ($1.point.row, $1.point.column) }
-            if !blockerChanges.isEmpty {
+            if !blockerChanges.isEmpty || !lockChanges.isEmpty {
                 result.events.append(TurnEvent(
                     phase: .blockersDamaged, cascadeIndex: chain,
                     affected: Set(blockerChanges.map(\.point)), board: board,
-                    blockers: blockers, blockerChanges: blockerChanges
+                    blockers: blockers, blockerChanges: blockerChanges, lockChanges: lockChanges, locks: locks
                 ))
             }
 
             result.events.append(TurnEvent(
                 phase: .matchCleared, cascadeIndex: chain,
-                affected: expanded, board: board, blockers: blockers
+                affected: expanded, board: board, blockers: blockers, locks: locks
             ))
 
             let boardBeforeDrop = board
@@ -875,7 +961,7 @@ public struct GameEngine: Codable {
         return spawned.sorted { ($0.point.column, $0.point.row) < ($1.point.column, $1.point.row) }
     }
 
-    private func expandSpecials(_ seeds: Set<GridPoint>) -> Set<GridPoint> {
+    private func expandSpecials(_ seeds: Set<GridPoint>, flights: inout [GridPoint: [GridPoint]]) -> Set<GridPoint> {
         var expanded = seeds
         var queue = Array(seeds)
         while let point = queue.popLast() {
@@ -887,6 +973,16 @@ public struct GameEngine: Codable {
                 for col in 0..<Self.size { extra.insert(GridPoint(row: point.row, column: col)) }
             case .column:
                 for row in 0..<Self.size { extra.insert(GridPoint(row: row, column: point.column)) }
+            case .star:
+                for line in 0..<Self.size {
+                    extra.insert(GridPoint(row: point.row, column: line))
+                    extra.insert(GridPoint(row: line, column: point.column))
+                }
+            case .butterfly:
+                let reserved = expanded.union(flights.values.joined())
+                let targets = butterflyTargets(RareMatchRules.butterflyTargets, avoiding: reserved, salt: gem.id.sequence)
+                flights[point] = targets
+                extra.formUnion(targets)
             case .prism:
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col]?.kind == gem.kind {
@@ -979,7 +1075,7 @@ public struct GameEngine: Codable {
         }
         if !honey.isEmpty, !honeyTouched, honey.count < honeyLimit {
             let options = Set(honey.flatMap(Self.neighbors(of:))).filter {
-                blockers[$0] == nil && board[$0.row][$0.column]?.power == GemPower.none
+                blockers[$0] == nil && locks[$0] == nil && board[$0.row][$0.column]?.power == GemPower.none
             }.sorted(by: order)
             if let target = options.randomElement(using: &generator) {
                 let covered = board[target.row][target.column]
@@ -1013,7 +1109,7 @@ public struct GameEngine: Codable {
     public mutating func grantHeartlight() -> GridPoint? {
         var plain: [GridPoint] = []
         for row in 0..<Self.size {
-            for column in 0..<Self.size where board[row][column]?.power == GemPower.none {
+            for column in 0..<Self.size where board[row][column]?.power == GemPower.none && locks[GridPoint(row: row, column: column)] == nil {
                 plain.append(GridPoint(row: row, column: column))
             }
         }
@@ -1026,6 +1122,30 @@ public struct GameEngine: Codable {
         return point
     }
 
+    /// Applies the rules in `LockKind`. A lock loses at most one layer per wave.
+    private mutating func loosenLocks(touchedBy cleared: Set<GridPoint>, powered: Bool) -> [LockChange] {
+        guard !locks.isEmpty else { return [] }
+        let leaving = cleared.filter { locks[$0] == nil && board[$0.row][$0.column] != nil }
+        var changes: [LockChange] = []
+        for (point, lock) in locks.sorted(by: { ($0.key.row, $0.key.column) < ($1.key.row, $1.key.column) }) {
+            let beside = Self.neighbors(of: point).filter(leaving.contains)
+            let opens: Bool
+            if cleared.contains(point) { opens = true } else {
+                switch lock.kind {
+                case .chain: opens = false
+                case .ice: opens = !beside.isEmpty
+                case .honey: opens = beside.contains { board[$0.row][$0.column]?.kind == board[point.row][point.column]?.kind }
+                case .vine: opens = !beside.isEmpty && (powered || leaving.count >= LockRules.vineClearSize)
+                }
+            }
+            guard opens else { continue }
+            let remaining = lock.layers - 1
+            locks[point] = remaining > 0 ? JewelLock(kind: lock.kind, layers: remaining) : nil
+            changes.append(LockChange(point: point, kind: lock.kind, remainingLayers: remaining))
+        }
+        return changes
+    }
+
     private mutating func clearAndDrop(_ points: Set<GridPoint>) {
         for point in points where Self.isInside(point) && blockers[point] == nil {
             board[point.row][point.column] = nil
@@ -1034,7 +1154,8 @@ public struct GameEngine: Codable {
             var segment: [Int] = []
             for row in (0..<Self.size).reversed() {
                 let point = GridPoint(row: row, column: col)
-                if blockers[point] != nil {
+                // Obstacles and held jewels both keep what is above them from falling past.
+                if blockers[point] != nil || locks[point] != nil {
                     compact(segment, column: col)
                     segment.removeAll(keepingCapacity: true)
                 } else {
@@ -1077,6 +1198,71 @@ public struct GameEngine: Codable {
         return result
     }
 
+    // MARK: Boosters
+
+    private func canEnchant(_ point: GridPoint) -> Bool {
+        Self.isInside(point) && blockers[point] == nil && locks[point] == nil && board[point.row][point.column] != nil
+    }
+
+    /// Fires a power from any jewel: twin rockets use `.star`, the blast bomb `.bomb`.
+    /// Aimed at a held jewel it breaks the whole lock first.
+    public mutating func strike(_ power: GemPower, at point: GridPoint) -> TurnResult {
+        guard Self.isInside(point), blockers[point] == nil, power != .none, let gem = board[point.row][point.column] else { return TurnResult() }
+        let broken = locks.removeValue(forKey: point)
+        if gem.power == .none { board[point.row][point.column] = Gem(kind: gem.kind, power: power, id: gem.id) }
+        var result = resolve(seeds: [point], anchor: nil, original: board)
+        if let broken, let index = result.events.firstIndex(where: { $0.phase == .matchCleared }) {
+            let clear = result.events[index]
+            result.locksOpened += 1
+            result.score += LockRules.scorePerOpening
+            result.events.insert(TurnEvent(phase: .blockersDamaged, cascadeIndex: clear.cascadeIndex, affected: [], board: clear.board, blockers: clear.blockers,
+                                           lockChanges: [LockChange(point: point, kind: broken.kind, remainingLayers: 0)], locks: clear.locks), at: index)
+        }
+        return result
+    }
+
+    /// A swarm of butterflies. The landing cells come back in the first event.
+    public mutating func releaseSwarm(_ count: Int = RareMatchRules.swarmTargets) -> TurnResult {
+        let targets = butterflyTargets(count, avoiding: [], salt: generator.next())
+        guard !targets.isEmpty else { return TurnResult() }
+        return resolve(seeds: Set(targets), anchor: nil, original: board)
+    }
+
+    /// Turns one jewel into a prism, ready to be swapped.
+    public mutating func enchant(at point: GridPoint) -> TurnResult {
+        guard canEnchant(point), let gem = board[point.row][point.column], gem.power != .prism else { return TurnResult() }
+        board[point.row][point.column] = Gem(kind: gem.kind, power: .prism, id: gem.id)
+        return planted([SpecialActivation(point: point, power: .prism)])
+    }
+
+    /// A present: a few plain jewels become power-ups that wait for the player.
+    public mutating func openGift() -> TurnResult {
+        var plain: [GridPoint] = []
+        for row in 0..<Self.size {
+            for column in 0..<Self.size where canEnchant(GridPoint(row: row, column: column)) && board[row][column]?.power == GemPower.none {
+                plain.append(GridPoint(row: row, column: column))
+            }
+        }
+        guard !plain.isEmpty else { return TurnResult() }
+        let powers: [GemPower] = [.star, .bomb, .butterfly].shuffled(using: &generator)
+        var made: [SpecialActivation] = []
+        for (point, power) in zip(plain.shuffled(using: &generator), powers) {
+            guard let gem = board[point.row][point.column] else { continue }
+            board[point.row][point.column] = Gem(kind: gem.kind, power: power, id: gem.id)
+            made.append(SpecialActivation(point: point, power: power))
+        }
+        return planted(made)
+    }
+
+    private func planted(_ made: [SpecialActivation]) -> TurnResult {
+        var result = TurnResult(isValid: true)
+        result.events = [
+            TurnEvent(phase: .powersPlanted, cascadeIndex: 1, affected: [], board: board, blockers: blockers, specialActivations: made, locks: locks),
+            TurnEvent(phase: .turnCompleted, cascadeIndex: 1, affected: [], board: board, blockers: blockers, locks: locks)
+        ]
+        return result
+    }
+
     public mutating func activatePrism(kind: GemKind) -> TurnResult {
         var seeds = Set<GridPoint>()
         for row in 0..<Self.size {
@@ -1102,7 +1288,7 @@ public struct GameEngine: Codable {
         let movable = (0..<Self.size).flatMap { row in
             (0..<Self.size).compactMap { col -> GridPoint? in
                 let point = GridPoint(row: row, column: col)
-                return blockers[point] == nil ? point : nil
+                return blockers[point] == nil && locks[point] == nil ? point : nil
             }
         }
         let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
@@ -1132,7 +1318,7 @@ public struct GameEngine: Codable {
             for col in 0..<Self.size {
                 let point = GridPoint(row: row, column: col)
                 for next in [GridPoint(row: row, column: col + 1), GridPoint(row: row + 1, column: col)] where Self.isInside(next) {
-                    guard blockers[point] == nil, blockers[next] == nil,
+                    guard blockers[point] == nil, blockers[next] == nil, locks[point] == nil, locks[next] == nil,
                           let first = board[row][col], let second = board[next.row][next.column] else { continue }
                     if first.power != .none || second.power != .none {
                         moves.append((point, next))
@@ -1167,7 +1353,7 @@ public struct GameEngine: Codable {
             let movable = (0..<Self.size).flatMap { row in
                 (0..<Self.size).compactMap { col -> GridPoint? in
                     let point = GridPoint(row: row, column: col)
-                    return blockers[point] == nil ? point : nil
+                    return blockers[point] == nil && locks[point] == nil ? point : nil
                 }
             }
             let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
@@ -1177,7 +1363,7 @@ public struct GameEngine: Codable {
         for row in 0..<Self.size {
             for col in 0..<Self.size {
                 let point = GridPoint(row: row, column: col)
-                if blockers[point] == nil {
+                if blockers[point] == nil && locks[point] == nil {
                     let options = GemKind.allCases.filter { kind in
                         let h = col >= 2 && board[row][col - 1]?.kind == kind && board[row][col - 2]?.kind == kind
                         let v = row >= 2 && board[row - 1][col]?.kind == kind && board[row - 2][col]?.kind == kind

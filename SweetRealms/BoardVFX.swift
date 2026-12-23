@@ -278,6 +278,19 @@ final class BoardVFX {
         shake(cell * 0.06)
     }
 
+    /// Each lock breaks into what it is made of.
+    func lockHit(at position: CGPoint, kind: LockKind, opened: Bool, board: Board) {
+        let looks: [LockKind: BlockerKind] = [.chain: .chain, .ice: .ice, .honey: .honey, .vine: .thorn]
+        blockerHit(at: position, kind: looks[kind] ?? .ice, destroyed: opened, board: board)
+        guard opened, !reduceMotion else { return }
+        if kind == .vine {
+            debris.burst(.leaf, at: position, count: 8, speed: 3...8, size: 0.26...0.42, lift: 4, spread: 0.3, tint: UIColor(red: 0.42, green: 0.80, blue: 0.20, alpha: 1))
+        }
+        // The freed jewel shines, so the player sees that it is theirs now.
+        debris.burst(.dust, at: position, count: 9, speed: 1...5, size: 0.35...0.7, lift: 1, spread: 0.3, tint: Self.gold)
+        debris.burst(.star, at: position, count: 3, speed: 4...8, size: 0.22...0.34, lift: 5)
+    }
+
     /// Moss and honey visibly creep, so the player sees why the board changed.
     func blockerGrew(at position: CGPoint, from source: CGPoint?, kind: BlockerKind, board: Board) {
         let green = UIColor(red: 0.50, green: 0.86, blue: 0.22, alpha: 1)

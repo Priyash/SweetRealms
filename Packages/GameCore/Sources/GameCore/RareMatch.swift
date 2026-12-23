@@ -40,6 +40,10 @@ public enum RareMatchRules {
     /// Prevents a single lucky cascade from filling the meter on its own.
     public static let maximumSurgeChargePerTurn = 60
     public static let overdriveChainThreshold = 3
+    /// A turn with this many cascades leaves a butterfly jewel behind.
+    public static let butterflyCascades = 4
+    public static let butterflyTargets = 3
+    public static let swarmTargets = 7
     public static let overdriveDuration = 3
 
     public static func surgeCharge(forCreated power: GemPower) -> Int {
@@ -47,6 +51,8 @@ public enum RareMatchRules {
         case .none: return 0
         case .row, .column: return 12
         case .bomb: return 20
+        case .star: return 22
+        case .butterfly: return 0
         case .heartlight: return 24
         case .prism: return 32
         }

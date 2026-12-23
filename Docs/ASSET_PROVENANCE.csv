@@ -26,3 +26,6 @@ fx.solid_*,Claude-assisted original artwork,Tools/Assets/blender_kit/solid_effec
 world.sky_*,Claude-assisted original gradients,Generated,no third-party artwork,Original project asset,Atlas layer 0
 font.bree_serif,TypeTogether,@fontsource/bree-serif 5.3.1,SIL Open Font License 1.1,SweetRealms/Fonts/BreeSerif-OFL.txt,Latin subset
 font.alegreya_sans,Huerta Tipografica,@fontsource/alegreya-sans 5.3.1,SIL Open Font License 1.1,SweetRealms/Fonts/AlegreyaSans-OFL.txt,Latin subset ExtraBold
+menu.shop_powers_collection_home,Project owner's supplied artwork,Cut from the owner's boards at 4x ESRGAN enlargement,supplied by the project owner; confirm source and licence before release,Owner supplied,Enlarged from small originals; not 4K masters. Script: Tools/Assets/realm_plates/library_board.py
+powerups.boosters_and_locks,Project owner's supplied artwork,Cut from the owner's asset library board at 4x ESRGAN enlargement,supplied by the project owner; confirm source and licence before release,Owner supplied,Locks were made see-through so the jewel inside shows
+companion.spark.hero,Project owner's supplied artwork,Existing Spark cut-out enlarged 4x with ESRGAN; wing tip rounded where the source was cropped,supplied by the project owner; confirm source and licence before release,Owner supplied,1120 x 1152 from a 281 x 289 original

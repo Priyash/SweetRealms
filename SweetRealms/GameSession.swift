@@ -16,6 +16,8 @@ final class GameSession: ObservableObject {
     @Published private(set) var isPremium = false
     @Published private(set) var collectedCount: Int
     @Published private(set) var blockersRemaining = 0
+    /// Jewels still held in place.
+    @Published private(set) var locksRemaining = 0
     /// Three small goals that refresh every day.
     @Published private(set) var dailyChallenges: [DailyChallenge] = []
     /// A short tip shown beside the companion the first time something happens.
@@ -25,6 +27,12 @@ final class GameSession: ObservableObject {
     @Published private(set) var lastTurn: TurnResult?
     @Published private(set) var levelStars: [Int: Int] = [:]
     @Published private(set) var lastVictoryStars = 0
+    /// Boosters bought ahead in the shop. They are used before coins.
+    @Published private(set) var boosterStock: [Booster: Int] = [:]
+    /// Everything the player has met so far; the Collection is drawn from it.
+    @Published private(set) var discoveries: Set<String> = []
+    /// Times this attempt was continued after running out of moves.
+    @Published private(set) var continuesUsed = 0
     @Published var selectedBooster: Booster?
     @Published var toast: String?
 
@@ -46,8 +54,12 @@ final class GameSession: ObservableObject {
     private static let walletStateKey = "sr.walletState.v1"
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
     private static let levelStarsKey = "sr.levelStars.v1"
+    private static let boosterStockKey = "sr.boosterStock.v1"
+    private static let discoveriesKey = "sr.discoveries.v1"
+    private static let continuesKey = "sr.continuesUsed.v1"
+    static let continueMoves = 5
     private static let chapterFinaleLevels: Set<Int> = [10, 20, 30]
-    private static let restorationMilestones: [Int: String] = [
+    static let restorationMilestones: [Int: String] = [
         3: "Heartflowers bloom", 5: "Crystal bridge restored",
         7: "Village lanterns awaken", 10: "Heart-tree castle awakens",
         13: "Crystal garden illuminates", 15: "Floating bridge restored",
@@ -89,17 +101,24 @@ final class GameSession: ObservableObject {
         score = restored?.score ?? 0
         collectedCount = restored?.collectedCount ?? 0
         status = LevelStatus(rawValue: restored?.status ?? "playing") ?? .playing
-        engine = restored?.engine ?? GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds)
+        engine = restored?.engine ?? GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds, locks: levelDefinition.locks)
         blockersRemaining = engine.blockers.count
         if restored == nil {
-            engine = GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds)
+            engine = GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds, locks: levelDefinition.locks)
             score = 0
             moves = levelDefinition.moves
             collectedCount = 0
             status = .playing
             blockersRemaining = levelDefinition.blockers.count
         }
+        locksRemaining = engine.locks.count
         assistMoves = max(0, moves - levelDefinition.moves)
+        for (name, count) in defaults.dictionary(forKey: Self.boosterStockKey) ?? [:] {
+            if let booster = Booster(rawValue: name), let count = count as? Int, count > 0 { boosterStock[booster] = min(99, count) }
+        }
+        discoveries = Set(defaults.stringArray(forKey: Self.discoveriesKey) ?? [])
+        continuesUsed = restored == nil ? 0 : max(0, defaults.integer(forKey: Self.continuesKey))
+        rememberPastLevels()
         persistProgress()
         tickLives()
         refreshDailyChallenges()
@@ -136,8 +155,9 @@ final class GameSession: ObservableObject {
         let scoreProgress = min(1, Double(score) / Double(targetScore))
         let collectionProgress = definition.collectionTarget == 0 ? 1 :
             min(1, Double(collectedCount) / Double(definition.collectionTarget))
-        let blockerProgress = definition.blockers.isEmpty ? 1 :
-            1 - min(1, Double(blockersRemaining) / Double(definition.blockers.count))
+        let toClear = definition.blockers.count + definition.locks.count
+        let blockerProgress = toClear == 0 ? 1 :
+            1 - min(1, Double(blockersRemaining + locksRemaining) / Double(toClear))
         return (scoreProgress + collectionProgress + blockerProgress) / 3
     }
     var objectiveSummary: String {
@@ -145,10 +165,15 @@ final class GameSession: ObservableObject {
         if let kind = definition.collectionKind, definition.collectionTarget > 0 {
             items.append("\(kind) \(collectedCount)/\(definition.collectionTarget)")
         }
-        if !definition.blockers.isEmpty { items.append("Locks \(blockersRemaining) left") }
+        if !definition.blockers.isEmpty { items.append("Obstacles \(blockersRemaining) left") }
+        if !definition.locks.isEmpty { items.append("Held jewels \(locksRemaining) left") }
         return items.joined(separator: "  ·  ")
     }
     var maxLives: Int { isPremium ? 8 : 5 }
+    /// The Royal Pass doubles the daily treasure.
+    var dailyRewardCoins: Int { isPremium ? 100 : 50 }
+    /// True when a board is waiting mid-level.
+    var hasLevelInProgress: Bool { status == .playing && (score > 0 || restartCostsLife) }
     var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey }
     var nextLifeSeconds: Int {
         guard lives < maxLives else { return 0 }
@@ -172,12 +197,27 @@ final class GameSession: ObservableObject {
     @discardableResult
     func use(_ booster: Booster, at point: GridPoint? = nil) -> TurnResult {
         guard status == .playing else { return TurnResult() }
-        guard coins >= booster.cost else { toast = "Not enough coins"; return TurnResult() }
+        guard canUse(booster) else { toast = "Not enough coins"; return TurnResult() }
         var result: TurnResult
         switch booster {
         case .hammer:
             guard let point else { return TurnResult() }
             result = engine.activateHammer(at: point)
+        case .rockets:
+            guard let point else { return TurnResult() }
+            result = engine.strike(.star, at: point)
+        case .blast:
+            guard let point else { return TurnResult() }
+            result = engine.strike(.bomb, at: point)
+        case .wand:
+            guard let point else { return TurnResult() }
+            result = engine.enchant(at: point)
+        case .swarm:
+            GameAudioManager.shared.play(.prism)
+            result = engine.releaseSwarm()
+        case .gift:
+            GameAudioManager.shared.play(.starAward)
+            result = engine.openGift()
         case .prism:
             GameAudioManager.shared.play(.prism)
             let counts = GemKind.allCases.map { kind in
@@ -191,16 +231,17 @@ final class GameSession: ObservableObject {
                 toast = "The board could not be safely reshuffled"
                 return TurnResult()
             }
-            coins -= booster.cost
-            persistCoins()
+            spend(booster)
             selectedBooster = nil
             toast = "The jewels have been reshuffled"
             persistProgress()
             return TurnResult(isValid: true)
         }
-        guard result.isValid else { toast = "That booster can't be used there"; return result }
-        coins -= booster.cost
-        persistCoins()
+        guard result.isValid else {
+            toast = point.flatMap { engine.locks[$0] } == nil ? "That booster can't be used there" : "Free that jewel first"
+            return result
+        }
+        spend(booster)
         selectedBooster = nil
         apply(result)
         finishTurn()
@@ -208,9 +249,97 @@ final class GameSession: ObservableObject {
         return result
     }
 
+    func canUse(_ booster: Booster) -> Bool { stock(of: booster) > 0 || coins >= booster.cost }
+    func stock(of booster: Booster) -> Int { boosterStock[booster] ?? 0 }
+
+    private func spend(_ booster: Booster) {
+        if stock(of: booster) > 0 {
+            boosterStock[booster] = stock(of: booster) - 1
+            persistBoosterStock()
+        } else {
+            coins -= booster.cost
+            persistCoins()
+        }
+    }
+
+    /// Three boosters for the price of two and a half, kept until they are used.
+    @discardableResult
+    func buyPack(of booster: Booster) -> Bool {
+        guard stock(of: booster) + Booster.packSize <= 99 else { toast = "Your bag is full"; return false }
+        guard coins >= booster.packCost else { toast = "Not enough coins"; return false }
+        coins -= booster.packCost
+        boosterStock[booster] = stock(of: booster) + Booster.packSize
+        persistCoins()
+        persistBoosterStock()
+        GameAudioManager.shared.play(.reward)
+        return true
+    }
+
+    private func persistBoosterStock() {
+        let stored = Dictionary(uniqueKeysWithValues: boosterStock.filter { $0.value > 0 }.map { ($0.key.rawValue, $0.value) })
+        defaults.set(stored, forKey: Self.boosterStockKey)
+    }
+
+    // MARK: Keep playing
+
+    var continueCost: Int { 120 * (continuesUsed + 1) }
+    var canContinue: Bool { status == .lost && coins >= continueCost }
+
+    /// Five more moves on the same board. The life lost with the last move comes back.
+    @discardableResult
+    func continueLevel() -> Bool {
+        guard status == .lost else { return false }
+        guard coins >= continueCost else { toast = "Not enough coins"; return false }
+        coins -= continueCost
+        continuesUsed += 1
+        defaults.set(continuesUsed, forKey: Self.continuesKey)
+        lives = min(maxLives, lives + 1)
+        defaults.set([level, max(0, lossStreak(on: level) - 1)], forKey: Self.lossStreakKey)
+        moves += Self.continueMoves
+        status = .playing
+        persistWalletState()
+        persistProgress()
+        return true
+    }
+
+    // MARK: Collection
+
+    func hasDiscovered(_ id: String) -> Bool { discoveries.contains(id) }
+
+    private func discover(_ ids: Set<String>) {
+        guard !ids.isSubset(of: discoveries) else { return }
+        discoveries.formUnion(ids)
+        defaults.set(discoveries.sorted(), forKey: Self.discoveriesKey)
+    }
+
+    private func discoverBoard(after result: TurnResult? = nil) {
+        var found = Set(engine.locks.values.map { "lock.\($0.kind.rawValue)" })
+        for point in engine.blockers.keys { found.insert("blocker.\((engine.blockerKinds[point] ?? .ice).rawValue)") }
+        for gem in engine.board.joined() { if let gem, gem.power != GemPower.none { found.insert("power.\(gem.power)") } }
+        if let result {
+            if result.createdPower != GemPower.none { found.insert("power.\(result.createdPower)") }
+            for reward in result.rareRewards { found.insert("reward.\(reward.kind.rawValue)") }
+            for (kind, count) in result.collected where count > 0 { found.insert("jewel.\(kind)") }
+        }
+        discover(found)
+    }
+
+    /// Players who were here before the Collection keep credit for what they have beaten.
+    private func rememberPastLevels() {
+        guard highestUnlockedLevel > 1 else { return discoverBoard() }
+        var found = Set(GemKind.allCases.map { "jewel.\($0)" })
+        for past in 1..<min(31, highestUnlockedLevel) {
+            let design = LevelDesign.definition(for: past)
+            for lock in design.locks.values { found.insert("lock.\(lock.kind.rawValue)") }
+            for point in design.blockers.keys { found.insert("blocker.\((design.blockerKinds[point] ?? .ice).rawValue)") }
+        }
+        discover(found)
+        discoverBoard()
+    }
+
     func select(_ booster: Booster) {
         selectedBooster = selectedBooster == booster ? nil : booster
-        if booster == .prism || booster == .shuffle {
+        if !booster.needsTarget {
             _ = use(booster)
         }
     }
@@ -277,6 +406,9 @@ final class GameSession: ObservableObject {
         if !definition.blockers.isEmpty {
             items.append(LevelObjective(art: (definition.featuredBlocker ?? .ice).artName, remaining: blockersRemaining, name: "obstacles"))
         }
+        if let lock = definition.featuredLock {
+            items.append(LevelObjective(art: lock.artName, remaining: locksRemaining, name: "held jewels"))
+        }
         return items
     }
 
@@ -319,17 +451,19 @@ final class GameSession: ObservableObject {
             level = max(1, levelNumber)
             defaults.set(level, forKey: "sr.level")
             definition = LevelDesign.definition(for: level)
-            engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds)
+            engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks)
             moves = definition.moves
             score = 0
             collectedCount = 0
             blockersRemaining = engine.blockers.count
+            locksRemaining = engine.locks.count
         }
         switch terminalStatus {
         case .won:
             score = targetScore
             collectedCount = definition.collectionTarget
             blockersRemaining = 0
+            locksRemaining = 0
             lastVictoryStars = 3
             status = .won
         case .lost:
@@ -369,6 +503,7 @@ final class GameSession: ObservableObject {
         configurePlayableTurnForUITesting(levelNumber: levelNumber)
         engine = testEngine
         blockersRemaining = testEngine.blockers.count
+        locksRemaining = testEngine.locks.count
         persistProgress()
     }
 
@@ -388,9 +523,10 @@ final class GameSession: ObservableObject {
 
     func claimDailyReward() {
         guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
+        let coins = dailyRewardCoins
         defaults.set(todayKey, forKey: "sr.dailyRewardDate")
-        addCoins(50)
-        toast = "Daily treasure claimed! +50 coins"
+        addCoins(coins)
+        toast = "Daily treasure claimed! +\(coins) coins"
     }
 
     private func apply(_ result: TurnResult) {
@@ -403,7 +539,9 @@ final class GameSession: ObservableObject {
             collectedCount += result.collected[kind, default: 0]
         }
         blockersRemaining = engine.blockers.count
+        locksRemaining = engine.locks.count
         lastTurn = result
+        discoverBoard(after: result)
         recordChallenges { $0.record(result) }
         // Rare rewards and cascades are announced on the board itself.
         if !result.rareRewards.isEmpty { toast = nil }
@@ -415,7 +553,7 @@ final class GameSession: ObservableObject {
     private func finishTurn() {
         if score >= targetScore,
            collectedCount >= definition.collectionTarget,
-           blockersRemaining == 0 {
+           blockersRemaining == 0, locksRemaining == 0 {
             status = .won
             recordVictoryStars()
             recordChallenges { $0.recordWin() }
@@ -457,7 +595,7 @@ final class GameSession: ObservableObject {
 
     private func beginLevel() {
         definition = LevelDesign.definition(for: level)
-        engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds)
+        engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks)
         score = 0
         // Repeated defeats on one level quietly bring extra moves, then a head start.
         let losses = lossStreak(on: level)
@@ -466,11 +604,21 @@ final class GameSession: ObservableObject {
         if FairPlay.startsWithHeartlight(afterLosses: losses) { engine.grantHeartlight() }
         collectedCount = 0
         blockersRemaining = definition.blockers.count
+        locksRemaining = engine.locks.count
         status = .playing
         selectedBooster = nil
         lastTurn = nil
         lastVictoryStars = 0
+        continuesUsed = 0
+        defaults.removeObject(forKey: Self.continuesKey)
+        discoverBoard()
         persistProgress()
+    }
+
+    /// The same level again after a win.
+    func replay() {
+        guard status == .won else { return }
+        beginLevel()
     }
 
     // MARK: Fair recovery
@@ -546,6 +694,8 @@ final class GameSession: ObservableObject {
             coachTip = CoachTip(id: "assist", text: "I found \(assistMoves) extra moves for you. Let's get it this time!")
         } else if let kind = definition.featuredBlocker {
             offer(CoachTip(id: "blocker.\(kind.rawValue)", text: "\(kind.displayName): \(kind.rule)", art: kind.artName))
+        } else if let lock = definition.featuredLock {
+            offer(CoachTip(id: "lock.\(lock.rawValue)", text: "\(lock.displayName): \(lock.rule)", art: lock.artName))
         } else if level == 1 && moves == definition.moves {
             offer(CoachTip(id: "swap", text: "Slide a jewel to line up three of a kind."))
         } else if level == 2 {
@@ -563,8 +713,14 @@ final class GameSession: ObservableObject {
         case .bomb: offer(CoachTip(id: "made.bomb", text: "A bomb! Match it to blast everything around it.", art: "BoosterBomb"))
         case .prism: offer(CoachTip(id: "made.prism", text: "A prism! Swap it with any jewel to clear that colour.", art: "PrismaticSurge"))
         case .heartlight: offer(CoachTip(id: "made.heartlight", text: "Heartlight! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
-        case .none:
-            if result.events.contains(where: { $0.phase == .blockersEvolved }) {
+        case .star: offer(CoachTip(id: "made.star", text: "A star! Match it to clear a row and a column at once.", art: "StarCrystal"))
+        case .butterfly, .none:
+            if engine.board.joined().contains(where: { $0?.power == .butterfly }) {
+                offer(CoachTip(id: "made.butterfly", text: "A long chain left a butterfly! It flies to whatever needs help most.", art: "ButterflyJewel"))
+            } else if let lock = definition.featuredLock, engine.locks.values.contains(where: { $0.kind != lock }),
+                      let other = engine.locks.values.map(\.kind).first(where: { $0 != lock }) {
+                offer(CoachTip(id: "lock.\(other.rawValue)", text: "\(other.displayName): \(other.rule)", art: other.artName))
+            } else if result.events.contains(where: { $0.phase == .blockersEvolved }) {
                 let honey = engine.blockerKinds.values.contains(.honey)
                 offer(CoachTip(id: honey ? "honey.spread" : "moss.grew", text: honey ? "The honey spread! Match beside it to stop it." : "The moss grew back. Keep cutting it.",
                                art: honey ? "HoneyBlocker" : "MossBlocker"))
@@ -615,6 +771,10 @@ final class GameSession: ObservableObject {
                   (0..<GameEngine.size).contains(point.row) &&
                   (0..<GameEngine.size).contains(point.column) &&
                   hitPoints > 0 && save.engine.board[point.row][point.column] == nil
+              }),
+              save.engine.locks.keys.allSatisfy({ point in
+                  (0..<GameEngine.size).contains(point.row) && (0..<GameEngine.size).contains(point.column)
+                      && save.engine.board[point.row][point.column] != nil
               }) else { return false }
         for row in 0..<GameEngine.size {
             for column in 0..<GameEngine.size {
@@ -686,20 +846,6 @@ struct LevelObjective: Identifiable, Equatable {
 }
 
 enum LevelStatus: String { case playing, won, lost }
-
-enum Booster: String, CaseIterable, Identifiable {
-    case hammer, prism, shuffle
-    var id: String { rawValue }
-    var title: String {
-        switch self { case .hammer: return "Hammer"; case .prism: return "Prism"; case .shuffle: return "Shuffle" }
-    }
-    var symbol: String {
-        switch self { case .hammer: return "hammer.fill"; case .prism: return "sparkles"; case .shuffle: return "shuffle" }
-    }
-    var cost: Int {
-        switch self { case .hammer: return 90; case .prism: return 160; case .shuffle: return 60 }
-    }
-}
 
 private extension Int {
     func clamped(to range: ClosedRange<Int>) -> Int { Swift.min(Swift.max(self, range.lowerBound), range.upperBound) }

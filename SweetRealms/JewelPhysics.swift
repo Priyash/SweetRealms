@@ -59,13 +59,17 @@ struct JewelPhysics {
     private(set) var clock: TimeInterval = 0
     private var remainder: CGFloat = 0
     private(set) var isActive = false
+    /// Columns wait here until the last effect has passed, so a power-up never
+    /// flies over jewels that arrived after its strike.
+    private var releases = [TimeInterval](repeating: 0, count: GameEngine.size)
 
     static func height(ofRow row: Int) -> CGFloat { CGFloat(GameEngine.size - 1 - row) }
 
     /// Starts one wave. `clears` gives the delay before each cell empties;
     /// `openings` lists obstacles that break and the delay before they do.
     mutating func begin(before: [[Gem?]], after: [[Gem?]], blockers: Set<GridPoint>,
-                        clears: [GridPoint: TimeInterval], openings: [GridPoint: TimeInterval] = [:]) {
+                        clears: [GridPoint: TimeInterval], openings: [GridPoint: TimeInterval] = [:], holds: [Int: TimeInterval] = [:]) {
+        releases = (0..<GameEngine.size).map { clock + (holds[$0] ?? 0) }
         var known: [GemIdentity: Body] = [:]
         for body in columns.joined() { if let identity = body.identity, body.clearsAt == nil { known[identity] = body } }
         let size = GameEngine.size
@@ -85,7 +89,20 @@ struct JewelPhysics {
                 if let delay = openings[point] {
                     stack.append(Body(identity: nil, segment: segments[row], rest: here, height: here, clearsAt: clock + delay))
                 }
-                guard let gem = before[row][column], !blockers.contains(point) else { continue }
+                guard let gem = before[row][column] else { continue }
+                if blockers.contains(point) {
+                    // A held jewel stays in place and carries the column above it.
+                    var body = known[gem.id] ?? Body(identity: gem.id, segment: -1 - row, rest: here, height: here)
+                    body.segment = -1 - row
+                    body.rest = here
+                    body.height = here
+                    body.speed = 0
+                    body.isResting = true
+                    body.mouth = nil
+                    placed.insert(gem.id)
+                    stack.append(body)
+                    continue
+                }
                 var body = known[gem.id] ?? Body(identity: gem.id, segment: segments[row], rest: here, height: here)
                 if abs(body.rest - here) > 0.01 { body.height = here; body.speed = 0; body.isResting = true }
                 body.segment = segments[row]
@@ -110,7 +127,7 @@ struct JewelPhysics {
             }
             for (lane, bodies) in newcomers {
                 let index = (stack.lastIndex { $0.segment == lane }).map { $0 + 1 }
-                    ?? (stack.firstIndex { $0.segment < lane } ?? stack.count)
+                    ?? (stack.firstIndex { $0.segment >= 0 && $0.segment < lane } ?? stack.count)
                 stack.insert(contentsOf: bodies, at: index)
             }
             columns[column] = stack
@@ -154,12 +171,15 @@ struct JewelPhysics {
                     let below = columns[column][index - 1]
                     if below.segment == body.segment, below.height + 1 > floor { floor = below.height + 1; floorSpeed = below.speed }
                 }
-                if body.isResting, body.height > floor + 0.001 {
+                let isHeld = clock < releases[column]
+                if body.isResting, isHeld {
+                    body.speed = 0
+                } else if body.isResting, body.height > floor + 0.001 {
                     body.isResting = false
                     body.hang = Tuning.reaction * (0.8 + 0.4 * CGFloat((column * 5 + index * 3) % 7) / 6)
                 }
                 if body.isResting {
-                    body.height = floor
+                    if !isHeld { body.height = floor }
                     body.speed = 0
                 } else if body.hang > 0 {
                     body.hang -= h

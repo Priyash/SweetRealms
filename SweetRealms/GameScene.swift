@@ -74,6 +74,7 @@ final class GameScene: SKScene {
 
     private var gemIdentityNodes: [GemIdentity: SKNode] = [:]
     private var blockerNodes: [GridPoint: SKNode] = [:]
+    private var lockNodes: [GridPoint: SKNode] = [:]
     private var hintNodes: [SKShapeNode] = []
     private let vfx = BoardVFX()
     private var idleSparkleClock: TimeInterval = 0
@@ -113,6 +114,7 @@ final class GameScene: SKScene {
             gemNodes.removeAll()
             gemIdentityNodes.removeAll()
             blockerNodes.removeAll()
+            lockNodes.removeAll()
             boardBackgroundNode = nil
             hintNodes.removeAll()
             renderedGeometrySize = .zero
@@ -179,6 +181,8 @@ final class GameScene: SKScene {
         for point in Array(blockerNodes.keys) where !visibleBlockers.contains(point) {
             blockerNodes.removeValue(forKey: point)?.removeFromParent()
         }
+        // Mid-turn, locks open when `strike` says so; otherwise the rules are the truth.
+        if boardSnapshot == nil { layLocks(session.engine.locks) } else if geometryChanged { layLocks(lockNodes.compactMapValues(Self.lock(of:))) }
         vfx.attach(to: self)
         // Mid-turn snapshots must not reveal a reward before its own event plays.
         if boardSnapshot == nil { vfx.setOverdriveAura(tier: session.engine.overdriveTier, board: vfxBoard) }
@@ -297,6 +301,13 @@ final class GameScene: SKScene {
             node.addChild(rays)
             if !reduceMotionEnabled { rays.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 9))) }
             addBadge("HeartlightWrappedJewel", to: node, side: cell * 0.66, at: CGPoint(x: cell * 0.08, y: -cell * 0.10), sway: 0.10)
+        case .star:
+            addBadge("StarCrystal", to: node, side: cell * 0.70, at: .zero, sway: 0.22)
+        case .butterfly:
+            addBadge("ButterflyJewel", to: node, side: cell * 0.80, at: CGPoint(x: 0, y: cell * 0.04), sway: 0.10)
+            if !reduceMotionEnabled {
+                node.children.last?.run(.repeatForever(.sequence([.scaleX(to: 0.55, duration: 0.16), .scaleX(to: 1, duration: 0.18), .wait(forDuration: 0.5)])), withKey: "wings")
+            }
         case .prism:
             // A prism matches any colour it is swapped with, so it wears no gem.
             sprite.isHidden = true
@@ -414,6 +425,75 @@ final class GameScene: SKScene {
             blockerNodes[point] = node
         }
         node.position = CGPoint(x: rect.midX, y: rect.midY)
+    }
+
+    // MARK: Held jewels
+
+    private static func lock(of node: SKNode) -> JewelLock? {
+        guard let kind = (node.userData?["kind"] as? String).flatMap(LockKind.init), let layers = node.userData?["layers"] as? Int else { return nil }
+        return JewelLock(kind: kind, layers: layers)
+    }
+
+    /// The painted lock sits over its jewel, so the player always sees what is inside.
+    private func layLocks(_ locks: [GridPoint: JewelLock]) {
+        for (point, node) in lockNodes where locks[point] == nil {
+            node.removeFromParent()
+            lockNodes[point] = nil
+        }
+        let cell = vfxBoard.cell
+        for (point, lock) in locks {
+            let node: SKNode
+            if let existing = lockNodes[point], Self.lock(of: existing) == lock { node = existing } else {
+                lockNodes[point]?.removeFromParent()
+                node = SKNode()
+                node.name = "lock-\(point.row)-\(point.column)"
+                node.zPosition = 6
+                node.userData = NSMutableDictionary()
+                node.userData?["kind"] = lock.kind.rawValue
+                node.userData?["layers"] = lock.layers
+                let texture = RealmArt.texture(lock.kind.artName)
+                let sprite = SKSpriteNode(texture: texture)
+                sprite.size = fitted(texture, side: cell * 1.0)
+                node.addChild(sprite)
+                if lock.layers > 1 {
+                    // A second layer is a second, slightly turned lock: visibly tougher, no numbers needed.
+                    let outer = SKSpriteNode(texture: texture)
+                    outer.size = fitted(texture, side: cell * 1.08)
+                    outer.zRotation = lock.kind == .ice ? .pi : .pi / 2
+                    outer.alpha = 0.75
+                    outer.zPosition = -0.1
+                    node.addChild(outer)
+                }
+                addChild(node)
+                lockNodes[point] = node
+            }
+            node.position = centerPoint(for: point, cell: cell)
+        }
+    }
+
+    /// A lock cracks or bursts at the moment its match reaches it.
+    private func strikeLocks(_ changes: [LockChange]) {
+        guard !changes.isEmpty else { return }
+        let area = vfxBoard
+        let opened = changes.contains { $0.remainingLayers == 0 }
+        GameAudioManager.shared.play(opened ? .blockerBreak : .blockerHit)
+        GameHaptics.impact(opened ? .medium : .light)
+        for change in changes {
+            let position = area.center(change.point)
+            vfx.lockHit(at: position, kind: change.kind, opened: change.remainingLayers == 0, board: area)
+            guard let node = lockNodes[change.point] else { continue }
+            if change.remainingLayers == 0 {
+                lockNodes[change.point] = nil
+                node.run(.sequence([.group([.scale(to: 1.35, duration: 0.08), .fadeOut(withDuration: 0.10)]), .removeFromParent()]))
+                if let jewel = gemNodes.values.first(where: { hypot($0.position.x - position.x, $0.position.y - position.y) < area.cell * 0.3 }),
+                   let identity = Self.gemIdentity(from: jewel) { jewels.jolt(identity, squash: 9) }
+            } else {
+                var locks = lockNodes.compactMapValues(Self.lock(of:))
+                locks[change.point] = JewelLock(kind: change.kind, layers: change.remainingLayers)
+                layLocks(locks)
+                lockNodes[change.point]?.run(.sequence([.rotate(byAngle: 0.14, duration: 0.04), .rotate(byAngle: -0.28, duration: 0.07), .rotate(byAngle: 0.14, duration: 0.05)]))
+            }
+        }
     }
 
     private func addTurnFeedback(_ result: TurnResult, cell: CGFloat) {
@@ -581,8 +661,13 @@ final class GameScene: SKScene {
         guard result.isValid else { finishTurnAnimation(generation: generation); return false }
         GameHaptics.impact(.heavy)
         GameAudioManager.shared.play(.hammer)
-        openingStrike = (point, vfx.mallet(at: vfxBoard.center(point), board: vfxBoard))
-        playResolutionEvents(result.events, generation: generation)
+        let swing = vfx.wield(booster.artName, at: vfxBoard.center(point), board: vfxBoard, strikes: booster == .hammer)
+        if booster == .hammer {
+            openingStrike = (point, swing)
+            playResolutionEvents(result.events, generation: generation)
+        } else {
+            advanceResolutionEvents(result.events, index: 0, generation: generation, after: swing)
+        }
         return true
     }
 
@@ -618,8 +703,8 @@ final class GameScene: SKScene {
         if isAnimatingTurn && isPlayingFinale { recoverToAuthoritativeState(); return }
         guard !isAnimatingTurn, let touch = touches.first,
               let point = gridPoint(from: touch.location(in: self)) else { return }
-        if let session, session.selectedBooster == .hammer {
-            if !performAccessibleBooster(.hammer, at: point, session: session) { GameAudioManager.shared.play(.invalidMove) }
+        if let session, let booster = session.selectedBooster, booster.needsTarget {
+            if !performAccessibleBooster(booster, at: point, session: session) { GameAudioManager.shared.play(.invalidMove) }
             return
         }
         firstTouch = point
@@ -670,7 +755,7 @@ final class GameScene: SKScene {
 
     /// Prism and Shuffle act on the whole board and need no target.
     func performBoardBooster(_ booster: Booster, session: GameSession) {
-        guard !isAnimatingTurn, booster != .hammer else { return }
+        guard !isAnimatingTurn, !booster.needsTarget else { return }
         let generation = beginTurnAnimation()
         let result = session.use(booster)
         guard result.isValid else { finishTurnAnimation(generation: generation); return }
@@ -683,8 +768,19 @@ final class GameScene: SKScene {
                 self?.finishTurnAnimation(generation: generation)
             }]), withKey: "turn-resolution")
         } else {
-            openingActivations = [SpecialActivation(point: GridPoint(row: 3, column: 3), power: .prism)]
-            playResolutionEvents(result.events, generation: generation)
+            switch booster {
+            case .swarm:
+                // The swarm rises from below the frame.
+                openingActivations = [SpecialActivation(point: GridPoint(row: GameEngine.size, column: 3), power: .butterfly,
+                                                        targets: (result.events.first?.affected ?? []).sorted { ($0.column, $0.row) < ($1.column, $1.row) })]
+                playResolutionEvents(result.events, generation: generation)
+            case .gift:
+                let opens = vfx.wield(booster.artName, at: vfxBoard.middle, board: vfxBoard, strikes: false)
+                advanceResolutionEvents(result.events, index: 0, generation: generation, after: opens)
+            default:
+                openingActivations = [SpecialActivation(point: GridPoint(row: 3, column: 3), power: .prism)]
+                playResolutionEvents(result.events, generation: generation)
+            }
         }
     }
 
@@ -808,6 +904,7 @@ final class GameScene: SKScene {
                 gemNodes[point]?.run(.fadeOut(withDuration: 0.08))
             }
             strike(events.flatMap(\.blockerChanges))
+            strikeLocks(events.flatMap(\.lockChanges))
             run(.sequence([.wait(forDuration: 0.12), .run { [weak self] in
                 guard let self, generation == self.animationGeneration else { return }
                 self.jewels.reset()
@@ -865,8 +962,15 @@ final class GameScene: SKScene {
                 addGem(gem, at: GridPoint(row: row, column: column), cell: cell, simulated: true, keepsPower: bornIdentities.contains(gem.id))
             }
         }
-        jewels.begin(before: before, after: settled.board, blockers: Set(cleared.blockers.keys), clears: plan.hits.mapValues(\.time),
-                     openings: openings.filter { cleared.blockers[$0.key] == nil })
+        // A lock opens with the first clear that touches it, and its column waits for that.
+        let unlocks = Dictionary(events.flatMap(\.lockChanges).map { change -> (GridPoint, TimeInterval) in
+            let near = ([change.point] + GridPoint.neighbours(of: change.point)).compactMap { plan.hits[$0]?.time }
+            return (change.point, plan.hits[change.point]?.time ?? near.min() ?? plan.hits.values.map(\.time).max() ?? 0.16)
+        }, uniquingKeysWith: min)
+        for (point, time) in unlocks { plan.holds[point.column] = max(plan.holds[point.column] ?? 0, time) }
+        jewels.begin(before: before, after: settled.board, blockers: Set(cleared.blockers.keys).union(cleared.locks.keys),
+                     clears: plan.hits.filter { targets.contains($0.key) }.mapValues(\.time),
+                     openings: openings.filter { cleared.blockers[$0.key] == nil }, holds: plan.holds)
 
         // 3. Everything that happens on the way is timed from the same plan.
         let first = plan.hits.values.map(\.time).min() ?? 0
@@ -880,7 +984,6 @@ final class GameScene: SKScene {
             var feet: [Int: CGPoint] = [:]
             for point in targets { let spot = area.center(point); if spot.y < feet[point.column]?.y ?? .infinity { feet[point.column] = spot } }
             vfx.celebrate(activations.isEmpty ? centres : [], columns: feet, cascade: opening.cascadeIndex, board: area)
-            
         }
         // Words wait until the force of a power-up has passed, so they never cover it.
         vfx.after(activations.isEmpty ? first : (plan.hits.values.map(\.time).max() ?? first) + 0.12) { [weak self] _ in
@@ -893,13 +996,19 @@ final class GameScene: SKScene {
                 self.strike(changes)
             }
         }
+        for (time, changes) in Dictionary(grouping: events.flatMap(\.lockChanges), by: { unlocks[$0.point] ?? first }) {
+            vfx.after(time) { [weak self] _ in
+                guard let self, generation == self.animationGeneration else { return }
+                self.strikeLocks(changes)
+            }
+        }
         for (point, gem) in births {
             vfx.after(0.20) { [weak self] vfx in
                 guard let self, generation == self.animationGeneration else { return }
                 self.birth(gem, near: point, cell: cell)
             }
         }
-        let last = plan.hits.values.map(\.time).max() ?? 0
+        let last = max(plan.hits.values.map(\.time).max() ?? 0, plan.holds.values.max() ?? 0)
         wave = Wave(generation: generation, deadline: jewels.clock + last + 5, earliest: jewels.clock + last + 0.10, finish: completion)
     }
 
@@ -1171,6 +1280,17 @@ private extension GridPoint {
         [(-1, 0), (1, 0), (0, -1), (0, 1)]
             .map { GridPoint(row: point.row + $0.0, column: point.column + $0.1) }
             .filter { (0..<GameEngine.size).contains($0.row) && (0..<GameEngine.size).contains($0.column) }
+    }
+}
+
+extension LockKind {
+    var artName: String {
+        switch self {
+        case .chain: return "LockChain"
+        case .ice: return "LockIce"
+        case .honey: return "LockHoney"
+        case .vine: return "LockVine"
+        }
     }
 }
 

@@ -34,6 +34,51 @@ final class JewelPhysicsTests: XCTestCase {
         return (time, cleared)
     }
 
+    /// Held jewels are part of the picture on every frame; they never leave and drop back in.
+    func testHeldJewelsStayInPlaceWhileTheirColumnFalls() {
+        for seed in UInt64(1)...12 {
+            for wave in waves(seed: seed) {
+                var held = Set<GridPoint>()
+                for column in 0..<GameEngine.size {
+                    let point = GridPoint(row: 5, column: column), gem = wave.before[5][column]
+                    if gem != nil, gem == wave.after[5][column], !wave.cleared.contains(point) { held.insert(point) }
+                }
+                var physics = JewelPhysics()
+                physics.begin(before: wave.before, after: wave.after, blockers: wave.blockers.union(held),
+                              clears: Dictionary(uniqueKeysWithValues: wave.cleared.map { ($0, 0.1) }))
+                for _ in 0..<90 {
+                    _ = physics.advance(1 / 60)
+                    for point in held {
+                        let body = physics.columns[point.column].first { $0.identity == wave.before[point.row][point.column]?.id }
+                        XCTAssertEqual(body?.height, JewelPhysics.height(ofRow: point.row))
+                    }
+                }
+            }
+        }
+    }
+
+    /// A rocket can pass a cell long after it was emptied. Nothing may drop into its path first,
+    /// or the rocket would appear to fly over a jewel without clearing it.
+    func testNothingFallsIntoAColumnUntilTheLastPowerHasPassed() {
+        for seed in UInt64(1)...12 {
+            for wave in waves(seed: seed) {
+                var physics = JewelPhysics()
+                let lastPass = 0.9, column = wave.cleared.map(\.column).min() ?? 0
+                physics.begin(before: wave.before, after: wave.after, blockers: wave.blockers,
+                              clears: Dictionary(uniqueKeysWithValues: wave.cleared.map { ($0, 0.1) }), holds: [column: lastPass])
+                let rest = physics.columns[column].filter { $0.clearsAt == nil }.map(\.height)
+                var time = 0.0
+                while time < lastPass - 0.05 {
+                    _ = physics.advance(1 / 60)
+                    time += 1 / 60
+                    XCTAssertEqual(physics.columns[column].filter { $0.clearsAt == nil }.map(\.height), rest, "seed \(seed) moved at \(time)")
+                }
+                while !physics.hasSettled && time < 6 { _ = physics.advance(1 / 60); time += 1 / 60 }
+                XCTAssertTrue(physics.hasSettled)
+            }
+        }
+    }
+
     func testEveryJewelLandsWhereTheRulesPutIt() {
         let walls: [GridPoint: Int] = [GridPoint(row: 3, column: 2): 1, GridPoint(row: 4, column: 5): 2, GridPoint(row: 0, column: 6): 1]
         for seed in 0..<40 {

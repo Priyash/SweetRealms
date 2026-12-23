@@ -26,6 +26,9 @@ struct ContentView: View {
     @State private var showingCampaignMap = false
     @State private var showingLevelStart = false
     @State private var showingCollection = false
+    @State private var showingPowers = false
+    @State private var showingQuests = false
+    @State private var shopTab: ShopView.Tab = .coins
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
     @AppStorage(PowerSaving.key) private var savesPower = false
@@ -65,7 +68,11 @@ struct ContentView: View {
                 .scrollIndicators(.hidden)
                 // Vertical swaps must reach the board, not the scroll view.
                 .scrollBounceBehavior(.basedOnSize)
-                if isShowingResult { resultOverlay }
+                if isShowingResult {
+                    ResultPage(game: game, onContinue: continueFromResult, onKeepPlaying: keepPlaying, onReplay: replayFromResult, onMap: openMapFromResult)
+                        .id(game.status.rawValue)
+                        .transition(.opacity)
+                }
                 #if DEBUG
                 if isRunningUITestTurn {
                     Text("Animation running")
@@ -115,7 +122,9 @@ struct ContentView: View {
                         onAtlas: { showingCampaignMap = true },
                         onCollection: { showingCollection = true },
                         onShop: { showingShop = true },
-                        onSettings: { settingsOpenedFromHome = true; showingSettings = true }
+                        onSettings: { settingsOpenedFromHome = true; showingSettings = true },
+                        onPowers: { showingPowers = true },
+                        onQuests: { showingQuests = true }
                     )
                     .environmentObject(game)
                     .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 1.25).combined(with: .opacity)))
@@ -143,9 +152,10 @@ struct ContentView: View {
                 #endif
             }
             .sheet(isPresented: $showingShop, onDismiss: {
+                shopTab = .coins
                 GameAudioManager.shared.resumeCurrentMusic()
             }) {
-                ShopView()
+                ShopView(opensAt: shopTab)
                     .environmentObject(store)
                     .environmentObject(game)
                     .environmentObject(consentManager)
@@ -153,9 +163,19 @@ struct ContentView: View {
             .sheet(isPresented: $showingCollection, onDismiss: {
                 GameAudioManager.shared.resumeCurrentMusic()
             }) {
-                CollectionGalleryView()
+                CollectionPage { showingCollection = false }
+                    .environmentObject(game)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingPowers) {
+                PowersPage { showingPowers = false }
+                    .environmentObject(game)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingQuests) {
+                AtlasDockInfoSheet().environmentObject(game)
             }
             .fullScreenCover(isPresented: $showingCampaignMap) {
                 CampaignMapView(
@@ -321,10 +341,17 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text("SWEET REALMS")
-                .storyLettering(15, color: StoryPalette.gold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            Button(action: returnHome) {
+                HStack(spacing: 5) {
+                    Image("NavHome").resizable().scaledToFit().frame(width: 40, height: 40)
+                    Text("Home").storyLettering(15, color: StoryPalette.gold).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(StoryPressStyle())
+            .accessibilityLabel("Home")
+            .accessibilityIdentifier("home.open")
             Spacer(minLength: 2)
             StoryCurrencyPill(icon: "CurrencyHeart", value: "\(game.lives)")
                 .accessibilityLabel("\(game.lives) lives")
@@ -562,6 +589,9 @@ struct ContentView: View {
             let kind = game.engine.blockerKinds[point] ?? .ice
             parts.append("\(kind.displayName), \(hitPoints) \(hitPoints == 1 ? "hit" : "hits") remaining")
         }
+        if let lock = game.engine.locks[point] {
+            parts.append("\(lock.kind.displayName), held by \(lock.layers) \(lock.layers == 1 ? "layer" : "layers")")
+        }
         if voiceOverSelection == point {
             parts.append("selected")
         }
@@ -569,10 +599,10 @@ struct ContentView: View {
     }
 
     private func handleVoiceOverBoardTap(_ point: GridPoint) {
-        if game.selectedBooster == .hammer {
+        if let booster = game.selectedBooster, booster.needsTarget {
             voiceOverSelection = nil
-            if !scene.performAccessibleBooster(.hammer, at: point, session: game) {
-                UIAccessibility.post(notification: .announcement, argument: "Hammer cannot be used on that cell.")
+            if !scene.performAccessibleBooster(booster, at: point, session: game) {
+                UIAccessibility.post(notification: .announcement, argument: "\(booster.title) cannot be used on that cell.")
             }
             return
         }
@@ -615,52 +645,73 @@ struct ContentView: View {
     }
 
     private var boosterBar: some View {
-        HStack(spacing: 6) {
-            ForEach(Booster.allCases) { booster in
-                let selected = booster == game.selectedBooster
-                let affordable = game.coins >= booster.cost
-                Button { activate(booster) } label: {
-                    VStack(spacing: -4) {
-                        ZStack {
-                            Image("KitMedallionSapphire").resizable().scaledToFit()
-                                .saturation(affordable ? 1 : 0.3)
-                            Image(booster == .hammer ? "MagicMallet" : (booster == .prism ? "PrismaticSurge" : "SwirlOrb"))
-                                .resizable().scaledToFit().padding(13)
-                                .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-                        }
-                        .frame(width: 66, height: 66)
-                        .shadow(color: selected ? StoryPalette.gold : .black.opacity(0.35), radius: selected ? 13 : 5, y: selected ? 0 : 3)
-                        .scaleEffect(selected ? 1.12 : 1)
-                        HStack(spacing: 2) {
-                            Image("CurrencyCoin").resizable().scaledToFit().frame(width: 13, height: 13)
-                            Text("\(booster.cost)").storyLettering(12)
-                        }
-                        .padding(.horizontal, 8)
-                        .frame(height: 19)
-                        .background(Capsule().fill(StoryPalette.plum).overlay(Capsule().stroke(StoryPalette.gold, lineWidth: 1.5)))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(StoryPressStyle())
-                .animation(.spring(response: 0.3, dampingFraction: 0.5), value: selected)
-                .accessibilityLabel("\(booster.title) booster")
-                .accessibilityValue("\(booster.cost) coins")
-                .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("booster.\(booster.rawValue)")
-            }
+        ScrollView(.horizontal) {
+            HStack(spacing: 4) { ForEach(Booster.allCases) { booster in boosterButton(booster) } }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
         }
-        .padding(.horizontal, 26)
-        .padding(.vertical, 5)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .padding(.horizontal, 18)
         .background {
             Image("BoosterDock").resizable().shadow(color: .black.opacity(0.4), radius: 6, y: 4).accessibilityHidden(true)
         }
+        .overlay(alignment: .top) {
+            if let booster = game.selectedBooster, booster.needsTarget {
+                Text("\(booster.detail) Pick a jewel.")
+                    .storyLettering(13, color: StoryPalette.gold)
+                    .padding(.horizontal, 14).frame(height: 28)
+                    .background(Capsule().fill(StoryPalette.plum).overlay(Capsule().stroke(StoryPalette.gold, lineWidth: 1.5)))
+                    .offset(y: -20)
+                    .transition(.scale.combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: game.selectedBooster)
+    }
+
+    private func boosterButton(_ booster: Booster) -> some View {
+        let selected = booster == game.selectedBooster, owned = game.stock(of: booster)
+        return Button { activate(booster) } label: {
+            VStack(spacing: -4) {
+                ZStack {
+                    Image("KitMedallionSapphire").resizable().scaledToFit()
+                    Image(booster.artName).resizable().scaledToFit().padding(12)
+                        .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                }
+                .saturation(game.canUse(booster) ? 1 : 0.25)
+                .frame(width: 64, height: 64)
+                .shadow(color: selected ? StoryPalette.gold : .black.opacity(0.35), radius: selected ? 13 : 5, y: selected ? 0 : 3)
+                .scaleEffect(selected ? 1.12 : 1)
+                HStack(spacing: 2) {
+                    if owned > 0 {
+                        Text("×\(owned)").storyLettering(13, color: StoryPalette.gold)
+                    } else {
+                        Image("CurrencyCoin").resizable().scaledToFit().frame(width: 13, height: 13)
+                        Text("\(booster.cost)").storyLettering(12)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .frame(height: 19)
+                .background(Capsule().fill(StoryPalette.plum).overlay(Capsule().stroke(StoryPalette.gold, lineWidth: 1.5)))
+            }
+            .frame(width: 72)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .animation(.spring(response: 0.3, dampingFraction: 0.5), value: selected)
+        .accessibilityLabel("\(booster.title) booster")
+        .accessibilityValue(owned > 0 ? "\(owned) owned" : "\(booster.cost) coins")
+        .accessibilityHint(booster.needsTarget ? "\(booster.detail) Then choose a jewel on the board." : booster.detail)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("booster.\(booster.rawValue)")
     }
 
     private func activate(_ booster: Booster) {
         guard !scene.isTurnAnimating else { return }
-        if booster == .hammer { game.select(.hammer) } else { scene.performBoardBooster(booster, session: game) }
+        // Out of coins and stock: go straight to the shelf that sells them.
+        guard game.canUse(booster) else { shopTab = .boosters; showingShop = true; return }
+        if booster.needsTarget { game.select(booster) } else { scene.performBoardBooster(booster, session: game) }
     }
 
     private var footer: some View {
@@ -700,75 +751,31 @@ struct ContentView: View {
         .accessibilityIdentifier(id)
     }
 
-    private var resultOverlay: some View {
-        let won = game.status == .won
-        return ZStack {
-            StoryPalette.night.opacity(0.72).ignoresSafeArea()
-            if won {
-                AtlasAmbientParticleField(tint: StoryPalette.gold, realmNumber: 4,
-                                          reducedMotion: reduceMotion || ProcessInfo.processInfo.arguments.contains("--uitesting"))
-                    .ignoresSafeArea()
-            }
-            StoryPanel(title: won ? "Realm Restored" : "One More Try", closeLabel: "", closeIdentifier: "result.close", onClose: {},
-                       titleLabel: won ? "REALM RESTORED!" : "ONE MORE TRY", showsClose: false) {
-                VStack(spacing: 6) {
-                    CompanionView(character: .forRealm(activeRealm), mood: won ? .cheer : .worried, canSleep: false)
-                        .frame(width: won ? 92 : 132, height: won ? 92 : 132)
-                        .background { Circle().fill(Color(red: 1, green: 0.78, blue: 0.30).opacity(0.55)).blur(radius: 22) }
-                        .padding(.top, 2)
-                    if won { victoryDetails } else { defeatDetails }
-                    Spacer(minLength: 0)
-                    StoryButton(title: won ? "Next Level" : (game.lives > 0 ? "Play Again" : "Restore Lives"),
-                                icon: won ? "MenuPlay" : (game.lives > 0 ? "MenuRestart" : "CurrencyHeart"), identifier: "result.continue",
-                                style: .primary, height: 58, label: won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"),
-                                action: continueFromResult)
-                }
-            }
-        }
+    private func keepPlaying() {
+        guard game.continueLevel() else { return }
+        withAnimation(.easeOut(duration: 0.25)) { isShowingResult = false }
+        companionMood = .cheer
+        companionMoment += 1
+        scene.drawBoard(animateGems: false)
     }
 
-    @ViewBuilder private var victoryDetails: some View {
-        HStack(alignment: .bottom, spacing: 4) {
-            ForEach(0..<3, id: \.self) { index in
-                Image(index < game.lastVictoryStars ? "NodeStar" : "NodeStarEmpty")
-                    .resizable().scaledToFit()
-                    .frame(width: index == 1 ? 66 : 52)
-                    .shadow(color: index < game.lastVictoryStars ? Color.orange.opacity(0.7) : .clear, radius: 10)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(game.lastVictoryStars) out of 3 stars earned")
-        .accessibilityIdentifier("result.stars")
-        Text(game.victoryMilestoneTitle ?? "A new path through the realm has opened")
-            .font(.system(size: 16, weight: .bold, design: .rounded))
-            .foregroundStyle(StoryPalette.ink)
-            .multilineTextAlignment(.center)
-            .accessibilityIdentifier("result.milestone")
-        HStack(spacing: 6) {
-            Image("CurrencyCoin").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
-            Text("+\(game.victoryRewardCoins) COINS")
-                .font(.system(size: 21, weight: .black, design: .rounded))
-                .foregroundStyle(Color(red: 0.55, green: 0.13, blue: 0.62))
-                .accessibilityIdentifier("result.reward")
-        }
-        ShareLink(item: "I restored \(game.levelTitle) in Sweet Realms and earned \(game.lastVictoryStars) stars!") {
-            Label("Share victory", systemImage: "square.and.arrow.up")
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundStyle(StoryPalette.inkSoft)
-                .frame(minHeight: 44)
-        }
+    private func replayFromResult() {
+        isShowingResult = false
+        game.replay()
+        game.coachLevelStart()
+        scene.drawBoard()
     }
 
-    @ViewBuilder private var defeatDetails: some View {
-        Text(game.lives > 0 ? "So close! Let's try that again together." : "You are out of lives. Visit the Treasure Shop to continue.")
-            .font(.system(size: 17, weight: .bold, design: .rounded))
-            .foregroundStyle(StoryPalette.ink)
-            .multilineTextAlignment(.center)
-        Text(game.objectiveSummary)
-            .font(.system(size: 14, weight: .semibold, design: .rounded))
-            .foregroundStyle(StoryPalette.inkSoft)
-            .multilineTextAlignment(.center)
-            .accessibilityIdentifier("result.objective-gap")
+    private func openMapFromResult() {
+        isShowingResult = false
+        if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { returnHome(); return }
+        scene.drawBoard()
+        showingCampaignMap = true
+    }
+
+    private func returnHome() {
+        scene.pauseForInterruption()
+        withAnimation(.easeOut(duration: 0.3)) { showingHome = true }
     }
 
     private func continueFromResult() {
@@ -781,6 +788,7 @@ struct ContentView: View {
             game.retry()
             game.coachLevelStart()
         } else {
+            shopTab = .lives
             showingShop = true
         }
         scene.drawBoard()
@@ -808,6 +816,8 @@ struct ContentView: View {
     }
 
     private func leaveHome() {
+        scene.recoverToAuthoritativeState()
+        isShowingResult = game.status != .playing
         GameAudioManager.shared.play(.levelLaunch)
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeIn(duration: 0.36)) { showingHome = false }
         if !tutorialCompleted { showingTutorial = true }
@@ -998,183 +1008,6 @@ private struct LevelStartExperience: View {
                 .foregroundStyle(.white.opacity(0.68))
         }
         .frame(maxWidth: .infinity)
-    }
-}
-
-private struct CollectionGalleryView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var selectedTab = "Gems"
-    @State private var sparkFloats = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let tabs = ["Gems", "Specials", "Companion", "Worlds", "UI"]
-    private let gems = ["Ruby", "Sapphire", "Emerald", "Citrine", "Amethyst", "Pearl"]
-    private let specials = ["HeartlightWrappedJewel", "PrismaticSurge", "HeartlightOverdrive", "RainbowPrism", "StarCrystal", "BoosterBomb", "RocketHorizontal", "RocketVertical"]
-    private let blockers = ["IceBlocker", "ChainBlocker", "MossBlocker", "HoneyBlocker", "ThornBlocker", "BlossomObjective", "GiftChest"]
-    private let uiAssets = ["PlayButton", "ContinueButton", "StarReward", "HeartCurrency", "CoinCurrency", "CrystalCurrency", "RewardChest"]
-
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.035, green: 0.025, blue: 0.14),
-                                    Color(red: 0.15, green: 0.055, blue: 0.28),
-                                    Color(red: 0.055, green: 0.07, blue: 0.20)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 16) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("THE HEARTLIGHT CODEX")
-                                .font(.system(size: 16, weight: .black, design: .rounded))
-                                .tracking(1.1)
-                                .foregroundStyle(.white)
-                            Text("Treasures, companions and wonders of the realms")
-                                .font(.system(size: 10, weight: .medium, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.62))
-                        }
-                        Spacer()
-                        Button { dismiss() } label: {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 12, weight: .black))
-                                .foregroundStyle(.white)
-                                .frame(width: 36, height: 36)
-                                .background(.white.opacity(0.12), in: Circle())
-                        }
-                        .accessibilityLabel("Close collection")
-                    }
-                    .padding(.top, 22)
-
-                    HStack(spacing: 5) {
-                        ForEach(tabs, id: \.self) { tab in
-                            Button { withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { selectedTab = tab } } label: {
-                                Text(tab.uppercased())
-                                    .font(.system(size: 9, weight: .black, design: .rounded))
-                                    .tracking(0.4)
-                                    .foregroundStyle(selectedTab == tab ? Color(red: 0.20, green: 0.08, blue: 0.30) : .white.opacity(0.76))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 11)
-                                    .background {
-                                        Capsule().fill(selectedTab == tab
-                                            ? LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.50), Color(red: 1, green: 0.65, blue: 0.30)], startPoint: .top, endPoint: .bottom)
-                                            : LinearGradient(colors: [.white.opacity(0.10), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
-                                    }
-                                    .overlay(Capsule().stroke(selectedTab == tab ? Color.white.opacity(0.8) : .white.opacity(0.12), lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("collection.tab.\(tab.lowercased())")
-                        }
-                    }
-
-                    if selectedTab == "Gems" {
-                        galleryGrid(names: gems, title: { $0 }, description: { _ in "Heartlight crystal" })
-                    } else if selectedTab == "Specials" {
-                        galleryGrid(names: specials + blockers, title: { assetTitle($0) }, description: { specials.contains($0) ? "Special piece" : "Realm obstacle" })
-                    } else if selectedTab == "Companion" {
-                        companionCard
-                    } else if selectedTab == "Worlds" {
-                        worldsGrid
-                    } else {
-                        galleryGrid(names: uiAssets, title: { assetTitle($0) }, description: { _ in "Interface component" })
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 32)
-            }
-            .scrollIndicators(.hidden)
-        }
-        .preferredColorScheme(.dark)
-        .accessibilityIdentifier("collection.gallery")
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) {
-                sparkFloats = true
-            }
-        }
-    }
-
-    private func galleryGrid(names: [String], title: @escaping (String) -> String, description: @escaping (String) -> String) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            ForEach(names, id: \.self) { name in
-                VStack(spacing: 6) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 17)
-                            .fill(LinearGradient(colors: [Color(red: 0.27, green: 0.12, blue: 0.43), Color(red: 0.09, green: 0.07, blue: 0.24)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        RoundedRectangle(cornerRadius: 17)
-                            .stroke(LinearGradient(colors: [Color.yellow.opacity(0.45), .white.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                        Image(name)
-                            .resizable()
-                            .scaledToFit()
-                            .padding(7)
-                            .shadow(color: .purple.opacity(0.4), radius: 8, y: 3)
-                    }
-                    .frame(height: 100)
-                    Text(title(name))
-                        .font(.system(size: 10, weight: .black, design: .rounded))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(description(name))
-                        .font(.system(size: 8, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.55))
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .padding(12)
-        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
-    }
-
-    private var companionCard: some View {
-        VStack(spacing: 10) {
-            Image("Spark")
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: 230)
-                .offset(y: reduceMotion ? 0 : (sparkFloats ? -7 : 5))
-                .scaleEffect(reduceMotion ? 1 : (sparkFloats ? 1.015 : 0.99))
-                .shadow(color: Color.purple.opacity(0.45), radius: 20, y: 8)
-            Text("SPARK")
-                .font(.system(size: 20, weight: .black, design: .rounded))
-                .foregroundStyle(Color(red: 1, green: 0.88, blue: 0.52))
-            Text("Your Heartlight companion")
-                .font(.system(.subheadline, design: .rounded).bold())
-                .foregroundStyle(.white)
-            Text("A curious little guardian who celebrates every restored landmark and every brilliant match.")
-                .font(.system(size: 11, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.68))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 18)
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity)
-        .background(LinearGradient(colors: [Color(red: 0.30, green: 0.12, blue: 0.48), Color(red: 0.10, green: 0.06, blue: 0.25)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.yellow.opacity(0.28), lineWidth: 1))
-    }
-
-    private var worldsGrid: some View {
-        VStack(spacing: 12) {
-            worldCard("WorldPreviewEmerald", title: "Emerald Enchantment", subtitle: "Levels 1–10", accent: Color(red: 0.35, green: 0.95, blue: 0.60))
-            worldCard("WorldPreviewCrystal", title: "Crystal Aurora", subtitle: "Levels 11–20", accent: Color(red: 0.40, green: 0.85, blue: 1))
-            worldCard("WorldPreviewCelestial", title: "Celestial Kingdom", subtitle: "Levels 21–30", accent: Color(red: 1, green: 0.77, blue: 0.42))
-        }
-    }
-
-    private func worldCard(_ image: String, title: String, subtitle: String, accent: Color) -> some View {
-        HStack(spacing: 12) {
-            Image(image).resizable().scaledToFill().frame(width: 122, height: 92).clipped().clipShape(RoundedRectangle(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 12, weight: .black, design: .rounded)).foregroundStyle(.white)
-                Text(subtitle).font(.system(size: 9, weight: .bold, design: .rounded)).foregroundStyle(accent)
-                Text("A distinct living realm").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.58))
-            }
-            Spacer()
-            Image(systemName: "sparkles").foregroundStyle(accent)
-        }
-        .padding(9)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(accent.opacity(0.25), lineWidth: 1))
-    }
-
-    private func assetTitle(_ raw: String) -> String {
-        raw.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression)
     }
 }
 

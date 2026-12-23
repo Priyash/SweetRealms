@@ -130,9 +130,11 @@ struct CampaignMapView: View {
             .ignoresSafeArea()
         }
         .sheet(item: $activeDockSheet) { destination in
-            AtlasDockInfoSheet(destination: destination)
+            Group {
+                if destination == .powerUps { PowersPage { activeDockSheet = nil } } else { AtlasDockInfoSheet() }
+            }
                 .environmentObject(game)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .preferredColorScheme(.dark)
@@ -487,105 +489,35 @@ private struct AtlasBottomDock: View {
     }
 }
 
-private struct AtlasDockInfoSheet: View {
+/// Today's goals, on the painted page.
+struct AtlasDockInfoSheet: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.dismiss) private var dismiss
-    let destination: AtlasDockDestination
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.14, green: 0.07, blue: 0.25), Color(red: 0.035, green: 0.025, blue: 0.11)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(destination == .powerUps ? "POWER-UPS" : "SPARK'S QUEST")
-                            .accessibilityIdentifier(destination == .powerUps ? "atlas.powerUps.sheet" : "atlas.quests.sheet")
-                            .font(.system(size: 16, weight: .black, design: .rounded))
-                            .tracking(1)
-                            .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.51))
-                        Text(destination == .powerUps ? "Helpful magic for your next match" : "Your current realm objective")
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.68))
-                    }
-                    Spacer()
-                    AssetCloseButton(label: "Close panel", identifier: "atlas.dock.sheet.close") {
-                        dismiss()
-                    }
-                    .buttonStyle(StoryPressStyle())
-                }
-                .padding(12)
-                .background {
-                    Image("StoryButtonPurple").resizable().accessibilityHidden(true).allowsHitTesting(false)
-                }
-
-                if destination == .powerUps {
-                    ScrollView { VStack(spacing: 10) {
-                        powerUpRow("Magic Hammer", asset: "MagicMallet", detail: "Break a chosen blocker or jewel.")
-                        powerUpRow("Rainbow Prism", asset: "PrismaticSurge", detail: "Clear a colour from the board.")
-                        powerUpRow("Shuffle", asset: "SwirlOrb", detail: "Rearrange the board when you need a new plan.")
-                        powerUpRow("Heartlight Jewel", asset: "HeartlightWrappedJewel", detail: "Complete a 2×2 square to earn a wide blast.")
-                        powerUpRow("Prismatic Surge", asset: "PrismaticSurge", detail: "Big matches and cascades fill the meter and plant power-ups.")
-                        powerUpRow("Heartlight Overdrive", asset: "HeartlightOverdrive", detail: "Chain three power-ups to multiply your score.")
-                    } }
-                    .scrollIndicators(.hidden)
-                } else {
+            PageBackdrop(level: game.level)
+            StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }) {
+                ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("LEVEL \(game.level) · \(game.levelTitle)")
-                            .font(.system(size: 13, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
-                        Text(game.objectiveSummary)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.84))
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(.white.opacity(0.13))
-                                Capsule()
-                                    .fill(LinearGradient(colors: [Color(red: 0.38, green: 0.95, blue: 0.60), Color(red: 1, green: 0.79, blue: 0.35)], startPoint: .leading, endPoint: .trailing))
-                                    .frame(width: geometry.size.width * game.progress)
-                            }
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("Level \(game.level) · \(game.levelTitle)").pageLabel(19).minimumScaleFactor(0.7)
+                                .accessibilityIdentifier("atlas.quests.sheet")
+                            Text(game.objectiveSummary).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                            StoryProgressBar(value: game.progress)
                         }
-                        .frame(height: 9)
-                        Text("Complete this challenge to earn stars and restore the next realm landmark.")
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.64))
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(StoryRowSurface())
+                        DailyChallengeList()
                     }
-                    .padding(14)
-                    .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 1, green: 0.82, blue: 0.43).opacity(0.22), lineWidth: 1))
+                    .padding(2)
                 }
-                if destination == .quests { DailyChallengeList() }
-                Spacer(minLength: 0)
+                .scrollIndicators(.hidden)
             }
-            .padding(16)
         }
         .preferredColorScheme(.dark)
-    }
-
-    private func powerUpRow(_ title: String, asset: String, detail: String) -> some View {
-        HStack(spacing: 12) {
-            Image(asset)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 48, height: 48)
-                .padding(7)
-                .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 13))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.system(size: 12, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
-                Text(detail)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.65))
-            }
-            Spacer()
-        }
-        .padding(10)
-        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 15))
-        .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.white.opacity(0.08), lineWidth: 1))
     }
 }
 

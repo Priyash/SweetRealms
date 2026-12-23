@@ -241,7 +241,7 @@ struct GameMenuOpenButton: View {
     }
 }
 
-private struct StoryProgressBar: View {
+struct StoryProgressBar: View {
     let value: Double
     var tint = [Color(red: 1, green: 0.42, blue: 0.70), Color(red: 1, green: 0.80, blue: 0.34)]
 
@@ -272,21 +272,13 @@ private struct LevelGoalsPanel: View {
                 Text(game.levelTitle).storyTitle(21, color: StoryPalette.ink, rim: .clear).padding(.top, 2)
                 goal(art: "NodeStar", title: "Score \(game.targetScore.formatted())", done: game.score, of: game.targetScore)
                 ForEach(game.objectives) { objective in
-                    let total = objective.name == "obstacles" ? max(objective.remaining, game.definition.blockers.count) : game.definition.collectionTarget
-                    goal(art: objective.art, title: objective.name == "obstacles" ? "Clear every obstacle" : "Collect \(total)", done: max(0, total - objective.remaining), of: total)
+                    let total = total(of: objective)
+                    goal(art: objective.art, title: objective.name == "obstacles" ? "Clear every obstacle" : (objective.name == "held jewels" ? "Free every held jewel" : "Collect \(total)"),
+                         done: max(0, total - objective.remaining), of: total)
                 }
-                ForEach(BlockerKind.allCases.filter(isPresent), id: \.self) { kind in
-                    HStack(spacing: 10) {
-                        Image(kind.artName).resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(kind.displayName).pageLabel(18)
-                            Text(kind.rule).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(9)
-                    .background(StoryRowSurface())
+                ForEach(BlockerKind.allCases.filter(isPresent), id: \.self) { kind in rule(art: kind.artName, title: kind.displayName, detail: kind.rule) }
+                ForEach(LockKind.allCases.filter { kind in game.definition.locks.values.contains { $0.kind == kind } }, id: \.self) { kind in
+                    rule(art: kind.artName, title: kind.displayName, detail: kind.rule)
                 }
                 }
                 .padding(.horizontal, 2) }
@@ -294,6 +286,28 @@ private struct LevelGoalsPanel: View {
                 StoryButton(title: "Back", icon: "MenuPlay", identifier: "level.goals.done", style: .primary, height: 52, action: onDone)
             }
         }
+    }
+
+    private func total(of objective: LevelObjective) -> Int {
+        switch objective.name {
+        case "obstacles": return max(objective.remaining, game.definition.blockers.count)
+        case "held jewels": return max(objective.remaining, game.definition.locks.count)
+        default: return game.definition.collectionTarget
+        }
+    }
+
+    private func rule(art: String, title: String, detail: String) -> some View {
+        HStack(spacing: 10) {
+            Image(art).resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).pageLabel(18)
+                Text(detail).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(9)
+        .background(StoryRowSurface())
     }
 
     private func isPresent(_ kind: BlockerKind) -> Bool {

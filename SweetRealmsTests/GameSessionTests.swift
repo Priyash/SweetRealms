@@ -414,6 +414,56 @@ final class GameSessionTests: XCTestCase {
     }
 
 
+    // MARK: Booster bag, keep playing and the Collection
+
+    func testBoostersFromTheBagAreUsedBeforeCoinsAndSurviveRelaunch() {
+        let defaults = isolatedDefaults(), session = makeSession(defaults: defaults)
+        session.addCoins(1_000)
+        XCTAssertTrue(session.buyPack(of: .hammer))
+        XCTAssertEqual(session.coins, 1_000 - Booster.hammer.packCost)
+        XCTAssertLessThan(Booster.hammer.packCost, Booster.hammer.cost * Booster.packSize)
+        let coins = session.coins
+        XCTAssertTrue(session.use(.hammer, at: GridPoint(row: 4, column: 4)).isValid)
+        XCTAssertEqual(session.coins, coins)
+        XCTAssertEqual(session.stock(of: .hammer), 2)
+        XCTAssertEqual(makeSession(defaults: defaults).stock(of: .hammer), 2)
+    }
+
+    func testAPackIsNeverSoldWithoutTheCoins() {
+        let session = makeSession(defaults: isolatedDefaults())
+        XCTAssertFalse(session.buyPack(of: .wand))
+        XCTAssertEqual(session.stock(of: .wand), 0)
+        XCTAssertEqual(session.coins, 0)
+    }
+
+    func testContinuingAddsMovesReturnsTheLifeAndCostsMoreEachTime() {
+        let defaults = isolatedDefaults(), session = makeSession(defaults: defaults)
+        session.addCoins(300)
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        XCTAssertEqual(session.continueCost, 120)
+        XCTAssertTrue(session.continueLevel())
+        XCTAssertEqual(session.status, .playing)
+        XCTAssertEqual(session.moves, GameSession.continueMoves)
+        XCTAssertEqual(session.lives, 1)
+        XCTAssertEqual(session.coins, 180)
+        XCTAssertEqual(makeSession(defaults: defaults).continuesUsed, 1, "Relaunching must not reset the price.")
+        XCTAssertFalse(session.continueLevel(), "Only a lost level can be continued.")
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        XCTAssertEqual(session.continueCost, 240)
+        XCTAssertFalse(session.continueLevel())
+        XCTAssertEqual(session.coins, 180)
+    }
+
+    func testCollectionRecordsOnlyWhatThePlayerHasMet() {
+        let defaults = isolatedDefaults(), fresh = makeSession(defaults: defaults)
+        XCTAssertFalse(fresh.hasDiscovered("lock.chain"))
+        XCTAssertFalse(fresh.hasDiscovered("power.heartlight"))
+        defaults.set(20, forKey: "sr.highestUnlockedLevel")
+        let returning = makeSession(defaults: defaults)
+        XCTAssertTrue(returning.hasDiscovered("jewel.ruby"))
+        XCTAssertTrue(returning.discoveries.contains { $0.hasPrefix("lock.") }, "Levels already beaten must count.")
+    }
+
     // MARK: Fair recovery, daily challenges and coaching
 
     func testRepeatedDefeatsBringExtraMovesAndAWinResetsThem() {

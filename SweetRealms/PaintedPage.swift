@@ -21,18 +21,64 @@ enum StoryFont {
 /// given in those units, so nothing drifts from the picture on any screen size.
 struct PaintedPage<Content: View>: View {
     enum Painting {
-        case settings, gameMenu
+        case settings, gameMenu, shop, powers, collection
 
-        var art: String { self == .settings ? "MenuPanelSettings" : "MenuPanelGame" }
-        var title: CGPoint { self == .settings ? CGPoint(x: 541, y: 238) : CGPoint(x: 545, y: 257) }
-        var titleSize: CGFloat { self == .settings ? 88 : 92 }
-        var close: CGPoint { self == .settings ? CGPoint(x: 980, y: 239) : CGPoint(x: 945, y: 240) }
-        /// Where light gathers: jewel first, then crystals.
+        var art: String {
+            switch self {
+            case .settings: return "MenuPanelSettings"
+            case .gameMenu: return "MenuPanelGame"
+            case .shop: return "MenuPanelShop"
+            case .powers: return "MenuPanelPowers"
+            case .collection: return "MenuPanelCollection"
+            }
+        }
+        /// Each painting keeps its own grid.
+        var size: CGSize {
+            switch self {
+            case .settings, .gameMenu: return CGSize(width: PageGrid.width, height: PageGrid.height)
+            case .shop: return CGSize(width: 1_664, height: 2_664)
+            case .powers: return CGSize(width: 1_216, height: 1_776)
+            case .collection: return CGSize(width: 1_248, height: 1_776)
+            }
+        }
+        var title: CGPoint {
+            switch self {
+            case .settings: return CGPoint(x: 541, y: 238)
+            case .gameMenu: return CGPoint(x: 545, y: 257)
+            case .shop: return CGPoint(x: 850, y: 304)
+            case .powers: return CGPoint(x: 600, y: 178)
+            case .collection: return CGPoint(x: 607, y: 172)
+            }
+        }
+        var titleSize: CGFloat {
+            switch self {
+            case .settings: return 88
+            case .gameMenu: return 92
+            case .shop: return 150
+            case .powers, .collection: return 92
+            }
+        }
+        var close: CGPoint {
+            switch self {
+            case .settings: return CGPoint(x: 980, y: 239)
+            case .gameMenu: return CGPoint(x: 945, y: 240)
+            case .shop: return CGPoint(x: 1_547, y: 361)
+            case .powers: return CGPoint(x: 1_118, y: 172)
+            case .collection: return CGPoint(x: 1_112, y: 160)
+            }
+        }
+        /// The Power-Ups painting has no close jewel of its own.
+        var paintsClose: Bool { self != .powers }
+        /// Where light gathers: jewel first, then crystals. In 1080-wide units on every painting.
         var lights: [(point: CGPoint, reach: CGFloat, tint: Color)] {
             let violet = Color(red: 0.72, green: 0.36, blue: 1), rose = Color(red: 1, green: 0.36, blue: 0.86), sky = Color(red: 0.42, green: 0.62, blue: 1)
+            let gold = Color(red: 1, green: 0.72, blue: 0.30)
             switch self {
             case .settings: return [(CGPoint(x: 537, y: 106), 210, violet), (CGPoint(x: 984, y: 1570), 240, violet), (CGPoint(x: 532, y: 1590), 130, rose)]
             case .gameMenu: return [(CGPoint(x: 540, y: 108), 230, rose), (CGPoint(x: 178, y: 1580), 260, rose), (CGPoint(x: 958, y: 1448), 170, violet), (CGPoint(x: 914, y: 1500), 120, sky)]
+            case .shop: return [(CGPoint(x: 556, y: 70), 220, rose), (CGPoint(x: 130, y: 1540), 240, rose), (CGPoint(x: 950, y: 1520), 240, sky)]
+            case .powers: return [(CGPoint(x: 530, y: 44), 200, gold), (CGPoint(x: 530, y: 1500), 230, violet)]
+            case .collection: return [(CGPoint(x: 527, y: 44), 190, gold), (CGPoint(x: 540, y: 1470), 200, gold)]
             }
         }
     }
@@ -46,13 +92,14 @@ struct PaintedPage<Content: View>: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let width = min(560, geometry.size.width - 8, (geometry.size.height - 24) / PageGrid.ratio)
-            let grid = PageGrid(unit: width / PageGrid.width)
+            let size = painting.size, ratio = size.height / size.width
+            let width = min(560, geometry.size.width - 8, (geometry.size.height - 24) / ratio)
+            let grid = PageGrid(unit: width / size.width), glow = width / PageGrid.width
             ZStack(alignment: .topLeading) {
-                PageHalo(lights: painting.lights, unit: grid.unit)
+                PageHalo(lights: painting.lights, unit: glow)
                 Image(painting.art)
                     .resizable()
-                    .frame(width: width, height: width * PageGrid.ratio)
+                    .frame(width: width, height: width * ratio)
                     .shadow(color: .black.opacity(0.5), radius: 22, y: 14)
                     .accessibilityHidden(true)
                 Text(title)
@@ -61,16 +108,22 @@ struct PaintedPage<Content: View>: View {
                     .position(grid.point(painting.title.x, painting.title.y))
                 content(grid)
                 // The close jewel is part of the painting; this is its touch area.
-                Button(action: onClose) { Color.clear.contentShape(Circle()) }
+                Button(action: onClose) {
+                    ZStack {
+                        Color.clear
+                        if !painting.paintsClose { Image("StoryClose").resizable().scaledToFit().frame(width: 104 * grid.unit) }
+                    }
+                    .contentShape(Circle())
+                }
                     .buttonStyle(.plain)
-                    .frame(width: max(48, 132 * grid.unit), height: max(48, 132 * grid.unit))
+                    .frame(width: max(48, 132 * glow), height: max(48, 132 * glow))
                     .accessibilityLabel(closeLabel)
                     .accessibilityIdentifier(closeIdentifier)
                     .position(grid.point(painting.close.x, painting.close.y))
-                PageEnchantment(lights: painting.lights, unit: grid.unit)
-                    .frame(width: width, height: width * PageGrid.ratio)
+                PageEnchantment(lights: painting.lights, unit: glow)
+                    .frame(width: width, height: width * ratio)
             }
-            .frame(width: width, height: width * PageGrid.ratio)
+            .frame(width: width, height: width * ratio)
             .modifier(PageArrival())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -103,14 +156,14 @@ struct PageArrival: ViewModifier {
     }
 }
 
-private struct CalmPreference {
+struct CalmPreference {
     static func isCalm(reduceMotion: Bool, saving: Bool) -> Bool {
         reduceMotion || saving || ProcessInfo.processInfo.arguments.contains("--uitesting")
     }
 }
 
 /// Soft light behind the page, breathing with its jewels.
-private struct PageHalo: View {
+struct PageHalo: View {
     let lights: [(point: CGPoint, reach: CGFloat, tint: Color)]
     let unit: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -148,7 +201,7 @@ private struct PageHalo: View {
 
 /// Fairy dust rising around the page and glints that wink on its jewels. Every speck
 /// is a pure function of time, so the effect holds no state and pauses for free.
-private struct PageEnchantment: View {
+struct PageEnchantment: View {
     let lights: [(point: CGPoint, reach: CGFloat, tint: Color)]
     let unit: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -345,5 +398,41 @@ struct PaintedPill: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// The ornate gold-framed buttons of the Home painting, with live words.
+struct OrnateButton: View {
+    enum Style { case play, purple }
+
+    let title: String
+    var subtitle: String?
+    var icon: String?
+    var style: Style = .purple
+    let width: CGFloat
+    let identifier: String
+    var label: String?
+    let action: () -> Void
+
+    var body: some View {
+        let height = width * (style == .play ? 220.0 / 703 : 156.0 / 521)
+        let rim = style == .play ? Color(red: 0.03, green: 0.26, blue: 0.05) : Color(red: 0.25, green: 0.03, blue: 0.36)
+        Button(action: action) {
+            HStack(spacing: height * 0.12) {
+                if let icon { Image(icon).resizable().scaledToFit().frame(width: height * 0.52, height: height * 0.52).shadow(color: .black.opacity(0.4), radius: 2, y: 2) }
+                VStack(spacing: -height * 0.03) {
+                    Text(title).pageTitle(height * (subtitle == nil ? 0.33 : 0.31), rim: rim).minimumScaleFactor(0.55)
+                    if let subtitle { Text(subtitle).pageTitle(height * 0.185, rim: rim).minimumScaleFactor(0.6) }
+                }
+            }
+            .padding(.horizontal, width * 0.13)
+            .frame(width: width, height: height)
+            .background { Image(style == .play ? "HomePlay" : "HomeButton").resizable().accessibilityHidden(true) }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel(label ?? title)
+        .accessibilityIdentifier(identifier)
     }
 }

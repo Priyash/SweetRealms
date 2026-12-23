@@ -56,7 +56,7 @@ public struct DailyChallenge: Codable, Equatable, Identifiable {
         switch goal {
         case .jewels: advance(result.collected.values.reduce(0, +))
         case .powers: advance(result.createdPower == .none ? 0 : 1)
-        case .blockers: advance(result.blockersCleared)
+        case .blockers: advance(result.blockersCleared + result.locksOpened)
         case .cascades: advance(max(0, result.cascades - 1))
         case .surges: advance(result.rareRewards.filter { $0.kind == .prismaticSurge }.count)
         case .wins: break

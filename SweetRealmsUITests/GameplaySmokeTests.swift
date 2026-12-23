@@ -100,6 +100,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["YOUR NEXT CHALLENGE"].waitForExistence(timeout: 8),
                       "Selecting a level must show the illustrated level-start briefing.")
         XCTAssertTrue(app.staticTexts["REALM OBJECTIVES"].exists)
+        XCTAssertTrue(app.staticTexts["WRAPPED"].exists)
+        XCTAssertTrue(app.staticTexts["PRISMATIC"].exists)
+        XCTAssertTrue(app.staticTexts["OVERDRIVE"].exists)
         XCTAssertTrue(app.buttons["levelStart.play"].exists)
         attachVisualPreview(of: app, named: "03-level-start-briefing")
         app.buttons["levelStart.play"].tap()
@@ -125,10 +128,11 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertGreaterThan(firstNode.frame.midY, lastNode.frame.midY,
                        "Level 1 starts at the bottom of the continuous map and level 30 ends at the top.")
 
+        // The journey climbs: dragging down reveals the realms above.
         for _ in 0..<8 {
             let nodeCenter = CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)
             if atlasScrollView.frame.contains(nodeCenter) { break }
-            atlasScrollView.swipeUp()
+            atlasScrollView.swipeDown()
         }
         XCTAssertTrue(
             atlasScrollView.frame.contains(CGPoint(x: lastNode.frame.midX, y: lastNode.frame.midY)),
@@ -138,7 +142,7 @@ final class GameplaySmokeTests: XCTestCase {
         for _ in 0..<8 {
             let nodeCenter = CGPoint(x: firstNode.frame.midX, y: firstNode.frame.midY)
             if atlasScrollView.frame.contains(nodeCenter) { break }
-            atlasScrollView.swipeDown()
+            atlasScrollView.swipeUp()
         }
         XCTAssertTrue(
             atlasScrollView.frame.contains(CGPoint(x: firstNode.frame.midX, y: firstNode.frame.midY)),
@@ -186,7 +190,11 @@ final class GameplaySmokeTests: XCTestCase {
         attachVisualPreview(of: app, named: "05-heartlight-codex-gems")
 
         app.buttons["collection.tab.specials"].tap()
-        XCTAssertTrue(app.staticTexts["Rainbow Prism"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Heartlight Wrapped Jewel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Prismatic Surge"].exists)
+        XCTAssertTrue(app.staticTexts["Heartlight Overdrive"].exists)
+        XCTAssertTrue(app.staticTexts["Rainbow Prism"].exists)
+        attachVisualPreview(of: app, named: "05-heartlight-powerups-codex")
 
         app.buttons["collection.tab.companion"].tap()
         XCTAssertTrue(app.staticTexts["SPARK"].waitForExistence(timeout: 5))
@@ -211,6 +219,8 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["SWEET REALMS"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Level")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["game.surge"].exists,
+                      "The Prismatic Surge charge must be visible during play.")
         XCTAssertTrue(app.buttons["TREASURE SHOP"].exists)
         attachVisualPreview(of: app, named: "01-home-gameplay")
     }
@@ -518,6 +528,21 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["MOVES"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
         XCTAssertTrue(app.buttons["booster.hammer"].exists)
+    }
+
+    func testRestartLevelReturnsToPlay() {
+        let app = XCUIApplication()
+        launchApp(app)
+
+        let menuButton = app.buttons["game.menu.open"]
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
+        menuButton.tap()
+        let restart = app.buttons["game.menu.restart"]
+        XCTAssertTrue(restart.waitForExistence(timeout: 5))
+        restart.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 5))
+        XCTAssertTrue(restart.waitForNonExistence(timeout: 5),
+                      "Restarting before the first move is free, so it must not ask for confirmation.")
     }
 
     func testTreasureShopCanOpenAndDismiss() {

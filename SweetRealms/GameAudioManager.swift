@@ -14,6 +14,9 @@ enum GameAudioEvent: String {
     case blockerBreak = "blocker_break"
     case hammer = "hammer"
     case prism = "prism"
+    case wrappedJewel = "wrapped_jewel"
+    case overdrive = "overdrive"
+    case surge = "surge"
     case shuffle = "shuffle"
     case victory = "victory"
     case defeat = "defeat"
@@ -368,7 +371,10 @@ final class GameAudioManager: ObservableObject {
 
     private func audioURL(named name: String) -> URL? {
         for ext in ["m4a", "caf", "wav", "mp3"] {
-            if let url = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Audio") {
+            // XcodeGen copies the Audio group flat into the bundle; a folder
+            // reference would keep the subdirectory. Support both layouts.
+            if let url = Bundle.main.url(forResource: name, withExtension: ext)
+                ?? Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Audio") {
                 return url
             }
         }

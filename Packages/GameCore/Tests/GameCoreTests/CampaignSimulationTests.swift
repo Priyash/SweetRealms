@@ -18,7 +18,7 @@ final class CampaignSimulationTests: XCTestCase {
 
     private func simulate(level levelNumber: Int, seed: UInt64) -> (RunMetrics, [String]) {
         let definition = LevelDesign.definition(for: levelNumber)
-        var engine = GameEngine(blockers: definition.blockers, seed: seed)
+        var engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, seed: seed)
         var metrics = RunMetrics(level: levelNumber, seed: seed,
                                  blockersRemaining: engine.blockers.count)
         var failures: [String] = []
@@ -87,8 +87,9 @@ final class CampaignSimulationTests: XCTestCase {
                 allFailures.append(contentsOf: failures)
                 XCTAssertEqual(metrics.turns, definition.moves,
                                "Level \(level), seed \(seed) should sustain its full move budget")
-                XCTAssertLessThanOrEqual(metrics.blockersRemaining, definition.blockers.count,
-                                         "Blocker count cannot increase during a level")
+                let honeyRoom = definition.blockerKinds.values.contains(.honey) ? BlockerRules.honeyExtraCells : 0
+                XCTAssertLessThanOrEqual(metrics.blockersRemaining, definition.blockers.count + honeyRoom,
+                                         "Only honey may add obstacles, and only up to its limit")
             }
         }
 

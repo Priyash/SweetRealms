@@ -31,3 +31,8 @@ The script requires a source sheet at least 1024×1024. It will rewrite the matc
 ## Environment artwork
 
 The Realms imagesets contain separate far, midground, foreground, atmosphere and restoration overlay SVGs. They use scalable vector source and are rendered by the atlas at view scale. Source art uses a 1536×1024 design viewBox and 3840×2560 export canvas. Dedicated raster export, iPhone memory profiling and physical-device parallax review remain required release gates.
+
+## Power-up audio cues
+
+The deterministic audio composer also generates `wrapped_jewel` and `overdrive` event cues. CI validates their WAV source duration and encoded AAC/M4A metadata using the same audio-pack validator as the core game cues.
+

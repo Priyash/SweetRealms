@@ -57,4 +57,9 @@ class AudioPackValidationTests(unittest.TestCase):
         with patch.object(validator.subprocess,"run",return_value=result):
             self.assertTrue(any("bitrate" in error for error in validator.validate_m4a_file(p,0.42)))
 
-if __name__=="__main__": unittest.main()
+    def test_powerup_audio_cues_are_registered_as_short_non_looping_effects(self):
+        self.assertAlmostEqual(validator.EXPECTED_DURATIONS["wrapped_jewel"], 0.88)
+        self.assertAlmostEqual(validator.EXPECTED_DURATIONS["overdrive"], 1.25)
+        self.assertNotIn("wrapped_jewel", validator.LOOPING)
+        self.assertNotIn("overdrive", validator.LOOPING)
+

@@ -70,7 +70,7 @@ final class CampaignPolicySimulationTests: XCTestCase {
 
     private func simulate(level: Int, seed: UInt64, policy: Policy) -> Run {
         let definition = LevelDesign.definition(for: level)
-        var engine = GameEngine(blockers: definition.blockers, seed: seed)
+        var engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, seed: seed)
         var run = Run(level: level, seed: seed, policy: policy.rawValue,
                       blockersRemaining: engine.blockers.count)
 

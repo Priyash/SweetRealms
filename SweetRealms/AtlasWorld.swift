@@ -1,0 +1,164 @@
+import CoreGraphics
+import Foundation
+
+/// Geometry of the continuous three-realm journey.
+///
+/// The world is 440 units wide and measured from the bottom, so level 1 is near
+/// y = 0 and level 30 near the top. Rendering (`AtlasScene`) and the accessible
+/// SwiftUI buttons (`CampaignMapView`) both read these values, so artwork and
+/// hit targets cannot drift apart.
+enum AtlasRealm: Int, CaseIterable {
+    case emerald = 1, crystal, celestial
+
+    var artName: String {
+        switch self {
+        case .emerald: return "Emerald"
+        case .crystal: return "Crystal"
+        case .celestial: return "Celestial"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .emerald: return "EMERALD ENCHANTMENT"
+        case .crystal: return "CRYSTAL AURORA"
+        case .celestial: return "CELESTIAL KINGDOM"
+        }
+    }
+
+    var levels: ClosedRange<Int> { (rawValue * 10 - 9)...(rawValue * 10) }
+
+    static func containing(level: Int) -> AtlasRealm {
+        switch level {
+        case ...10: return .emerald
+        case 11...20: return .crystal
+        default: return .celestial
+        }
+    }
+}
+
+struct AtlasRealmGeometry {
+    /// World y of the bottom edge of the land painting.
+    let base: CGFloat
+    let landTop: CGFloat
+    /// The land texture is cropped above its highest opaque pixel.
+    let landBottom: CGFloat
+    let farTop: CGFloat
+    let farBottom: CGFloat
+    let route: [CGPoint]
+    let nodes: [CGPoint]
+    let plaque: CGPoint
+
+    var center: CGFloat { (base + farTop) / 2 }
+}
+
+enum AtlasWorld {
+    static let width: CGFloat = 440
+    static let height: CGFloat = 2_110
+    /// Portal positions between realms, indexed by destination realm (2 and 3).
+    static let gates: [Int: CGPoint] = [2: CGPoint(x: 226, y: 700), 3: CGPoint(x: 208, y: 1_404)]
+
+    static let realms: [AtlasRealm: AtlasRealmGeometry] = [
+        .emerald: geometry(
+            base: 0, sourceHeight: 1_345, scale: 440.0 / 760.0, originX: 190,
+            landTopPixels: 235, farTopPixels: -190, farHeightPixels: 834,
+            route: [(560, 1_215), (525, 1_150), (450, 1_090), (370, 1_040), (350, 985), (420, 950), (480, 935),
+                    (520, 890), (545, 850), (610, 800), (690, 775), (770, 735), (800, 690), (720, 650), (620, 630),
+                    (545, 600), (600, 570), (690, 555), (790, 530), (880, 505), (925, 480), (870, 458), (760, 440), (672, 418)],
+            nodes: [(530, 1_140), (384, 1_030), (478, 930), (555, 842), (690, 772),
+                    (738, 658), (600, 612), (694, 553), (794, 526), (882, 466)],
+            plaque: CGPoint(x: 92, y: 566)),
+        .crystal: geometry(
+            base: 690, sourceHeight: 1_136.8, scale: 440.0 / 707.0, originX: 0,
+            landTopPixels: 383.6, farTopPixels: -226.8, farHeightPixels: 907.2,
+            route: [(300, 1_120), (215, 1_072), (190, 1_020), (262, 960), (360, 940), (470, 905), (535, 850), (500, 800),
+                    (415, 775), (335, 745), (318, 700), (360, 655), (430, 632), (510, 598), (535, 568), (480, 545), (385, 532)],
+            nodes: [(222, 1_072), (252, 964), (392, 932), (520, 868), (470, 789),
+                    (362, 754), (322, 682), (426, 632), (529, 575), (430, 535)],
+            plaque: CGPoint(x: 100, y: 1_296)),
+        .celestial: geometry(
+            base: 1_390, sourceHeight: 1_136.8, scale: 440.0 / 705.6, originX: 0,
+            landTopPixels: 278.6, farTopPixels: -162.4, farHeightPixels: 756,
+            route: [(230, 1_120), (165, 1_078), (210, 1_030), (300, 990), (430, 950), (540, 890), (570, 850), (520, 810),
+                    (420, 775), (320, 730), (245, 690), (222, 650), (265, 612), (345, 585), (430, 530), (505, 478), (545, 430), (565, 385)],
+            nodes: [(172, 1_075), (290, 995), (432, 948), (548, 868), (420, 775),
+                    (306, 722), (228, 655), (345, 585), (450, 515), (556, 400)],
+            plaque: CGPoint(x: 92, y: 2_004))
+    ]
+
+    static func position(of level: Int) -> CGPoint {
+        let clamped = min(30, max(1, level))
+        let realm = AtlasRealm.containing(level: clamped)
+        return realms[realm]!.nodes[clamped - realm.levels.lowerBound]
+    }
+
+    /// Perspective: medallions shrink as the path climbs away from the viewer.
+    static func nodeSize(of level: Int) -> CGFloat {
+        let step = CGFloat((min(30, max(1, level)) - 1) % 10) / 9
+        return 64 - 18 * step
+    }
+
+    /// One polyline from the first stone to the celestial throne, including the
+    /// light bridges that join neighbouring realms.
+    static let journey: [CGPoint] = {
+        var points = realms[.emerald]!.route
+        for (realm, gate) in [(AtlasRealm.crystal, 2), (.celestial, 3)] {
+            points.append(gates[gate]!)
+            points += realms[realm]!.route
+        }
+        return smooth(points, segments: 8)
+    }()
+
+    /// Arc-length samples used for the glowing beads and Spark's flight path.
+    static func samples(every spacing: CGFloat) -> [CGPoint] {
+        var result: [CGPoint] = []
+        var carried: CGFloat = 0
+        for (start, end) in zip(journey, journey.dropFirst()) {
+            let length = hypot(end.x - start.x, end.y - start.y)
+            guard length > 0 else { continue }
+            var distance = carried
+            while distance < length {
+                let t = distance / length
+                result.append(CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t))
+                distance += spacing
+            }
+            carried = distance - length
+        }
+        return result
+    }
+
+    private static func geometry(base: CGFloat, sourceHeight: CGFloat, scale: CGFloat, originX: CGFloat,
+                                 landTopPixels: CGFloat, farTopPixels: CGFloat, farHeightPixels: CGFloat,
+                                 route: [(CGFloat, CGFloat)], nodes: [(CGFloat, CGFloat)],
+                                 plaque: CGPoint) -> AtlasRealmGeometry {
+        func world(_ point: (CGFloat, CGFloat)) -> CGPoint {
+            CGPoint(x: (point.0 - originX) * scale, y: base + (sourceHeight - point.1) * scale)
+        }
+        let farTop = base + (sourceHeight - farTopPixels) * scale
+        return AtlasRealmGeometry(base: base, landTop: base + (sourceHeight - landTopPixels) * scale, landBottom: base,
+                                  farTop: farTop, farBottom: farTop - farHeightPixels * scale,
+                                  route: route.map(world), nodes: nodes.map(world), plaque: plaque)
+    }
+
+    /// Catmull–Rom interpolation keeps the route curved between authored stones.
+    private static func smooth(_ points: [CGPoint], segments: Int) -> [CGPoint] {
+        guard points.count > 2 else { return points }
+        var result: [CGPoint] = []
+        for index in 0..<(points.count - 1) {
+            let p0 = points[max(0, index - 1)], p1 = points[index]
+            let p2 = points[index + 1], p3 = points[min(points.count - 1, index + 2)]
+            for step in 0..<segments {
+                let t = CGFloat(step) / CGFloat(segments)
+                func axis(_ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat) -> CGFloat {
+                    let first = 2 * b + (c - a) * t
+                    let second = (2 * a - 5 * b + 4 * c - d) * t * t
+                    let third = (3 * b - a - 3 * c + d) * t * t * t
+                    return (first + second + third) / 2
+                }
+                result.append(CGPoint(x: axis(p0.x, p1.x, p2.x, p3.x), y: axis(p0.y, p1.y, p2.y, p3.y)))
+            }
+        }
+        result.append(points[points.count - 1])
+        return result
+    }
+}

@@ -1,0 +1,876 @@
+import SpriteKit
+import UIKit
+
+/// What the atlas needs to know about the player. Value type: the scene never
+/// reads or mutates game state.
+struct AtlasProgress: Equatable {
+    var currentLevel = 1
+    var highestUnlocked = 1
+    var stars: [Int: Int] = [:]
+}
+
+/// Renders the living world map behind a transparent SwiftUI scroll view.
+///
+/// Depth planes, back to front, with their share of camera movement:
+/// sky and castles 0.84 · cloud sea 0.90 · land and route 1.00 (locked to the
+/// scroll view) · cloud banks 1.10 · blossoms framing the lens 1.38.
+@MainActor
+final class AtlasScene: SKScene {
+    private enum Plane {
+        static let far: CGFloat = 0.16
+        static let sea: CGFloat = 0.10
+        static let bank: CGFloat = -0.10
+        static let lens: CGFloat = -0.38
+    }
+
+    private struct Drifter {
+        let node: SKNode
+        let home: CGPoint
+        let depth: CGFloat
+        /// Extra sideways drift driven by time, in world units.
+        let drift: CGFloat
+        let phase: CGFloat
+        let lean: CGFloat
+        /// Nil for planes that are always worth drawing.
+        let halfHeight: CGFloat
+    }
+
+    var onMilestone: (() -> Void)?
+    /// Fires when the camera settles into another realm, so sound and titles can follow.
+    var onRealmEntered: ((AtlasRealm) -> Void)?
+
+    private let world = SKNode()
+    private let backdrop = SKSpriteNode(color: .black, size: .zero)
+    private var drifters: [Drifter] = []
+    private var landNodes: [(node: SKNode, range: ClosedRange<CGFloat>)] = []
+    private var medallions: [Int: SKNode] = [:]
+    private var beads: [SKSpriteNode] = []
+    private var beadPoints: [CGPoint] = []
+    private var levelBeadIndex: [Int: Int] = [:]
+    private let spark = SKNode()
+    private let currentBeacon = SKNode()
+    private var progress = AtlasProgress()
+    private var contentTop: CGFloat = 0
+    private var hasScrollPosition = false
+    private var lastCamera: CGFloat = 0
+    private var velocity: CGFloat = 0
+    private var lastUpdate: TimeInterval = 0
+    private var isBuilt = false
+    private var pendingUnlock: Int?
+    private var companions: [CompanionNode] = []
+    private var delights: [Delight] = []
+    private var shownRealm: AtlasRealm?
+    private let mood = SKSpriteNode(color: .clear, size: .zero)
+    private let light = SKSpriteNode()
+
+    /// A small secret that answers when it is touched.
+    private struct Delight {
+        enum Kind { case lantern, rune, wisps }
+        let node: SKNode
+        let kind: Kind
+        let realm: AtlasRealm
+    }
+
+    private var motionEnabled: Bool {
+        !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.arguments.contains("--uitesting")
+    }
+    private var worldScale: CGFloat { max(0.01, size.width / AtlasWorld.width) }
+
+    override func didMove(to view: SKView) {
+        backgroundColor = UIColor(red: 0.10, green: 0.08, blue: 0.28, alpha: 1)
+        scaleMode = .resizeFill
+        anchorPoint = .zero
+        buildIfNeeded()
+        layoutWorld()
+    }
+
+    override func didChangeSize(_ oldSize: CGSize) { layoutWorld() }
+
+    /// Updates medallions and lighting. When `celebrating` is a level, the route
+    /// lights up to it, Spark flies there and the medallion bursts open.
+    func configure(_ newProgress: AtlasProgress, celebrating level: Int? = nil) {
+        guard newProgress != progress || !isBuilt || level != nil else { return }
+        progress = newProgress
+        pendingUnlock = level
+        guard isBuilt else { return }
+        rebuild()
+    }
+
+    /// `contentTop` is the scroll content's top edge in view coordinates (y down).
+    func scroll(contentTop: CGFloat) {
+        self.contentTop = contentTop
+        if !hasScrollPosition {
+            hasScrollPosition = true
+            layoutWorld()
+            lastCamera = cameraY
+        }
+        placeWorld()
+        applyParallax(time: lastUpdate)
+    }
+
+    /// Immediate feedback under the finger while SwiftUI prepares the level sheet.
+    func acknowledgeSelection(of level: Int) {
+        guard let node = medallions[level] else { return }
+        node.run(.sequence([.scale(to: 0.86, duration: 0.06), .scale(to: 1.16, duration: 0.12), .scale(to: 1, duration: 0.16)]))
+        burst(at: node.position, tint: UIColor(red: 1, green: 0.86, blue: 0.46, alpha: 1), size: 150, shards: 10)
+    }
+
+    // MARK: Construction
+
+    private func buildIfNeeded() {
+        guard !isBuilt else { return }
+        isBuilt = true
+        backdrop.zPosition = -200
+        backdrop.anchorPoint = .zero
+        addChild(backdrop)
+        addChild(world)
+        // Each realm has its own light: colour in the air, and a beam from its own side of the sky.
+        mood.anchorPoint = .zero
+        mood.zPosition = 60
+        mood.blendMode = .add
+        addChild(mood)
+        light.texture = RealmArt.texture("FXRays")
+        light.blendMode = .add
+        light.colorBlendFactor = 1
+        light.zPosition = 61
+        light.alpha = 0
+        addChild(light)
+        if motionEnabled { light.run(.repeatForever(.sequence([ease(.rotate(byAngle: 0.22, duration: 9)), ease(.rotate(byAngle: -0.22, duration: 9))]))) }
+        rebuild()
+    }
+
+    private func rebuild() {
+        world.removeAllChildren()
+        drifters.removeAll()
+        landNodes.removeAll()
+        medallions.removeAll()
+        beads.removeAll()
+        companions.removeAll()
+        delights.removeAll()
+        spark.removeAllChildren()
+        spark.removeAllActions()
+        currentBeacon.removeAllChildren()
+        for realm in AtlasRealm.allCases { buildRealm(realm) }
+        // Deep water below level 1, revealed only while the scroll view rubber-bands.
+        let depths = SKSpriteNode(color: UIColor(red: 0.02, green: 0.15, blue: 0.19, alpha: 1), size: CGSize(width: AtlasWorld.width * 1.1, height: 420))
+        depths.anchorPoint = CGPoint(x: 0.5, y: 1)
+        depths.position = CGPoint(x: AtlasWorld.width / 2, y: 2)
+        depths.zPosition = -49
+        world.addChild(depths)
+        buildCloudBanks()
+        buildLensFrame()
+        buildRoute()
+        for level in 1...30 { buildMedallion(level) }
+        buildDelights()
+        buildSpark()
+        layoutWorld()
+        if let level = pendingUnlock {
+            pendingUnlock = nil
+            celebrateUnlock(of: level)
+        }
+    }
+
+    private func vitality(of realm: AtlasRealm) -> Float {
+        let cleared = min(10, max(0, progress.highestUnlocked - realm.levels.lowerBound))
+        guard progress.highestUnlocked >= realm.levels.lowerBound else { return 0.18 }
+        return 0.80 + 0.20 * Float(cleared) / 10
+    }
+
+    private func buildRealm(_ realm: AtlasRealm) {
+        guard let geometry = AtlasWorld.realms[realm] else { return }
+        let planes = RealmPlanes(realm: realm, vitality: vitality(of: realm), motion: motionEnabled)
+        let farHeight = geometry.farTop - geometry.farBottom
+        planes.far.size = CGSize(width: AtlasWorld.width * 1.04, height: farHeight * 1.04)
+        planes.far.zPosition = -100 - CGFloat(realm.rawValue)
+        let farHome = CGPoint(x: AtlasWorld.width / 2, y: (geometry.farTop + geometry.farBottom) / 2)
+        planes.far.position = farHome
+        world.addChild(planes.far)
+        drifters.append(Drifter(node: planes.far, home: farHome, depth: Plane.far, drift: 0, phase: 0, lean: 0,
+                                halfHeight: farHeight / 2 + 90))
+
+        let landHeight = geometry.landTop - geometry.landBottom
+        planes.land.size = CGSize(width: AtlasWorld.width, height: landHeight)
+        planes.land.anchorPoint = CGPoint(x: 0.5, y: 0)
+        planes.land.position = CGPoint(x: AtlasWorld.width / 2, y: geometry.landBottom)
+        planes.land.zPosition = -50 + CGFloat(realm.rawValue)
+        world.addChild(planes.land)
+        landNodes.append((planes.land, geometry.landBottom...geometry.landTop))
+
+        guard motionEnabled, progress.highestUnlocked >= realm.levels.lowerBound else { return }
+        let area = CGSize(width: AtlasWorld.width, height: landHeight)
+        for kind in RealmArt.ambiences(for: realm) {
+            let emitter = RealmArt.ambience(kind, area: area)
+            emitter.position = CGPoint(x: AtlasWorld.width / 2, y: geometry.landBottom + landHeight / 2)
+            emitter.zPosition = 30
+            emitter.advanceSimulationTime(5)
+            world.addChild(emitter)
+            landNodes.append((emitter, geometry.landBottom...geometry.landTop))
+        }
+        let tints: [AtlasRealm: UIColor] = [
+            .emerald: UIColor(red: 1, green: 0.80, blue: 0.36, alpha: 1),
+            .crystal: UIColor(red: 0.56, green: 0.88, blue: 1, alpha: 1),
+            .celestial: UIColor(red: 1, green: 0.74, blue: 0.86, alpha: 1)
+        ]
+        for index in 0..<4 {
+            let fraction = (CGFloat(index) + 0.5) / 4
+            let butterfly = RealmArt.butterfly(tint: tints[realm] ?? .white,
+                                               loop: CGSize(width: index.isMultiple(of: 2) ? 78 : -66, height: 40),
+                                               duration: 7 + Double(index) * 1.4, motion: true)
+            butterfly.position = CGPoint(x: index.isMultiple(of: 2) ? 70 : 370, y: geometry.landBottom + landHeight * fraction)
+            butterfly.zPosition = 26
+            world.addChild(butterfly)
+        }
+    }
+
+    /// Clouds hide every join, so the journey reads as one place.
+    private func buildCloudBanks() {
+        for seam in [AtlasWorld.realms[.crystal]!.base, AtlasWorld.realms[.celestial]!.base] {
+            let banks: [(x: CGFloat, y: CGFloat, width: CGFloat, z: CGFloat, depth: CGFloat, alpha: CGFloat)] = [
+                (70, 6, 330, -60, Plane.sea, 0.92), (360, 26, 360, -61, Plane.sea, 0.90), (215, 58, 300, -62, Plane.sea, 0.72),
+                (40, -6, 290, -40, Plane.bank, 0.96), (404, 4, 310, -39, Plane.bank, 0.96), (222, -30, 330, -38, Plane.bank, 0.88)
+            ]
+            for (index, bank) in banks.enumerated() {
+                let cloud = SKSpriteNode(texture: RealmArt.texture("WorldCloud\(index % 3 + 1)"))
+                cloud.size = CGSize(width: bank.width, height: bank.width * 300 / 860)
+                cloud.zPosition = bank.z
+                cloud.alpha = bank.alpha
+                add(cloud, home: CGPoint(x: bank.x, y: seam + bank.y), depth: bank.depth,
+                    drift: 16 + CGFloat(index) * 3, phase: CGFloat(index) * 1.3)
+            }
+        }
+        for (index, y) in stride(from: CGFloat(330), to: 2_050, by: 285).enumerated() {
+            let wisp = SKSpriteNode(texture: RealmArt.texture("WorldCloud\(index % 3 + 1)"))
+            wisp.size = CGSize(width: 210, height: 73)
+            wisp.alpha = 0.26
+            wisp.zPosition = 34
+            add(wisp, home: CGPoint(x: index.isMultiple(of: 2) ? -14 : 452, y: y), depth: -0.22,
+                drift: 34, phase: CGFloat(index) * 0.9)
+        }
+    }
+
+    /// Flowers and leaves close to the lens travel fastest and lean with the scroll.
+    private func buildLensFrame() {
+        let frame: [(asset: String, onRight: Bool, y: CGFloat, width: CGFloat, tint: UIColor?)] = [
+            // Each piece sits where the route is on the opposite side.
+            ("LensFlowersLeft", false, 84, 138, nil), ("LensMushroomsRight", true, 70, 120, nil),
+            ("LensBlossomRight", true, 214, 96, nil), ("LensBlossomLeft", false, 408, 98, nil),
+            ("LensCrystals", false, 812, 108, nil), ("LensCrystals", true, 1_040, 92, nil),
+            ("LensBlossomRight", true, 1_190, 92, UIColor(red: 0.72, green: 0.52, blue: 1, alpha: 1)),
+            ("LensBlossomLeft", false, 1_500, 92, nil),
+            ("LensBlossomRight", true, 1_672, 92, UIColor(red: 1, green: 0.80, blue: 0.72, alpha: 1)),
+            ("LensBlossomLeft", false, 1_862, 90, UIColor(red: 1, green: 0.86, blue: 0.70, alpha: 1))
+        ]
+        for (index, item) in frame.enumerated() {
+            let texture = RealmArt.texture(item.asset)
+            let sprite = SKSpriteNode(texture: texture)
+            let ratio = texture.size().height / max(1, texture.size().width)
+            sprite.size = CGSize(width: item.width, height: item.width * ratio)
+            let drawnOnRight = item.asset.hasSuffix("Right")
+            sprite.anchorPoint = CGPoint(x: drawnOnRight ? 1 : 0, y: 0.4)
+            if drawnOnRight != item.onRight { sprite.xScale = -1 }
+            if let tint = item.tint {
+                sprite.color = tint
+                sprite.colorBlendFactor = 0.45
+            }
+            sprite.zPosition = 40
+            add(sprite, home: CGPoint(x: item.onRight ? AtlasWorld.width + 8 : -8, y: item.y), depth: Plane.lens,
+                drift: 2.5, phase: CGFloat(index) * 1.7, lean: item.onRight ? -1 : 1, halfHeight: 130)
+        }
+    }
+
+    private func add(_ node: SKNode, home: CGPoint, depth: CGFloat, drift: CGFloat, phase: CGFloat,
+                     lean: CGFloat = 0, halfHeight: CGFloat = 90) {
+        node.position = home
+        world.addChild(node)
+        drifters.append(Drifter(node: node, home: home, depth: depth, drift: drift, phase: phase, lean: lean, halfHeight: halfHeight))
+    }
+
+    // MARK: Route
+
+    private func buildRoute() {
+        if beadPoints.isEmpty {
+            beadPoints = AtlasWorld.samples(every: 12)
+            for level in 1...30 {
+                let target = AtlasWorld.position(of: level)
+                levelBeadIndex[level] = beadPoints.indices.min { left, right in
+                    distance(beadPoints[left], target) < distance(beadPoints[right], target)
+                }
+            }
+        }
+        let reached = levelBeadIndex[pendingUnlock.map { max(1, $0 - 1) } ?? min(30, progress.highestUnlocked)] ?? 0
+        for (index, point) in beadPoints.enumerated() {
+            let bead = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
+            bead.size = CGSize(width: 15, height: 15)
+            bead.position = point
+            bead.zPosition = -20
+            bead.blendMode = .add
+            bead.colorBlendFactor = 1
+            style(bead, lit: index <= reached)
+            world.addChild(bead)
+            beads.append(bead)
+        }
+        guard motionEnabled, reached > 12 else { return }
+        let path = CGMutablePath()
+        path.addLines(between: Array(beadPoints[0...reached]))
+        let travel = Double(reached) * 12 / 95
+        for index in 0..<min(6, 1 + reached / 26) {
+            let comet = SKSpriteNode(texture: RealmArt.texture("FXSpark"))
+            comet.size = CGSize(width: 34, height: 34)
+            comet.color = UIColor(red: 1, green: 0.95, blue: 0.72, alpha: 1)
+            comet.colorBlendFactor = 1
+            comet.blendMode = .add
+            comet.zPosition = -19
+            comet.alpha = 0
+            comet.position = beadPoints[0]
+            world.addChild(comet)
+            let run = SKAction.sequence([
+                .fadeIn(withDuration: 0.3),
+                .group([.follow(path, asOffset: false, orientToPath: false, duration: travel),
+                        .repeat(.rotate(byAngle: .pi, duration: 1.2), count: max(1, Int(travel / 1.2)))]),
+                .fadeOut(withDuration: 0.3)
+            ])
+            comet.run(.sequence([.wait(forDuration: Double(index) * travel / 6), .repeatForever(run)]))
+        }
+    }
+
+    private func style(_ bead: SKSpriteNode, lit: Bool) {
+        bead.color = lit ? UIColor(red: 1, green: 0.80, blue: 0.36, alpha: 1) : UIColor(red: 0.80, green: 0.84, blue: 1, alpha: 1)
+        bead.alpha = lit ? 0.85 : 0.26
+        bead.setScale(lit ? 1 : 0.62)
+    }
+
+    // MARK: Medallions
+
+    private func buildMedallion(_ level: Int) {
+        let unlocked = level <= progress.highestUnlocked && level != pendingUnlock
+        let isCurrent = level == progress.currentLevel && unlocked
+        let node = SKNode()
+        node.position = AtlasWorld.position(of: level)
+        // Nearer (lower) medallions overlap farther ones.
+        node.zPosition = CGFloat(31 - level) * 0.1
+        populate(node, level: level, unlocked: unlocked, isCurrent: isCurrent)
+        world.addChild(node)
+        medallions[level] = node
+    }
+
+    private func populate(_ node: SKNode, level: Int, unlocked: Bool, isCurrent: Bool) {
+        node.removeAllChildren()
+        let width = AtlasWorld.nodeSize(of: level) * (isCurrent ? 1.22 : 1)
+        if isCurrent { addBeacon(to: node, width: width) }
+        // Painted medallions: the enamel face sits above the sprite's centre and
+        // the star row overlaps the front of the carved base.
+        let art = isCurrent ? "NodeCurrent" : (unlocked ? "NodeDone" : "NodeLocked")
+        let texture = RealmArt.texture(art)
+        let coin = SKSpriteNode(texture: texture)
+        let coinWidth = width * (unlocked ? 1.36 : 1.22)
+        let coinHeight = coinWidth * texture.size().height / max(1, texture.size().width)
+        coin.size = CGSize(width: coinWidth, height: coinHeight)
+        coin.zPosition = 0.01
+        node.addChild(coin)
+
+        let face = CGPoint(x: 0, y: coinHeight * (isCurrent ? 0.115 : 0.15))
+        if unlocked {
+            let rim = isCurrent ? UIColor(red: 0.34, green: 0.02, blue: 0.44, alpha: 0.95) : UIColor(red: 0.50, green: 0.19, blue: 0.02, alpha: 0.95)
+            for (offset, color, z) in [(CGPoint(x: 0, y: -1.8), rim, CGFloat(0.02)), (CGPoint(x: 1, y: -0.4), rim, 0.021),
+                                       (CGPoint(x: -1, y: -0.4), rim, 0.022), (.zero, UIColor.white, 0.03)] {
+                let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+                label.text = "\(level)"
+                label.fontSize = width * 0.42
+                label.fontColor = color
+                label.verticalAlignmentMode = .center
+                label.horizontalAlignmentMode = .center
+                label.position = CGPoint(x: face.x + offset.x, y: face.y + offset.y)
+                label.zPosition = z
+                node.addChild(label)
+            }
+            let earned = progress.stars[level] ?? 0
+            let spread = coinWidth * (isCurrent ? 0.216 : 0.230)
+            for index in 0..<3 {
+                let star = SKSpriteNode(texture: RealmArt.texture(index < earned ? "NodeStar" : "NodeStarEmpty"))
+                let side = coinWidth * 0.268
+                star.size = CGSize(width: side, height: side)
+                star.position = CGPoint(x: CGFloat(index - 1) * spread, y: -coinHeight * (isCurrent ? 0.215 : 0.240))
+                star.zPosition = 0.04 + (index == 1 ? 0.005 : 0)
+                node.addChild(star)
+            }
+        } else {
+            let lock = SKSpriteNode(texture: RealmArt.texture("NodeLock"))
+            lock.size = CGSize(width: width * 0.44, height: width * 0.44)
+            lock.position = CGPoint(x: 0, y: face.y + width * 0.03)
+            lock.zPosition = 0.02
+            node.addChild(lock)
+        }
+        if [10, 20, 30].contains(level) {
+            let chest = SKSpriteNode(texture: RealmArt.texture("NavRewards"))
+            chest.size = CGSize(width: width * 0.56, height: width * 0.56)
+            chest.position = CGPoint(x: width * (node.position.x > AtlasWorld.width * 0.7 ? -0.66 : 0.66), y: width * 0.36)
+            chest.zPosition = 0.05
+            chest.alpha = unlocked ? 1 : 0.7
+            node.addChild(chest)
+            if motionEnabled {
+                chest.run(.repeatForever(.sequence([
+                    .wait(forDuration: 2.4), .rotate(toAngle: 0.14, duration: 0.07), .rotate(toAngle: -0.14, duration: 0.1),
+                    .rotate(toAngle: 0.08, duration: 0.08), .rotate(toAngle: 0, duration: 0.08)
+                ])))
+            }
+        }
+        if isCurrent && motionEnabled {
+            coin.run(.repeatForever(.sequence([
+                ease(.scale(to: 1.05, duration: 0.8)), ease(.scale(to: 1, duration: 0.8))
+            ])))
+        }
+    }
+
+    private func addBeacon(to node: SKNode, width: CGFloat) {
+        currentBeacon.removeFromParent()
+        currentBeacon.removeAllChildren()
+        currentBeacon.zPosition = -0.02
+        let rays = SKSpriteNode(texture: RealmArt.texture("FXRays"))
+        rays.size = CGSize(width: width * 3.6, height: width * 3.6)
+        rays.color = UIColor(red: 1, green: 0.84, blue: 0.42, alpha: 1)
+        rays.colorBlendFactor = 1
+        rays.blendMode = .add
+        rays.alpha = 0.7
+        currentBeacon.addChild(rays)
+        for index in 0..<2 {
+            let ring = SKSpriteNode(texture: RealmArt.texture("FXRing"))
+            ring.size = CGSize(width: width * 1.5, height: width * 1.15)
+            ring.color = UIColor(red: 1, green: 0.90, blue: 0.56, alpha: 1)
+            ring.colorBlendFactor = 1
+            ring.blendMode = .add
+            currentBeacon.addChild(ring)
+            guard motionEnabled else { ring.alpha = 0.6; continue }
+            ring.alpha = 0
+            ring.run(.sequence([.wait(forDuration: Double(index) * 1.1), .repeatForever(.sequence([
+                .group([.scale(to: 0.8, duration: 0), .fadeAlpha(to: 0.9, duration: 0)]),
+                .group([.scale(to: 1.75, duration: 2.2), .fadeOut(withDuration: 2.2)])
+            ]))]))
+        }
+        if motionEnabled { rays.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 26))) }
+        node.addChild(currentBeacon)
+    }
+
+    // MARK: Small discoveries
+
+    private func buildDelights() {
+        // Friends who live in the later realms wait beside their own path.
+        for (character, level, height) in [(CompanionCharacter.dragon, 14, CGFloat(84)), (.pair, 25, 80)] {
+            let friend = CompanionNode(character, height: height)
+            friend.isAnimated = motionEnabled
+            let node = AtlasWorld.position(of: level), side: CGFloat = node.x > AtlasWorld.width / 2 ? -1 : 1
+            let perch = SKNode()
+            perch.addChild(friend)
+            perch.position = CGPoint(x: min(AtlasWorld.width - 50, max(50, node.x + side * 128)), y: node.y - 26)
+            perch.zPosition = 21
+            world.addChild(perch)
+            companions.append(friend)
+            guard motionEnabled else { continue }
+            perch.run(.repeatForever(.sequence([ease(.moveBy(x: 0, y: 6, duration: 1.6)), ease(.moveBy(x: 0, y: -6, duration: 1.6))])))
+        }
+        let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(72, 300, .emerald), (372, 470, .emerald), (60, 620, .emerald), (380, 905, .crystal), (64, 1_130, .crystal), (372, 1_560, .celestial), (66, 1_770, .celestial), (376, 1_960, .celestial)]
+        for (index, place) in lanterns.enumerated() {
+            let lantern = SKNode(), art = SKSpriteNode(texture: RealmArt.texture("AtlasLantern")), glow = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
+            art.size = CGSize(width: 26, height: 40)
+            glow.size = CGSize(width: 92, height: 92)
+            glow.color = Self.mood(of: place.2).light
+            glow.colorBlendFactor = 1
+            glow.blendMode = .add
+            glow.alpha = 0.5
+            glow.zPosition = -0.1
+            lantern.addChild(glow)
+            lantern.addChild(art)
+            lantern.zPosition = 26
+            add(lantern, home: CGPoint(x: place.0, y: place.1), depth: -0.16, drift: 9, phase: CGFloat(index) * 1.3, lean: 0.8, halfHeight: 60)
+            delights.append(Delight(node: lantern, kind: .lantern, realm: place.2))
+            guard motionEnabled else { continue }
+            glow.run(.repeatForever(.sequence([ease(.fadeAlpha(to: 0.78, duration: 1.1 + Double(index % 3) * 0.2)), ease(.fadeAlpha(to: 0.38, duration: 1.3))])))
+        }
+        let runes: [(CGFloat, CGFloat, AtlasRealm)] = [(330, 236, .emerald), (118, 520, .emerald), (318, 1_010, .crystal), (110, 1_270, .crystal), (330, 1_640, .celestial), (106, 1_900, .celestial)]
+        for (index, place) in runes.enumerated() {
+            let rune = SKSpriteNode(texture: RealmArt.texture("AtlasRune\(index % 3 + 1)"))
+            rune.size = CGSize(width: 34, height: 34)
+            rune.position = CGPoint(x: place.0, y: place.1)
+            rune.color = Self.mood(of: place.2).light
+            rune.colorBlendFactor = 1
+            rune.blendMode = .add
+            rune.alpha = 0.22
+            rune.zPosition = 4
+            world.addChild(rune)
+            delights.append(Delight(node: rune, kind: .rune, realm: place.2))
+            guard motionEnabled else { continue }
+            rune.run(.repeatForever(.sequence([.wait(forDuration: 2 + Double(index)), ease(.fadeAlpha(to: 0.62, duration: 1.2)), ease(.fadeAlpha(to: 0.18, duration: 1.6))])))
+        }
+        guard motionEnabled else { return }
+        // Shy wisps wander in small groups and scatter when touched.
+        for (index, place) in [(CGFloat(232), CGFloat(392), AtlasRealm.emerald), (200, 1_120, .crystal), (240, 1_800, .celestial)].enumerated() {
+            let group = SKNode()
+            group.position = CGPoint(x: place.0, y: place.1)
+            group.zPosition = 24
+            for bit in 0..<5 {
+                let wisp = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
+                wisp.size = CGSize(width: 15, height: 15)
+                wisp.color = Self.mood(of: place.2).light
+                wisp.colorBlendFactor = 1
+                wisp.blendMode = .add
+                let path = CGMutablePath(), radius = CGFloat(26 + bit * 9)
+                path.addEllipse(in: CGRect(x: -radius, y: -radius * 0.6, width: radius * 2, height: radius * 1.2))
+                wisp.run(.repeatForever(.follow(path, asOffset: false, orientToPath: false, duration: 5 + Double(bit + index) * 0.9)))
+                group.addChild(wisp)
+            }
+            world.addChild(group)
+            delights.append(Delight(node: group, kind: .wisps, realm: place.2))
+        }
+    }
+
+    /// A tap anywhere on the scenery. Level buttons sit above this and keep priority.
+    func touch(atViewPoint point: CGPoint) {
+        guard isBuilt else { return }
+        let place = CGPoint(x: point.x / worldScale, y: (size.height - point.y - world.position.y) / worldScale)
+        let realm = shownRealm ?? .emerald, tint = Self.mood(of: realm).light
+        for friend in companions {
+            guard let holder = friend.parent, distance(holder.position, place) < 62 else { continue }
+            friend.feel([.happy, .cheer, .surprised].randomElement() ?? .happy)
+            GameHaptics.impact(.light)
+            return
+        }
+        guard motionEnabled else { return }
+        let ring = SKSpriteNode(texture: RealmArt.texture("FXRing"))
+        ring.size = CGSize(width: 58, height: 58)
+        ring.position = place
+        ring.color = tint
+        ring.colorBlendFactor = 1
+        ring.blendMode = .add
+        ring.zPosition = 30
+        ring.setScale(0.2)
+        world.addChild(ring)
+        ring.run(.sequence([.group([easeOut(.scale(to: 1.5, duration: 0.5)), .fadeOut(withDuration: 0.5)]), .removeFromParent()]))
+
+        if let found = delights.filter({ distance($0.node.position, place) < 54 }).min(by: { distance($0.node.position, place) < distance($1.node.position, place) }) {
+            answer(found, tint: Self.mood(of: found.realm).light)
+        } else {
+            scatter(at: place, realm: realm, tint: tint, count: 3)
+        }
+    }
+
+    private func answer(_ delight: Delight, tint: UIColor) {
+        GameAudioManager.shared.play(.starAward)
+        GameHaptics.impact(.light)
+        switch delight.kind {
+        case .lantern:
+            delight.node.children.forEach { child in
+                child.run(.sequence([easeOut(.moveBy(x: 0, y: 26, duration: 0.5)), ease(.moveBy(x: 0, y: -26, duration: 1.2))]))
+                child.run(.sequence([.scale(to: 1.35, duration: 0.2), .scale(to: 1, duration: 0.6)]))
+            }
+            burst(at: delight.node.position, tint: tint, size: 120, shards: 6)
+        case .rune:
+            delight.node.run(.sequence([.group([.fadeAlpha(to: 1, duration: 0.12), .scale(to: 1.5, duration: 0.3)]), .group([.scale(to: 1, duration: 0.5), .fadeAlpha(to: 0.3, duration: 1.4)])]))
+            // A lit rune wakes every other rune nearby.
+            for other in delights where other.kind == .rune && other.node !== delight.node && other.realm == delight.realm {
+                other.node.run(.sequence([.wait(forDuration: 0.35), .fadeAlpha(to: 1, duration: 0.2), .fadeAlpha(to: 0.3, duration: 1.4)]))
+            }
+            burst(at: delight.node.position, tint: tint, size: 150, shards: 8)
+        case .wisps:
+            for wisp in delight.node.children {
+                let angle = CGFloat.random(in: 0...(.pi * 2))
+                wisp.run(.sequence([.scale(to: 2, duration: 0.15), .scale(to: 1, duration: 0.6)]))
+                wisp.run(.sequence([easeOut(.moveBy(x: cos(angle) * 60, y: sin(angle) * 60, duration: 0.4)), ease(.moveBy(x: -cos(angle) * 60, y: -sin(angle) * 60, duration: 1.4))]))
+            }
+        }
+        scatter(at: delight.node.position, realm: delight.realm, tint: tint, count: 6)
+    }
+
+    /// The scenery answers in its own language: butterflies, crystal splinters or stars.
+    private func scatter(at place: CGPoint, realm: AtlasRealm, tint: UIColor, count: Int) {
+        for index in 0..<count {
+            let angle = CGFloat(index) / CGFloat(count) * .pi * 2 + CGFloat.random(in: -0.4...0.4), reach = CGFloat.random(in: 46...100)
+            let bit: SKNode
+            if realm == .emerald {
+                bit = RealmArt.butterfly(tint: tint, loop: CGSize(width: 14, height: 8), duration: 1.2, motion: true)
+                bit.setScale(0.7)
+            } else {
+                let sprite = SKSpriteNode(texture: RealmArt.texture(realm == .crystal ? "FXCrystalA" : "FXSpark"))
+                sprite.size = realm == .crystal ? CGSize(width: 12, height: 22) : CGSize(width: 22, height: 22)
+                if realm == .celestial { sprite.color = tint; sprite.colorBlendFactor = 1; sprite.blendMode = .add }
+                bit = sprite
+            }
+            bit.position = place
+            bit.zPosition = 31
+            world.addChild(bit)
+            bit.run(.sequence([.group([easeOut(.moveBy(x: cos(angle) * reach, y: sin(angle) * reach + 30, duration: 1.1)), .rotate(byAngle: realm == .emerald ? 0 : 2.4, duration: 1.1),
+                                       .sequence([.wait(forDuration: 0.6), .fadeOut(withDuration: 0.5)])]), .removeFromParent()]))
+        }
+    }
+
+    // MARK: Crossing between realms
+
+    private static func mood(of realm: AtlasRealm) -> (air: UIColor, light: UIColor, side: CGFloat) {
+        switch realm {
+        case .emerald: return (UIColor(red: 0.16, green: 0.12, blue: 0.01, alpha: 1), UIColor(red: 1, green: 0.86, blue: 0.48, alpha: 1), 0.14)
+        case .crystal: return (UIColor(red: 0.03, green: 0.05, blue: 0.20, alpha: 1), UIColor(red: 0.56, green: 0.84, blue: 1, alpha: 1), 0.86)
+        case .celestial: return (UIColor(red: 0.19, green: 0.08, blue: 0.06, alpha: 1), UIColor(red: 1, green: 0.74, blue: 0.58, alpha: 1), 0.5)
+        }
+    }
+
+    private func realm(at y: CGFloat) -> AtlasRealm {
+        AtlasRealm.allCases.last { (AtlasWorld.realms[$0]?.base ?? 0) <= y } ?? .emerald
+    }
+
+    private func updateMood() {
+        guard isBuilt, hasScrollPosition else { return }
+        let here = realm(at: cameraY + 40)
+        guard here != shownRealm else { return }
+        let isFirst = shownRealm == nil, climbing = (shownRealm?.rawValue ?? 0) < here.rawValue
+        shownRealm = here
+        let look = Self.mood(of: here)
+        mood.size = size
+        light.size = CGSize(width: size.width * 1.9, height: size.width * 1.9)
+        light.position = CGPoint(x: size.width * look.side, y: size.height * 0.96)
+        mood.removeAllActions()
+        light.removeAction(forKey: "realm")
+        mood.run(.colorize(with: look.air, colorBlendFactor: 1, duration: isFirst ? 0 : 0.9))
+        light.run(.sequence([.fadeOut(withDuration: isFirst ? 0 : 0.25), .colorize(with: look.light, colorBlendFactor: 1, duration: 0), .fadeAlpha(to: 0.17, duration: isFirst ? 0 : 1.0)]), withKey: "realm")
+        onRealmEntered?(here)
+        guard !isFirst, motionEnabled else { return }
+        // A curtain of the new realm's own matter sweeps past the lens.
+        let curtain = SKEmitterNode()
+        curtain.particleTexture = RealmArt.texture(here == .emerald ? "FXPetal" : (here == .crystal ? "FXBolt" : "FXSpark"))
+        curtain.particleBirthRate = 150
+        curtain.numParticlesToEmit = 90
+        curtain.particleLifetime = 1.7
+        curtain.particleLifetimeRange = 0.6
+        curtain.particlePositionRange = CGVector(dx: size.width * 1.2, dy: 40)
+        curtain.position = CGPoint(x: size.width / 2, y: climbing ? size.height + 30 : -30)
+        curtain.emissionAngle = climbing ? -.pi / 2 : .pi / 2
+        curtain.emissionAngleRange = 0.7
+        curtain.particleSpeed = size.height * 0.62
+        curtain.particleSpeedRange = size.height * 0.3
+        curtain.particleScale = here == .celestial ? 0.34 : 0.12
+        curtain.particleScaleRange = 0.12
+        curtain.particleRotationRange = .pi
+        curtain.particleRotationSpeed = 2
+        curtain.particleAlphaSpeed = -0.5
+        curtain.particleColor = look.light
+        curtain.particleColorBlendFactor = here == .emerald ? 0.3 : 1
+        curtain.particleBlendMode = here == .emerald ? .alpha : .add
+        curtain.zPosition = 62
+        addChild(curtain)
+        curtain.run(.sequence([.wait(forDuration: 3), .removeFromParent()]))
+        for (index, friend) in companions.enumerated() where index == here.rawValue - 1 || index == 2 { friend.feel(.happy, for: 2.4) }
+    }
+
+    // MARK: Spark
+
+    private func buildSpark() {
+        let sprite = CompanionNode(.spark, height: 72)
+        sprite.name = "spark.body"
+        sprite.isAnimated = motionEnabled
+        sprite.position = CGPoint(x: 0, y: -34)
+        companions.append(sprite)
+        let glow = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
+        glow.size = CGSize(width: 118, height: 118)
+        glow.color = UIColor(red: 1, green: 0.74, blue: 0.96, alpha: 1)
+        glow.colorBlendFactor = 1
+        glow.blendMode = .add
+        glow.alpha = 0.45
+        glow.zPosition = -0.1
+        spark.addChild(glow)
+        spark.addChild(sprite)
+        spark.zPosition = 22
+        spark.removeFromParent()
+        world.addChild(spark)
+        let anchor = pendingUnlock.map { max(1, $0 - 1) } ?? progress.currentLevel
+        spark.position = perch(for: anchor)
+        faceSpark(toward: AtlasWorld.position(of: anchor))
+        guard motionEnabled else { return }
+        spark.run(.repeatForever(.sequence([
+            ease(.moveBy(x: 3, y: 9, duration: 1.1)), ease(.moveBy(x: -3, y: -9, duration: 1.1))
+        ])), withKey: "hover")
+        let dust = SKEmitterNode()
+        dust.particleTexture = RealmArt.texture("FXSpark")
+        dust.particleBirthRate = 12
+        dust.particleLifetime = 1.3
+        dust.particlePositionRange = CGVector(dx: 34, dy: 30)
+        dust.particleSpeed = 14
+        dust.emissionAngle = -.pi / 2
+        dust.emissionAngleRange = 0.8
+        dust.particleScale = 0.12
+        dust.particleScaleRange = 0.08
+        dust.particleAlphaSpeed = -0.75
+        dust.particleColor = UIColor(red: 1, green: 0.88, blue: 0.56, alpha: 1)
+        dust.particleColorBlendFactor = 1
+        dust.particleBlendMode = .add
+        dust.targetNode = world
+        dust.zPosition = -0.2
+        spark.addChild(dust)
+    }
+
+    private func perch(for level: Int) -> CGPoint {
+        let node = AtlasWorld.position(of: level)
+        let side: CGFloat = node.x > AtlasWorld.width / 2 ? -1 : 1
+        return CGPoint(x: node.x + side * (AtlasWorld.nodeSize(of: level) * 0.62 + 44), y: node.y + 30)
+    }
+
+    /// The artwork points to its own right.
+    private func faceSpark(toward target: CGPoint) {
+        spark.childNode(withName: "spark.body")?.xScale = target.x >= spark.position.x ? 1 : -1
+    }
+
+    // MARK: Unlock celebration
+
+    private func celebrateUnlock(of level: Int) {
+        let start = levelBeadIndex[max(1, level - 1)] ?? 0
+        let end = levelBeadIndex[level] ?? start
+        guard motionEnabled, end > start else {
+            for bead in beads.prefix(end + 1) { style(bead, lit: true) }
+            if let node = medallions[level] { populate(node, level: level, unlocked: true, isCurrent: level == progress.currentLevel) }
+            return
+        }
+        let step = min(0.05, 1.5 / Double(end - start))
+        for index in start...end {
+            beads[index].run(.sequence([
+                .wait(forDuration: 0.7 + Double(index - start) * step),
+                .run { [weak self] in self.map { $0.style($0.beads[index], lit: true) } },
+                .scale(to: 2.4, duration: 0.10), .scale(to: 1, duration: 0.24)
+            ]))
+        }
+        let flight = Double(end - start) * step
+        let path = CGMutablePath()
+        path.move(to: spark.position)
+        for point in beadPoints[start...end] { path.addLine(to: CGPoint(x: point.x, y: point.y + 40)) }
+        path.addLine(to: perch(for: level))
+        spark.removeAction(forKey: "hover")
+        spark.run(.sequence([
+            .wait(forDuration: 0.6), ease(.follow(path, asOffset: false, orientToPath: false, duration: flight + 0.3)),
+            .run { [weak self] in self?.finishUnlock(of: level) }
+        ]))
+    }
+
+    private func finishUnlock(of level: Int) {
+        guard let node = medallions[level] else { return }
+        faceSpark(toward: node.position)
+        populate(node, level: level, unlocked: true, isCurrent: level == progress.currentLevel)
+        node.setScale(0.2)
+        node.run(.sequence([ease(.scale(to: 1.28, duration: 0.20)), ease(.scale(to: 0.94, duration: 0.12)), ease(.scale(to: 1, duration: 0.12))]))
+        burst(at: node.position, tint: UIColor(red: 1, green: 0.82, blue: 0.40, alpha: 1), size: 300, shards: 26)
+        spark.run(.repeatForever(.sequence([
+            ease(.moveBy(x: 3, y: 9, duration: 1.1)), ease(.moveBy(x: -3, y: -9, duration: 1.1))
+        ])), withKey: "hover")
+        onMilestone?()
+    }
+
+    private func burst(at position: CGPoint, tint: UIColor, size: CGFloat, shards: Int) {
+        guard motionEnabled else { return }
+        for (asset, scale, duration) in [("FXRing", CGFloat(1), 0.55), ("FXRays", 1.2, 0.7), ("FXGlow", 0.9, 0.4)] {
+            let sprite = SKSpriteNode(texture: RealmArt.texture(asset))
+            sprite.size = CGSize(width: size * scale, height: size * scale)
+            sprite.position = position
+            sprite.color = tint
+            sprite.colorBlendFactor = asset == "FXGlow" ? 0.3 : 1
+            sprite.blendMode = .add
+            sprite.zPosition = 24
+            sprite.setScale(0.15)
+            world.addChild(sprite)
+            sprite.run(.sequence([
+                .group([easeOut(.scale(to: 1, duration: duration)), .fadeOut(withDuration: duration), .rotate(byAngle: 0.6, duration: duration)]),
+                .removeFromParent()
+            ]))
+        }
+        let emitter = SKEmitterNode()
+        emitter.particleTexture = RealmArt.texture("FXSpark")
+        emitter.particleBirthRate = 900
+        emitter.numParticlesToEmit = shards * 2
+        emitter.particleLifetime = 0.9
+        emitter.particleLifetimeRange = 0.4
+        emitter.particleSpeed = size * 0.75
+        emitter.particleSpeedRange = size * 0.5
+        emitter.emissionAngleRange = .pi * 2
+        emitter.yAcceleration = -size * 0.9
+        emitter.particleScale = 0.22
+        emitter.particleScaleRange = 0.14
+        emitter.particleScaleSpeed = -0.16
+        emitter.particleAlphaSpeed = -1
+        emitter.particleColor = tint
+        emitter.particleColorBlendFactor = 0.7
+        emitter.particleBlendMode = .add
+        emitter.position = position
+        emitter.zPosition = 25
+        world.addChild(emitter)
+        emitter.run(.sequence([.wait(forDuration: 1.4), .removeFromParent()]))
+    }
+
+    // MARK: Camera
+
+    private var cameraY: CGFloat { (size.height / 2 - world.position.y) / worldScale }
+
+    private func layoutWorld() {
+        guard size.width > 0, size.height > 0 else { return }
+        backdrop.size = size
+        mood.size = size
+        world.setScale(worldScale)
+        placeWorld()
+        applyParallax(time: lastUpdate)
+    }
+
+    private func placeWorld() {
+        world.position = CGPoint(x: 0, y: size.height - contentTop - AtlasWorld.height * worldScale)
+        backdrop.color = skyColor(at: cameraY)
+    }
+
+    private func skyColor(at y: CGFloat) -> UIColor {
+        let stops: [(CGFloat, (CGFloat, CGFloat, CGFloat))] = [
+            (0, (0.05, 0.20, 0.24)), (520, (0.34, 0.62, 0.80)), (900, (0.24, 0.18, 0.52)),
+            (1_500, (0.36, 0.30, 0.66)), (AtlasWorld.height, (0.22, 0.24, 0.62))
+        ]
+        let clamped = min(AtlasWorld.height, max(0, y))
+        guard let upper = stops.firstIndex(where: { $0.0 >= clamped }), upper > 0 else {
+            return UIColor(red: stops[0].1.0, green: stops[0].1.1, blue: stops[0].1.2, alpha: 1)
+        }
+        let a = stops[upper - 1], b = stops[upper]
+        let t = (clamped - a.0) / (b.0 - a.0)
+        return UIColor(red: a.1.0 + (b.1.0 - a.1.0) * t, green: a.1.1 + (b.1.1 - a.1.1) * t,
+                       blue: a.1.2 + (b.1.2 - a.1.2) * t, alpha: 1)
+    }
+
+    override func update(_ currentTime: TimeInterval) {
+        let delta = lastUpdate == 0 ? 1.0 / 60 : min(0.1, currentTime - lastUpdate)
+        lastUpdate = currentTime
+        let camera = cameraY
+        let measured = delta > 0 ? (camera - lastCamera) / CGFloat(delta) : 0
+        velocity += (measured - velocity) * min(1, CGFloat(delta) * 7)
+        lastCamera = camera
+        applyParallax(time: currentTime)
+        updateMood()
+        for friend in companions where !friend.isHidden { friend.tick(currentTime) }
+    }
+
+    private func applyParallax(time: TimeInterval) {
+        guard isBuilt, size.height > 0 else { return }
+        let camera = cameraY
+        let half = size.height / worldScale / 2 + 40
+        let visible = (camera - half)...(camera + half)
+        let moving = motionEnabled
+        let clock = CGFloat(time.truncatingRemainder(dividingBy: 6_283))
+        for item in drifters {
+            let depth = moving ? item.depth : 0
+            let y = item.home.y + min(120, max(-120, (camera - item.home.y) * depth))
+            let shown = y + item.halfHeight > visible.lowerBound && y - item.halfHeight < visible.upperBound
+            if item.node.isHidden == shown { item.node.isHidden = !shown }
+            guard shown else { continue }
+            let sway = moving ? sin(clock * 0.32 + item.phase) * item.drift : 0
+            item.node.position = CGPoint(x: item.home.x + sway, y: y)
+            if item.lean != 0 && moving {
+                let gust = min(0.16, max(-0.16, velocity * 0.00016))
+                item.node.zRotation = item.lean * (gust + 0.022 * sin(clock * 0.9 + item.phase))
+            }
+        }
+        for land in landNodes {
+            let shown = land.range.upperBound > visible.lowerBound && land.range.lowerBound < visible.upperBound
+            if land.node.isHidden == shown { land.node.isHidden = !shown }
+        }
+    }
+
+    private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
+
+    private func ease(_ action: SKAction) -> SKAction { action.timingMode = .easeInEaseOut; return action }
+    private func easeOut(_ action: SKAction) -> SKAction { action.timingMode = .easeOut; return action }
+}

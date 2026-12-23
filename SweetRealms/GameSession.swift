@@ -16,6 +16,12 @@ final class GameSession: ObservableObject {
     @Published private(set) var isPremium = false
     @Published private(set) var collectedCount: Int
     @Published private(set) var blockersRemaining = 0
+    /// Three small goals that refresh every day.
+    @Published private(set) var dailyChallenges: [DailyChallenge] = []
+    /// A short tip shown beside the companion the first time something happens.
+    @Published private(set) var coachTip: CoachTip?
+    /// Extra moves granted on this attempt after repeated defeats.
+    @Published private(set) var assistMoves = 0
     @Published private(set) var lastTurn: TurnResult?
     @Published private(set) var levelStars: [Int: Int] = [:]
     @Published private(set) var lastVictoryStars = 0
@@ -83,18 +89,20 @@ final class GameSession: ObservableObject {
         score = restored?.score ?? 0
         collectedCount = restored?.collectedCount ?? 0
         status = LevelStatus(rawValue: restored?.status ?? "playing") ?? .playing
-        engine = restored?.engine ?? GameEngine(blockers: levelDefinition.blockers)
+        engine = restored?.engine ?? GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds)
         blockersRemaining = engine.blockers.count
         if restored == nil {
-            engine = GameEngine(blockers: levelDefinition.blockers)
+            engine = GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds)
             score = 0
             moves = levelDefinition.moves
             collectedCount = 0
             status = .playing
             blockersRemaining = levelDefinition.blockers.count
         }
+        assistMoves = max(0, moves - levelDefinition.moves)
         persistProgress()
         tickLives()
+        refreshDailyChallenges()
         if startsLifeTimer {
             lifeTask = Task { [weak self] in
                 while !Task.isCancelled {
@@ -155,6 +163,7 @@ final class GameSession: ObservableObject {
         guard result.isValid else { toast = "Try a move that makes a match"; return result }
         moves = max(0, moves - 1)
         apply(result)
+        coach(after: result)
         finishTurn()
         return result
     }
@@ -241,6 +250,34 @@ final class GameSession: ObservableObject {
         beginLevel()
     }
 
+    /// True once a move has been spent; restarting before that is free.
+    var restartCostsLife: Bool { status == .playing && moves < definition.moves + assistMoves }
+
+    /// Abandons the current board. A started level costs a life, exactly like
+    /// losing it, so restarting can never be used to dodge a defeat.
+    func restartLevel() {
+        guard status == .playing else { return }
+        if restartCostsLife {
+            guard lives > 1 else { toast = "Keep going — this is your last life"; return }
+            lives -= 1
+            if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
+            persistWalletState()
+        }
+        beginLevel()
+    }
+
+    var surgeProgress: Double { Double(engine.surgeCharge) / Double(RareMatchRules.surgeCapacity) }
+    var objectives: [LevelObjective] {
+        var items: [LevelObjective] = []
+        if let kind = definition.collectionKind, definition.collectionTarget > 0 {
+            items.append(LevelObjective(art: kind.artName, remaining: max(0, definition.collectionTarget - collectedCount), name: "\(kind)"))
+        }
+        if !definition.blockers.isEmpty {
+            items.append(LevelObjective(art: (definition.featuredBlocker ?? .ice).artName, remaining: blockersRemaining, name: "obstacles"))
+        }
+        return items
+    }
+
     func addCoins(_ amount: Int) {
         coins = min(999999, max(0, coins + amount))
         persistCoins()
@@ -280,7 +317,7 @@ final class GameSession: ObservableObject {
             level = max(1, levelNumber)
             defaults.set(level, forKey: "sr.level")
             definition = LevelDesign.definition(for: level)
-            engine = GameEngine(blockers: definition.blockers)
+            engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds)
             moves = definition.moves
             score = 0
             collectedCount = 0
@@ -325,6 +362,14 @@ final class GameSession: ObservableObject {
         persistProgress()
     }
 
+    /// Loads an exact board, so rare rewards can be reproduced in tests and captures.
+    func configureBoardForUITesting(_ testEngine: GameEngine, levelNumber: Int) {
+        configurePlayableTurnForUITesting(levelNumber: levelNumber)
+        engine = testEngine
+        blockersRemaining = testEngine.blockers.count
+        persistProgress()
+    }
+
     func configureReadyToWinForUITesting(levelNumber: Int) {
         level = max(1, levelNumber)
         defaults.set(level, forKey: "sr.level")
@@ -357,8 +402,11 @@ final class GameSession: ObservableObject {
         }
         blockersRemaining = engine.blockers.count
         lastTurn = result
-        if result.cascades >= 2 { toast = "✨ \(result.cascades)x cascade!" }
-        else if result.blockersCleared > 0 { toast = "Crystal lock shattered! 💎" }
+        recordChallenges { $0.record(result) }
+        // Rare rewards and cascades are announced on the board itself.
+        if !result.rareRewards.isEmpty { toast = nil }
+        else if result.cascades >= 2 { toast = "✨ \(result.cascades)x cascade!" }
+        else if result.blockersCleared > 0 { toast = "Obstacle cleared!" }
         else if result.createdPower != .none { toast = "A powerful \(result.createdPower) gem was created!" }
     }
 
@@ -368,6 +416,8 @@ final class GameSession: ObservableObject {
            blockersRemaining == 0 {
             status = .won
             recordVictoryStars()
+            recordChallenges { $0.recordWin() }
+            defaults.removeObject(forKey: Self.lossStreakKey)
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
             defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
             addCoins(victoryRewardCoins)
@@ -379,6 +429,7 @@ final class GameSession: ObservableObject {
         } else if moves <= 0 {
             status = .lost
             lives = max(0, lives - 1)
+            defaults.set([level, lossStreak(on: level) + 1], forKey: Self.lossStreakKey)
             if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
             persistWalletState()
         }
@@ -387,9 +438,13 @@ final class GameSession: ObservableObject {
 
     private func beginLevel() {
         definition = LevelDesign.definition(for: level)
-        engine = GameEngine(blockers: definition.blockers)
+        engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds)
         score = 0
-        moves = definition.moves
+        // Repeated defeats on one level quietly bring extra moves, then a head start.
+        let losses = lossStreak(on: level)
+        assistMoves = FairPlay.bonusMoves(afterLosses: losses)
+        moves = definition.moves + assistMoves
+        if FairPlay.startsWithHeartlight(afterLosses: losses) { engine.grantHeartlight() }
         collectedCount = 0
         blockersRemaining = definition.blockers.count
         status = .playing
@@ -399,10 +454,116 @@ final class GameSession: ObservableObject {
         persistProgress()
     }
 
-    private func recordVictoryStars() {
+    // MARK: Fair recovery
+
+    private static let lossStreakKey = "sr.lossStreak.v1"
+
+    private func lossStreak(on level: Int) -> Int {
+        guard let stored = defaults.array(forKey: Self.lossStreakKey) as? [Int], stored.count == 2, stored[0] == level else { return 0 }
+        return max(0, stored[1])
+    }
+
+    // MARK: Daily challenges
+
+    private struct DailySave: Codable {
+        let day: String
+        let challenges: [DailyChallenge]
+    }
+
+    private static let dailyChallengeKey = "sr.dailyChallenges.v1"
+
+    func refreshDailyChallenges() {
+        let saved = defaults.data(forKey: Self.dailyChallengeKey).flatMap { try? JSONDecoder().decode(DailySave.self, from: $0) }
+        if let saved, saved.day == todayKey {
+            if dailyChallenges != saved.challenges { dailyChallenges = saved.challenges }
+        } else {
+            dailyChallenges = DailyChallenge.challenges(forDay: todayKey, highestLevel: highestUnlockedLevel)
+            persistDailyChallenges()
+        }
+    }
+
+    func claimChallenge(_ id: DailyChallenge.ID) {
+        refreshDailyChallenges()
+        guard let index = dailyChallenges.firstIndex(where: { $0.id == id }),
+              dailyChallenges[index].isComplete, !dailyChallenges[index].claimed else { return }
+        dailyChallenges[index].claimed = true
+        persistDailyChallenges()
+        addCoins(dailyChallenges[index].rewardCoins)
+        GameAudioManager.shared.play(.reward)
+    }
+
+    var claimableChallengeCount: Int { dailyChallenges.filter { $0.isComplete && !$0.claimed }.count }
+
+    private func recordChallenges(_ update: (inout DailyChallenge) -> Void) {
+        refreshDailyChallenges()
+        for index in dailyChallenges.indices where !dailyChallenges[index].isComplete { update(&dailyChallenges[index]) }
+        persistDailyChallenges()
+    }
+
+    private func persistDailyChallenges() {
+        guard let data = try? JSONEncoder().encode(DailySave(day: todayKey, challenges: dailyChallenges)) else { return }
+        defaults.set(data, forKey: Self.dailyChallengeKey)
+    }
+
+    // MARK: Learning by playing
+
+    private static let coachedKey = "sr.coach.seen.v1"
+
+    /// Shows a tip once, at the moment it is useful.
+    private func offer(_ tip: CoachTip) {
+        var seen = Set(defaults.stringArray(forKey: Self.coachedKey) ?? [])
+        guard seen.insert(tip.id).inserted else { return }
+        defaults.set(Array(seen).sorted(), forKey: Self.coachedKey)
+        coachTip = tip
+    }
+
+    func dismissCoachTip() { coachTip = nil }
+
+    /// Called when a board first appears, so new obstacles are explained before the first move.
+    func coachLevelStart() {
+        coachTip = nil
+        guard status == .playing else { return }
+        if assistMoves > 0 {
+            coachTip = CoachTip(id: "assist", text: "I found \(assistMoves) extra moves for you. Let's get it this time!")
+        } else if let kind = definition.featuredBlocker {
+            offer(CoachTip(id: "blocker.\(kind.rawValue)", text: "\(kind.displayName): \(kind.rule)", art: kind.artName))
+        } else if level == 1 && moves == definition.moves {
+            offer(CoachTip(id: "swap", text: "Slide a jewel to line up three of a kind."))
+        } else if level == 2 {
+            offer(CoachTip(id: "four", text: "Line up four and you forge a rocket. Try it!", art: "RocketVertical"))
+        } else if level == 3 {
+            offer(CoachTip(id: "square", text: "Make a 2 by 2 square for a Heartlight jewel.", art: "HeartlightWrappedJewel"))
+        }
+    }
+
+    private func coach(after result: TurnResult) {
+        coachTip = nil
+        guard status == .playing else { return }
+        switch result.createdPower {
+        case .row, .column: offer(CoachTip(id: "made.rocket", text: "A rocket! Match it to clear its whole line.", art: "RocketVertical"))
+        case .bomb: offer(CoachTip(id: "made.bomb", text: "A bomb! Match it to blast everything around it.", art: "BoosterBomb"))
+        case .prism: offer(CoachTip(id: "made.prism", text: "A prism! Swap it with any jewel to clear that colour.", art: "PrismaticSurge"))
+        case .heartlight: offer(CoachTip(id: "made.heartlight", text: "Heartlight! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
+        case .none:
+            if result.events.contains(where: { $0.phase == .blockersEvolved }) {
+                let honey = engine.blockerKinds.values.contains(.honey)
+                offer(CoachTip(id: honey ? "honey.spread" : "moss.grew", text: honey ? "The honey spread! Match beside it to stop it." : "The moss grew back. Keep cutting it.",
+                               art: honey ? "HoneyBlocker" : "MossBlocker"))
+            } else if surgeProgress > 0.6 {
+                offer(CoachTip(id: "surge", text: "The rainbow bar is nearly full. A big match will release a Prismatic Surge!", art: "PrismaticSurge"))
+            }
+        }
+    }
+
+    /// Stars this level would award if it were won now.
+    var projectedStars: Int {
         let twoStarThreshold = max(1, Int(ceil(Double(definition.moves) * 0.25)))
         let threeStarThreshold = max(twoStarThreshold, Int(ceil(Double(definition.moves) * 0.50)))
-        let earned = moves >= threeStarThreshold ? 3 : (moves >= twoStarThreshold ? 2 : 1)
+        return moves >= threeStarThreshold ? 3 : (moves >= twoStarThreshold ? 2 : 1)
+    }
+
+    private func recordVictoryStars() {
+        let earned = projectedStars
         lastVictoryStars = earned
         levelStars[level] = max(levelStars[level] ?? 0, earned)
         persistLevelStars()
@@ -490,6 +651,19 @@ final class GameSession: ObservableObject {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: now())
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
+}
+
+struct CoachTip: Identifiable, Equatable {
+    let id: String
+    let text: String
+    var art: String?
+}
+
+struct LevelObjective: Identifiable, Equatable {
+    let art: String
+    let remaining: Int
+    let name: String
+    var id: String { art }
 }
 
 enum LevelStatus: String { case playing, won, lost }

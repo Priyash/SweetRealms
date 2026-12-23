@@ -8,13 +8,20 @@ public struct LevelDefinition {
     public let collectionKind: GemKind?
     public let collectionTarget: Int
     public let blockers: [GridPoint: Int]
+    public var blockerKinds: [GridPoint: BlockerKind] = [:]
+
+    /// The obstacle a player meets here, for goals and first-time hints.
+    public var featuredBlocker: BlockerKind? {
+        guard !blockers.isEmpty else { return nil }
+        return BlockerKind.allCases.first { blockerKinds.values.contains($0) } ?? .ice
+    }
 
     public var objectiveDescription: String {
         var parts = ["Score \(scoreTarget.formatted())"]
         if let collectionKind, collectionTarget > 0 {
             parts.append("Collect \(collectionTarget) \(collectionKind)")
         }
-        if !blockers.isEmpty { parts.append("Break \(blockers.count) crystal locks") }
+        if !blockers.isEmpty { parts.append("Clear \(blockers.count) \(blockerKinds.isEmpty ? "crystal locks" : "obstacles")") }
         return parts.joined(separator: "  •  ")
     }
 }
@@ -35,37 +42,37 @@ public enum LevelDesign {
         level("Glacier Gate", "EMERALD ENCHANTMENT", 24, 2600, nil, 0, 1),
         level("Cinder Crossing", "EMERALD ENCHANTMENT", 25, 2850, .citrine, 12, 3),
         level("Starlit Orchard", "EMERALD ENCHANTMENT", 24, 2900, .emerald, 14, 0),
-        level("Crystal Catacombs", "EMERALD ENCHANTMENT", 25, 3150, .amethyst, 14, 1),
+        level("Crystal Catacombs", "EMERALD ENCHANTMENT", 25, 3150, .amethyst, 14, 1, [.moss, .ice]),
         // 10: first chapter finale. More moves offset the combined goals.
-        level("Aurora Bridge", "EMERALD ENCHANTMENT", 27, 3500, .sapphire, 16, 3),
+        level("Aurora Bridge", "EMERALD ENCHANTMENT", 27, 3500, .sapphire, 16, 3, [.moss]),
         // 11–14: controlled increase in collection and blocker planning.
-        level("Dragon's Anvil", "CRYSTAL AURORA", 25, 3600, .ruby, 16, 1),
+        level("Dragon's Anvil", "CRYSTAL AURORA", 25, 3600, .ruby, 16, 1, [.chain]),
         level("Silvermoon Lake", "CRYSTAL AURORA", 25, 3750, .pearl, 18, 0),
-        level("Thornwood Maze", "CRYSTAL AURORA", 26, 3950, .emerald, 18, 3),
-        level("Frost King's Hall", "CRYSTAL AURORA", 26, 4100, .sapphire, 20, 1),
+        level("Thornwood Maze", "CRYSTAL AURORA", 26, 3950, .emerald, 18, 3, [.thorn]),
+        level("Frost King's Hall", "CRYSTAL AURORA", 26, 4100, .sapphire, 20, 1, [.ice]),
         // 15: deliberate breathing room after a denser run.
         level("Magmaheart Forge", "CRYSTAL AURORA", 25, 3800, .citrine, 18, 0),
         // 16–19: introduce tougher blocker topology and larger collection goals.
-        level("Moonfall Observatory", "CRYSTAL AURORA", 26, 4300, .amethyst, 20, 4),
-        level("Sunken Reliquary", "CRYSTAL AURORA", 25, 4450, .ruby, 21, 3),
-        level("Winterglass Keep", "CRYSTAL AURORA", 26, 4600, .sapphire, 22, 4),
-        level("Ashen Dragonpass", "CRYSTAL AURORA", 25, 4750, .citrine, 22, 1),
+        level("Moonfall Observatory", "CRYSTAL AURORA", 26, 4300, .amethyst, 20, 4, [.ice, .chain]),
+        level("Sunken Reliquary", "CRYSTAL AURORA", 25, 4450, .ruby, 21, 3, [.moss, .thorn]),
+        level("Winterglass Keep", "CRYSTAL AURORA", 26, 4600, .sapphire, 22, 4, [.ice, .thorn]),
+        level("Ashen Dragonpass", "CRYSTAL AURORA", 25, 4750, .citrine, 22, 1, [.chain, .ice]),
         // 20: second chapter finale, challenging but with a generous move budget.
-        level("Dreamweaver Glade", "CRYSTAL AURORA", 28, 5100, .emerald, 24, 4),
+        level("Dreamweaver Glade", "CRYSTAL AURORA", 28, 5100, .emerald, 24, 4, [.thorn, .moss]),
         // 21–24: mastery through varied layouts, not just tighter move limits.
-        level("Prism Caverns", "CELESTIAL KINGDOM", 26, 5200, .amethyst, 24, 3),
-        level("Northstar Summit", "CELESTIAL KINGDOM", 27, 5400, .sapphire, 25, 4),
-        level("Phoenix Caldera", "CELESTIAL KINGDOM", 26, 5500, .ruby, 26, 4),
-        level("Eclipse Sanctuary", "CELESTIAL KINGDOM", 27, 5650, .pearl, 26, 1),
+        level("Prism Caverns", "CELESTIAL KINGDOM", 26, 5200, .amethyst, 24, 3, [.honey]),
+        level("Northstar Summit", "CELESTIAL KINGDOM", 27, 5400, .sapphire, 25, 4, [.chain, .thorn]),
+        level("Phoenix Caldera", "CELESTIAL KINGDOM", 26, 5500, .ruby, 26, 4, [.thorn, .ice]),
+        level("Eclipse Sanctuary", "CELESTIAL KINGDOM", 27, 5650, .pearl, 26, 1, [.honey, .ice]),
         // 25: recovery stage before the final stretch.
         level("Royal Vault", "CELESTIAL KINGDOM", 27, 5200, .citrine, 22, 0),
         // 26–29: final combinations, with difficulty coming from planning.
-        level("Glacial Crown", "CELESTIAL KINGDOM", 27, 5850, .sapphire, 27, 4),
-        level("Inferno Throne", "CELESTIAL KINGDOM", 26, 6000, .ruby, 28, 3),
-        level("Celestial Conservatory", "CELESTIAL KINGDOM", 27, 6200, .emerald, 29, 4),
-        level("Heart of the Kingdom", "CELESTIAL KINGDOM", 28, 6400, .amethyst, 29, 4),
+        level("Glacial Crown", "CELESTIAL KINGDOM", 27, 5850, .sapphire, 27, 4, [.ice, .moss]),
+        level("Inferno Throne", "CELESTIAL KINGDOM", 26, 6000, .ruby, 28, 3, [.honey, .thorn]),
+        level("Celestial Conservatory", "CELESTIAL KINGDOM", 27, 6200, .emerald, 29, 4, [.moss, .chain, .thorn]),
+        level("Heart of the Kingdom", "CELESTIAL KINGDOM", 28, 6400, .amethyst, 29, 4, [.chain, .ice, .thorn]),
         // 30: launch-campaign capstone. A satisfying exam, not a grind wall.
-        level("The Enchanted Crown", "CELESTIAL KINGDOM", 30, 6800, .pearl, 32, 4)
+        level("The Enchanted Crown", "CELESTIAL KINGDOM", 30, 6800, .pearl, 32, 4, [.honey, .chain, .thorn])
     ]
 
     public static func definition(for levelNumber: Int) -> LevelDefinition {
@@ -76,12 +83,13 @@ public enum LevelDesign {
         return level("Endless Crown \(safeLevel)", "THE CROWN LANDS",
                      max(18, 24 - safeLevel / 40),
                      6800 + (safeLevel - campaign.count) * 220,
-                     kind, 32 + cycle * 2, safeLevel % 6)
+                     kind, 32 + cycle * 2, safeLevel % 6,
+                     [[.ice], [.chain, .ice], [.thorn], [.honey, .ice], [.moss, .thorn]][safeLevel % 5])
     }
 
     private static func level(_ name: String, _ region: String, _ moves: Int,
                               _ score: Int, _ kind: GemKind?, _ collection: Int,
-                              _ layout: Int) -> LevelDefinition {
+                              _ layout: Int, _ kinds: [BlockerKind] = [.ice]) -> LevelDefinition {
         let points: [(Int, Int, Int)]
         switch layout % 6 {
         case 0: points = []
@@ -94,8 +102,13 @@ public enum LevelDesign {
         let blockers = Dictionary(uniqueKeysWithValues: points.map {
             (GridPoint(row: $0.0, column: $0.1), $0.2)
         })
+        var blockerKinds: [GridPoint: BlockerKind] = [:]
+        for (index, point) in points.enumerated() where kinds[index % kinds.count] != .ice {
+            blockerKinds[GridPoint(row: point.0, column: point.1)] = kinds[index % kinds.count]
+        }
         return LevelDefinition(name: name, region: region, moves: moves,
                                scoreTarget: score, collectionKind: kind,
-                               collectionTarget: collection, blockers: blockers)
+                               collectionTarget: collection, blockers: blockers,
+                               blockerKinds: blockerKinds)
     }
 }

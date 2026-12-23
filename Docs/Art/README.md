@@ -29,3 +29,8 @@ The generated Emerald Enchantment style frame is a preview only (`1279×720`); i
 ## Protected runtime consumers
 
 The legacy `Emerald*`, `Crystal*`, and `Celestial*` plane names are consumed by both the campaign atlas and `FantasyBackdrop`, which also sits behind the protected Game Menu and Settings. Do not replace those shared names in place. Production atlas and gameplay packs must be namespaced separately (for example `Atlas*` and `Gameplay*`) and wired only to those screens. Keep the existing menu/settings background assets and `GameMenuOverlay.swift` unchanged.
+
+
+## Runtime consumer boundaries
+
+See [REALM_RUNTIME_CONSUMER_MAP.md](REALM_RUNTIME_CONSUMER_MAP.md) before replacing realm assets. The legacy realm names are shared by the atlas, gameplay, shop, menu/settings, and card previews; atlas, gameplay and preview exports must be namespaced separately, while the approved Game Menu/Settings art and atlas dock stay protected.

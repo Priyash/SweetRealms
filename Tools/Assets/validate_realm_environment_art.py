@@ -20,6 +20,8 @@ REALMS = {
 PLANES = ("Far", "Mid", "Foreground", "Atmosphere")
 MIN_ASPECT = 0.40
 MAX_ASPECT = 0.45
+RUNTIME_PANEL_ASPECT = 0.422
+RUNTIME_IMAGE_OVERSCAN_SCALE = 1.10
 
 
 def parse_view_box(root: ET.Element) -> tuple[float, float, float, float]:
@@ -32,10 +34,22 @@ def parse_view_box(root: ET.Element) -> tuple[float, float, float, float]:
     return values  # type: ignore[return-value]
 
 
-def check_realm(repo_root: Path, prefix: str) -> tuple[list[str], str]:
+def crop_percentages(source_aspect: float) -> tuple[float, float]:
+    """Estimate total horizontal/vertical source crop in the current fill+zoom model."""
+    fill_scale = RUNTIME_IMAGE_OVERSCAN_SCALE
+    if source_aspect >= RUNTIME_PANEL_ASPECT:
+        visible_width = min(1.0, RUNTIME_PANEL_ASPECT / (source_aspect * fill_scale))
+        return (1.0 - visible_width) * 100.0, 0.0
+    visible_height = min(1.0, source_aspect / (RUNTIME_PANEL_ASPECT * fill_scale))
+    return 0.0, (1.0 - visible_height) * 100.0
+
+
+def check_realm(repo_root: Path, prefix: str) -> tuple[list[str], str, str]:
     failures: list[str] = []
     view_boxes: list[tuple[float, float, float, float]] = []
     ratios: list[float] = []
+    horizontal_crops: list[float] = []
+    vertical_crops: list[float] = []
 
     for plane in PLANES:
         name = f"{prefix}{plane}"
@@ -51,18 +65,20 @@ def check_realm(repo_root: Path, prefix: str) -> tuple[list[str], str]:
             failures.append(f"{name}: missing SVG source")
             continue
         try:
-            tree = ET.parse(path)
-            root = tree.getroot()
+            root = ET.parse(path).getroot()
             if root.tag.rsplit("}", 1)[-1].lower() != "svg":
                 failures.append(f"{name}: root element is not SVG")
                 continue
             view_box = parse_view_box(root)
             aspect = view_box[2] / view_box[3]
+            horizontal_crop, vertical_crop = crop_percentages(aspect)
             view_boxes.append(view_box)
             ratios.append(aspect)
+            horizontal_crops.append(horizontal_crop)
+            vertical_crops.append(vertical_crop)
             if not MIN_ASPECT <= aspect <= MAX_ASPECT:
                 failures.append(
-                    f"{name}: landscape/wrong framing viewBox "
+                    f"{name}: wrong framing viewBox "
                     f"{view_box[2]:g}x{view_box[3]:g} (ratio {aspect:.3f}); "
                     f"expected portrait ratio {MIN_ASPECT:.2f}–{MAX_ASPECT:.2f}"
                 )
@@ -87,7 +103,14 @@ def check_realm(repo_root: Path, prefix: str) -> tuple[list[str], str]:
     ratio_summary = (
         f"{min(ratios):.3f}–{max(ratios):.3f}" if ratios else "unavailable"
     )
-    return failures, ratio_summary
+    if horizontal_crops:
+        crop_summary = (
+            f"horizontal {max(horizontal_crops):.1f}%; "
+            f"vertical {max(vertical_crops):.1f}%"
+        )
+    else:
+        crop_summary = "unavailable"
+    return failures, ratio_summary, crop_summary
 
 
 def main() -> int:
@@ -111,14 +134,14 @@ def main() -> int:
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[2]
-    rows: list[tuple[str, str, str]] = []
+    rows: list[tuple[str, str, str, str]] = []
     total_failures = 0
     for prefix, display_name in REALMS.items():
-        failures, ratio_summary = check_realm(repo_root, prefix)
+        failures, ratio_summary, crop_summary = check_realm(repo_root, prefix)
         total_failures += len(failures)
         status = "PASS" if not failures else "NOT READY"
         detail = "Portrait framing and plane geometry checks passed." if not failures else "; ".join(failures)
-        rows.append((display_name, ratio_summary, f"{status}: {detail}"))
+        rows.append((display_name, ratio_summary, crop_summary, f"{status}: {detail}"))
 
     overall = "PASS" if total_failures == 0 else f"BLOCKED — {total_failures} finding(s)"
     report_lines = [
@@ -126,13 +149,15 @@ def main() -> int:
         "",
         f"**Framing gate:** {overall}",
         "",
-        "| Realm | Plane aspect ratios | Result |",
-        "|---|---:|---|",
+        "| Realm | Source plane aspect ratios | Estimated current fill/zoom crop | Result |",
+        "|---|---:|---:|---|",
     ]
-    for realm, ratios, result in rows:
-        report_lines.append(f"| {realm} | {ratios} | {result} |")
+    for realm, ratios, crop, result in rows:
+        report_lines.append(f"| {realm} | {ratios} | {crop} | {result} |")
     report_lines.extend(
         [
+            "",
+            "Crop estimate uses the documented runtime panel ratio (0.422) and the current 1.10 image overscan. It is a geometry estimate, not a screenshot measurement.",
             "",
             "This automated check verifies portrait viewBox framing, shared geometry across Far/Mid/Foreground/Atmosphere planes, valid SVG structure, and absence of embedded text. It does **not** approve art quality, composition against the user-approved references, transparency/seam quality, provenance, simulator appearance, or physical-device performance. Human visual sign-off remains mandatory.",
             "",

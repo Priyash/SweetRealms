@@ -20,6 +20,16 @@ The current runtime realm panel is a tall portrait surface. Its level artwork he
 
 That aspect-ratio mismatch crops most of the source artwork horizontally and magnifies a narrow centre strip. Increasing the resolution of the same landscape composition will not fix this. New art must be composed for the real portrait panel, with important landmarks positioned for the visible crop and the winding route kept legible.
 
+### Measured crop from the current implementation
+
+The checked-in plane viewBox is `1536 × 1024` (aspect ratio 1.500). The panel target is approximately `0.422`, and the current SwiftUI planes add `.scaleEffect(1.10)` after `.scaledToFill()`. Under that geometry, the estimated visible horizontal source fraction is:
+
+`0.422 / (1.500 × 1.10) = 0.256`
+
+That means approximately **25.6% of the source width remains visible and 74.4% is cropped**. Emerald is biased toward the source's leading edge; Crystal and Celestial are biased toward the trailing edge. The exact crop shifts slightly with device width, but the landscape-to-portrait mismatch is structural, not a matter of image resolution or overlay opacity.
+
+The CI report now calculates this estimate for each realm pack. It is a geometry diagnostic only; final acceptance still requires actual simulator screenshots at compact and large iPhone sizes.
+
 ## 3. Required delivery per realm
 
 Create one coherent, vertically composed environment master for each realm, then author the following independently addressable planes from that same master:

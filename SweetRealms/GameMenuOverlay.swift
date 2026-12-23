@@ -136,7 +136,7 @@ struct GameMenuOverlay: View {
     let onOpenCollection: () -> Void
     let onOpenShop: () -> Void
 
-    @Environment(\\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var panelPresented = false
     @State private var glowPulse = false
 
@@ -249,6 +249,8 @@ struct GameSettingsOverlay: View {
     let onDismiss: () -> Void
 
     @State private var selectedTab: GameSettingsTab = .sound
+    @State private var panelPresented = false
+    @State private var glowPulse = false
 
     private var musicVolume: Binding<Double> {
         Binding(get: { Double(audioManager.musicVolume) },
@@ -265,12 +267,15 @@ struct GameSettingsOverlay: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let panelWidth = min(440, max(280, min(geometry.size.width - 18, (geometry.size.height - 28) * 0.5)))
-            let panelHeight = min(panelWidth * 2, geometry.size.height - 24)
+            let panelWidth = min(480, max(300, min(geometry.size.width - 20, (geometry.size.height - 12) * 0.5)))
+            let panelHeight = min(panelWidth * 2, geometry.size.height - 12)
 
             ZStack {
                 FantasyBackdrop(realm: realmForLevel(game.level))
-                Color(red: 0.025, green: 0.012, blue: 0.075).opacity(0.68)
+                Color(red: 0.025, green: 0.012, blue: 0.075).opacity(0.56)
+                AtlasAmbientParticleField(tint: Color(red: 0.88, green: 0.46, blue: 1),
+                                          realmNumber: 5, reducedMotion: reduceMotion)
+                    .opacity(0.78)
 
                 ZStack {
                     GameUIAtlasSprite(rect: GameUIAtlas.settingsPanel)
@@ -317,7 +322,28 @@ struct GameSettingsOverlay: View {
                     .padding(.bottom, panelHeight * 0.065)
                 }
                 .frame(width: panelWidth, height: panelHeight)
+                .scaleEffect(panelPresented ? 1 : 0.94)
+                .opacity(panelPresented ? 1 : 0)
+                .shadow(color: Color.purple.opacity(glowPulse ? 0.38 : 0.16),
+                        radius: glowPulse ? 24 : 12, y: 7)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .onAppear {
+                withAnimation(.spring(response: 0.48, dampingFraction: 0.80)) {
+                    panelPresented = true
+                }
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true)) {
+                    glowPulse = true
+                }
+            }
+            .onChange(of: reduceMotion) { _, reduced in
+                if reduced { glowPulse = false }
+                else {
+                    withAnimation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true)) {
+                        glowPulse = true
+                    }
+                }
             }
         }
         .ignoresSafeArea()

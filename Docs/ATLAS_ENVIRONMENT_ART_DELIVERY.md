@@ -111,3 +111,9 @@ The atlas and gameplay environments may share the same underlying approved realm
 - Added independent `AtlasEmerald*`, `AtlasCrystal*` and `AtlasCelestial*` vector asset sets with a shared 864 × 2048 portrait viewBox across each realm's Far, Mid, Foreground and Atmosphere planes.
 - `CampaignMapView` now consumes only the `Atlas*` namespace. Legacy realm asset names remain unchanged for gameplay and the protected Game Menu / Settings `FantasyBackdrop` consumer.
 - This is a first portrait composition pass and automated geometry readiness only. It does not record visual approval, source provenance verification, compact/large simulator review or physical-device sign-off. Those fields remain pending until those reviews actually happen.
+
+
+### Gameplay and protected menu namespace split
+
+- Added `GameplayEmerald*`, `GameplayCrystal*` and `GameplayCelestial*` landscape packs as dedicated copies for the gameplay viewport.
+- `ContentView` now requests the `Gameplay*` namespace for its gameplay backdrop and realm preview. `CampaignMapView` requests the `Atlas*` portrait namespace. `GameMenuOverlay` continues to use the legacy names through the default `FantasyBackdrop` initializer, so the approved Game Menu and Settings backdrop remains unchanged.

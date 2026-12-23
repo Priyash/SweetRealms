@@ -302,10 +302,20 @@ final class GameplaySmokeTests: XCTestCase {
                       "Settings must remain independently reachable inside the illustrated menu.")
         XCTAssertLessThan(settingsEntry.frame.height, 80,
                           "The Settings hit frame must match the illustrated button.")
-        XCTAssertTrue(app.buttons["Resume"].exists)
-        XCTAssertTrue(app.buttons["Realm Atlas"].exists)
-        XCTAssertTrue(app.buttons["Collection"].exists)
-        XCTAssertTrue(app.buttons["Treasure Shop"].exists)
+        let resumeEntry = app.buttons["Resume"]
+        let atlasEntry = app.buttons["Realm Atlas"]
+        let collectionEntry = app.buttons["Collection"]
+        let shopEntry = app.buttons["Treasure Shop"]
+        XCTAssertTrue(resumeEntry.exists)
+        XCTAssertTrue(atlasEntry.exists)
+        XCTAssertTrue(collectionEntry.exists)
+        XCTAssertTrue(shopEntry.exists)
+        XCTAssertTrue([settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry].allSatisfy(\.isHittable),
+                      "Every illustrated menu action must remain independently reachable.")
+        for entry in [settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry] {
+            XCTAssertLessThan(entry.frame.height, 80,
+                              "Menu hit targets must stay aligned to their authored illustrated button surfaces.")
+        }
         attachVisualPreview(of: app, named: "01-game-menu")
         settingsEntry.tap()
 
@@ -317,13 +327,24 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["Sound"].exists)
         XCTAssertTrue(app.buttons["Game"].exists)
         XCTAssertTrue(app.buttons["Access"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.content"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.music"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.effects"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.ambience"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.audio.haptics"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.music"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.effects"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.ambience"].exists)
 
         app.buttons["Game"].tap()
         XCTAssertTrue(app.buttons["Restore Purchases"].exists,
                       "Game settings must expose StoreKit restore through the illustrated control.")
         app.buttons["Access"].tap()
+        XCTAssertTrue(app.staticTexts["VoiceOver"].exists)
         XCTAssertTrue(app.staticTexts["Reduce Motion"].exists,
                       "Accessibility settings must describe the system motion preference.")
+        XCTAssertTrue(app.staticTexts["Gem Recognition"].exists,
+                      "Accessibility settings must explain shape-plus-colour gem recognition.")
         app.buttons["Sound"].tap()
 
         attachVisualPreview(of: app, named: "02-settings")
@@ -359,6 +380,25 @@ final class GameplaySmokeTests: XCTestCase {
         let initialMusicState = music.value as? String
         let initialEffectsState = effects.value as? String
         let initialAmbienceState = ambience.value as? String
+
+        music.tap()
+        let musicChanged = expectation(for: NSPredicate(format: "value != %@", initialMusicState ?? ""), evaluatedWith: music)
+        wait(for: [musicChanged], timeout: 5)
+        XCTAssertEqual(effects.value as? String, initialEffectsState)
+        XCTAssertEqual(ambience.value as? String, initialAmbienceState)
+        music.tap()
+        let musicRestored = expectation(for: NSPredicate(format: "value == %@", initialMusicState ?? ""), evaluatedWith: music)
+        wait(for: [musicRestored], timeout: 5)
+
+        effects.tap()
+        let effectsChanged = expectation(for: NSPredicate(format: "value != %@", initialEffectsState ?? ""), evaluatedWith: effects)
+        wait(for: [effectsChanged], timeout: 5)
+        XCTAssertEqual(music.value as? String, initialMusicState)
+        XCTAssertEqual(ambience.value as? String, initialAmbienceState)
+        effects.tap()
+        let effectsRestored = expectation(for: NSPredicate(format: "value == %@", initialEffectsState ?? ""), evaluatedWith: effects)
+        wait(for: [effectsRestored], timeout: 5)
+
         ambience.tap()
         let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
         wait(for: [ambienceChanged], timeout: 5)

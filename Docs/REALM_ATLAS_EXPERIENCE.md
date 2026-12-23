@@ -170,3 +170,10 @@ The approved asset-built Game Menu and Settings screens are not part of the atla
 The player begins at **level 1 at the bottom** of Emerald Enchantment and advances upward through levels 2–10. After the level-10 finale, the sealed Crystal Aurora portal is encountered; levels 11–20 continue upward. After level 20, the sealed Celestial Kingdom portal opens; levels 21–30 continue to the crown at the top.
 
 This is one vertical ScrollView, not horizontal realm paging. The scroll content is ordered Celestial (top), Crystal (middle), Emerald (bottom), with each realm's own level nodes ordered bottom-to-top. The viewport initially anchors to the player's current level; level 1 uses a bottom anchor so the journey begins at the bottom, while later progress recentres on the current node. The map title, current-level action, restoration summary and legend remain fixed while the world scrolls beneath them. The wood-and-gold Atlas dock remains accessible throughout scrolling.
+
+
+## Atlas button artwork refinement — 2026-12-23
+
+The atlas dock follows the supplied reference: richly carved walnut wood, multi-layer gold bevels, deep plum enamel button wells, luminous illustrated game icons, and a larger purple/gold selected Atlas book medallion. The dedicated 3×3 AtlasNavigationIcons transparent sprite sheet maps Shop (0,0), Power-ups (1,0), Atlas (2,0), Quests (0,1), Collection (1,1); Home, Companion, Inbox and Rewards remain available as supporting sprites. Real labels, actions, selected state, touch response and accessibility remain separate SwiftUI controls. A flattened screenshot of the reference screen is not a runtime asset.
+
+The selected Atlas surface uses the same deep plum/gold family as the unselected controls with a larger footprint and restrained pink-violet glow. It does not use the green selected footer swatch. Controls keep the spring scale-up press response and respect Reduce Motion.

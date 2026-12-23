@@ -1223,53 +1223,98 @@ private struct AtlasBottomDock: View {
     let onCollection: () -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
-            dockButton("SHOP", icon: "AtlasShopIcon", id: "atlas.dock.shop", selected: false, action: onShop)
-            dockButton("POWER-UPS", icon: "AtlasPowerUpsIcon", id: "atlas.dock.powerUps", selected: false, action: onPowerUps)
-            dockButton("MAP", icon: "AtlasMapIcon", id: "atlas.dock.map", selected: true, action: onMap)
-            dockButton("QUESTS", icon: "AtlasQuestsIcon", id: "atlas.dock.quests", selected: false, action: onQuests)
-            dockButton("COLLECTION", icon: "AtlasCollectionIcon", id: "atlas.dock.collection", selected: false, action: onCollection)
+        HStack(alignment: .center, spacing: 0) {
+            dockButton("SHOP", iconColumn: 0, iconRow: 0, id: "atlas.dock.shop", selected: false, action: onShop)
+            dockButton("POWER-UPS", iconColumn: 1, iconRow: 0, id: "atlas.dock.powerUps", selected: false, action: onPowerUps)
+            dockButton("MAP", iconColumn: 2, iconRow: 0, id: "atlas.dock.map", selected: true, action: onMap)
+            dockButton("QUESTS", iconColumn: 0, iconRow: 1, id: "atlas.dock.quests", selected: false, action: onQuests)
+            dockButton("COLLECTION", iconColumn: 1, iconRow: 1, id: "atlas.dock.collection", selected: false, action: onCollection)
         }
-        .padding(.horizontal, 13)
-        .frame(height: 86)
+        .padding(.horizontal, 14)
+        .frame(height: 94)
         .background {
-            Image("AtlasWoodDock")
-                .resizable()
-                .scaledToFill()
-                .accessibilityHidden(true)
+            GeometryReader { geometry in
+                Image("AtlasWoodDock")
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .accessibilityHidden(true)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22))
-        .shadow(color: Color.black.opacity(0.34), radius: 9, y: 4)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .shadow(color: Color.black.opacity(0.42), radius: 10, y: 5)
+        .accessibilityIdentifier("campaign.map.dock")
     }
 
     private func dockButton(
         _ title: String,
-        icon: String,
+        iconColumn: Int,
+        iconRow: Int,
         id: String,
         selected: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 0) {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(selected ? 8 : 10)
-                    .shadow(color: .black.opacity(0.28), radius: 2, y: 2)
-                    .frame(width: selected ? 54 : 44, height: selected ? 54 : 44)
-                    .background {
-                        AtlasUIAssetSprite(rect: selected ? AtlasUIAssetRects.footerButtonSelected : AtlasUIAssetRects.footerButton)
+            VStack(spacing: -1) {
+                ZStack {
+                    if selected {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        Color(red: 1.0, green: 0.34, blue: 0.86).opacity(0.48),
+                                        Color(red: 0.56, green: 0.16, blue: 0.92).opacity(0.30),
+                                        .clear
+                                    ],
+                                    center: .center,
+                                    startRadius: 5,
+                                    endRadius: 43
+                                )
+                            )
+                            .frame(width: 84, height: 84)
+                            .blur(radius: 8)
                             .accessibilityHidden(true)
-                            .allowsHitTesting(false)
                     }
 
+                    AtlasUIAssetSprite(rect: AtlasUIAssetRects.footerButton)
+                        .frame(width: selected ? 70 : 50, height: selected ? 70 : 50)
+                        .overlay {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 21)
+                                    .stroke(
+                                        LinearGradient(
+                                            colors: [
+                                                Color.white.opacity(0.98),
+                                                Color(red: 1, green: 0.79, blue: 0.34),
+                                                Color(red: 1, green: 0.54, blue: 0.91),
+                                                Color.white.opacity(0.94)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: 2
+                                    )
+                                    .padding(2)
+                            }
+                        }
+                        .shadow(color: selected ? Color.purple.opacity(0.62) : .black.opacity(0.24),
+                                radius: selected ? 12 : 4, y: selected ? 2 : 3)
+
+                    AtlasNavigationIconSprite(column: iconColumn, row: iconRow)
+                        .padding(selected ? 5 : 4)
+                        .frame(width: selected ? 60 : 43, height: selected ? 60 : 43)
+                        .shadow(color: .black.opacity(0.24), radius: 2, y: 2)
+                }
+                .frame(width: selected ? 76 : 56, height: selected ? 76 : 56)
+
                 Text(title)
-                    .font(.system(size: 8, weight: .black, design: .rounded))
-                    .tracking(0.25)
+                    .font(.system(size: selected ? 11.2 : 10.0, weight: .black, design: .rounded))
+                    .tracking(selected ? 0.45 : 0.25)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                    .foregroundStyle(Color(red: 1, green: 0.92, blue: 0.73))
-                    .shadow(color: .black.opacity(0.88), radius: 2, y: 1)
+                    .minimumScaleFactor(0.70)
+                    .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.76))
+                    .shadow(color: .black.opacity(0.92), radius: 2, y: 1)
+                    .padding(.top, 1)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -1279,6 +1324,26 @@ private struct AtlasBottomDock: View {
             Button(title, action: action)
                 .accessibilityIdentifier(id)
         }
+    }
+}
+
+private struct AtlasNavigationIconSprite: View {
+    let column: Int
+    let row: Int
+
+    var body: some View {
+        GeometryReader { geometry in
+            Image("AtlasNavigationIcons")
+                .resizable()
+                .interpolation(.high)
+                .frame(width: geometry.size.width * 3, height: geometry.size.height * 3)
+                .offset(
+                    x: -CGFloat(column) * geometry.size.width,
+                    y: -CGFloat(row) * geometry.size.height
+                )
+        }
+        .clipped()
+        .accessibilityHidden(true)
     }
 }
 

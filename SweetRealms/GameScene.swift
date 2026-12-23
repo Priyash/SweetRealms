@@ -490,8 +490,8 @@ final class GameScene: SKScene {
             case .none: assetName = ""
             case .row: assetName = "RocketHorizontal"
             case .column: assetName = "RocketVertical"
-            case .prism: assetName = "RainbowPrism"
-            case .bomb: assetName = "MagicBomb"
+            case .prism: assetName = "PrismaticSurge"
+            case .bomb: assetName = "HeartlightWrappedJewel"
             }
             if let image = UIImage(named: assetName) {
                 let power = SKSpriteNode(texture: SKTexture(image: image))

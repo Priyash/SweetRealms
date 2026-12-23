@@ -28,4 +28,24 @@ final class AtlasWorldTests: XCTestCase {
             XCTAssertLessThan(hypot(a.x - b.x, a.y - b.y), 60, "The painted route must be continuous across realm gates.")
         }
     }
+
+    func testRealmsCrossFadeOnlyInsideTheirTransitionZone() {
+        for realm in [AtlasRealm.crystal, .celestial] {
+            let border = AtlasWorld.border(below: realm), half = AtlasWorld.transitionZone / 2
+            XCTAssertEqual(AtlasWorld.presence(of: realm, at: border - half), 0, accuracy: 0.001)
+            XCTAssertEqual(AtlasWorld.presence(of: realm, at: border), 0.5, accuracy: 0.001)
+            XCTAssertEqual(AtlasWorld.presence(of: realm, at: border + half), 1, accuracy: 0.001)
+        }
+        XCTAssertEqual(AtlasWorld.presence(of: .emerald, at: 0), 1)
+    }
+
+    func testDepthLayersMoveAtTheirSpecifiedShareOfTheScroll() {
+        XCTAssertEqual([AtlasWorld.Layer.sky, AtlasWorld.Layer.horizon, AtlasWorld.Layer.midground, AtlasWorld.Layer.path], [0.1, 0.3, 0.6, 1.0])
+    }
+
+    func testTheRoadIsOneUnbrokenCurve() {
+        for (a, b) in zip(AtlasWorld.journey, AtlasWorld.journey.dropFirst()) {
+            XCTAssertLessThan(hypot(b.x - a.x, b.y - a.y), 60, "The spline must not jump, even between realms")
+        }
+    }
 }

@@ -9,42 +9,30 @@ struct GameMenuOverlay: View {
     let onRestart: () -> Void
     let onSettings: () -> Void
     let onOpenAtlas: () -> Void
-    let onOpenCollection: () -> Void
-    let onOpenShop: () -> Void
 
-    private enum Page { case goals, profile }
     @State private var confirmsRestart = false
-    @State private var page: Page?
+    @State private var showsGoals = false
 
     var body: some View {
         ZStack {
             StoryOverlayBackdrop(realm: realm)
-            StoryPanel(title: "Game Menu", closeLabel: "Close game menu", closeIdentifier: "game.menu.close", onClose: onResume,
-                       friend: .forRealm(.containing(level: game.level))) {
-                VStack(spacing: 8) {
-                    StoryButton(title: "Resume", icon: "MenuPlay", identifier: "game.menu.resume", style: .primary, height: 64, action: onResume)
-                    StoryButton(title: "Restart Level", icon: "MenuRestart", identifier: "game.menu.restart", style: .amber, height: 56) {
-                        if restartCostsLife { confirmsRestart = true } else { onRestart() }
-                    }
-                    StoryButton(title: "Level Goals", icon: "MenuGoals", identifier: "game.menu.goals", style: .tan, height: 56) { page = .goals }
-                    StoryButton(title: "Settings", icon: "MenuGear", identifier: "game.menu.settings", style: .tan, height: 56, action: onSettings)
-                    StoryButton(title: "Quit to Map", icon: "MenuHome", identifier: "game.menu.atlas", style: .ruby, height: 56, action: onOpenAtlas)
-                    HStack(spacing: 8) {
-                        StoryTile(title: "Profile", icon: "MenuProfile", identifier: "game.menu.profile") { page = .profile }
-                        StoryTile(title: "Collection", icon: "NavCollection", identifier: "game.menu.collection", action: onOpenCollection)
-                        StoryTile(title: "Shop", icon: "NavShop", identifier: "game.menu.shop", label: "Treasure Shop", action: onOpenShop)
-                    }
-                    .padding(.top, 3)
+            PaintedPage(painting: .gameMenu, title: "Game Menu", closeLabel: "Close game menu", closeIdentifier: "game.menu.close", onClose: onResume) { grid in
+                PaintedMenuButton(title: "Resume", art: "MenuResume", identifier: "game.menu.resume", rim: Color(red: 0.05, green: 0.29, blue: 0.02),
+                                  center: 545, height: 181, wordsAt: 598, size: 64, grid: grid, action: onResume)
+                PaintedMenuButton(title: "Restart Level", art: "MenuRestartLevel", identifier: "game.menu.restart", rim: Color(red: 0.60, green: 0.29, blue: 0),
+                                  center: 754, height: 170, wordsAt: 606, grid: grid) {
+                    if restartCostsLife { confirmsRestart = true } else { onRestart() }
                 }
-                .padding(.top, 10)
+                PaintedMenuButton(title: "Level Goals", art: "MenuLevelGoals", identifier: "game.menu.goals", rim: Color(red: 0.54, green: 0.29, blue: 0.07),
+                                  center: 959, height: 165, wordsAt: 616, grid: grid) { showsGoals = true }
+                PaintedMenuButton(title: "Sound & Settings", art: "MenuSoundSettings", identifier: "game.menu.settings", rim: Color(red: 0.54, green: 0.29, blue: 0.07),
+                                  center: 1_161, height: 165, wordsAt: 625, size: 53, grid: grid, action: onSettings)
+                PaintedMenuButton(title: "Quit to Map", art: "MenuQuit", identifier: "game.menu.atlas", rim: Color(red: 0.48, green: 0.02, blue: 0.09),
+                                  center: 1_365, height: 166, wordsAt: 616, grid: grid, action: onOpenAtlas)
             }
-            .opacity(page == nil ? 1 : 0)
-            .accessibilityHidden(page != nil)
-            switch page {
-            case .goals: LevelGoalsPanel(game: game) { page = nil }
-            case .profile: ProfilePanel(game: game) { page = nil }
-            case nil: EmptyView()
-            }
+            .opacity(showsGoals ? 0 : 1)
+            .accessibilityHidden(showsGoals)
+            if showsGoals { LevelGoalsPanel(game: game) { showsGoals = false } }
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
@@ -71,24 +59,8 @@ private struct StoryOverlayBackdrop: View {
     }
 }
 
-private enum GameSettingsTab: String, CaseIterable {
-    case sound, game, accessibility
-
-    var title: String {
-        switch self {
-        case .sound: return "Sound"
-        case .game: return "Game"
-        case .accessibility: return "Access"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .sound: return "KitIconMusic"
-        case .game: return "MenuGear"
-        case .accessibility: return "MenuAccess"
-        }
-    }
+private enum GameSettingsPage {
+    case language, accessibility, help
 }
 
 struct GameSettingsOverlay: View {
@@ -97,11 +69,13 @@ struct GameSettingsOverlay: View {
     @EnvironmentObject private var consentManager: ConsentManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.openURL) private var openURL
 
     @ObservedObject var game: GameSession
     let onDismiss: () -> Void
 
-    @State private var selectedTab: GameSettingsTab = .sound
+    @AppStorage(PowerSaving.key) private var savesPower = false
+    @State private var page: GameSettingsPage?
     @State private var hapticsEnabled = GameHaptics.enabled
 
     private var musicVolume: Binding<Double> {
@@ -117,63 +91,60 @@ struct GameSettingsOverlay: View {
     var body: some View {
         ZStack {
             StoryOverlayBackdrop(realm: "World" + AtlasRealm.containing(level: game.level).artName)
-            StoryPanel(title: "Settings", closeLabel: "Close settings", closeIdentifier: "settings.done", onClose: onDismiss,
-                       friend: .forRealm(.containing(level: game.level)), friendMood: .idle) {
-                VStack(spacing: 8) {
-                    ScrollView(.vertical) {
-                        VStack(spacing: 6) {
-                            switch selectedTab {
-                            case .sound: soundPage
-                            case .game: gamePage
-                            case .accessibility: accessibilityPage
-                            }
-                        }
-                        .padding(.vertical, 3)
-                        .padding(.horizontal, 2)
-                    }
-                    .scrollIndicators(.hidden)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("settings.content")
-                    HStack(spacing: 8) {
-                        ForEach(GameSettingsTab.allCases, id: \.self) { tab in
-                            StoryTile(title: tab.title, icon: tab.icon, identifier: "settings.tab.\(tab.rawValue)", selected: tab == selectedTab) {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { selectedTab = tab }
-                            }
-                        }
-                    }
-                }
+            PaintedPage(painting: .settings, title: "Settings", closeLabel: "Close settings", closeIdentifier: "settings.done", onClose: onDismiss) { grid in
+                PaintedToggleRow(title: "Music", icon: "MenuRowMusic", iconWidth: 88, center: 468.5, height: 143,
+                                 isOn: $audioManager.musicEnabled, identifier: "settings.audio.music", grid: grid)
+                PaintedToggleRow(title: "Sound Effects", icon: "MenuRowSound", iconWidth: 102, center: 616.5, height: 137,
+                                 isOn: $audioManager.effectsEnabled, identifier: "settings.audio.effects", grid: grid)
+                PaintedToggleRow(title: "Realm Ambience", icon: "MenuRowAmbience", iconWidth: 96, center: 766, height: 144,
+                                 isOn: $audioManager.ambienceEnabled, identifier: "settings.audio.ambience", grid: grid)
+                PaintedToggleRow(title: "Vibration", icon: "MenuRowVibration", iconWidth: 112, center: 941, height: 134,
+                                 isOn: Binding(get: { hapticsEnabled }, set: { hapticsEnabled = $0; GameHaptics.enabled = $0; GameHaptics.impact(.medium) }),
+                                 identifier: "settings.audio.haptics", grid: grid)
+                PaintedToggleRow(title: "Power Saving", icon: "MenuRowBattery", iconWidth: 104, center: 1_080, height: 136,
+                                 isOn: $savesPower, identifier: "settings.powerSaving", grid: grid)
+                PaintedTile(title: "Language", icon: "MenuTileLanguage", center: 228, identifier: "settings.tile.language", grid: grid) { page = .language }
+                PaintedTile(title: "Accessibility", icon: "MenuTileAccess", center: 532, identifier: "settings.tile.accessibility", grid: grid) { page = .accessibility }
+                PaintedTile(title: "Help & Support", icon: "MenuTileHelp", center: 840, identifier: "settings.tile.help", grid: grid) { page = .help }
             }
+            .opacity(page == nil ? 1 : 0)
+            .accessibilityHidden(page != nil)
+            if let page { subpage(page) }
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.screen")
     }
 
-    @ViewBuilder private var soundPage: some View {
-        StoryToggleRow(title: "Music", icon: "KitIconMusic", isOn: $audioManager.musicEnabled, identifier: "settings.audio.music")
-        StoryToggleRow(title: "Sound Effects", icon: "KitIconEffects", isOn: $audioManager.effectsEnabled, identifier: "settings.audio.effects")
-        StoryToggleRow(title: "Realm Ambience", icon: "KitIconAmbience", isOn: $audioManager.ambienceEnabled, identifier: "settings.audio.ambience")
-        StoryToggleRow(title: "Haptic Feedback", icon: "IconHaptics",
-                       isOn: Binding(get: { hapticsEnabled }, set: { hapticsEnabled = $0; GameHaptics.enabled = $0; GameHaptics.impact(.medium) }),
-                       identifier: "settings.audio.haptics")
-        StorySlider(title: "Music", icon: "KitIconMusic", value: musicVolume, identifier: "settings.volume.music")
-        StorySlider(title: "Effects", icon: "KitIconEffects", value: effectsVolume, identifier: "settings.volume.effects")
-        StorySlider(title: "Ambience", icon: "KitIconAmbience", value: ambienceVolume, identifier: "settings.volume.ambience")
+    private func subpage(_ page: GameSettingsPage) -> some View {
+        let title: String
+        switch page {
+        case .language: title = "Language"
+        case .accessibility: title = "Accessibility"
+        case .help: title = "Help"
+        }
+        return StoryPanel(title: title, closeLabel: "Back to settings", closeIdentifier: "settings.page.close", onClose: { self.page = nil }) {
+            ScrollView(.vertical) {
+                VStack(spacing: 7) {
+                    switch page {
+                    case .language: languagePage
+                    case .accessibility: accessibilityPage
+                    case .help: helpPage
+                    }
+                }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 2)
+            }
+            .scrollIndicators(.hidden)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("settings.content")
+        }
     }
 
-    @ViewBuilder private var gamePage: some View {
-        SettingsFactRow(title: "Current level", value: "\(game.level)", icon: "NavMap")
-        SettingsFactRow(title: "Best score", value: "\(game.bestScore)", icon: "NodeStar")
-        SettingsFactRow(title: "Levels unlocked", value: "\(min(30, game.highestUnlockedLevel)) / 30", icon: "NavRewards")
-        StoryButton(title: "Restore Purchases", icon: "NavShop", identifier: "settings.restorePurchases", height: 48) {
-            Task { await store.restore() }
-        }
-        if consentManager.isPrivacyOptionsRequired {
-            StoryButton(title: "Privacy Options", icon: "KitIconHelp", identifier: "privacy.options.open", height: 48) {
-                Task { await consentManager.presentPrivacyOptionsForm() }
-            }
-        }
-        footnote("Your campaign progress and audio preferences are stored on this device.")
+    @ViewBuilder private var languagePage: some View {
+        SettingsFactRow(title: "English", value: "In use", icon: "MenuTileLanguage", detail: "Every word, label and spoken description.")
+        footnote("Sweet Realms speaks English for now. Dates and numbers follow the region set in iOS.")
+        StoryButton(title: "Open iOS Settings", icon: "MenuGear", identifier: "settings.openSystem", style: .tan, height: 50, action: openSystemSettings)
     }
 
     @ViewBuilder private var accessibilityPage: some View {
@@ -183,7 +154,35 @@ struct GameSettingsOverlay: View {
                         detail: "The realms rest still when iOS asks for less motion.")
         SettingsFactRow(title: "Gem Recognition", value: "Shape + colour", icon: "Sapphire",
                         detail: "Every gem has its own silhouette as well as its colour.")
-        footnote("Change these in iOS Settings. Sweet Realms adapts automatically.")
+        VStack(spacing: 0) {
+            Text("Sound levels").pageLabel(17).padding(.top, 7)
+            StorySlider(title: "Music", icon: "MenuRowMusic", value: musicVolume, identifier: "settings.volume.music")
+            StorySlider(title: "Effects", icon: "MenuRowSound", value: effectsVolume, identifier: "settings.volume.effects")
+            StorySlider(title: "Ambience", icon: "MenuRowAmbience", value: ambienceVolume, identifier: "settings.volume.ambience")
+        }
+        .background(StoryRowSurface())
+        StoryButton(title: "Open iOS Settings", icon: "MenuGear", identifier: "settings.openSystem", style: .tan, height: 50, action: openSystemSettings)
+    }
+
+    @ViewBuilder private var helpPage: some View {
+        SettingsFactRow(title: "Rocket", value: "Match 4", icon: "RocketVertical", detail: "Four in a line. It clears the whole row or column.")
+        SettingsFactRow(title: "Bomb", value: "L or T", icon: "BoosterBomb", detail: "Lines that cross. It clears everything around it.")
+        SettingsFactRow(title: "Heartlight Jewel", value: "Square", icon: "HeartlightWrappedJewel", detail: "Four in a square. It shatters a wide circle and cracks obstacles twice.")
+        SettingsFactRow(title: "Prism", value: "Match 5", icon: "PrismaticSurge", detail: "Five in a line. Swap it to clear one colour, or to give that colour another power-up's magic.")
+        StoryButton(title: "Restore Purchases", icon: "NavShop", identifier: "settings.restorePurchases", style: .amber, height: 50) {
+            Task { await store.restore() }
+        }
+        if consentManager.isPrivacyOptionsRequired {
+            StoryButton(title: "Privacy Options", icon: "KitIconHelp", identifier: "privacy.options.open", style: .tan, height: 50) {
+                Task { await consentManager.presentPrivacyOptionsForm() }
+            }
+        }
+        footnote("Your progress, coins and preferences are stored on this device.")
+    }
+
+    private func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        openURL(url)
     }
 
     private func footnote(_ text: String) -> some View {
@@ -206,7 +205,7 @@ private struct SettingsFactRow: View {
         HStack(spacing: 10) {
             Image(icon).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
+                Text(title).pageLabel(18)
                 if let detail {
                     Text(detail)
                         .font(.system(size: 10.5, weight: .semibold, design: .rounded))
@@ -242,44 +241,6 @@ struct GameMenuOpenButton: View {
     }
 }
 
-/// A small parchment tile with a painted icon, used along the foot of a page.
-struct StoryTile: View {
-    let title: String
-    let icon: String
-    let identifier: String
-    var label: String?
-    var selected = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                Image(icon).resizable().scaledToFit().frame(height: 38).accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    .foregroundStyle(StoryPalette.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
-            .background {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(LinearGradient(colors: selected ? [Color(red: 1, green: 0.88, blue: 0.52), Color(red: 0.98, green: 0.70, blue: 0.28)]
-                                                          : [Color(red: 1, green: 0.90, blue: 0.74), Color(red: 0.98, green: 0.79, blue: 0.56)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(StoryPalette.gold, lineWidth: selected ? 3 : 1.5))
-                    .shadow(color: Color(red: 0.55, green: 0.30, blue: 0.18).opacity(0.35), radius: 2, y: 3)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityLabel(label ?? title)
-        .accessibilityIdentifier(identifier)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
 private struct StoryProgressBar: View {
     let value: Double
     var tint = [Color(red: 1, green: 0.42, blue: 0.70), Color(red: 1, green: 0.80, blue: 0.34)]
@@ -306,8 +267,9 @@ private struct LevelGoalsPanel: View {
 
     var body: some View {
         StoryPanel(title: "Level \(game.level)", closeLabel: "Close level goals", closeIdentifier: "level.goals.close", onClose: onDone) {
-            VStack(spacing: 9) {
-                Text(game.levelTitle).storyTitle(21, color: StoryPalette.ink, rim: .clear).padding(.top, 8)
+            VStack(spacing: 7) {
+                ScrollView(.vertical) { VStack(spacing: 7) {
+                Text(game.levelTitle).storyTitle(21, color: StoryPalette.ink, rim: .clear).padding(.top, 2)
                 goal(art: "NodeStar", title: "Score \(game.targetScore.formatted())", done: game.score, of: game.targetScore)
                 ForEach(game.objectives) { objective in
                     let total = objective.name == "obstacles" ? max(objective.remaining, game.definition.blockers.count) : game.definition.collectionTarget
@@ -317,7 +279,7 @@ private struct LevelGoalsPanel: View {
                     HStack(spacing: 10) {
                         Image(kind.artName).resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(kind.displayName).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
+                            Text(kind.displayName).pageLabel(18)
                             Text(kind.rule).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -326,7 +288,9 @@ private struct LevelGoalsPanel: View {
                     .padding(9)
                     .background(StoryRowSurface())
                 }
-                Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 2) }
+                .scrollIndicators(.hidden)
                 StoryButton(title: "Back", icon: "MenuPlay", identifier: "level.goals.done", style: .primary, height: 52, action: onDone)
             }
         }
@@ -341,7 +305,7 @@ private struct LevelGoalsPanel: View {
         HStack(spacing: 10) {
             Image(art).resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
+                Text(title).pageLabel(18)
                 StoryProgressBar(value: Double(done) / Double(max(1, total)))
             }
             if done >= total { Image(systemName: "checkmark.circle.fill").font(.system(size: 24)).foregroundStyle(Color(red: 0.20, green: 0.62, blue: 0.12)) }
@@ -387,7 +351,7 @@ struct ProfilePanel: View {
                 .padding(.top, 6)
                 HStack(spacing: 6) {
                     TextField("Realm Keeper", text: $name)
-                        .font(.custom("Georgia-BoldItalic", size: 22))
+                        .font(StoryFont.title(23))
                         .foregroundStyle(StoryPalette.ink)
                         .multilineTextAlignment(.center)
                         .submitLabel(.done)

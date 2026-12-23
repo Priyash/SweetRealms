@@ -28,9 +28,9 @@ enum StoryPalette {
 
 extension View {
     /// Chunky storybook lettering: bright face, dark rim, soft drop.
-    /// Storybook italics for the names of places and pages.
+    /// The storybook face for the names of places and pages.
     func storyTitle(_ size: CGFloat, color: Color = .white, rim: Color = StoryPalette.plum) -> some View {
-        font(.custom("Georgia-BoldItalic", size: size))
+        font(StoryFont.title(size))
             .foregroundStyle(color)
             .shadow(color: rim, radius: 0, x: 0, y: size * 0.07)
             .shadow(color: rim, radius: 0, x: size * 0.04, y: 0)
@@ -39,7 +39,7 @@ extension View {
     }
 
     func storyLettering(_ size: CGFloat, color: Color = .white, rim: Color = StoryPalette.plum) -> some View {
-        font(.system(size: size, weight: .black, design: .rounded))
+        font(StoryFont.title(size * 1.06))
             .foregroundStyle(color)
             .shadow(color: rim, radius: 0, x: 0, y: size * 0.07)
             .shadow(color: rim.opacity(0.85), radius: size * 0.06)
@@ -66,11 +66,11 @@ struct StoryButton: View {
 
         var art: String {
             switch self {
-            case .primary: return "StoryButtonGreen"
+            case .primary: return "MenuPillGreen"
             case .secondary: return "StoryButtonPurple"
-            case .amber: return "StoryButtonAmber"
-            case .tan: return "StoryButtonTan"
-            case .ruby: return "StoryButtonRuby"
+            case .amber: return "MenuPillAmber"
+            case .tan: return "MenuPillTan"
+            case .ruby: return "MenuPillRuby"
             }
         }
 
@@ -110,9 +110,11 @@ struct StoryButton: View {
                 .padding(.horizontal, height * 0.36)
                 .frame(height: height)
                 .background {
-                    Image(style.art).resizable()
-                        .shadow(color: .black.opacity(0.28), radius: 4, y: 3)
-                        .accessibilityHidden(true)
+                    Group {
+                        if style == .secondary { Image(style.art).resizable() } else { PaintedPill(art: style.art) }
+                    }
+                    .shadow(color: .black.opacity(0.28), radius: 4, y: 3)
+                    .accessibilityHidden(true)
                 }
             .contentShape(Capsule())
         }
@@ -142,69 +144,50 @@ struct AssetCloseButton: View {
     }
 }
 
-/// The flowered parchment panel. Content is laid out inside its painted frame.
+/// The same painted frame as Settings, for pages whose content flows.
 struct StoryPanel<Content: View>: View {
     let title: String
     let closeLabel: String
     let closeIdentifier: String
     let onClose: () -> Void
-    /// A friend who sits on the ribbon.
-    var friend: CompanionCharacter?
-    var friendMood: CompanionEmotion = .happy
     /// Spoken title, when it differs from the painted one.
     var titleLabel: String?
     var showsClose = true
     @ViewBuilder let content: () -> Content
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var presented = false
-    @State private var breathing = false
-
-    private static var artRatio: CGFloat { 884.0 / 532.0 }
-
     var body: some View {
         GeometryReader { geometry in
-            let width = min(430, geometry.size.width - 10, (geometry.size.height - 70) / Self.artRatio)
-            let height = width * Self.artRatio
-            ZStack {
-                Image("StoryPanel")
+            let width = min(560, geometry.size.width - 8, (geometry.size.height - 24) / PageGrid.ratio)
+            let grid = PageGrid(unit: width / PageGrid.width)
+            ZStack(alignment: .topLeading) {
+                Image(showsClose ? "MenuPanelSettings" : "MenuPanelPlain")
                     .resizable()
-                    .frame(width: width, height: height)
-                    .shadow(color: .black.opacity(0.45), radius: 20, y: 12)
-                    .shadow(color: Color.purple.opacity(breathing ? 0.55 : 0.18), radius: breathing ? 30 : 14)
+                    .frame(width: width, height: width * PageGrid.ratio)
+                    .shadow(color: .black.opacity(0.5), radius: 22, y: 14)
                     .accessibilityHidden(true)
                 Text(title)
-                    .storyTitle(width * 0.074)
-                    .lineLimit(1)
+                    .pageTitle(76 * grid.unit)
                     .minimumScaleFactor(0.6)
-                    .frame(width: width * 0.42)
-                    .position(x: width / 2, y: height * 0.133)
+                    .frame(width: 470 * grid.unit)
+                    .position(grid.point(541, 240))
                     .accessibilityLabel(titleLabel ?? title)
                 content()
-                    .frame(width: width * 0.76, height: height * 0.672, alignment: .top)
+                    .frame(width: 806 * grid.unit, height: 1_096 * grid.unit, alignment: .top)
                     .clipped()
-                    .position(x: width / 2, y: height * 0.548)
-                if let friend {
-                    CompanionView(character: friend, mood: friendMood, canSleep: false)
-                        .frame(width: width * 0.30, height: width * 0.30)
-                        .position(x: width * 0.235, y: height * 0.026)
-                }
+                    .position(grid.point(533, 936))
                 if showsClose {
-                    AssetCloseButton(label: closeLabel, identifier: closeIdentifier, action: onClose)
-                        .position(x: width * 0.905, y: height * 0.128)
+                    // The close jewel is part of the painting; this is its touch area.
+                    Button(action: onClose) { Color.clear.contentShape(Circle()) }
+                        .buttonStyle(.plain)
+                        .frame(width: max(48, 132 * grid.unit), height: max(48, 132 * grid.unit))
+                        .accessibilityLabel(closeLabel)
+                        .accessibilityIdentifier(closeIdentifier)
+                        .position(grid.point(980, 239))
                 }
             }
-            .frame(width: width, height: height)
-            .rotation3DEffect(.degrees(presented || reduceMotion ? 0 : -16), axis: (x: 1, y: 0, z: 0), anchor: .bottom)
-            .scaleEffect(presented || reduceMotion ? 1 : 0.72)
-            .offset(y: presented || reduceMotion ? 0 : 90)
-            .opacity(presented ? 1 : 0)
+            .frame(width: width, height: width * PageGrid.ratio)
+            .modifier(PageArrival())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .onAppear {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.46, dampingFraction: 0.68)) { presented = true }
-            guard !reduceMotion, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
-            withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) { breathing = true }
         }
     }
 }
@@ -227,7 +210,7 @@ struct StoryToggleRow: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer(minLength: 4)
-                Image(isOn ? "KitToggleOn" : "KitToggleOff").resizable().scaledToFit().frame(width: 64)
+                Image(isOn ? "MenuToggleOn" : "MenuToggleOff").resizable().scaledToFit().frame(width: 64)
             }
             .padding(.horizontal, 11)
             .frame(height: 50)

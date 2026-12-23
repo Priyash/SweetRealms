@@ -28,6 +28,7 @@ struct ContentView: View {
     @State private var showingCollection = false
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
+    @AppStorage(PowerSaving.key) private var savesPower = false
     @State private var showingHome = !ProcessInfo.processInfo.arguments.contains("--uitesting")
     @State private var settingsOpenedFromHome = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
@@ -93,9 +94,7 @@ struct ContentView: View {
                         onResume: resumeFromGameMenu,
                         onRestart: restartFromGameMenu,
                         onSettings: presentSettingsFromGameMenu,
-                        onOpenAtlas: openAtlasFromGameMenu,
-                        onOpenCollection: openCollectionFromGameMenu,
-                        onOpenShop: openShopFromGameMenu
+                        onOpenAtlas: openAtlasFromGameMenu
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.black.opacity(0.001))
@@ -496,7 +495,7 @@ struct ContentView: View {
     private var board: some View {
         GeometryReader { geo in
             ZStack {
-                SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder, .allowsTransparency])
+                SpriteView(scene: scene, preferredFramesPerSecond: PowerSaving.boardFrameRate(savesPower), options: [.ignoresSiblingOrder, .allowsTransparency])
                     .frame(width: geo.size.width, height: geo.size.width)
                     // In the UI-test accessibility mode, the transparent SwiftUI
                     // grid owns board interaction; SpriteKit must not swallow taps.
@@ -712,16 +711,16 @@ struct ContentView: View {
             }
             StoryPanel(title: won ? "Realm Restored" : "One More Try", closeLabel: "", closeIdentifier: "result.close", onClose: {},
                        titleLabel: won ? "REALM RESTORED!" : "ONE MORE TRY", showsClose: false) {
-                VStack(spacing: 11) {
+                VStack(spacing: 6) {
                     CompanionView(character: .forRealm(activeRealm), mood: won ? .cheer : .worried, canSleep: false)
-                        .frame(width: 168, height: 168)
+                        .frame(width: won ? 92 : 132, height: won ? 92 : 132)
                         .background { Circle().fill(Color(red: 1, green: 0.78, blue: 0.30).opacity(0.55)).blur(radius: 22) }
-                        .padding(.top, 8)
+                        .padding(.top, 2)
                     if won { victoryDetails } else { defeatDetails }
                     Spacer(minLength: 0)
                     StoryButton(title: won ? "Next Level" : (game.lives > 0 ? "Play Again" : "Restore Lives"),
                                 icon: won ? "MenuPlay" : (game.lives > 0 ? "MenuRestart" : "CurrencyHeart"), identifier: "result.continue",
-                                style: .primary, height: 64, label: won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"),
+                                style: .primary, height: 58, label: won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"),
                                 action: continueFromResult)
                 }
             }
@@ -733,7 +732,7 @@ struct ContentView: View {
             ForEach(0..<3, id: \.self) { index in
                 Image(index < game.lastVictoryStars ? "NodeStar" : "NodeStarEmpty")
                     .resizable().scaledToFit()
-                    .frame(width: index == 1 ? 84 : 66)
+                    .frame(width: index == 1 ? 66 : 52)
                     .shadow(color: index < game.lastVictoryStars ? Color.orange.opacity(0.7) : .clear, radius: 10)
             }
         }
@@ -839,20 +838,6 @@ struct ContentView: View {
         showingGameMenu = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
             showingCampaignMap = true
-        }
-    }
-
-    private func openCollectionFromGameMenu() {
-        showingGameMenu = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            showingCollection = true
-        }
-    }
-
-    private func openShopFromGameMenu() {
-        showingGameMenu = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            showingShop = true
         }
     }
 }

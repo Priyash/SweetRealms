@@ -224,7 +224,7 @@ private struct PriceButton: View {
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background { Image("StoryButtonGreen").resizable().accessibilityHidden(true) }
+                .background { PaintedPill(art: "MenuPillGreen") }
                 .contentShape(Capsule())
         }
         .buttonStyle(StoryPressStyle())

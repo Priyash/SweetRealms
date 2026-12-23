@@ -61,6 +61,9 @@ public enum TurnEventPhase: String {
     case swapCommitted
     case cascadeStarted
     case specialActivated
+    /// Plain jewels turned into power-ups that are about to fire. `affected` holds
+    /// the source cell, if there is one; `specialActivations` lists the new power-ups.
+    case powersPlanted
     case blockersDamaged
     /// Moss regrew or honey spread at the end of a turn.
     case blockersEvolved
@@ -171,6 +174,12 @@ public struct TurnResult {
     public var powerChain = 0
     public var events: [TurnEvent] = []
     public init(isValid: Bool = false) { self.isValid = isValid }
+}
+
+public enum FinaleRules {
+    /// More leftover moves than this would make the celebration drag.
+    public static let maximumPlanted = 10
+    public static let maximumRounds = 4
 }
 
 private struct SeededGenerator: RandomNumberGenerator, Codable {
@@ -393,6 +402,7 @@ public struct GameEngine: Codable {
             var seeds = Set<GridPoint>()
             var forcedActivations: [SpecialActivation] = []
             var forcedActivationBoard: [[Gem?]]?
+            var planted: [SpecialActivation] = []
             if firstGem.power == .prism && secondGem.power == .prism {
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col] != nil {
@@ -403,6 +413,7 @@ public struct GameEngine: Codable {
                 let target = firstGem.power == .prism ? secondGem.kind : firstGem.kind
                 let prismPoint = firstGem.power == .prism ? second : first
                 let prismGem = board[prismPoint.row][prismPoint.column]
+                let partner = firstGem.power == .prism ? secondGem.power : firstGem.power
                 forcedActivationBoard = board
                 forcedActivations.append(SpecialActivation(point: prismPoint, power: .prism))
                 board[prismPoint.row][prismPoint.column] = Gem(kind: target, id: prismGem?.id ?? .legacy)
@@ -411,11 +422,18 @@ public struct GameEngine: Codable {
                         seeds.insert(GridPoint(row: row, column: col))
                     }
                 }
+                if partner != .none {
+                    // Every jewel of the partner's colour takes on its power, then all fire.
+                    planted = plant(partner, at: seeds.subtracting([prismPoint]))
+                }
+                seeds.formUnion(matches(in: board))
             } else if firstGem.power != .none && secondGem.power != .none {
                 seeds.formUnion(comboArea(first, second, firstGem.power, secondGem.power))
             } else {
                 let specialPoint = firstGem.power != .none ? second : first
                 seeds.insert(specialPoint)
+                // A line completed by the same swap clears together with the power-up.
+                seeds.formUnion(matches(in: board))
             }
             let swappedBoard = board
             let swappedBlockers = blockers
@@ -430,7 +448,14 @@ public struct GameEngine: Codable {
                     affected: Set(forcedActivations.map(\.point)),
                     board: forcedActivationBoard ?? swappedBoard,
                     blockers: swappedBlockers, specialActivations: forcedActivations
-                ), at: min(2, result.events.count))
+                ), at: planted.isEmpty ? min(2, result.events.count) : 1)
+            }
+            if !planted.isEmpty {
+                result.events.insert(TurnEvent(
+                    phase: .powersPlanted, cascadeIndex: 1,
+                    affected: Set(forcedActivations.map(\.point)), board: swappedBoard,
+                    blockers: swappedBlockers, specialActivations: planted
+                ), at: 2)
             }
             applyRareMatchRules(to: &result)
             evolveBlockers(in: &result)
@@ -495,6 +520,70 @@ public struct GameEngine: Codable {
         return result
     }
 
+    /// Gives plain jewels a power while keeping their colour and identity. Rockets
+    /// alternate direction, so a planted set crosses the whole board.
+    private mutating func plant(_ power: GemPower, at points: Set<GridPoint>) -> [SpecialActivation] {
+        let ordered = points.sorted { ($0.row, $0.column) < ($1.row, $1.column) }
+        var planted: [SpecialActivation] = []
+        for (index, point) in ordered.enumerated() {
+            guard let gem = board[point.row][point.column], gem.power == .none else { continue }
+            let given: GemPower
+            switch power {
+            case .row, .column: given = index.isMultiple(of: 2) ? .row : .column
+            case .heartlight: given = .bomb
+            default: given = power
+            }
+            board[point.row][point.column] = Gem(kind: gem.kind, power: given, id: gem.id)
+            planted.append(SpecialActivation(point: point, power: given))
+        }
+        return planted
+    }
+
+    /// The end of a won level: every move left becomes a power-up, then all power-ups
+    /// fire until none remain. Score only; it never changes whether the level was won.
+    public mutating func finale(moves: Int) -> TurnResult {
+        var result = TurnResult(isValid: true)
+        var plain: [GridPoint] = [], armed = 0
+        for row in 0..<Self.size {
+            for column in 0..<Self.size {
+                guard let gem = board[row][column] else { continue }
+                if gem.power == .none { plain.append(GridPoint(row: row, column: column)) } else { armed += 1 }
+            }
+        }
+        let count = min(max(0, moves), FinaleRules.maximumPlanted)
+        guard count + armed > 0 else { return result }
+        if count > 0 {
+            let cycle: [GemPower] = [.row, .bomb, .column, .row, .column]
+            var planted: [SpecialActivation] = []
+            for (index, point) in plain.shuffled(using: &generator).prefix(count).enumerated() {
+                guard let gem = board[point.row][point.column] else { continue }
+                let power = cycle[index % cycle.count]
+                board[point.row][point.column] = Gem(kind: gem.kind, power: power, id: gem.id)
+                planted.append(SpecialActivation(point: point, power: power))
+            }
+            result.events.append(TurnEvent(phase: .powersPlanted, cascadeIndex: 0, affected: [], board: board,
+                                           blockers: blockers, specialActivations: planted))
+        }
+        for _ in 0..<FinaleRules.maximumRounds {
+            var seeds = Set<GridPoint>()
+            for row in 0..<Self.size {
+                for column in 0..<Self.size where (board[row][column]?.power ?? GemPower.none) != GemPower.none {
+                    seeds.insert(GridPoint(row: row, column: column))
+                }
+            }
+            guard !seeds.isEmpty else { break }
+            let round = resolve(seeds: seeds, anchor: nil, original: board)
+            result.score += round.score
+            result.cascades = max(result.cascades, round.cascades)
+            result.cleared.formUnion(round.cleared)
+            result.boardPlayable = round.boardPlayable
+            result.powerChain += round.events.flatMap(\.specialActivations).count
+            result.events.append(contentsOf: round.events.dropLast())
+        }
+        result.events.append(TurnEvent(phase: .turnCompleted, cascadeIndex: result.cascades, affected: [], board: board, blockers: blockers))
+        return result
+    }
+
     private func createdPower(at point: GridPoint, square: Set<GridPoint>) -> GemPower {
         guard let gem = board[point.row][point.column] else { return .none }
         let horizontal = lineLength(at: point, kind: gem.kind, horizontal: true)
@@ -540,7 +629,7 @@ public struct GameEngine: Codable {
         let closing = result.events.popLast()
         let cascade = result.cascades
 
-        let activations = result.events.flatMap(\.specialActivations)
+        let activations = result.events.filter { $0.phase == .specialActivated }.flatMap(\.specialActivations)
         result.powerChain = activations.count
         let tier = RareMatchRules.overdriveTier(forChain: activations.count)
         if tier > 0 {

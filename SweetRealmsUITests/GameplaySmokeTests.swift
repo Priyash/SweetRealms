@@ -309,7 +309,7 @@ final class GameplaySmokeTests: XCTestCase {
                        "The decorative currency atlas must not overlap the game-menu hit target.")
         menuButton.tap()
 
-        let settingsEntry = app.buttons["Settings"]
+        let settingsEntry = app.buttons["Sound & Settings"]
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5),
                       "The illustrated game menu must expose Settings as a game action.")
         XCTAssertTrue(settingsEntry.isHittable,
@@ -318,15 +318,15 @@ final class GameplaySmokeTests: XCTestCase {
                           "The Settings hit frame must match the illustrated button.")
         let resumeEntry = app.buttons["Resume"]
         let atlasEntry = app.buttons["Quit to Map"]
-        let collectionEntry = app.buttons["Collection"]
-        let shopEntry = app.buttons["Treasure Shop"]
+        let restartEntry = app.buttons["Restart Level"]
+        let goalsEntry = app.buttons["Level Goals"]
         XCTAssertTrue(resumeEntry.exists)
         XCTAssertTrue(atlasEntry.exists)
-        XCTAssertTrue(collectionEntry.exists)
-        XCTAssertTrue(shopEntry.exists)
-        XCTAssertTrue([settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry].allSatisfy { $0.isHittable },
+        XCTAssertTrue(restartEntry.exists)
+        XCTAssertTrue(goalsEntry.exists)
+        XCTAssertTrue([settingsEntry, resumeEntry, atlasEntry, restartEntry, goalsEntry].allSatisfy { $0.isHittable },
                       "Every illustrated menu action must remain independently reachable.")
-        for entry in [settingsEntry, resumeEntry, atlasEntry, collectionEntry, shopEntry] {
+        for entry in [settingsEntry, resumeEntry, atlasEntry, restartEntry, goalsEntry] {
             XCTAssertLessThan(entry.frame.height, 80,
                               "Menu hit targets must stay aligned to their authored illustrated button surfaces.")
         }
@@ -334,40 +334,42 @@ final class GameplaySmokeTests: XCTestCase {
         app.buttons["game.menu.goals"].tap()
         XCTAssertTrue(app.buttons["level.goals.done"].waitForExistence(timeout: 5), "Level Goals must open from the menu.")
         app.buttons["level.goals.done"].tap()
-        app.buttons["game.menu.profile"].tap()
-        XCTAssertTrue(app.textFields["profile.name"].waitForExistence(timeout: 5), "The profile must open from the menu.")
-        attachVisualPreview(of: app, named: "01-profile")
-        app.buttons["profile.close"].tap()
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5))
         settingsEntry.tap()
 
         let doneButton = app.buttons["Close settings"]
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5),
                       "The illustrated Settings screen must expose its close medallion.")
-        XCTAssertTrue(app.buttons["Haptic Feedback"].exists,
+        XCTAssertTrue(app.buttons["Vibration"].exists,
                       "Haptic feedback must have an independent accessibility setting.")
-        XCTAssertTrue(app.buttons["Sound"].exists)
-        XCTAssertTrue(app.buttons["Game"].exists)
-        XCTAssertTrue(app.buttons["Access"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["settings.content"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["settings.audio.music"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["settings.audio.effects"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["settings.audio.ambience"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["settings.audio.haptics"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.music"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.effects"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.ambience"].exists)
 
-        app.buttons["Game"].tap()
-        XCTAssertTrue(app.buttons["Restore Purchases"].exists,
-                      "Game settings must expose StoreKit restore through the illustrated control.")
-        app.buttons["Access"].tap()
-        XCTAssertTrue(app.staticTexts["VoiceOver"].exists)
+        let powerSaving = app.buttons["Power Saving"]
+        let powerBefore = powerSaving.value as? String
+        powerSaving.tap()
+        XCTAssertNotEqual(powerSaving.value as? String, powerBefore, "Power Saving must be a working switch.")
+        powerSaving.tap()
+
+        app.buttons["Language"].tap()
+        XCTAssertTrue(app.buttons["settings.openSystem"].waitForExistence(timeout: 5))
+        app.buttons["Back to settings"].tap()
+        app.buttons["Help & Support"].tap()
+        XCTAssertTrue(app.buttons["Restore Purchases"].waitForExistence(timeout: 5),
+                      "Help must expose StoreKit restore through the illustrated control.")
+        app.buttons["Back to settings"].tap()
+        app.buttons["Accessibility"].tap()
+        XCTAssertTrue(app.staticTexts["VoiceOver"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Reduce Motion"].exists,
                       "Accessibility settings must describe the system motion preference.")
         XCTAssertTrue(app.staticTexts["Gem Recognition"].exists,
                       "Accessibility settings must explain shape-plus-colour gem recognition.")
-        app.buttons["Sound"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.music"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.effects"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.volume.ambience"].exists)
+        app.buttons["Back to settings"].tap()
 
         attachVisualPreview(of: app, named: "02-settings")
         doneButton.tap()
@@ -384,7 +386,7 @@ final class GameplaySmokeTests: XCTestCase {
         let menuButton = app.buttons["game.menu.open"]
         XCTAssertTrue(menuButton.waitForExistence(timeout: 10))
         menuButton.tap()
-        let settingsEntry = app.buttons["Settings"]
+        let settingsEntry = app.buttons["Sound & Settings"]
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5))
         settingsEntry.tap()
 

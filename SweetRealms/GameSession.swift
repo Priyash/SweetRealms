@@ -159,12 +159,13 @@ final class GameSession: ObservableObject {
     @discardableResult
     func swap(_ first: GridPoint, _ second: GridPoint) -> TurnResult {
         guard status == .playing else { return TurnResult() }
-        let result = engine.swap(first, second)
+        var result = engine.swap(first, second)
         guard result.isValid else { toast = "Try a move that makes a match"; return result }
         moves = max(0, moves - 1)
         apply(result)
         coach(after: result)
         finishTurn()
+        playFinale(after: &result)
         return result
     }
 
@@ -172,7 +173,7 @@ final class GameSession: ObservableObject {
     func use(_ booster: Booster, at point: GridPoint? = nil) -> TurnResult {
         guard status == .playing else { return TurnResult() }
         guard coins >= booster.cost else { toast = "Not enough coins"; return TurnResult() }
-        let result: TurnResult
+        var result: TurnResult
         switch booster {
         case .hammer:
             guard let point else { return TurnResult() }
@@ -203,6 +204,7 @@ final class GameSession: ObservableObject {
         selectedBooster = nil
         apply(result)
         finishTurn()
+        playFinale(after: &result)
         return result
     }
 
@@ -433,6 +435,23 @@ final class GameSession: ObservableObject {
             if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
             persistWalletState()
         }
+        persistProgress()
+    }
+
+    /// A win with moves to spare ends in a celebration: leftover moves become
+    /// power-ups and fire. Stars and rewards are already settled; this adds score only.
+    private func playFinale(after result: inout TurnResult) {
+        guard status == .won, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+        let finale = engine.finale(moves: moves)
+        guard !finale.events.isEmpty else { return }
+        if result.events.last?.phase == .turnCompleted { result.events.removeLast() }
+        result.events.append(contentsOf: finale.events)
+        score += finale.score
+        if score > bestScore {
+            bestScore = score
+            defaults.set(bestScore, forKey: "sr.best")
+        }
+        lastTurn = result
         persistProgress()
     }
 

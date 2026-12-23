@@ -157,7 +157,7 @@ struct HomeScreen: View {
                         }
                         .frame(maxWidth: 310)
                         .frame(height: 98)
-                        .background { Image("StoryButtonGreen").resizable().accessibilityHidden(true) }
+                        .background { PaintedPill(art: "MenuPillGreen") }
                         .contentShape(Capsule())
                     }
                     .buttonStyle(StoryPressStyle())

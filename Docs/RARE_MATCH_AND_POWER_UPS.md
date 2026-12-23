@@ -36,9 +36,18 @@ Two defeats in a row on one level add two moves to the next attempt, rising to s
 
 Three goals per calendar day, the same for every player. Progress comes from normal play. Rewards are 30 to 60 coins and can be claimed once.
 
+## Finishing a match
+
+- A swap that moves a power jewel **and** completes a line clears both in the same wave. Before this, only the power jewel fired and the line usually fell apart.
+- Prism with another power jewel gives that power to every jewel of the partner's colour, then all of them fire. Rockets alternate direction; a Heartlight partner spreads bombs.
+- A level won with moves left ends in a finale: up to 10 leftover moves become power jewels and every power jewel on the board fires. It adds score only. Stars, coins and the win are settled first, and a tap skips it.
+
 ## Physics
 
-Falls use constant gravity: duration grows with the square root of the drop, then the jewel squashes, hops and settles. Fragments are pooled rigid bodies, capped at 72, and bounce off the board frame. Each material has its own profile: jewel, blast, crystal, stone, honey and leaf.
+- `JewelPhysics` moves all 64 jewels as one simulation at 240 steps per second: gravity, terminal speed, contact between jewels, bounce, squash, tilt, and springs for blast recoil. A jewel holds up its column until the moment an effect clears it, so columns fall while the effect is still travelling. The rules alone decide where each jewel ends; `JewelPhysicsTests` checks that.
+- `DebrisField` moves up to 260 solid pieces from a fixed pool: jewel fragments, opal, ice, stone, wood splinters, honey, leaves, stars, sparks, fairy dust, and ray-marched fire, smoke and plasma. Each has its own gravity, drag, spin, bounce and friction against the frame.
+- Each power-up clears its own way: rockets tear jewels along the line, bombs throw them outward and shove the neighbours, Heartlight freezes and shatters them upward, prism lightning charges them until they burst.
+- Reduce Motion replaces all of this with short fades. Power Saving halves the frame rate and the number of pieces.
 
 ## Balance
 

@@ -31,6 +31,13 @@
             <string>cstr6suwn9.skadnetwork</string>
         </dict>
     </array>
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
+    <key>UIAppFonts</key>
+    <array>
+        <string>BreeSerif-Regular.ttf</string>
+        <string>AlegreyaSans-ExtraBold.ttf</string>
+    </array>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

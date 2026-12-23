@@ -11,16 +11,19 @@ struct AtlasProgress: Equatable {
 
 /// Renders the living world map behind a transparent SwiftUI scroll view.
 ///
-/// Depth planes, back to front, with their share of camera movement:
-/// sky and castles 0.84 · cloud sea 0.90 · land and route 1.00 (locked to the
-/// scroll view) · cloud banks 1.10 · blossoms framing the lens 1.38.
+/// Depth layers, back to front, with their share of scroll movement:
+/// sky gradient 0.1 · distant clouds and islands 0.3 · castles and waterfalls 0.6 ·
+/// land, path and levels 1.0 (locked to the scroll view) · cloud banks 1.10 ·
+/// blossoms framing the lens 1.38. `AtlasWorld.Layer` holds the numbers.
 @MainActor
 final class AtlasScene: SKScene {
+    /// How far a layer lags behind the path (positive) or runs ahead of it (negative).
     private enum Plane {
-        static let far: CGFloat = 0.16
+        static let horizon = 1 - AtlasWorld.Layer.horizon
+        static let midground = 1 - AtlasWorld.Layer.midground
         static let sea: CGFloat = 0.10
-        static let bank: CGFloat = -0.10
-        static let lens: CGFloat = -0.38
+        static let bank = 1 - AtlasWorld.Layer.bank
+        static let lens = 1 - AtlasWorld.Layer.lens
     }
 
     private struct Drifter {
@@ -31,8 +34,12 @@ final class AtlasScene: SKScene {
         let drift: CGFloat
         let phase: CGFloat
         let lean: CGFloat
-        /// Nil for planes that are always worth drawing.
         let halfHeight: CGFloat
+        /// Camera height at which the piece sits exactly at `home`.
+        let anchor: CGFloat
+        /// Furthest the piece may sink below or rise above `home`.
+        let limit: CGFloat
+        let rise: CGFloat
     }
 
     var onMilestone: (() -> Void)?
@@ -43,6 +50,7 @@ final class AtlasScene: SKScene {
     private let backdrop = SKSpriteNode(color: .black, size: .zero)
     private var drifters: [Drifter] = []
     private var landNodes: [(node: SKNode, range: ClosedRange<CGFloat>)] = []
+    private var skies: [AtlasRealm: SKSpriteNode] = [:]
     private var medallions: [Int: SKNode] = [:]
     private var beads: [SKSpriteNode] = []
     private var beadPoints: [CGPoint] = []
@@ -59,6 +67,9 @@ final class AtlasScene: SKScene {
     private var pendingUnlock: Int?
     private var companions: [CompanionNode] = []
     private var delights: [Delight] = []
+    private var props: [SKNode] = []
+    private var culledCamera: CGFloat = -.infinity
+    private var propsNeedCulling = true
     private var shownRealm: AtlasRealm?
     private let mood = SKSpriteNode()
     private let light = SKSpriteNode()
@@ -123,6 +134,13 @@ final class AtlasScene: SKScene {
         backdrop.zPosition = -200
         backdrop.anchorPoint = .zero
         addChild(backdrop)
+        // Layer 0: one gradient per realm, cross-faded through the transition zones.
+        for realm in AtlasRealm.allCases {
+            let sky = SKSpriteNode(texture: RealmArt.texture("Sky" + realm.artName))
+            sky.zPosition = -190 + CGFloat(realm.rawValue)
+            addChild(sky)
+            skies[realm] = sky
+        }
         addChild(world)
         // Each realm has its own light: colour in the air, and a beam from its own side of the sky.
         mood.texture = RealmArt.texture("FXGlow")
@@ -149,9 +167,12 @@ final class AtlasScene: SKScene {
         beads.removeAll()
         companions.removeAll()
         delights.removeAll()
+        props.removeAll()
+        propsNeedCulling = true
         spark.removeAllChildren()
         spark.removeAllActions()
         currentBeacon.removeAllChildren()
+        buildHorizon()
         for realm in AtlasRealm.allCases { buildRealm(realm) }
         // Deep water below level 1, revealed only while the scroll view rubber-bands.
         let depths = SKSpriteNode(color: UIColor(red: 0.02, green: 0.15, blue: 0.19, alpha: 1), size: CGSize(width: AtlasWorld.width * 1.1, height: 420))
@@ -187,8 +208,9 @@ final class AtlasScene: SKScene {
         let farHome = CGPoint(x: AtlasWorld.width / 2, y: (geometry.farTop + geometry.farBottom) / 2)
         planes.far.position = farHome
         world.addChild(planes.far)
-        drifters.append(Drifter(node: planes.far, home: farHome, depth: Plane.far, drift: 0, phase: 0, lean: 0,
-                                halfHeight: farHeight / 2 + 90))
+        // The castle stands in its painted place when the gap above the land is centred.
+        drifters.append(Drifter(node: planes.far, home: farHome, depth: Plane.midground, drift: 0, phase: 0, lean: 0,
+                                halfHeight: farHeight / 2 + 10, anchor: geometry.landTop - 90, limit: 190, rise: 80))
 
         let landHeight = geometry.landTop - geometry.landBottom
         planes.land.size = CGSize(width: AtlasWorld.width, height: landHeight)
@@ -221,11 +243,60 @@ final class AtlasScene: SKScene {
             butterfly.position = CGPoint(x: index.isMultiple(of: 2) ? 70 : 370, y: geometry.landBottom + landHeight * fraction)
             butterfly.zPosition = 26
             world.addChild(butterfly)
+            props.append(butterfly)
+        }
+    }
+
+    /// Layer 1: islands and cloud banks so distant that they barely move.
+    private func buildHorizon() {
+        let travel = AtlasWorld.height * AtlasWorld.Layer.horizon
+        for index in 0..<13 {
+            let share = CGFloat(index) / 12, realm = realm(at: share * AtlasWorld.height)
+            let tint = Self.mood(of: realm).light, isIsland = realm != .emerald && index.isMultiple(of: 3)
+            let texture = RealmArt.texture(isIsland ? (realm == .crystal ? "FXCrystalA" : "WorldCloud2") : "WorldCloud\(index % 3 + 1)")
+            let piece = SKSpriteNode(texture: texture)
+            let width: CGFloat = isIsland && realm == .crystal ? 34 : 210 + CGFloat((index * 37) % 5) * 26
+            piece.size = CGSize(width: width, height: width * texture.size().height / max(1, texture.size().width))
+            piece.color = tint
+            piece.colorBlendFactor = 0.42
+            piece.alpha = isIsland ? 0.42 : 0.52
+            piece.zPosition = -150 - CGFloat(index % 3)
+            add(piece, home: CGPoint(x: [CGFloat(60), 330, 190, 400, 110][index % 5], y: -330 + (travel + 760) * share), depth: Plane.horizon,
+                drift: 9 + CGFloat(index % 4) * 3, phase: CGFloat(index) * 1.1, halfHeight: 80, anchor: 0, limit: .infinity)
         }
     }
 
     /// Clouds hide every join, so the journey reads as one place.
     private func buildCloudBanks() {
+        for (realm, seam) in [(AtlasRealm.crystal, AtlasWorld.border(below: .crystal)), (.celestial, AtlasWorld.border(below: .celestial))] {
+            // A deep fog bank fills the whole transition zone.
+            for index in 0..<8 {
+                let share = CGFloat(index) / 7 - 0.5
+                let fog = SKSpriteNode(texture: RealmArt.texture("WorldCloud\(index % 3 + 1)"))
+                fog.size = CGSize(width: 420, height: 146)
+                fog.color = Self.mood(of: realm).light
+                fog.colorBlendFactor = 0.28
+                fog.alpha = 0.50 * (1 - abs(share) * 1.3)
+                fog.zPosition = index.isMultiple(of: 2) ? -41.5 : -36
+                add(fog, home: CGPoint(x: index.isMultiple(of: 2) ? 130 : 330, y: seam + share * AtlasWorld.transitionZone * 0.8),
+                    depth: index.isMultiple(of: 2) ? 0.05 : Plane.bank, drift: 22, phase: CGFloat(index) * 0.8, halfHeight: 110)
+            }
+            // The lower realm hangs down into the border and the upper one grows out of it.
+            let hanging: [(asset: String, right: Bool, y: CGFloat, width: CGFloat, flips: Bool)] = realm == .crystal
+                ? [("LensBlossomLeft", false, 96, 104, true), ("LensBlossomRight", true, 74, 98, true), ("LensCrystals", true, -58, 86, false)]
+                : [("LensCrystals", false, 88, 92, true), ("LensBlossomRight", true, 80, 96, true), ("LensCrystals", false, -66, 80, false)]
+            for (index, item) in hanging.enumerated() {
+                let texture = RealmArt.texture(item.asset), sprite = SKSpriteNode(texture: texture)
+                sprite.size = CGSize(width: item.width, height: item.width * texture.size().height / max(1, texture.size().width))
+                let drawnOnRight = item.asset.hasSuffix("Right")
+                sprite.anchorPoint = CGPoint(x: drawnOnRight ? 1 : 0, y: 0.4)
+                if drawnOnRight != item.right { sprite.xScale = -1 }
+                if item.flips { sprite.yScale = -1 }
+                sprite.zPosition = 38
+                add(sprite, home: CGPoint(x: item.right ? AtlasWorld.width + 6 : -6, y: seam + item.y), depth: -0.20, drift: 2,
+                    phase: CGFloat(index) * 2.1, lean: item.right ? -1 : 1, halfHeight: 120)
+            }
+        }
         for seam in [AtlasWorld.realms[.crystal]!.base, AtlasWorld.realms[.celestial]!.base] {
             let banks: [(x: CGFloat, y: CGFloat, width: CGFloat, z: CGFloat, depth: CGFloat, alpha: CGFloat)] = [
                 (70, 6, 330, -60, Plane.sea, 0.92), (360, 26, 360, -61, Plane.sea, 0.90), (215, 58, 300, -62, Plane.sea, 0.72),
@@ -281,10 +352,11 @@ final class AtlasScene: SKScene {
     }
 
     private func add(_ node: SKNode, home: CGPoint, depth: CGFloat, drift: CGFloat, phase: CGFloat,
-                     lean: CGFloat = 0, halfHeight: CGFloat = 90) {
+                     lean: CGFloat = 0, halfHeight: CGFloat = 90, anchor: CGFloat? = nil, limit: CGFloat = 120) {
         node.position = home
         world.addChild(node)
-        drifters.append(Drifter(node: node, home: home, depth: depth, drift: drift, phase: phase, lean: lean, halfHeight: halfHeight))
+        drifters.append(Drifter(node: node, home: home, depth: depth, drift: drift, phase: phase, lean: lean, halfHeight: halfHeight,
+                                anchor: anchor ?? home.y, limit: limit, rise: limit))
     }
 
     // MARK: Route
@@ -619,7 +691,8 @@ final class AtlasScene: SKScene {
 
     private func updateMood() {
         guard isBuilt, hasScrollPosition else { return }
-        let here = realm(at: cameraY + 40)
+        // Halfway through a transition zone the next realm takes over.
+        let here = realm(at: cameraY)
         guard here != shownRealm else { return }
         let isFirst = shownRealm == nil, climbing = (shownRealm?.rawValue ?? 0) < here.rawValue
         shownRealm = here
@@ -808,6 +881,8 @@ final class AtlasScene: SKScene {
     private func layoutWorld() {
         guard size.width > 0, size.height > 0 else { return }
         backdrop.size = size
+        // Tall enough for the whole journey at a tenth of its speed, bounce included.
+        for sky in skies.values { sky.size = CGSize(width: size.width * 1.02, height: size.height * 1.12 + AtlasWorld.height * worldScale * AtlasWorld.Layer.sky) }
         world.setScale(worldScale)
         placeWorld()
         applyParallax(time: lastUpdate)
@@ -848,13 +923,19 @@ final class AtlasScene: SKScene {
     private func applyParallax(time: TimeInterval) {
         guard isBuilt, size.height > 0 else { return }
         let camera = cameraY
+        for (realm, sky) in skies {
+            let presence = AtlasWorld.presence(of: realm, at: camera)
+            sky.alpha = presence
+            sky.isHidden = presence <= 0.001 || AtlasRealm(rawValue: realm.rawValue + 1).map { AtlasWorld.presence(of: $0, at: camera) >= 0.999 } == true
+            sky.position = CGPoint(x: size.width / 2, y: size.height / 2 - (camera - AtlasWorld.height / 2) * worldScale * AtlasWorld.Layer.sky)
+        }
         let half = size.height / worldScale / 2 + 40
         let visible = (camera - half)...(camera + half)
         let moving = motionEnabled
         let clock = CGFloat(time.truncatingRemainder(dividingBy: 6_283))
         for item in drifters {
             let depth = moving ? item.depth : 0
-            let y = item.home.y + min(120, max(-120, (camera - item.home.y) * depth))
+            let y = item.home.y + min(item.rise, max(-item.limit, (camera - item.anchor) * depth))
             let shown = y + item.halfHeight > visible.lowerBound && y - item.halfHeight < visible.upperBound
             if item.node.isHidden == shown { item.node.isHidden = !shown }
             guard shown else { continue }
@@ -867,8 +948,30 @@ final class AtlasScene: SKScene {
         }
         for land in landNodes {
             let shown = land.range.upperBound > visible.lowerBound && land.range.lowerBound < visible.upperBound
-            if land.node.isHidden == shown { land.node.isHidden = !shown }
+            if land.node.isHidden == shown {
+                land.node.isHidden = !shown
+                // Off-screen particles stop as well as disappear.
+                land.node.isPaused = !shown
+            }
         }
+        cullProps(visible, camera: camera)
+    }
+
+    /// Levels, path lights and butterflies outside the viewport neither draw nor animate.
+    private func cullProps(_ visible: ClosedRange<CGFloat>, camera: CGFloat) {
+        guard abs(camera - culledCamera) > 12 || propsNeedCulling else { return }
+        culledCamera = camera
+        propsNeedCulling = false
+        let range = (visible.lowerBound - 60)...(visible.upperBound + 60)
+        func show(_ node: SKNode) {
+            let shown = range.contains(node.position.y)
+            guard node.isHidden == shown else { return }
+            node.isHidden = !shown
+            node.isPaused = !shown
+        }
+        medallions.values.forEach(show)
+        beads.forEach(show)
+        props.forEach(show)
     }
 
     private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }

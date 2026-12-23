@@ -284,11 +284,12 @@ struct CompanionView: View {
     var moment = 0
     var canSleep = true
 
+    @AppStorage(PowerSaving.key) private var savesPower = false
     @State private var scene = CompanionScene(size: CGSize(width: 120, height: 120))
     @State private var taps = 0
 
     var body: some View {
-        SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.allowsTransparency, .ignoresSiblingOrder])
+        SpriteView(scene: scene, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(savesPower), options: [.allowsTransparency, .ignoresSiblingOrder])
             .contentShape(Rectangle())
             .onTapGesture {
                 taps += 1

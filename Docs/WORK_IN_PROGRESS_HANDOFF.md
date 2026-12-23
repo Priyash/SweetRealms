@@ -7,12 +7,12 @@
 
 | Area | Done |
 |---|---|
-| Atlas | One continuous road through three realms, five depth planes, moving water and light, own light, music and ambience per realm, a title and a curtain of particles on each crossing, lanterns, runes, wisps and friends that answer a tap |
-| Board | Wooden frame, 60 fps scene, gravity falls with bounce, pooled fragments that bounce off the frame |
+| Atlas | One Catmull-Rom road through three realms. Depth layers at 0.1 (sky gradient), 0.3 (distant clouds), 0.6 (castles) and 1.0 (path), plus closer clouds and flowers. 400-unit transition zones cross-fade the sky, fill with fog and overlap flowers and crystals. Haze and softening on the far layer happen in the shader; the art files are unchanged. An "Entering World" banner, a jump-to-current-level button, native bounce, and off-screen levels, lights and particles paused |
+| Board | Wooden frame, one continuous jewel simulation, solid particle field, 120 Hz requested where the display supports it |
 | Power-ups | Staged rocket, bomb, Heartlight, prism, Surge and Overdrive sequences. See `RARE_MATCH_AND_POWER_UPS.md` |
 | Rules | Five blocker behaviours, rare-match rewards, extra help after repeated defeats, daily challenges, first-time tips during play |
 | Characters | Spark, Pip and the pair blink, breathe, flap, cheer, worry and sleep |
-| Screens | Home, game menu, level goals, settings, profile and shop in one storybook style |
+| Screens | Game Menu and Settings are cut from the owner's six-screen board (frame, ribbon, jewels, crystals, switches, icons and buttons) with live text in Bree Serif and Alegreya Sans. Level goals, profile, result and help share the same frame |
 
 ## Verified
 

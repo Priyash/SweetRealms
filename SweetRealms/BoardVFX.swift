@@ -10,9 +10,7 @@ import UIKit
 /// light, power-ups add motion, and only the rare rewards take over the board.
 @MainActor
 final class BoardVFX {
-    static let nodeLimit = 190
-    static let bodyLimit = 72
-    private static let wallCategory: UInt32 = 0b10
+    static let nodeLimit = 150
 
     struct Board {
         let rect: CGRect
@@ -28,10 +26,10 @@ final class BoardVFX {
     private weak var scene: SKScene?
     private let shakeCamera = SKCameraNode()
     private var auraTier = 0
-    private var idleShards: [SKSpriteNode] = []
-    private var livingShards = 0
-    private let walls = SKNode()
-    private var walledRect = CGRect.null
+    /// Everything solid. Light lives in `layer`, matter lives here.
+    let debris = DebrisField()
+    /// Asks the board to push resting jewels: centre in scene points, reach in cells.
+    var onShove: ((_ center: CGPoint, _ radius: CGFloat, _ strength: CGFloat) -> Void)?
 
     static let gold = UIColor(red: 1, green: 0.82, blue: 0.38, alpha: 1)
     static let rose = UIColor(red: 1, green: 0.36, blue: 0.72, alpha: 1)
@@ -51,8 +49,10 @@ final class BoardVFX {
         layer.zPosition = 20
         auraLayer.name = "vfx.aura"
         auraLayer.zPosition = 14
-        walls.name = "vfx.walls"
-        for node in [layer, auraLayer, walls] where node.parent !== scene {
+        debris.layer.name = "vfx.debris"
+        DebrisField.prepare()
+        debris.layer.zPosition = 24
+        for node in [layer, auraLayer, debris.layer] where node.parent !== scene {
             node.removeFromParent()
             scene.addChild(node)
         }
@@ -73,61 +73,127 @@ final class BoardVFX {
     func clear() {
         layer.removeAllChildren()
         layer.removeAllActions()
-        livingShards = 0
+        debris.clear()
         centerCamera()
     }
 
-    // MARK: Matches
+    // MARK: Clearing jewels
 
-    func match(_ cells: [(point: GridPoint, color: UIColor)], cascade: Int, board: Board) {
-        let energy = min(1.8, 1 + CGFloat(cascade - 1) * 0.22)
-        if reduceMotion {
-            for cell in cells.prefix(24) { flash("FXGlow", at: board.center(cell.point), tint: cell.color, size: board.cell * 1.3, duration: 0.16, grow: 1.05) }
+    /// How one jewel leaves the board. Each power-up destroys jewels its own way.
+    enum ClearStyle {
+        /// An ordinary match: swell, then burst.
+        case match
+        /// Drawn into the cell where a power-up is being made.
+        case merge(CGPoint)
+        /// Torn away along a rocket's path.
+        case sweep(CGVector)
+        /// Thrown outward from an explosion.
+        case blast(CGPoint)
+        /// Frozen to opal, then shattered upward.
+        case crystal(CGPoint)
+        /// Charged by lightning for the given time before it bursts.
+        case zap(TimeInterval)
+    }
+
+    /// Breaks one jewel into solid pieces of its own colour. `crowd` is how many
+    /// jewels clear in the same wave; large clears share one particle budget.
+    func pop(_ kind: GemKind, at position: CGPoint, style: ClearStyle, crowd: Int, energy: CGFloat, board: Board) {
+        let tint = Self.tint(kind)
+        guard !reduceMotion else {
+            flash("FXGlow", at: position, tint: tint, size: board.cell * 1.3, duration: 0.16, grow: 1.05)
             return
         }
-        // Large clears share a fixed particle budget instead of multiplying it.
-        let density = cells.count > 14 ? 0.4 : 1.0
-        for (index, cell) in cells.prefix(40).enumerated() {
-            let center = board.center(cell.point)
-            flash("FXGlow", at: center, tint: cell.color, size: board.cell * 1.9 * energy, duration: 0.40, grow: 1.35)
-            if index.isMultiple(of: density < 1 ? 3 : 1) {
-                flash("FXRing", at: center, tint: cell.color, size: board.cell * 1.5 * energy, duration: 0.52, grow: 1.6)
-            }
-            shatter(at: center, tint: cell.color, count: max(1, Int(3 * density)), force: board.cell * 4.4 * energy, size: board.cell * 0.22, board: board)
+        let share = crowd > 26 ? 0.45 : crowd > 12 ? 0.7 : 1.0
+        func portion(_ count: Int) -> Int { max(1, Int((Double(count) * share).rounded())) }
+        let own = DebrisField.Material.chunk(kind.artName)
+        switch style {
+        case .merge: return
+        case .match, .zap:
+            ring(at: position, tint: tint, size: board.cell * 1.7 * energy, duration: 0.26)
+            debris.burst(.smoke, at: position, count: 1, speed: 0...0.3, size: 0.95...1.2, tint: Self.pale(kind))
+            debris.burst(own, at: position, count: portion(6), speed: 3.5...8.5 * energy, size: 0.28...0.52, lift: 3.4, spread: 0.14)
+            debris.burst(.dust, at: position, count: portion(4), speed: 1...4, size: 0.24...0.5, lift: 1, spread: 0.3, tint: tint)
+            debris.burst(.spark, at: position, count: portion(5), speed: 7...13, size: 0.34...0.60, tint: tint)
+        case .sweep(let direction):
+            let aim = atan2(direction.dy, direction.dx)
+            debris.burst(own, at: position, count: portion(7), speed: 6...15, size: 0.28...0.56, aim: aim, cone: 1.5, lift: 3, spread: 0.15)
+            debris.burst(.spark, at: position, count: portion(5), speed: 12...22, size: 0.4...0.7, aim: aim, cone: 0.9, tint: Self.gold)
+            debris.burst(.dust, at: position, count: portion(4), speed: 2...7, size: 0.3...0.6, aim: aim, cone: 1.4, tint: tint)
+        case .blast(let origin):
+            let aim = atan2(position.y - origin.y, position.x - origin.x)
+            let centred = hypot(position.x - origin.x, position.y - origin.y) < board.cell * 0.4
+            debris.burst(own, at: position, count: portion(7), speed: 7...16, size: 0.30...0.60, aim: aim, cone: centred ? .pi * 2 : 1.3, lift: 4, spread: 0.15)
+            debris.burst(.fire, at: position, count: 1, speed: 1...3, size: 1.5...2.0, aim: aim, cone: 0.8)
+        case .crystal(let origin):
+            let aim = atan2(position.y - origin.y, position.x - origin.x)
+            debris.burst(.magic, at: position, count: 1, speed: 1...4, size: 1.2...1.7, aim: aim, cone: 1)
+            debris.burst(.opal, at: position, count: portion(5), speed: 5...13, size: 0.30...0.62, aim: aim * 0.5 + .pi / 4, cone: 2.2, lift: 7, spread: 0.2)
+            debris.burst(own, at: position, count: portion(3), speed: 4...10, size: 0.26...0.46, lift: 6, spread: 0.2)
+            ring(at: position, tint: Self.rose, size: board.cell * 1.5, duration: 0.24)
         }
-        let focus = centroid(cells.map { board.center($0.point) })
-        paint("VFXBurst", at: focus, size: board.cell * min(3.6, 1.7 + CGFloat(cells.count) * 0.12) * energy, duration: 0.55, grow: 1.2, spin: 0.35)
+    }
+
+    /// What a whole match adds on top of its jewels: chain light and magic.
+    func celebrate(_ cells: [CGPoint], columns: [Int: CGPoint], cascade: Int, board: Board) {
+        guard !reduceMotion, !cells.isEmpty else { return }
+        let focus = centroid(cells)
         if cascade >= 2 {
-            // Each deeper wave raises more light from the columns it cleared.
-            let columns = Dictionary(grouping: cells, by: \.point.column).sorted { $0.key < $1.key }.prefix(min(6, cascade + 1))
-            for (index, column) in columns.enumerated() {
-                let lowest = column.value.max { $0.point.row < $1.point.row }!.point
-                after(Double(index) * 0.045) { $0.pillar(at: board.center(lowest), board: board) }
+            for (index, column) in columns.sorted(by: { $0.key < $1.key }).prefix(min(6, cascade + 1)).enumerated() {
+                after(Double(index) * 0.045) { $0.pillar(at: column.value, board: board) }
             }
+            debris.burst(.star, at: focus, count: min(8, 1 + cascade), speed: 5...10, size: 0.24...0.40, lift: 5, spread: 0.4)
         }
         if cells.count >= 4 || cascade >= 2 {
             for index in 0..<min(4, 1 + cells.count / 4 + cascade / 2) {
                 after(0.08 + Double(index) * 0.07) { $0.butterfly(from: focus, index: index, board: board) }
             }
         }
-        sparkle(at: focus, tint: Self.gold, count: min(46, cells.count * 5), speed: board.cell * 3.2 * energy, spread: board.cell)
+        sparkle(at: focus, tint: Self.gold, count: min(36, cells.count * 4), speed: board.cell * 3, spread: board.cell)
         if cascade >= 3 { shake(board.cell * 0.05 * CGFloat(min(5, cascade))) }
     }
 
-    /// One jewel bursting inside a power-up's path.
-    func pop(at position: CGPoint, tint: UIColor, board: Board) {
-        flash("FXGlow", at: position, tint: tint, size: board.cell * 1.9, duration: 0.34, grow: 1.3)
-        flash("FXSpark", at: position, tint: .white, size: board.cell * 1.3, duration: 0.26, grow: 1.2, spin: 0.9)
-        shatter(at: position, tint: tint, count: 3, force: board.cell * 5, size: board.cell * 0.22, board: board)
+    /// The points a wave earned, in the colour of what was cleared.
+    func points(_ value: Int, at position: CGPoint, tint: UIColor, board: Board) {
+        guard value > 0 else { return }
+        let node = SKNode(), size = board.cell * (value >= 1000 ? 0.62 : value >= 400 ? 0.52 : 0.42)
+        node.position = CGPoint(x: min(board.rect.maxX - board.cell, max(board.rect.minX + board.cell, position.x)), y: position.y)
+        node.zPosition = 29
+        letter("\(value)", size: size, tint: tint, on: node)
+        insert(node)
+        guard !reduceMotion else { node.run(.sequence([.wait(forDuration: 0.4), .removeFromParent()])); return }
+        node.setScale(0.3)
+        node.run(.sequence([easeOut(.scale(to: 1.2, duration: 0.12)), .scale(to: 1, duration: 0.08),
+                            easeOut(.moveBy(x: 0, y: board.cell * 0.7, duration: 0.42)), .fadeOut(withDuration: 0.16), .removeFromParent()]))
     }
 
-    /// A puff of dust where a heavy jewel lands.
-    func land(at position: CGPoint, weight: CGFloat, board: Board) {
-        guard !reduceMotion else { return }
-        let puff = sprite("FXGlow", at: position, tint: Self.gold, size: board.cell * 0.9)
-        puff.size.height *= 0.35
-        puff.alpha = 0.30 * weight
-        puff.run(.sequence([.group([easeOut(.scaleX(to: 1.5, duration: 0.20)), .fadeOut(withDuration: 0.20)]), .removeFromParent()]))
+    /// Chips and dust where a heavy jewel lands.
+    func land(at position: CGPoint, speed: CGFloat, board: Board) {
+        guard !reduceMotion, speed > 9 else { return }
+        for side in [CGFloat(0), .pi] {
+            debris.burst(.smoke, at: position, count: 1, speed: 2...4, size: 0.40...0.60, aim: side, cone: 0.5, tint: UIColor(red: 1, green: 0.93, blue: 0.80, alpha: 1))
+        }
+    }
+
+    static func tint(_ kind: GemKind) -> UIColor {
+        switch kind {
+        case .ruby: return UIColor(red: 1, green: 0.22, blue: 0.38, alpha: 1)
+        case .sapphire: return UIColor(red: 0.22, green: 0.58, blue: 1, alpha: 1)
+        case .emerald: return UIColor(red: 0.30, green: 0.90, blue: 0.36, alpha: 1)
+        case .citrine: return UIColor(red: 1, green: 0.76, blue: 0.16, alpha: 1)
+        case .amethyst: return UIColor(red: 0.82, green: 0.34, blue: 1, alpha: 1)
+        case .pearl: return UIColor(red: 0.42, green: 0.93, blue: 0.98, alpha: 1)
+        }
+    }
+
+    private static func pale(_ kind: GemKind) -> UIColor {
+        switch kind {
+        case .ruby: return UIColor(red: 1, green: 0.80, blue: 0.84, alpha: 1)
+        case .sapphire: return UIColor(red: 0.78, green: 0.90, blue: 1, alpha: 1)
+        case .emerald: return UIColor(red: 0.84, green: 1, blue: 0.80, alpha: 1)
+        case .citrine: return UIColor(red: 1, green: 0.95, blue: 0.72, alpha: 1)
+        case .amethyst: return UIColor(red: 0.95, green: 0.82, blue: 1, alpha: 1)
+        case .pearl: return UIColor(red: 0.82, green: 1, blue: 1, alpha: 1)
+        }
     }
 
     /// Flames of light around the board for as long as Overdrive is active.
@@ -177,35 +243,52 @@ final class BoardVFX {
     // MARK: Blockers and words
 
     func blockerHit(at position: CGPoint, kind: BlockerKind, destroyed: Bool, board: Board) {
-        let look: (tint: UIColor, debris: Debris)
+        let cell = board.cell, tint: UIColor
         switch kind {
-        case .ice: look = (UIColor(red: 0.74, green: 0.94, blue: 1, alpha: 1), .crystal)
-        case .chain: look = (UIColor(red: 0.62, green: 0.56, blue: 0.74, alpha: 1), .stone)
-        case .moss: look = (UIColor(red: 0.54, green: 0.88, blue: 0.24, alpha: 1), .leaf)
-        case .honey: look = (UIColor(red: 1, green: 0.70, blue: 0.12, alpha: 1), .honey)
-        case .thorn: look = (UIColor(red: 1, green: 0.46, blue: 0.70, alpha: 1), .leaf)
+        case .ice: tint = UIColor(red: 0.74, green: 0.94, blue: 1, alpha: 1)
+        case .chain: tint = Self.gold
+        case .moss: tint = UIColor(red: 0.54, green: 0.88, blue: 0.24, alpha: 1)
+        case .honey: tint = UIColor(red: 1, green: 0.70, blue: 0.12, alpha: 1)
+        case .thorn: tint = UIColor(red: 1, green: 0.46, blue: 0.70, alpha: 1)
         }
-        let cell = board.cell
-        flash("FXGlow", at: position, tint: look.tint, size: cell * (destroyed ? 2.6 : 1.5), duration: 0.34, grow: 1.2)
+        flash("FXGlow", at: position, tint: tint, size: cell * (destroyed ? 2.0 : 1.3), duration: 0.26, grow: 1.1)
         guard !reduceMotion else { return }
-        shatter(at: position, tint: look.tint, count: destroyed ? 11 : 4, force: cell * (destroyed ? 7.5 : 4),
-                size: cell * (destroyed ? 0.34 : 0.22), debris: look.debris, board: board)
-        if kind == .chain && destroyed {
-            shatter(at: position, tint: Self.gold, count: 5, force: cell * 8, size: cell * 0.22, debris: .blast, board: board)
+        let many = destroyed ? 1.0 : 0.4
+        func some(_ count: Int) -> Int { max(1, Int(Double(count) * many)) }
+        switch kind {
+        case .ice:
+            debris.burst(.ice, at: position, count: some(14), speed: 4...12, size: 0.20...0.55, lift: 4, spread: 0.25)
+            debris.burst(.spark, at: position, count: some(8), speed: 8...15, size: 0.3...0.55, tint: tint)
+        case .chain:
+            debris.burst(.stone, at: position, count: some(9), speed: 5...12, size: 0.18...0.38, lift: 4, spread: 0.25)
+            debris.burst(.spark, at: position, count: some(16), speed: 9...18, size: 0.35...0.65, tint: tint)
+        case .moss:
+            debris.burst(.stone, at: position, count: some(6), speed: 3...9, size: 0.2...0.45, lift: 4, spread: 0.2)
+            debris.burst(.leaf, at: position, count: some(12), speed: 3...9, size: 0.26...0.44, lift: 5, spread: 0.3, tint: tint)
+        case .honey:
+            debris.burst(.honey, at: position, count: some(12), speed: 3...9, size: 0.22...0.44, lift: 6, spread: 0.2)
+        case .thorn:
+            debris.burst(.leaf, at: position, count: some(12), speed: 4...10, size: 0.26...0.46, lift: 5, spread: 0.3, tint: tint)
+            debris.burst(.splinter, at: position, count: some(8), speed: 5...13, size: 0.3...0.55, lift: 4, spread: 0.2)
         }
         guard destroyed else { return }
-        flash("FXRing", at: position, tint: look.tint, size: cell * 1.6, duration: 0.46, grow: 1.9)
-        sparkle(at: position, tint: look.tint, count: 22, speed: cell * 3, spread: cell * 0.3)
+        ring(at: position, tint: tint, size: cell * 2.2, duration: 0.30)
+        debris.burst(.smoke, at: position, count: 3, speed: 1...3, size: 1.2...1.8, spread: 0.2)
+        onShove?(position, 1.9, 5)
         shake(cell * 0.06)
     }
 
     /// Moss and honey visibly creep, so the player sees why the board changed.
     func blockerGrew(at position: CGPoint, from source: CGPoint?, kind: BlockerKind, board: Board) {
-        let tint = kind == .honey ? UIColor(red: 1, green: 0.66, blue: 0.10, alpha: 1) : UIColor(red: 0.50, green: 0.86, blue: 0.22, alpha: 1)
-        if let source { beam(from: source, to: position, tint: tint, width: board.cell * 0.7, duration: 0.45) }
-        flash("FXGlow", at: position, tint: tint, size: board.cell * 2.0, duration: 0.50, grow: 1.15)
-        shatter(at: position, tint: tint, count: 5, force: board.cell * 2.2, size: board.cell * 0.2,
-                debris: kind == .honey ? .honey : .leaf, board: board)
+        let green = UIColor(red: 0.50, green: 0.86, blue: 0.22, alpha: 1)
+        flash("FXGlow", at: position, tint: kind == .honey ? Self.gold : green, size: board.cell * 1.8, duration: 0.40, grow: 1.1)
+        guard !reduceMotion else { return }
+        if kind == .honey {
+            let from = source ?? position
+            debris.burst(.honey, at: from, count: 7, speed: 4...7, size: 0.22...0.40, aim: atan2(position.y - from.y, position.x - from.x), cone: 0.6, lift: 2)
+        } else {
+            debris.burst(.leaf, at: position, count: 7, speed: 2...5, size: 0.24...0.38, lift: 3, spread: 0.2, tint: green)
+        }
     }
 
     func callout(_ text: String, tint: UIColor, board: Board, size: CGFloat, hold: TimeInterval = 0.62, clearOf focus: CGPoint? = nil) {
@@ -217,23 +300,7 @@ final class BoardVFX {
         banner.position = CGPoint(x: board.middle.x, y: board.middle.y + lift)
         banner.zPosition = 30
         let fontSize = min(board.cell * size, board.rect.width * 1.55 / CGFloat(max(6, text.count)))
-        for (offset, color, z) in [(-fontSize * 0.09, UIColor(red: 0.24, green: 0.03, blue: 0.34, alpha: 1), CGFloat(0)), (0, UIColor.white, 0.1)] {
-            let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-            label.text = text
-            label.fontSize = fontSize
-            label.fontColor = color
-            label.verticalAlignmentMode = .center
-            label.position = CGPoint(x: 0, y: offset)
-            label.zPosition = z
-            banner.addChild(label)
-        }
-        let halo = SKSpriteNode(texture: RealmArt.texture("FXBeam"))
-        halo.size = CGSize(width: fontSize * CGFloat(text.count) * 1.0, height: fontSize * 3.2)
-        halo.color = tint
-        halo.colorBlendFactor = 1
-        halo.zPosition = -0.1
-        halo.alpha = 0.95
-        banner.addChild(halo)
+        letter(text, size: fontSize, tint: tint, on: banner)
         insert(banner)
         banner.setScale(reduceMotion ? 1 : 0.2)
         banner.alpha = 0
@@ -243,6 +310,27 @@ final class BoardVFX {
         let leave: SKAction = reduceMotion ? .fadeOut(withDuration: 0.12)
             : .group([.fadeOut(withDuration: 0.24), .moveBy(x: 0, y: board.cell * 0.7, duration: 0.24)])
         banner.run(.sequence([settle, .wait(forDuration: hold), leave, .removeFromParent()]))
+    }
+
+    /// Carved lettering: a dark plum rim, a warm lower edge and a bright face.
+    private func letter(_ text: String, size: CGFloat, tint: UIColor, on parent: SKNode) {
+        func add(_ offset: CGPoint, _ color: UIColor, _ z: CGFloat) {
+            let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            label.text = text
+            label.fontSize = size
+            label.fontColor = color
+            label.verticalAlignmentMode = .center
+            label.position = offset
+            label.zPosition = z
+            parent.addChild(label)
+        }
+        let rim = UIColor(red: 0.23, green: 0.02, blue: 0.30, alpha: 1), width = size * 0.085
+        for index in 0..<8 {
+            let angle = CGFloat(index) / 8 * .pi * 2
+            add(CGPoint(x: cos(angle) * width, y: sin(angle) * width - size * 0.035), rim, 0)
+        }
+        add(CGPoint(x: 0, y: -size * 0.045), tint, 0.1)
+        add(.zero, UIColor(red: 1, green: 0.99, blue: 0.92, alpha: 1), 0.2)
     }
 
     // MARK: Painted effects
@@ -320,7 +408,7 @@ final class BoardVFX {
     func insert(_ node: SKNode) {
         if layer.children.count >= Self.nodeLimit {
             // Make room by dropping background sparkle, never the subject of an effect.
-            layer.children.first { $0.zPosition < 4 && $0.name != "vfx.veil" && $0.physicsBody == nil }?.removeFromParent()
+            layer.children.first { $0.zPosition < 4 && $0.name != "vfx.veil" }?.removeFromParent()
         }
         layer.addChild(node)
     }
@@ -362,85 +450,61 @@ final class BoardVFX {
         ]))
     }
 
-    /// How a kind of debris moves. Each material keeps its own weight and bounce.
-    struct Debris {
-        var texture = "FXShard"
-        var restitution: CGFloat = 0.45
-        var damping: CGFloat = 0.5
-        var lift: CGFloat = 0.45
-        var spin: CGFloat = 14
-        var life: TimeInterval = 0.62
-        var falls = true
+    // MARK: Solid light
 
-        static let jewel = Debris()
-        /// Heavy fragments that ricochet off the frame.
-        static let blast = Debris(restitution: 0.70, damping: 0.2, lift: 0.25, spin: 20, life: 0.95)
-        /// Opal splinters: fast out, then almost weightless.
-        static let crystal = Debris(texture: "FXBolt", restitution: 0.55, damping: 1.7, lift: 0.55, spin: 5, life: 1.05)
-        static let stone = Debris(restitution: 0.25, damping: 0.3, lift: 0.35, spin: 9, life: 0.80)
-        /// Sticky drops that barely bounce.
-        static let honey = Debris(texture: "FXGlow", restitution: 0.04, damping: 2.6, lift: 0.7, spin: 0, life: 0.75)
-        /// Leaves and petals flutter instead of falling.
-        static let leaf = Debris(texture: "FXPetal", restitution: 0, damping: 3.4, lift: 0.8, spin: 7, life: 1.2, falls: false)
-    }
-
-    /// Keeps fragments inside the wooden frame, so they bounce off its edges.
-    private func raiseWalls(_ board: Board) {
-        guard walledRect != board.rect else { return }
-        walledRect = board.rect
-        let body = SKPhysicsBody(edgeLoopFrom: board.rect.insetBy(dx: -board.cell * 0.05, dy: -board.cell * 0.05))
-        body.categoryBitMask = Self.wallCategory
-        body.collisionBitMask = 0
-        body.isDynamic = false
-        walls.physicsBody = body
-    }
-
-    /// Pooled rigid bodies: a fixed set of sprites is reused, so long chains
-    /// never allocate their way into a dropped frame.
-    func shatter(at position: CGPoint, tint: UIColor, count: Int, force: CGFloat, size: CGFloat,
-                 debris: Debris = .jewel, board: Board? = nil) {
+    /// A crisp shock ring that races outward and thins at its edge.
+    func ring(at position: CGPoint, tint: UIColor, size: CGFloat, duration: TimeInterval, delay: TimeInterval = 0) {
         guard !reduceMotion else { return }
-        if let board { raiseWalls(board) }
-        for index in 0..<min(count, max(0, Self.bodyLimit - livingShards)) {
-            let shard = idleShards.popLast() ?? SKSpriteNode()
-            let side = size * CGFloat.random(in: 0.7...1.3)
-            shard.texture = RealmArt.texture(debris.texture)
-            shard.size = CGSize(width: side, height: side)
-            shard.position = position
-            shard.color = tint
-            shard.colorBlendFactor = debris.texture == "FXShard" ? 0.72 : 1
-            shard.blendMode = debris.texture == "FXBolt" ? .add : .alpha
-            shard.alpha = 1
-            shard.setScale(1)
-            shard.zRotation = CGFloat.random(in: 0...(.pi * 2))
-            shard.zPosition = 3
-            let body = SKPhysicsBody(circleOfRadius: max(1, size * 0.32))
-            body.categoryBitMask = 0b1
-            body.collisionBitMask = board == nil ? 0 : Self.wallCategory
-            body.contactTestBitMask = 0
-            body.restitution = debris.restitution
-            body.friction = 0.2
-            body.linearDamping = debris.damping
-            body.angularDamping = debris.damping * 0.4
-            body.affectedByGravity = debris.falls
-            let angle = CGFloat(index) / CGFloat(max(1, count)) * .pi * 2 + CGFloat.random(in: -0.5...0.5)
-            let speed = force * CGFloat.random(in: 0.55...1.1)
-            body.velocity = CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed + force * debris.lift)
-            body.angularVelocity = CGFloat.random(in: -1...1) * debris.spin
-            shard.physicsBody = body
-            livingShards += 1
-            insert(shard)
-            shard.run(.sequence([
-                .wait(forDuration: debris.life * 0.5),
-                .group([.fadeOut(withDuration: debris.life * 0.5), .scale(to: 0.3, duration: debris.life * 0.5)]),
-                .run { [weak self, weak shard] in
-                    guard let self, let shard else { return }
-                    shard.physicsBody = nil
-                    shard.removeFromParent()
-                    self.livingShards = max(0, self.livingShards - 1)
-                    if self.idleShards.count < Self.bodyLimit { self.idleShards.append(shard) }
-                }
+        let node = sprite("SolidRing", at: position, tint: tint, size: size, additive: false)
+        node.zPosition = 3
+        node.setScale(0.22)
+        node.alpha = 0
+        let grow = SKAction.scale(to: 1, duration: duration)
+        grow.timingFunction = { 1 - pow(1 - $0, 3) }
+        node.run(.sequence([.wait(forDuration: delay), .fadeAlpha(to: 0.95, duration: 0.01),
+                            .group([grow, .sequence([.wait(forDuration: duration * 0.5), .fadeOut(withDuration: duration * 0.5)])]), .removeFromParent()]))
+    }
+
+    /// A solid shaft of energy with a white core. It closes by narrowing, not fading.
+    func lance(from start: CGPoint, to end: CGPoint, tint: UIColor, width: CGFloat, delay: TimeInterval, extend: TimeInterval, hold: TimeInterval,
+               accelerates: Bool = false) {
+        guard !reduceMotion else { return }
+        for (index, layerTint) in [tint, UIColor.white].enumerated() {
+            let node = sprite("SolidBeam", at: start, tint: layerTint, size: 1, additive: false)
+            node.size = CGSize(width: max(1, hypot(end.x - start.x, end.y - start.y)), height: width * (index == 0 ? 1 : 0.46))
+            node.anchorPoint = CGPoint(x: 0, y: 0.5)
+            node.zRotation = atan2(end.y - start.y, end.x - start.x)
+            node.zPosition = 2.4 + CGFloat(index) * 0.2
+            node.xScale = 0.001
+            node.alpha = 0
+            let reach = SKAction.scaleX(to: 1, duration: extend)
+            reach.timingMode = accelerates ? .easeIn : .easeOut
+            node.run(.sequence([
+                .wait(forDuration: delay), .fadeIn(withDuration: 0.01), reach, .wait(forDuration: hold),
+                easeIn(.scaleY(to: 0.02, duration: 0.18)), .removeFromParent()
             ]))
+        }
+    }
+
+    /// A jagged arc that keeps re-striking while it is alive.
+    func lightning(from start: CGPoint, to end: CGPoint, tint: UIColor, width: CGFloat, duration: TimeInterval) {
+        guard !reduceMotion else { return }
+        for (index, layerTint) in [tint, UIColor.white].enumerated() {
+            let node = sprite("SolidBolt1", at: start, tint: layerTint, size: 1, additive: false)
+            node.size = CGSize(width: max(1, hypot(end.x - start.x, end.y - start.y)), height: width * (index == 0 ? 1 : 0.52))
+            node.anchorPoint = CGPoint(x: 0, y: 0.5)
+            node.zRotation = atan2(end.y - start.y, end.x - start.x)
+            node.zPosition = 2.4 + CGFloat(index) * 0.2
+            let beats = max(2, Int(duration / 0.045))
+            var steps: [SKAction] = []
+            for beat in 0..<beats {
+                steps.append(.run { [weak node] in
+                    node?.texture = RealmArt.texture("SolidBolt\(1 + beat % 3)")
+                    node?.yScale = beat % 4 < 2 ? 1 : -1
+                })
+                steps.append(.wait(forDuration: 0.045))
+            }
+            node.run(.sequence(steps + [.scaleY(to: 0, duration: 0.05), .removeFromParent()]))
         }
     }
 

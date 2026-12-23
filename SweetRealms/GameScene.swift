@@ -41,33 +41,54 @@ final class GameScene: SKScene {
     private var isAnimatingTurn = false
     private var reduceMotionEnabled: Bool { UIAccessibility.isReduceMotionEnabled }
     private var animationGeneration: UInt64 = 0
-    private var pendingBoardMotionDuration: TimeInterval = 0
     private var boardRect = CGRect.zero
     private var renderedGeometrySize = CGSize.zero
     private var boardBackgroundNode: SKSpriteNode?
     private var gemNodes: [GridPoint: SKNode] = [:]
-    /// Cells whose jewel a power-up has already burst during the current wave.
-    private var burstPoints = Set<GridPoint>()
+    /// The board's motion. Falling, landing, recoil and squash all come from here.
+    private var jewels = JewelPhysics()
+    /// Jewels that already left the board in the rules but are still being cleared on screen.
+    private var dying: [GemIdentity: DyingJewel] = [:]
+    private var wave: Wave?
+    private var lastFrameTime: TimeInterval?
+    /// Power-ups fired by a booster rather than by a jewel on the board.
+    private var openingActivations: [SpecialActivation] = []
+    private var openingStrike: (point: GridPoint, time: TimeInterval)?
+    private var isPlayingFinale = false
+
+    private struct DyingJewel {
+        let node: SKNode
+        let kind: GemKind
+        let style: BoardVFX.ClearStyle
+        let crowd: Int
+        let energy: CGFloat
+    }
+
+    /// One cascade in progress: `finish` runs once everything has landed.
+    private struct Wave {
+        let generation: UInt64
+        let deadline: TimeInterval
+        let earliest: TimeInterval
+        let finish: () -> Void
+    }
+
     private var gemIdentityNodes: [GemIdentity: SKNode] = [:]
     private var blockerNodes: [GridPoint: SKNode] = [:]
     private var hintNodes: [SKShapeNode] = []
     private let vfx = BoardVFX()
     private var idleSparkleClock: TimeInterval = 0
     private var vfxBoard: BoardVFX.Board { BoardVFX.Board(rect: boardRect, cell: boardRect.width / CGFloat(GameEngine.size)) }
-    private let palette: [GemKind: UIColor] = [
-        .ruby: UIColor(red: 1, green: 0.22, blue: 0.38, alpha: 1),
-        .sapphire: UIColor(red: 0.20, green: 0.56, blue: 1, alpha: 1),
-        .emerald: UIColor(red: 0.15, green: 0.86, blue: 0.57, alpha: 1),
-        .citrine: UIColor(red: 1, green: 0.72, blue: 0.18, alpha: 1),
-        .amethyst: UIColor(red: 0.68, green: 0.39, blue: 1, alpha: 1),
-        .pearl: UIColor(red: 0.52, green: 0.91, blue: 0.96, alpha: 1)
-    ]
-
     override func didMove(to view: SKView) {
         backgroundColor = .clear
         scaleMode = .resizeFill
         physicsWorld.gravity = CGVector(dx: 0, dy: -7.5)
         vfx.attach(to: self)
+        vfx.onShove = { [weak self] center, radius, strength in
+            guard let self, self.boardRect.width > 0, !self.reduceMotionEnabled else { return }
+            let cell = self.vfxBoard.cell
+            self.jewels.shove(from: CGPoint(x: (center.x - self.boardRect.minX) / cell - 0.5, y: (center.y - self.boardRect.minY) / cell - 0.5),
+                              radius: radius, strength: strength)
+        }
         drawBoard()
     }
 
@@ -97,14 +118,13 @@ final class GameScene: SKScene {
             renderedGeometrySize = .zero
             return
         }
-        pendingBoardMotionDuration = 0
         // The painted frame extends 3.5% beyond the playable grid on every side.
         let side = max(0, min(size.width, size.height) / 1.12)
         let cell = side / CGFloat(GameEngine.size)
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
         let renderBoard = boardSnapshot ?? session.engine.board
         let renderBlockers = blockerSnapshot ?? session.engine.blockers
-        let motionStarts = animateGems ? captureGemMotionStarts(for: renderBoard, blockers: renderBlockers, cell: cell) : [:]
+        vfx.debris.setBounds(boardRect, cell: cell)
 
         // Keep static geometry and keyed gem/blocker nodes alive across checkpoints.
         // Only short-lived feedback and hint nodes are replaced.
@@ -144,7 +164,7 @@ final class GameScene: SKScene {
                                   width: cell - 4, height: cell - 4)
                 if let gem = renderBoard[row][col] {
                     visibleGemIDs.insert(gem.id)
-                    addGem(gem, at: point, cell: cell, startPosition: motionStarts[gem.id])
+                    addGem(gem, at: point, cell: cell, glides: animateGems)
                 }
                 if let hitPoints = renderBlockers[point] {
                     visibleBlockers.insert(point)
@@ -170,122 +190,69 @@ final class GameScene: SKScene {
         return GemIdentity(namespace: namespace, sequence: sequence)
     }
 
-    /// Resolve animation origins by immutable gem identity, never by matching
-    /// equal colours/powers. This preserves the correct sprite through duplicate
-    /// gems, swaps, segmented gravity and cascaded refill checkpoints.
-    private func captureGemMotionStarts(for board: [[Gem?]], blockers: [GridPoint: Int], cell: CGFloat) -> [GemIdentity: CGPoint] {
-        guard !gemIdentityNodes.isEmpty else { return [:] }
-        let previousPositions = gemIdentityNodes.mapValues { $0.position }
-        var starts: [GemIdentity: CGPoint] = [:]
-        for column in 0..<GameEngine.size {
-            var segmentStart = 0
-            for row in 0...GameEngine.size {
-                let boundary = row == GameEngine.size ||
-                    blockers[GridPoint(row: row, column: column)] != nil
-                guard boundary else { continue }
-                for destinationRow in segmentStart..<row {
-                    guard let gem = board[destinationRow][column] else { continue }
-                    if let previous = previousPositions[gem.id] {
-                        starts[gem.id] = previous
-                    } else {
-                        let top = centerPoint(for: GridPoint(row: segmentStart, column: column), cell: cell)
-                        starts[gem.id] = CGPoint(x: top.x, y: top.y + cell * 0.95)
-                    }
-                }
-                segmentStart = row + 1
-            }
-        }
-        return starts
-    }
-
-    private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat, startPosition: CGPoint? = nil) {
+    /// Creates or re-keys the sprite of one jewel. While the simulation is moving a
+    /// jewel, only its identity changes here; its position belongs to the simulation.
+    @discardableResult
+    private func addGem(_ gem: Gem, at point: GridPoint, cell: CGFloat, glides: Bool = false, simulated: Bool = false,
+                        keepsPower: Bool = false) -> SKNode {
         let center = centerPoint(for: point, cell: cell)
-        let isNew = gemIdentityNodes[gem.id] == nil
-        let node: SKNode
-        if let occupant = gemNodes[point],
-           Self.gemIdentity(from: occupant) != gem.id {
-            // The occupant may be a survivor that will be re-keyed at a later
-            // destination in this same board diff. Detach only the coordinate
-            // mapping; the identity index remains authoritative.
-            gemNodes.removeValue(forKey: point)
-        }
-
-        if let existing = gemIdentityNodes[gem.id] {
-            node = existing
-            if let oldPoint = gemNodes.first(where: { $0.value === existing })?.key,
-               oldPoint != point {
-                gemNodes.removeValue(forKey: oldPoint)
-            }
-            let oldKind = node.userData?["gemKind"] as? Int
-            let oldPower = node.userData?["gemPower"] as? String
-            if oldKind != gem.kind.rawValue || oldPower != gem.power.rawValue {
-                node.removeAllChildren()
-                configureGemNode(node, gem: gem, cell: cell)
-            }
-        } else {
-            node = SKNode()
+        if let occupant = gemNodes[point], Self.gemIdentity(from: occupant) != gem.id { gemNodes.removeValue(forKey: point) }
+        let existing = gemIdentityNodes[gem.id], node = existing ?? SKNode()
+        if existing == nil {
             node.userData = NSMutableDictionary()
             configureGemNode(node, gem: gem, cell: cell)
             addChild(node)
             gemIdentityNodes[gem.id] = node
+        } else {
+            if let row = node.userData?["gridRow"] as? Int, let column = node.userData?["gridColumn"] as? Int {
+                let old = GridPoint(row: row, column: column)
+                if old != point, gemNodes[old] === node { gemNodes.removeValue(forKey: old) }
+            }
+            if !keepsPower, node.userData?["gemKind"] as? Int != gem.kind.rawValue || node.userData?["gemPower"] as? String != gem.power.rawValue {
+                node.removeAllChildren()
+                configureGemNode(node, gem: gem, cell: cell)
+            }
         }
-
         node.name = "gem-\(point.row)-\(point.column)"
-        node.removeAction(forKey: "turn-clear")
-        // A burst jewel stays gone until its own clear event removes it.
-        node.alpha = burstPoints.contains(point) ? 0 : 1
-        node.setScale(1)
-        node.zRotation = 0
         node.userData?["gemIDNamespace"] = NSNumber(value: gem.id.namespace)
         node.userData?["gemIDSequence"] = NSNumber(value: gem.id.sequence)
         node.userData?["gemKind"] = gem.kind.rawValue
-        node.userData?["gemPower"] = gem.power.rawValue
+        if !keepsPower || existing == nil { node.userData?["gemPower"] = gem.power.rawValue }
         node.userData?["gridRow"] = point.row
         node.userData?["gridColumn"] = point.column
-        node.removeAction(forKey: "fall")
         gemNodes[point] = node
 
-        if let startPosition, startPosition != center, !reduceMotionEnabled {
-            node.position = startPosition
-            let distance = abs(startPosition.y - center.y)
-            // Constant gravity: time grows with the square root of the drop, so a
-            // long fall is visibly faster at the bottom than a short one.
-            let cells = Double(distance / max(1, cell))
-            let duration = min(0.56, max(0.15, 0.165 * cells.squareRoot() + 0.02))
-            let stagger = 0.014 * Double(point.column) + 0.018 * Double(GameEngine.size - 1 - point.row)
-            pendingBoardMotionDuration = max(pendingBoardMotionDuration, duration + stagger)
-            let fall = SKAction.move(to: center, duration: duration)
-            fall.timingFunction = { $0 * $0 }
-            // Heavier drops squash more, rebound higher and settle like a spring.
-            let weight = min(1, distance / (cell * 4))
-            let hop = cell * 0.13 * weight
-            let up = SKAction.moveBy(x: 0, y: hop, duration: 0.07 + 0.03 * Double(weight))
-            up.timingMode = .easeOut
-            let down = SKAction.moveBy(x: 0, y: -hop, duration: 0.07 + 0.02 * Double(weight))
-            down.timingMode = .easeIn
+        if simulated {
+            if existing == nil { node.alpha = 0 }
+            return node
+        }
+        // A jewel that is still ringing from its landing keeps its springs.
+        guard !(jewels.isActive && existing != nil) else { return node }
+        let travels = glides && existing != nil && !reduceMotionEnabled && hypot(node.position.x - center.x, node.position.y - center.y) > cell * 0.5
+        node.removeAction(forKey: "glide")
+        node.alpha = 1
+        node.zRotation = 0
+        node.setScale(1)
+        if travels {
+            // A reshuffle lifts every jewel and sets it down in its new place.
+            let start = node.position, middle = CGPoint(x: boardRect.midX, y: boardRect.midY)
+            let path = CGMutablePath()
+            path.move(to: start)
+            path.addQuadCurve(to: center, control: CGPoint(x: middle.x + (start.y - middle.y) * 0.9, y: middle.y - (start.x - middle.x) * 0.9))
+            let glide = SKAction.follow(path, asOffset: false, orientToPath: false, duration: 0.40)
+            glide.timingMode = .easeInEaseOut
             node.run(.sequence([
-                .wait(forDuration: stagger), fall,
-                .run { [weak self] in
-                    guard let self, weight > 0.35 else { return }
-                    self.vfx.land(at: CGPoint(x: center.x, y: center.y - cell * 0.42), weight: weight, board: self.vfxBoard)
-                },
-                .group([.scaleX(to: 1 + 0.18 * weight, duration: 0.05), .scaleY(to: 1 - 0.22 * weight, duration: 0.05)]),
-                .group([up, .scaleX(to: 1 - 0.08 * weight, duration: 0.08), .scaleY(to: 1 + 0.11 * weight, duration: 0.08)]),
-                .group([down, .scaleX(to: 1 + 0.05 * weight, duration: 0.07), .scaleY(to: 1 - 0.06 * weight, duration: 0.07)]),
-                .group([.scale(to: 1, duration: 0.09), .move(to: center, duration: 0.09)])
-            ]), withKey: "fall")
+                .group([glide, .sequence([.scale(to: 0.82, duration: 0.16), .scale(to: 1.08, duration: 0.24)])]),
+                .move(to: center, duration: 0.01), .scale(to: 1, duration: 0.10)
+            ]), withKey: "glide")
         } else {
             node.position = center
-            if isNew && !reduceMotionEnabled {
-                pendingBoardMotionDuration = max(pendingBoardMotionDuration, 0.20)
-                node.setScale(0.82)
-                node.run(.sequence([.scale(to: 1.06, duration: 0.12), .scale(to: 1.0, duration: 0.08)]), withKey: "entrance")
-            }
         }
+        return node
     }
 
     private func configureGemNode(_ node: SKNode, gem: Gem, cell: CGFloat) {
-        let color = palette[gem.kind] ?? .white
+        let color = BoardVFX.tint(gem.kind)
         let texture = RealmArt.texture(gem.kind.artName)
         let sprite = SKSpriteNode(texture: texture)
         sprite.size = fitted(texture, side: cell * 0.86)
@@ -357,8 +324,17 @@ final class GameScene: SKScene {
         return CGSize(width: side * source.width / longest, height: side * source.height / longest)
     }
 
-    /// Now and then a resting jewel catches the light, so the board never looks frozen.
     override func update(_ currentTime: TimeInterval) {
+        let elapsed = lastFrameTime.map { max(0, currentTime - $0) } ?? 0
+        lastFrameTime = currentTime
+        guard !isPaused else { return }
+        vfx.debris.advance(elapsed)
+        advanceJewels(elapsed)
+        glint(currentTime)
+    }
+
+    /// Now and then a resting jewel catches the light, so the board never looks frozen.
+    private func glint(_ currentTime: TimeInterval) {
         guard !reduceMotionEnabled, !isAnimatingTurn, currentTime - idleSparkleClock > 0.85,
               let node = gemNodes.values.randomElement() else { return }
         idleSparkleClock = currentTime
@@ -472,7 +448,7 @@ final class GameScene: SKScene {
         ]))
     }
 
-    private func showMatchCallout(gemCount: Int, cascade: Int) {
+    private func showMatchCallout(gemCount: Int, cascade: Int, clearOf focus: CGPoint? = nil) {
         let words: (String, UIColor, CGFloat)?
         switch (cascade, gemCount) {
         case (4..., _): words = ("MAGIC CHAIN ×\(cascade)", BoardVFX.rose, 0.46)
@@ -484,7 +460,7 @@ final class GameScene: SKScene {
         default: words = nil
         }
         guard let words else { return }
-        vfx.callout(words.0, tint: words.1, board: vfxBoard, size: words.2)
+        vfx.callout(words.0, tint: words.1, board: vfxBoard, size: words.2, clearOf: focus)
     }
 
     func showHint(_ move: (GridPoint, GridPoint)) {
@@ -522,7 +498,7 @@ final class GameScene: SKScene {
         removeSelectionFeedback()
         animationGeneration &+= 1
         isAnimatingTurn = false
-        burstPoints.removeAll()
+        abandonWave()
         removeAllActions()
         cancelActionsRecursively(in: self)
         removeTransientEffects()
@@ -536,6 +512,7 @@ final class GameScene: SKScene {
         removeSelectionFeedback()
         animationGeneration &+= 1
         isAnimatingTurn = false
+        abandonWave()
         removeAllActions()
         cancelActionsRecursively(in: self)
         removeTransientEffects()
@@ -552,7 +529,7 @@ final class GameScene: SKScene {
 
     private func cancelActionsRecursively(in node: SKNode) {
         node.removeAllActions()
-        for child in node.children where child !== vfx.layer { cancelActionsRecursively(in: child) }
+        for child in node.children where child !== vfx.layer && child !== vfx.debris.layer { cancelActionsRecursively(in: child) }
     }
 
     private func removeTransientEffects() { vfx.clear() }
@@ -567,6 +544,7 @@ final class GameScene: SKScene {
 
     private func finishTurnAnimation(generation: UInt64) {
         guard generation == animationGeneration else { return }
+        isPlayingFinale = false
         drawBoard()
         isAnimatingTurn = false
         onTurnAnimationSettled?()
@@ -603,6 +581,7 @@ final class GameScene: SKScene {
         guard result.isValid else { finishTurnAnimation(generation: generation); return false }
         GameHaptics.impact(.heavy)
         GameAudioManager.shared.play(.hammer)
+        openingStrike = (point, vfx.mallet(at: vfxBoard.center(point), board: vfxBoard))
         playResolutionEvents(result.events, generation: generation)
         return true
     }
@@ -635,6 +614,8 @@ final class GameScene: SKScene {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // The finale is a gift, not a wait: a tap goes straight to the result.
+        if isAnimatingTurn && isPlayingFinale { recoverToAuthoritativeState(); return }
         guard !isAnimatingTurn, let touch = touches.first,
               let point = gridPoint(from: touch.location(in: self)) else { return }
         if let session, session.selectedBooster == .hammer {
@@ -696,16 +677,14 @@ final class GameScene: SKScene {
         GameHaptics.impact(.heavy)
         if booster == .shuffle {
             vfx.callout("SHUFFLE!", tint: BoardVFX.sky, board: vfxBoard, size: 0.44)
+            jewels.reset()
             drawBoard()
-            run(.sequence([.wait(forDuration: reduceMotionEnabled ? 0.06 : 0.42), .run { [weak self] in
+            run(.sequence([.wait(forDuration: reduceMotionEnabled ? 0.06 : 0.54), .run { [weak self] in
                 self?.finishTurnAnimation(generation: generation)
             }]), withKey: "turn-resolution")
         } else {
-            let cleared = result.events.first { $0.phase == .matchCleared }?.affected ?? []
-            let source = GridPoint(row: 3, column: 3)
-            let plan = vfx.activate([SpecialActivation(point: source, power: .prism)], targets: cleared, board: vfxBoard)
-            burstGems(plan.pops, board: result.events.first?.board)
-            advanceResolutionEvents(result.events, index: 0, generation: generation, after: plan.hold)
+            openingActivations = [SpecialActivation(point: GridPoint(row: 3, column: 3), power: .prism)]
+            playResolutionEvents(result.events, generation: generation)
         }
     }
 
@@ -736,22 +715,15 @@ final class GameScene: SKScene {
                 GameAudioManager.shared.play(.cascade)
                 GameHaptics.impact(event.cascadeIndex >= 3 ? .heavy : .medium)
             }
-            advanceResolutionEvents(events, index: index + 1, generation: generation, after: 0.01)
-        case .specialActivated:
-            // Reconcile coordinate indexes after the swap before pulsing the
-            // identity that actually activated (not the node's old grid slot).
-            drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
-            let powers = Set(event.specialActivations.map(\.power))
-            if powers.contains(.heartlight) { GameAudioManager.shared.play(.wrappedJewel) }
-            else if powers.contains(.prism) { GameAudioManager.shared.play(.prism) }
-            else { GameAudioManager.shared.play(powers.contains(.bomb) ? .hammer : .cascade) }
-            GameHaptics.impact(event.specialActivations.count > 1 || powers.contains(.heartlight) ? .heavy : .medium)
-            // The engine lists exactly which cells this wave will clear.
-            let targets = events[index...].first { $0.phase == .matchCleared }?.affected ?? []
-            let plan = vfx.activate(event.specialActivations, targets: targets, board: vfxBoard)
-            for activation in event.specialActivations { gemNodes[activation.point]?.alpha = 0 }
-            burstGems(plan.pops, board: event.board)
-            advanceResolutionEvents(events, index: index + 1, generation: generation, after: plan.hold)
+            let next = events[(index + 1)...].firstIndex { !Self.wavePhases.contains($0.phase) } ?? events.count
+            playWave(events[index..<next], generation: generation) { [weak self] in
+                self?.playResolutionEvents(events, index: next, generation: generation)
+            }
+        case .specialActivated, .blockersDamaged, .matchCleared, .gemsFell, .gemsSpawned:
+            // Waves consume these together; one on its own is only a checkpoint.
+            advanceResolutionEvents(events, index: index + 1, generation: generation, after: 0)
+        case .powersPlanted:
+            playPlanting(event, events: events, index: index, generation: generation)
         case .rareReward:
             guard let reward = event.rareReward else {
                 advanceResolutionEvents(events, index: index + 1, generation: generation, after: 0)
@@ -774,15 +746,6 @@ final class GameScene: SKScene {
             if reward.kind == .heartlightOverdrive { vfx.setOverdriveAura(tier: reward.tier, board: vfxBoard) }
             onRareReward?(reward)
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: hold)
-        case .blockersDamaged:
-            GameAudioManager.shared.play(
-                event.blockerChanges.contains(where: { $0.remainingHitPoints == 0 }) ? .blockerBreak : .blockerHit
-            )
-            GameHaptics.impact(.light)
-            animateBlockerDamage(event.blockerChanges)
-            drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers, animateGems: false)
-            advanceResolutionEvents(events, index: index + 1, generation: generation,
-                                    after: reduceMotionEnabled ? 0.04 : 0.18)
         case .blockersEvolved:
             for change in event.blockerChanges {
                 let kind = session?.engine.blockerKinds[change.point] ?? .ice
@@ -800,43 +763,13 @@ final class GameScene: SKScene {
                 node.run(.sequence([.scale(to: 1.14, duration: 0.18), .scale(to: 0.95, duration: 0.10), .scale(to: 1, duration: 0.08)]))
             }
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: reduceMotionEnabled ? 0.06 : 0.42)
-        case .matchCleared:
-            GameAudioManager.shared.playMatch(gemCount: event.affected.count, cascade: event.cascadeIndex)
-            let cleared = event.affected.sorted { ($0.row, $0.column) < ($1.row, $1.column) }.compactMap { point in
-                event.board[point.row][point.column].map { (point: point, color: palette[$0.kind] ?? .white) }
-            }
-            // Jewels a power-up already burst have had their moment.
-            vfx.match(cleared.filter { !burstPoints.contains($0.point) }, cascade: event.cascadeIndex, board: vfxBoard)
-            burstPoints.removeAll()
-            showMatchCallout(gemCount: cleared.count, cascade: event.cascadeIndex)
-            let clearDuration: TimeInterval = reduceMotionEnabled ? 0.06 : 0.20
-            for point in event.affected {
-                childNode(withName: "gem-\(point.row)-\(point.column)")?.run(.group([
-                    reduceMotionEnabled ? .scale(to: 0.92, duration: clearDuration)
-                        : .sequence([.scale(to: 1.18, duration: clearDuration * 0.35), .scale(to: 0.3, duration: clearDuration * 0.65)]),
-                    .fadeOut(withDuration: clearDuration)
-                ]), withKey: "turn-clear")
-            }
-            advanceResolutionEvents(events, index: index + 1, generation: generation,
-                                    after: reduceMotionEnabled ? 0.08 : 0.24)
-        case .gemsFell:
-            drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
-            let settleDuration = reduceMotionEnabled
-                ? 0.06
-                : max(0.18, pendingBoardMotionDuration + 0.04)
-            advanceResolutionEvents(events, index: index + 1, generation: generation, after: settleDuration)
-        case .gemsSpawned:
-            drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
-            let spawnDuration = reduceMotionEnabled
-                ? 0.06
-                : max(0.18, pendingBoardMotionDuration + 0.04)
-            advanceResolutionEvents(events, index: index + 1, generation: generation, after: spawnDuration)
         case .boardRefilled:
             // Compatibility marker: the preceding fall and spawn events own the visuals.
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: 0)
         case .boardRecovered:
+            jewels.reset()
             drawBoard(boardSnapshot: event.board, blockerSnapshot: event.blockers)
-            let recoveryDuration = reduceMotionEnabled ? 0.06 : max(0.18, pendingBoardMotionDuration + 0.04)
+            let recoveryDuration = reduceMotionEnabled ? 0.06 : 0.54
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: recoveryDuration)
         case .turnCompleted:
             if session?.status == .won {
@@ -856,19 +789,281 @@ final class GameScene: SKScene {
         }
     }
 
-    /// Jewels burst one by one as a power-up's light reaches them.
-    private func burstGems(_ pops: [GridPoint: TimeInterval], board: [[Gem?]]?) {
-        guard !reduceMotionEnabled else { return }
-        let area = vfxBoard
-        for (point, delay) in pops {
-            guard let node = gemNodes[point], node.alpha > 0 else { burstPoints.insert(point); continue }
-            burstPoints.insert(point)
-            let tint = (board?[point.row][point.column]).flatMap { palette[$0.kind] } ?? .white
-            node.run(.sequence([
-                .wait(forDuration: max(0, delay - 0.05)), .scale(to: 1.24, duration: 0.05),
-                .run { [weak self] in self?.vfx.pop(at: area.center(point), tint: tint, board: area) },
-                .group([.scale(to: 0.1, duration: 0.12), .fadeOut(withDuration: 0.12), .rotate(byAngle: 0.8, duration: 0.12)])
-            ]), withKey: "turn-clear")
+    private static let wavePhases: Set<TurnEventPhase> = [.specialActivated, .blockersDamaged, .matchCleared, .gemsFell, .gemsSpawned, .boardRefilled]
+
+    /// Plays one cascade as a single continuous motion. The rules have already decided
+    /// everything; this works out when each jewel clears and hands the board to the
+    /// simulation, so columns fall while the effect is still travelling.
+    private func playWave(_ events: ArraySlice<TurnEvent>, generation: UInt64, completion: @escaping () -> Void) {
+        guard let opening = events.first, let cleared = events.first(where: { $0.phase == .matchCleared }),
+              let settled = events.last(where: { $0.phase == .gemsSpawned || $0.phase == .boardRefilled }) else { completion(); return }
+        let area = vfxBoard, cell = area.cell, targets = cleared.affected, before = cleared.board
+        let activations = openingActivations + events.flatMap(\.specialActivations)
+        openingActivations = []
+
+        guard !reduceMotionEnabled else {
+            GameAudioManager.shared.playMatch(gemCount: targets.count, cascade: opening.cascadeIndex)
+            for point in targets {
+                if let kind = before[point.row][point.column]?.kind { vfx.pop(kind, at: area.center(point), style: .match, crowd: targets.count, energy: 1, board: area) }
+                gemNodes[point]?.run(.fadeOut(withDuration: 0.08))
+            }
+            strike(events.flatMap(\.blockerChanges))
+            run(.sequence([.wait(forDuration: 0.12), .run { [weak self] in
+                guard let self, generation == self.animationGeneration else { return }
+                self.jewels.reset()
+                self.drawBoard(boardSnapshot: settled.board, blockerSnapshot: settled.blockers, animateGems: false)
+                completion()
+            }]), withKey: "turn-resolution")
+            return
+        }
+
+        // 1. Decide when and how each cell clears.
+        var plan = BoardVFX.PowerPlan()
+        if !activations.isEmpty {
+            let powers = Set(activations.map(\.power))
+            if powers.contains(.heartlight) { GameAudioManager.shared.play(.wrappedJewel) }
+            else if powers.contains(.prism) { GameAudioManager.shared.play(.prism) }
+            else { GameAudioManager.shared.play(powers.contains(.bomb) ? .hammer : .cascade) }
+            GameHaptics.impact(activations.count > 1 || powers.contains(.heartlight) ? .heavy : .medium)
+            plan = vfx.activate(activations, targets: targets, board: area)
+        }
+        let births = newPowers(on: settled.board)
+        if activations.isEmpty {
+            let struck = openingStrike
+            openingStrike = nil
+            let merging = births.reduce(into: [GridPoint: CGPoint]()) { found, birth in
+                for point in connected(to: birth.key, kind: birth.value.kind, within: targets, board: before) { found[point] = area.center(birth.key) }
+            }
+            let ordered = targets.sorted { ($0.column, $0.row) < ($1.column, $1.row) }
+            for (order, point) in ordered.enumerated() {
+                if let struck { plan.hit(point, at: struck.time + (point == struck.point ? 0 : 0.05), .blast(area.center(struck.point))) }
+                else if let goal = merging[point] { plan.hit(point, at: 0.20, .merge(goal)) }
+                else { plan.hit(point, at: 0.13 + min(0.10, Double(order) * 0.014), .match) }
+            }
+        }
+        openingStrike = nil
+        let energy = min(1.35, 1 + CGFloat(opening.cascadeIndex - 1) * 0.10)
+
+        // 2. Detach the jewels that are leaving, then lay out the finished board.
+        for point in targets {
+            guard let gem = before[point.row][point.column], let hit = plan.hits[point] else { continue }
+            guard let node = gemIdentityNodes.removeValue(forKey: gem.id) else { continue }
+            if gemNodes[point] === node { gemNodes.removeValue(forKey: point) }
+            node.name = "gem.leaving"
+            node.zPosition = 1
+            let shownKind = (node.userData?["gemKind"] as? Int).flatMap(GemKind.init(rawValue:)) ?? gem.kind
+            dying[gem.id] = DyingJewel(node: node, kind: shownKind, style: hit.style, crowd: targets.count, energy: energy)
+            rehearse(node, hit: hit, fuse: plan.fuses[point], cell: cell)
+        }
+        let openings = Dictionary(events.flatMap(\.blockerChanges).map { change in
+            (change.point, (GridPoint.neighbours(of: change.point) + [change.point]).compactMap { plan.hits[$0]?.time }.min() ?? 0.16)
+        }, uniquingKeysWith: min)
+        let bornIdentities = Set(births.values.map(\.id))
+        for row in 0..<GameEngine.size {
+            for column in 0..<GameEngine.size {
+                guard let gem = settled.board[row][column] else { continue }
+                addGem(gem, at: GridPoint(row: row, column: column), cell: cell, simulated: true, keepsPower: bornIdentities.contains(gem.id))
+            }
+        }
+        jewels.begin(before: before, after: settled.board, blockers: Set(cleared.blockers.keys), clears: plan.hits.mapValues(\.time),
+                     openings: openings.filter { cleared.blockers[$0.key] == nil })
+
+        // 3. Everything that happens on the way is timed from the same plan.
+        let first = plan.hits.values.map(\.time).min() ?? 0
+        let score = targets.reduce(0) { $0 + (before[$1.row][$1.column] == nil ? 0 : 60) } * max(1, opening.cascadeIndex)
+        let centres = targets.map(area.center)
+        let tint = targets.first.flatMap { before[$0.row][$0.column] }.map { BoardVFX.tint($0.kind) } ?? BoardVFX.gold
+        vfx.after(first) { [weak self] vfx in
+            guard let self, generation == self.animationGeneration else { return }
+            GameAudioManager.shared.playMatch(gemCount: targets.count, cascade: opening.cascadeIndex)
+            vfx.points(score, at: vfx.centroid(centres), tint: tint, board: area)
+            var feet: [Int: CGPoint] = [:]
+            for point in targets { let spot = area.center(point); if spot.y < feet[point.column]?.y ?? .infinity { feet[point.column] = spot } }
+            vfx.celebrate(activations.isEmpty ? centres : [], columns: feet, cascade: opening.cascadeIndex, board: area)
+            
+        }
+        // Words wait until the force of a power-up has passed, so they never cover it.
+        vfx.after(activations.isEmpty ? first : (plan.hits.values.map(\.time).max() ?? first) + 0.12) { [weak self] _ in
+            guard let self, generation == self.animationGeneration, !self.isPlayingFinale else { return }
+            self.showMatchCallout(gemCount: targets.count, cascade: opening.cascadeIndex, clearOf: activations.isEmpty ? nil : vfx.centroid(centres))
+        }
+        for (time, changes) in Dictionary(grouping: events.flatMap(\.blockerChanges), by: { openings[$0.point] ?? first }) {
+            vfx.after(time) { [weak self] _ in
+                guard let self, generation == self.animationGeneration else { return }
+                self.strike(changes)
+            }
+        }
+        for (point, gem) in births {
+            vfx.after(0.20) { [weak self] vfx in
+                guard let self, generation == self.animationGeneration else { return }
+                self.birth(gem, near: point, cell: cell)
+            }
+        }
+        let last = plan.hits.values.map(\.time).max() ?? 0
+        wave = Wave(generation: generation, deadline: jewels.clock + last + 5, earliest: jewels.clock + last + 0.10, finish: completion)
+    }
+
+    /// Jewels that turned into power-ups in this wave but do not look like it yet.
+    private func newPowers(on board: [[Gem?]]) -> [GridPoint: Gem] {
+        var found: [GridPoint: Gem] = [:]
+        for gem in board.joined().compactMap({ $0 }) where gem.power != .none {
+            guard let node = gemIdentityNodes[gem.id], node.userData?["gemPower"] as? String == GemPower.none.rawValue,
+                  let row = node.userData?["gridRow"] as? Int, let column = node.userData?["gridColumn"] as? Int else { continue }
+            // After a swap the sprite has moved, so its place on screen decides the cell.
+            found[gridPoint(from: node.position) ?? GridPoint(row: row, column: column)] = gem
+        }
+        return found
+    }
+
+    private func connected(to start: GridPoint, kind: GemKind, within cells: Set<GridPoint>, board: [[Gem?]]) -> Set<GridPoint> {
+        var found = Set<GridPoint>(), queue = [start]
+        while let point = queue.popLast() {
+            for next in GridPoint.neighbours(of: point) where cells.contains(next) && !found.contains(next) && board[next.row][next.column]?.kind == kind {
+                found.insert(next)
+                queue.append(next)
+            }
+        }
+        return found
+    }
+
+    /// What a jewel does in the moments before it is cleared.
+    private func rehearse(_ node: SKNode, hit: BoardVFX.PowerPlan.Hit, fuse: TimeInterval?, cell: CGFloat) {
+        node.removeAction(forKey: "glide")
+        // The effect draws its own rocket, bomb or orb in place of a firing power-up.
+        if let fuse { node.run(.sequence([.wait(forDuration: fuse), .fadeOut(withDuration: 0.05)]), withKey: "leave"); return }
+        switch hit.style {
+        case .match:
+            node.run(.sequence([.wait(forDuration: max(0, hit.time - 0.11)), .scale(to: 1.20, duration: 0.08), .scale(to: 0.86, duration: 0.03)]), withKey: "leave")
+        case .merge(let goal):
+            let draw = SKAction.move(to: goal, duration: hit.time - 0.05)
+            draw.timingMode = .easeIn
+            node.run(.sequence([.scale(to: 1.10, duration: 0.05), .group([draw, .scale(to: 0.55, duration: hit.time - 0.05)])]), withKey: "leave")
+        case .sweep, .blast:
+            node.run(.sequence([.wait(forDuration: max(0, hit.time - 0.05)), .group([.scale(to: 1.16, duration: 0.05), .rotate(byAngle: 0.25, duration: 0.05)])]), withKey: "leave")
+        case .crystal:
+            // The ground shakes under them until the crystals give way.
+            let shiver = SKAction.sequence([.rotate(byAngle: 0.10, duration: 0.035), .rotate(byAngle: -0.20, duration: 0.07), .rotate(byAngle: 0.10, duration: 0.035)])
+            let count = max(1, Int(min(0.7, hit.time) / 0.14))
+            node.run(.sequence([.wait(forDuration: max(0, hit.time - Double(count) * 0.14)), .repeat(shiver, count: count)]), withKey: "leave")
+        case .zap(let charge):
+            let shudder = SKAction.sequence([.moveBy(x: cell * 0.05, y: cell * 0.03, duration: 0.02), .moveBy(x: -cell * 0.10, y: -cell * 0.05, duration: 0.04),
+                                             .moveBy(x: cell * 0.05, y: cell * 0.02, duration: 0.02)])
+            node.run(.sequence([.wait(forDuration: max(0, hit.time - charge)),
+                                .group([.repeat(shudder, count: max(1, Int(charge / 0.08))), .scale(to: 1.22, duration: max(0.05, charge))])]), withKey: "leave")
+        }
+    }
+
+    /// The power-up appears in place as the last jewel reaches it.
+    private func birth(_ gem: Gem, near point: GridPoint, cell: CGFloat) {
+        guard let node = gemIdentityNodes[gem.id] else { return }
+        node.removeAllChildren()
+        configureGemNode(node, gem: gem, cell: cell)
+        node.userData?["gemPower"] = gem.power.rawValue
+        jewels.jolt(gem.id, squash: 11)
+        vfx.ring(at: node.position, tint: BoardVFX.tint(gem.kind), size: cell * 2.4, duration: 0.32)
+        vfx.debris.burst(.star, at: node.position, count: 5, speed: 4...9, size: 0.24...0.38, lift: 5)
+        vfx.debris.burst(.spark, at: node.position, count: 12, speed: 8...16, size: 0.35...0.65, tint: BoardVFX.gold)
+        vfx.onShove?(node.position, 1.8, 5)
+    }
+
+    private func playPlanting(_ event: TurnEvent, events: [TurnEvent], index: Int, generation: UInt64) {
+        let source = event.affected.first
+        isPlayingFinale = event.cascadeIndex == 0
+        if isPlayingFinale { vfx.callout("REALM MAGIC!", tint: BoardVFX.gold, board: vfxBoard, size: 0.50, hold: 0.7, clearOf: CGPoint(x: boardRect.midX, y: boardRect.minY)) }
+        GameAudioManager.shared.play(isPlayingFinale ? .starAward : .prism)
+        GameHaptics.impact(.heavy)
+        if let source { gemNode(for: event.board[source.row][source.column])?.run(.fadeOut(withDuration: 0.05)) }
+        let landings = vfx.plant(event.specialActivations, from: source.map(vfxBoard.center), board: vfxBoard)
+        let cell = vfxBoard.cell
+        for activation in event.specialActivations {
+            guard let jewel = gemNode(at: activation.point, in: event.board) else { continue }
+            vfx.after(landings[activation.point] ?? 0.1) { [weak self] _ in
+                guard let self, generation == self.animationGeneration else { return }
+                let gem = Gem(kind: jewel.gem.kind, power: activation.power, id: jewel.gem.id)
+                jewel.node.removeAllChildren()
+                self.configureGemNode(jewel.node, gem: gem, cell: cell)
+                jewel.node.userData?["gemPower"] = activation.power.rawValue
+                self.jewels.jolt(gem.id, squash: 9)
+                GameHaptics.impact(.light)
+            }
+        }
+        advanceResolutionEvents(events, index: index + 1, generation: generation, after: (landings.values.max() ?? 0) + (reduceMotionEnabled ? 0.04 : 0.24))
+    }
+
+    private func gemNode(for gem: Gem?) -> SKNode? { gem.flatMap { gemIdentityNodes[$0.id] } }
+    private func gemNode(at point: GridPoint, in board: [[Gem?]]) -> (gem: Gem, node: SKNode)? {
+        guard let gem = board[point.row][point.column], let node = gemIdentityNodes[gem.id] else { return nil }
+        return (gem, node)
+    }
+
+    /// Steps the simulation and copies it onto the sprites.
+    private func advanceJewels(_ elapsed: TimeInterval) {
+        guard jewels.isActive || wave != nil else { return }
+        let area = vfxBoard, wasActive = jewels.isActive
+        var landings = 0
+        for event in jewels.advance(elapsed) {
+            switch event {
+            case .cleared(let identity):
+                guard let jewel = dying.removeValue(forKey: identity) else { continue }
+                vfx.pop(jewel.kind, at: jewel.node.position, style: jewel.style, crowd: jewel.crowd, energy: jewel.energy, board: area)
+                jewel.node.removeFromParent()
+            case .landed(let column, let height, let speed):
+                // Dust belongs to the wooden floor, not to jewels settling on jewels.
+                landings += 1
+                guard landings <= 3, height < 0.5 else { continue }
+                vfx.land(at: CGPoint(x: area.rect.minX + (CGFloat(column) + 0.5) * area.cell, y: area.rect.minY + (height + 0.08) * area.cell), speed: speed, board: area)
+            }
+        }
+        if wasActive {
+            for (column, stack) in jewels.columns.enumerated() {
+                for body in stack where body.clearsAt == nil {
+                    guard let identity = body.identity, let node = gemIdentityNodes[identity], node.action(forKey: "turn-swap") == nil else { continue }
+                    let pose = JewelPhysics.pose(of: body)
+                    node.position = CGPoint(x: area.rect.minX + (CGFloat(column) + 0.5 + pose.offset.x) * area.cell,
+                                            y: area.rect.minY + (pose.height + 0.5 + pose.offset.y) * area.cell)
+                    node.xScale = pose.xScale
+                    node.yScale = pose.yScale
+                    node.zRotation = pose.rotation
+                    node.alpha = pose.alpha
+                }
+            }
+        }
+        guard let current = wave else { return }
+        guard current.generation == animationGeneration else { wave = nil; return }
+        if (jewels.hasSettled && jewels.clock >= current.earliest) || jewels.clock >= current.deadline || !jewels.isActive {
+            wave = nil
+            for jewel in dying.values { jewel.node.removeFromParent() }
+            dying.removeAll()
+            current.finish()
+        }
+    }
+
+    private func abandonWave() {
+        wave = nil
+        isPlayingFinale = false
+        openingActivations = []
+        openingStrike = nil
+        lastFrameTime = nil
+        for jewel in dying.values { jewel.node.removeFromParent() }
+        dying.removeAll()
+        jewels.reset()
+    }
+
+    /// Obstacles crack or break at the moment the clear next to them reaches them.
+    private func strike(_ changes: [BlockerChange]) {
+        guard !changes.isEmpty else { return }
+        GameAudioManager.shared.play(changes.contains { $0.remainingHitPoints == 0 } ? .blockerBreak : .blockerHit)
+        GameHaptics.impact(.light)
+        animateBlockerDamage(changes)
+        let cell = vfxBoard.cell
+        for change in changes {
+            if change.remainingHitPoints == 0 {
+                blockerNodes.removeValue(forKey: change.point)?.removeFromParent()
+            } else {
+                let rect = CGRect(x: boardRect.minX + CGFloat(change.point.column) * cell + 2, y: boardRect.maxY - CGFloat(change.point.row + 1) * cell + 2,
+                                  width: cell - 4, height: cell - 4)
+                addBlocker(change.remainingHitPoints, at: change.point, rect: rect)
+            }
         }
     }
 
@@ -907,6 +1102,8 @@ final class GameScene: SKScene {
             completion()
             return
         }
+        // A player can move before the last jewel has stopped ringing.
+        if jewels.isActive { jewels.reset(); drawBoardSprites(cell: cell) }
         let firstStart = firstNode.position
         let secondStart = secondNode.position
         let firstEnd = returning ? firstStart : centerPoint(for: second, cell: cell)
@@ -949,6 +1146,16 @@ final class GameScene: SKScene {
         }
     }
 
+    /// Puts every sprite exactly on its cell.
+    private func drawBoardSprites(cell: CGFloat) {
+        for (point, node) in gemNodes {
+            node.position = centerPoint(for: point, cell: cell)
+            node.setScale(1)
+            node.zRotation = 0
+            node.alpha = 1
+        }
+    }
+
     private func gridPoint(from location: CGPoint) -> GridPoint? {
         guard boardRect.contains(location) else { return nil }
         let cell = boardRect.width / CGFloat(GameEngine.size)
@@ -956,6 +1163,14 @@ final class GameScene: SKScene {
         let row = GameEngine.size - 1 - Int((location.y - boardRect.minY) / cell)
         guard (0..<8).contains(row), (0..<8).contains(col) else { return nil }
         return GridPoint(row: row, column: col)
+    }
+}
+
+private extension GridPoint {
+    static func neighbours(of point: GridPoint) -> [GridPoint] {
+        [(-1, 0), (1, 0), (0, -1), (0, 1)]
+            .map { GridPoint(row: point.row + $0.0, column: point.column + $0.1) }
+            .filter { (0..<GameEngine.size).contains($0.row) && (0..<GameEngine.size).contains($0.column) }
     }
 }
 

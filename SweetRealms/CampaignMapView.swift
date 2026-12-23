@@ -45,9 +45,12 @@ struct CampaignMapView: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(PowerSaving.key) private var savesPower = false
     @AppStorage("sr.atlas.lastSeenUnlocked") private var lastSeenUnlocked = 1
     @State private var activeDockSheet: AtlasDockDestination?
     @State private var enteredRealm: AtlasRealm?
+    /// Which way the current level lies when it has scrolled out of sight.
+    @State private var currentLevelIs: VerticalEdge?
     @State private var realmTitleTask: Task<Void, Never>?
     @State private var scene = AtlasScene(size: CGSize(width: 390, height: 844))
     let onSelectLevel: (Int) -> Void
@@ -60,7 +63,7 @@ struct CampaignMapView: View {
         GeometryReader { viewport in
             let scale = viewport.size.width / AtlasWorld.width
             ZStack(alignment: .top) {
-                SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder])
+                SpriteView(scene: scene, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(savesPower), options: [.ignoresSiblingOrder])
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
 
@@ -79,7 +82,10 @@ struct CampaignMapView: View {
                                     let top = content.frame(in: .named("campaignAtlasScroll")).minY
                                     Color.clear
                                         .onAppear { scene.scroll(contentTop: top) }
-                                        .onChange(of: top) { _, value in scene.scroll(contentTop: value) }
+                                        .onChange(of: top) { _, value in
+                                            scene.scroll(contentTop: value)
+                                            trackCurrentLevel(contentTop: value, scale: scale, viewport: viewport.size.height)
+                                        }
                                 }
                             }
                     }
@@ -90,6 +96,12 @@ struct CampaignMapView: View {
                     .onAppear { focusCurrentLevel(proxy, animated: false) }
                     .overlay(alignment: .bottom) {
                         VStack(spacing: 4) {
+                            if let edge = currentLevelIs {
+                                jumpButton(edge) { focusCurrentLevel(proxy, animated: !reduceMotion) }
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                    .padding(.trailing, 6)
+                                    .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
+                            }
                             playButton
                             AtlasBottomDock(
                                 onShop: onOpenShop,
@@ -163,6 +175,37 @@ struct CampaignMapView: View {
         scene.configure(AtlasProgress(currentLevel: min(30, game.level), highestUnlocked: unlocked, stars: game.levelStars),
                         celebrating: isNew ? unlocked : nil)
         lastSeenUnlocked = unlocked
+    }
+
+    private func trackCurrentLevel(contentTop: CGFloat, scale: CGFloat, viewport: CGFloat) {
+        let y = contentTop + (AtlasWorld.height - AtlasWorld.position(of: min(30, game.level)).y) * scale
+        let edge: VerticalEdge? = y < 110 ? .top : (y > viewport - 150 ? .bottom : nil)
+        guard edge != currentLevelIs else { return }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.38, dampingFraction: 0.6)) { currentLevelIs = edge }
+    }
+
+    /// Glides back to the player's own medallion from anywhere in the atlas.
+    private func jumpButton(_ edge: VerticalEdge, action: @escaping () -> Void) -> some View {
+        Button {
+            GameHaptics.impact(.light)
+            action()
+        } label: {
+            ZStack {
+                Image("NodeCurrent").resizable().scaledToFit().frame(width: 70)
+                Text("\(min(30, game.level))").storyLettering(20).offset(y: -5)
+                Image(systemName: edge == .top ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 15, weight: .black))
+                    .foregroundStyle(StoryPalette.gold)
+                    .shadow(color: .black.opacity(0.6), radius: 1, y: 1)
+                    .offset(y: edge == .top ? -40 : 34)
+            }
+            .frame(width: 74, height: 88)
+            .shadow(color: .black.opacity(0.45), radius: 6, y: 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("Jump to current level \(min(30, game.level))")
+        .accessibilityIdentifier("atlas.jumpToCurrent")
     }
 
     private func focusCurrentLevel(_ proxy: ScrollViewProxy, animated: Bool) {
@@ -297,7 +340,7 @@ struct CampaignMapView: View {
             }
             .padding(.horizontal, 28)
             .frame(width: 208, height: 60)
-            .background { Image("StoryButtonGreen").resizable().accessibilityHidden(true) }
+            .background { PaintedPill(art: "MenuPillGreen") }
             .contentShape(Capsule())
             .shadow(color: .black.opacity(0.4), radius: 8, y: 5)
         }
@@ -552,8 +595,8 @@ private struct RealmTitle: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(realm.levels.contains(1) ? "Realm one" : (realm.levels.contains(11) ? "Realm two" : "Realm three"))
-                .storyLettering(15, color: StoryPalette.gold)
+            Text("Entering World \(realm.rawValue)")
+                .storyLettering(17, color: StoryPalette.gold)
             Text(realm.title.capitalized)
                 .storyLettering(34)
                 .multilineTextAlignment(.center)
@@ -588,7 +631,7 @@ private struct DailyChallengeList: View {
                             Text(challenge.claimed ? "Done" : "\(challenge.rewardCoins)").storyLettering(14)
                         }
                         .frame(width: 82, height: 44)
-                        .background { Image("StoryButtonGreen").resizable().saturation(challenge.isComplete && !challenge.claimed ? 1 : 0.15) }
+                        .background { PaintedPill(art: "MenuPillGreen").saturation(challenge.isComplete && !challenge.claimed ? 1 : 0.15) }
                     }
                     .buttonStyle(StoryPressStyle())
                     .disabled(!challenge.isComplete || challenge.claimed)

@@ -58,6 +58,30 @@ enum AtlasWorld {
     /// Portal positions between realms, indexed by destination realm (2 and 3).
     static let gates: [Int: CGPoint] = [2: CGPoint(x: 226, y: 700), 3: CGPoint(x: 208, y: 1_404)]
 
+    /// Height of the band around each border where two realms blend into one another.
+    static let transitionZone: CGFloat = 400
+
+    /// Share of scroll movement for each depth layer. The path is locked to the finger.
+    enum Layer {
+        static let sky: CGFloat = 0.1
+        static let horizon: CGFloat = 0.3
+        static let midground: CGFloat = 0.6
+        static let path: CGFloat = 1.0
+        /// Clouds and flowers closer than the path.
+        static let bank: CGFloat = 1.10
+        static let lens: CGFloat = 1.38
+    }
+
+    /// World y of the border below a realm.
+    static func border(below realm: AtlasRealm) -> CGFloat { realms[realm]?.base ?? 0 }
+
+    /// How much of `realm` shows at a camera height: 0 below its transition zone, 1 above it.
+    static func presence(of realm: AtlasRealm, at cameraY: CGFloat) -> CGFloat {
+        guard realm != .emerald else { return 1 }
+        let t = min(1, max(0, (cameraY - border(below: realm)) / transitionZone + 0.5))
+        return t * t * (3 - 2 * t)
+    }
+
     static let realms: [AtlasRealm: AtlasRealmGeometry] = [
         .emerald: geometry(
             base: 0, sourceHeight: 1_345, scale: 440.0 / 760.0, originX: 190,

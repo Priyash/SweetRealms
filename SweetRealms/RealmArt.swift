@@ -59,6 +59,11 @@ enum RealmArt {
         p.y += mask.g * sin(t * 0.9 + uv.x * 13.0) * mix(0.0010, 0.0060, u_far);
         p.x += lake * 0.0042 * sin(uv.y * 210.0 + t * 2.4) + falling * 0.0011 * sin(uv.y * 60.0 + t * 9.0);
         vec4 color = texture2D(u_texture, p);
+        // Atmospheric perspective: distance softens detail before anything else.
+        vec2 soft = vec2(0.0015, 0.0014) * u_far;
+        vec4 around = texture2D(u_texture, p + soft) + texture2D(u_texture, p - soft)
+            + texture2D(u_texture, p + vec2(soft.x, -soft.y)) + texture2D(u_texture, p + vec2(-soft.x, soft.y));
+        color = mix(color, color * 0.24 + around * 0.19, u_far);
         float streak = sr_noise(vec2(uv.x * 150.0, uv.y * 9.0 + t * 1.9));
         float foam = sr_noise(vec2(uv.x * 64.0, uv.y * 24.0 + t * 3.1));
         float water = smoothstep(0.52, 0.95, streak) * 0.62 + smoothstep(0.62, 0.98, foam) * 0.38;
@@ -72,8 +77,12 @@ enum RealmArt {
         float grey = dot(color.rgb, vec3(0.30, 0.55, 0.15));
         vec3 asleep = mix(color.rgb, vec3(grey) * vec3(0.62, 0.66, 1.04), 0.55) * 0.74;
         color.rgb = mix(asleep, color.rgb, u_vitality);
-        // Far planes dissolve into the realm above instead of ending in a line.
-        float edge = mix(1.0, 1.0 - smoothstep(0.80, 0.99, uv.y), u_far);
+        // ...then lowers contrast and saturation towards the colour of the air.
+        float air = dot(color.rgb, vec3(0.30, 0.55, 0.15));
+        vec3 hazy = mix(vec3(air), color.rgb, 0.88) * 0.91 + vec3(0.045, 0.060, 0.080) * color.a;
+        color.rgb = mix(color.rgb, hazy, u_far);
+        // Far planes are alpha-masked, so the moving sky and horizon show above and below them.
+        float edge = mix(1.0, (1.0 - smoothstep(0.60, 0.80, uv.y)) * smoothstep(0.0, 0.10, uv.y), u_far);
         gl_FragColor = vec4(min(color.rgb, vec3(color.a)), color.a) * v_color_mix.a * edge;
     }
     """

@@ -37,7 +37,7 @@ struct AtlasAmbientParticleField: View {
                     var particle = context
                     if isPetal && !reducedMotion {
                         particle.translateBy(x: x + diameter / 2, y: y + diameter / 2)
-                        particle.rotate(by: .radians(sin(time * 0.7 + seed) * 0.8))
+                        particle.rotate(by: Angle(radians: sin(time * 0.7 + seed) * 0.8))
                         let petal = Path(ellipseIn: CGRect(x: -diameter / 2, y: -diameter * 0.78,
                                                           width: diameter, height: diameter * 1.56))
                         particle.fill(petal, with: .color(colour.opacity(twinkle)))

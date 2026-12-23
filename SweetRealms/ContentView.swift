@@ -319,7 +319,7 @@ struct ContentView: View {
                 currencyPill(symbol: "circle.hexagongrid.fill", value: "\(game.coins)")
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
+
             // Constrain the Button itself as well as its label: SwiftUI may
             // otherwise expand a Button to the full ScrollView row proposal.
             .fixedSize(horizontal: true, vertical: true)
@@ -565,7 +565,7 @@ struct ContentView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
+    
                 .accessibilityLabel("\(booster.title) booster")
                 .accessibilityValue("\(booster.cost) coins")
                 .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
@@ -603,7 +603,7 @@ struct ContentView: View {
                 .contentShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
+
             .frame(maxWidth: .infinity)
             .frame(height: 48)
             .clipped()
@@ -621,7 +621,7 @@ struct ContentView: View {
                 .frame(width: 48, height: 48)
                 .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
             }
-            .accessibilityElement(children: .ignore)
+
             .accessibilityLabel("Open campaign world map")
             .accessibilityIdentifier("campaign.map.open")
 
@@ -636,7 +636,7 @@ struct ContentView: View {
                 .frame(width: 48, height: 48)
                 .shadow(color: .purple.opacity(0.28), radius: 8, y: 3)
             }
-            .accessibilityElement(children: .ignore)
+
             .accessibilityLabel("Open jewel collection")
             .accessibilityIdentifier("collection.open")
 
@@ -653,7 +653,7 @@ struct ContentView: View {
                 }
                 .frame(width: 48, height: 48)
             }
-            .accessibilityElement(children: .ignore)
+
             .accessibilityLabel("Show a move hint")
             .accessibilityIdentifier("game.hint")
 
@@ -667,7 +667,7 @@ struct ContentView: View {
                 }
                 .frame(width: 48, height: 48)
             }
-            .accessibilityElement(children: .ignore)
+
             .accessibilityLabel("Claim daily reward")
         }
     }

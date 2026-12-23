@@ -565,7 +565,7 @@ struct ContentView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-    
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(booster.title) booster")
                 .accessibilityValue("\(booster.cost) coins")
                 .accessibilityHint(booster == .hammer ? "Choose a jewel on the board to use the hammer." : "Activate the \(booster.title.lowercased()) booster.")
@@ -612,33 +612,41 @@ struct ContentView: View {
             Button { showingCampaignMap = true } label: {
                 ZStack {
                     GameFooterButtonSurface(selected: false)
+                        .accessibilityHidden(true)
                     Image(activeRealmMapPreviewAsset)
                         .resizable()
                         .scaledToFill()
                         .frame(width: 35, height: 35)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .accessibilityHidden(true)
                 }
                 .frame(width: 48, height: 48)
                 .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Open campaign world map")
+                .accessibilityIdentifier("campaign.map.open")
             }
-
-            .accessibilityLabel("Open campaign world map")
-            .accessibilityIdentifier("campaign.map.open")
+            .buttonStyle(.plain)
 
             Button { showingCollection = true } label: {
                 ZStack {
                     GameFooterButtonSurface(selected: false)
+                        .accessibilityHidden(true)
                     Image("RainbowPrism")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 36, height: 36)
+                        .accessibilityHidden(true)
                 }
                 .frame(width: 48, height: 48)
                 .shadow(color: .purple.opacity(0.28), radius: 8, y: 3)
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Open jewel collection")
+                .accessibilityIdentifier("collection.open")
             }
-
-            .accessibilityLabel("Open jewel collection")
-            .accessibilityIdentifier("collection.open")
+            .buttonStyle(.plain)
 
             Button {
                 if let move = game.hint() { scene.showHint(move) }

@@ -107,6 +107,7 @@ struct HomeScreen: View {
 
     @State private var arrived = false
     @State private var hovering = false
+    @State private var showsProfile = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -124,6 +125,10 @@ struct HomeScreen: View {
                             .buttonStyle(StoryPressStyle())
                             .accessibilityLabel("\(game.coins) coins. Open shop")
                         Spacer()
+                        Button { showsProfile = true } label: { Image("MenuProfile").resizable().scaledToFit().frame(width: 46, height: 46) }
+                            .buttonStyle(StoryPressStyle())
+                            .accessibilityLabel("My profile")
+                            .accessibilityIdentifier("home.profile")
                         Button(action: onSettings) { Image("ButtonGear").resizable().scaledToFit().frame(width: 46, height: 46) }
                             .buttonStyle(StoryPressStyle())
                             .accessibilityLabel("Settings")
@@ -174,6 +179,10 @@ struct HomeScreen: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .opacity(arrived ? 1 : 0)
+                if showsProfile {
+                    StoryPalette.night.opacity(0.6).ignoresSafeArea().onTapGesture { showsProfile = false }.accessibilityHidden(true)
+                    ProfilePanel(game: game) { showsProfile = false }.transition(.opacity)
+                }
             }
         }
         .accessibilityElement(children: .contain)

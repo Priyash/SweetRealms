@@ -60,7 +60,7 @@ final class AtlasScene: SKScene {
     private var companions: [CompanionNode] = []
     private var delights: [Delight] = []
     private var shownRealm: AtlasRealm?
-    private let mood = SKSpriteNode(color: .clear, size: .zero)
+    private let mood = SKSpriteNode()
     private let light = SKSpriteNode()
 
     /// A small secret that answers when it is touched.
@@ -125,9 +125,11 @@ final class AtlasScene: SKScene {
         addChild(backdrop)
         addChild(world)
         // Each realm has its own light: colour in the air, and a beam from its own side of the sky.
-        mood.anchorPoint = .zero
+        mood.texture = RealmArt.texture("FXGlow")
         mood.zPosition = 60
         mood.blendMode = .add
+        mood.colorBlendFactor = 1
+        mood.alpha = 0
         addChild(mood)
         light.texture = RealmArt.texture("FXRays")
         light.blendMode = .add
@@ -454,20 +456,20 @@ final class AtlasScene: SKScene {
 
     private func buildDelights() {
         // Friends who live in the later realms wait beside their own path.
-        for (character, level, height) in [(CompanionCharacter.dragon, 14, CGFloat(84)), (.pair, 25, 80)] {
+        for (character, place, height) in [(CompanionCharacter.dragon, CGPoint(x: 380, y: 968), CGFloat(76)), (.pair, CGPoint(x: 380, y: 1770), 74)] {
             let friend = CompanionNode(character, height: height)
             friend.isAnimated = motionEnabled
-            let node = AtlasWorld.position(of: level), side: CGFloat = node.x > AtlasWorld.width / 2 ? -1 : 1
+            friend.position = CGPoint(x: 0, y: -height / 2)
             let perch = SKNode()
             perch.addChild(friend)
-            perch.position = CGPoint(x: min(AtlasWorld.width - 50, max(50, node.x + side * 128)), y: node.y - 26)
+            perch.position = place
             perch.zPosition = 21
             world.addChild(perch)
             companions.append(friend)
             guard motionEnabled else { continue }
             perch.run(.repeatForever(.sequence([ease(.moveBy(x: 0, y: 6, duration: 1.6)), ease(.moveBy(x: 0, y: -6, duration: 1.6))])))
         }
-        let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(72, 300, .emerald), (372, 470, .emerald), (60, 620, .emerald), (380, 905, .crystal), (64, 1_130, .crystal), (372, 1_560, .celestial), (66, 1_770, .celestial), (376, 1_960, .celestial)]
+        let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(402, 324, .emerald), (106, 468, .emerald), (402, 636, .emerald), (106, 974, .crystal), (402, 1224, .crystal), (106, 1606, .celestial), (34, 1774, .celestial), (106, 1976, .celestial)]
         for (index, place) in lanterns.enumerated() {
             let lantern = SKNode(), art = SKSpriteNode(texture: RealmArt.texture("AtlasLantern")), glow = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
             art.size = CGSize(width: 26, height: 40)
@@ -485,7 +487,7 @@ final class AtlasScene: SKScene {
             guard motionEnabled else { continue }
             glow.run(.repeatForever(.sequence([ease(.fadeAlpha(to: 0.78, duration: 1.1 + Double(index % 3) * 0.2)), ease(.fadeAlpha(to: 0.38, duration: 1.3))])))
         }
-        let runes: [(CGFloat, CGFloat, AtlasRealm)] = [(330, 236, .emerald), (118, 520, .emerald), (318, 1_010, .crystal), (110, 1_270, .crystal), (330, 1_640, .celestial), (106, 1_900, .celestial)]
+        let runes: [(CGFloat, CGFloat, AtlasRealm)] = [(330, 236, .emerald), (152, 560, .emerald), (336, 868, .crystal), (120, 960, .crystal), (330, 1_640, .celestial), (92, 1_730, .celestial)]
         for (index, place) in runes.enumerated() {
             let rune = SKSpriteNode(texture: RealmArt.texture("AtlasRune\(index % 3 + 1)"))
             rune.size = CGSize(width: 34, height: 34)
@@ -605,9 +607,9 @@ final class AtlasScene: SKScene {
 
     private static func mood(of realm: AtlasRealm) -> (air: UIColor, light: UIColor, side: CGFloat) {
         switch realm {
-        case .emerald: return (UIColor(red: 0.16, green: 0.12, blue: 0.01, alpha: 1), UIColor(red: 1, green: 0.86, blue: 0.48, alpha: 1), 0.14)
-        case .crystal: return (UIColor(red: 0.03, green: 0.05, blue: 0.20, alpha: 1), UIColor(red: 0.56, green: 0.84, blue: 1, alpha: 1), 0.86)
-        case .celestial: return (UIColor(red: 0.19, green: 0.08, blue: 0.06, alpha: 1), UIColor(red: 1, green: 0.74, blue: 0.58, alpha: 1), 0.5)
+        case .emerald: return (UIColor(red: 1, green: 0.80, blue: 0.34, alpha: 1), UIColor(red: 1, green: 0.86, blue: 0.48, alpha: 1), 0.14)
+        case .crystal: return (UIColor(red: 0.30, green: 0.46, blue: 1, alpha: 1), UIColor(red: 0.56, green: 0.84, blue: 1, alpha: 1), 0.86)
+        case .celestial: return (UIColor(red: 1, green: 0.56, blue: 0.48, alpha: 1), UIColor(red: 1, green: 0.74, blue: 0.58, alpha: 1), 0.5)
         }
     }
 
@@ -622,12 +624,13 @@ final class AtlasScene: SKScene {
         let isFirst = shownRealm == nil, climbing = (shownRealm?.rawValue ?? 0) < here.rawValue
         shownRealm = here
         let look = Self.mood(of: here)
-        mood.size = size
+        mood.size = CGSize(width: size.width * 2.6, height: size.height * 1.7)
+        mood.position = CGPoint(x: size.width * look.side, y: size.height * 0.72)
         light.size = CGSize(width: size.width * 1.9, height: size.width * 1.9)
         light.position = CGPoint(x: size.width * look.side, y: size.height * 0.96)
-        mood.removeAllActions()
+        mood.removeAction(forKey: "realm")
         light.removeAction(forKey: "realm")
-        mood.run(.colorize(with: look.air, colorBlendFactor: 1, duration: isFirst ? 0 : 0.9))
+        mood.run(.sequence([.fadeOut(withDuration: isFirst ? 0 : 0.35), .colorize(with: look.air, colorBlendFactor: 1, duration: 0), .fadeAlpha(to: 0.20, duration: isFirst ? 0 : 0.9)]), withKey: "realm")
         light.run(.sequence([.fadeOut(withDuration: isFirst ? 0 : 0.25), .colorize(with: look.light, colorBlendFactor: 1, duration: 0), .fadeAlpha(to: 0.17, duration: isFirst ? 0 : 1.0)]), withKey: "realm")
         onRealmEntered?(here)
         guard !isFirst, motionEnabled else { return }
@@ -644,8 +647,8 @@ final class AtlasScene: SKScene {
         curtain.emissionAngleRange = 0.7
         curtain.particleSpeed = size.height * 0.62
         curtain.particleSpeedRange = size.height * 0.3
-        curtain.particleScale = here == .celestial ? 0.34 : 0.12
-        curtain.particleScaleRange = 0.12
+        curtain.particleScale = here == .celestial ? 0.34 : (here == .crystal ? 0.05 : 0.12)
+        curtain.particleScaleRange = here == .crystal ? 0.03 : 0.12
         curtain.particleRotationRange = .pi
         curtain.particleRotationSpeed = 2
         curtain.particleAlphaSpeed = -0.5
@@ -805,7 +808,6 @@ final class AtlasScene: SKScene {
     private func layoutWorld() {
         guard size.width > 0, size.height > 0 else { return }
         backdrop.size = size
-        mood.size = size
         world.setScale(worldScale)
         placeWorld()
         applyParallax(time: lastUpdate)

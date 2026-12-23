@@ -1,8 +1,31 @@
 # SweetRealms — Living Atlas & Game Menu Work Handoff
 
-**Working branch:** `work/high-res-living-world-art-and-menu`  
-**Base:** `main` at `d1856c2cf3cff096e0685190d9f5f4d4534ad981`  
+**Working branch:** `work/living-atlas-rare-match` (built on `work/high-res-living-world-art-and-menu`, with `milestone/powerups-magical-vfx-2` merged)
 **Pull request:** Do not create one until the user explicitly asks.
+
+## State on 2026-12-24
+
+| Area | Done |
+|---|---|
+| Atlas | One continuous road through three realms, five depth planes, moving water and light, own light, music and ambience per realm, a title and a curtain of particles on each crossing, lanterns, runes, wisps and friends that answer a tap |
+| Board | Wooden frame, 60 fps scene, gravity falls with bounce, pooled fragments that bounce off the frame |
+| Power-ups | Staged rocket, bomb, Heartlight, prism, Surge and Overdrive sequences. See `RARE_MATCH_AND_POWER_UPS.md` |
+| Rules | Five blocker behaviours, rare-match rewards, extra help after repeated defeats, daily challenges, first-time tips during play |
+| Characters | Spark, Pip and the pair blink, breathe, flap, cheer, worry and sleep |
+| Screens | Home, game menu, level goals, settings, profile and shop in one storybook style |
+
+## Verified
+
+- GameCore: full test suite on Linux with Swift 6.1.
+- App code: type-checked against hand-written stand-ins for SwiftUI and SpriteKit, and 400 random turns played through the real `GameScene` code with no stuck turn.
+- Asset and audio contract tests.
+
+## Not verified yet
+
+- **No Xcode build, simulator or device run has happened on this branch.** Run the iOS CI workflow by hand on the branch first.
+- UI tests were updated for the new screens but have not been executed.
+- Frame rate and memory on a real iPhone.
+- The realm art sign-off in `Docs/Art/REALM_ART_APPROVAL.json` is still pending; it needs a person.
 
 ## User-approved visual direction
 
@@ -20,32 +43,21 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 - Preserve gameplay progression, data-driven level state, accessibility, Reduce Motion and performance budgets.
 - Validate actual simulator renders and run the full existing CI/test suite before calling the work complete.
 
-## Work already committed to this branch
-
-1. Added `SweetRealms/AtlasAmbientParticleField.swift`: bounded 24-particle ambience with drifting petals, firefly-like twinkles and waterfall glints; respects Reduce Motion and disables hit testing.
-2. Updated `SweetRealms/CampaignMapView.swift`: stronger four-plane parallax travel/overscan and the new ambient particle field.
-3. Updated `SweetRealms/GameMenuOverlay.swift`: larger menu/settings panel sizing, animated entrance, soft repeating magical panel glow, ambient particles and press feedback for menu actions.
-
 ## Important constraints and known gaps
 
-- The current realm plane art is still an early vector/procedural pass, not the finished detailed artwork in the references.
 - Do not treat the recently generated full-screen concept/mockup composites as runtime assets; they contain UI/text and are visual references only.
 - Do not replace shared legacy realm asset names used by gameplay and protected UI without checking their consumers. Keep Atlas, Gameplay and Menu asset namespaces isolated.
 - The current iOS CI workflow runs on pushes to `main`, pull requests to `main`, or manual dispatch. Do not open a PR just to trigger CI because the user explicitly prohibited PR creation. Find a non-PR validation route or wait for explicit approval.
 - Do not merge, create a PR, or push to `main` without the user's explicit instruction.
 
-## Next implementation sequence
+## Next steps
 
-1. Inspect the current asset catalog and all menu/atlas/gameplay consumers. Produce the art pack for all three realms and menu elements in a separate namespace, with provenance and an asset manifest.
-2. Create properly aligned environment planes and standalone transparent sprites; verify compositing and portrait crop on compact and large iPhones.
-3. Integrate all three atlas realm packs together, preserving the 30-level data model and vertical upward progression.
-4. Expand animation into reusable, pooled effects with visibility-aware lifecycle, Reduce Motion support and low-power behavior.
-5. Complete the home menu and settings artwork treatment using the supplied reference composition; keep every control asset-built and comfortably sized.
-6. Add deterministic tests for node state, milestone restoration, animation lifecycle, visibility and accessibility.
-7. Build and run the app, capture simulator screenshots and inspect visual quality at real device sizes. Do not claim completion without these checks.
-8. Keep this handoff updated after each substantial work block. No PR until the user says so.
+1. Run the iOS CI workflow on this branch and fix whatever the real SDK reports.
+2. Play on a physical iPhone and profile the largest combos.
+3. Tune levels 11 to 30 with real players; the numbers so far come from simulations.
+4. Confirm the source and licence of the dragon image before release.
 
 ## Continuation instruction
 
 In a new ChatGPT conversation, share this file link and say:  
-“Continue SweetRealms from this handoff. Use branch `work/high-res-living-world-art-and-menu`. Keep working end-to-end, do not create a PR or merge until I explicitly say so.”
+“Continue SweetRealms from this handoff. Use branch `work/living-atlas-rare-match`. Keep working end-to-end, do not create a PR or merge until I explicitly say so.”

@@ -6,10 +6,10 @@ from pieces import motif, heart, coarse, lathe, night, rocket, bump_m, rounded, 
 def pill(w, h, material, rim=.055, crown=None, r=None):
     """Glossy enamel lozenge with a raised gold rim and pointed jewel ends."""
     r = r or h / 2 - .01; p = rrect(w, h, r, 14); o = prism(p, .22, 0, material, .11, 8); tube([(x, y, .05) for x, y in p], rim, gold(), closed=True)
-    hi = once('hi', lambda: mat('hi', (1, 1, 1), rough=.3, emit=.5, alpha=.34)); prism([(x, y + h * .24) for x, y in rrect(w - h * .55, h * .20, h * .098, 8)], .01, .118, hi, 0); return o
+    return o
 
 def button_green():
-    pill(4.0, 1.10, green(), .075)
+    pill(4.0, 1.10, green(), .085)
     for s in (-1, 1): stud(s * 2.0, 0, .13, 'citrine', .10, 1.2); leaf(s * 1.94, .16, .40, .07, math.pi / 2 + s * .55, .06, gold(), .04); leaf(s * 1.94, -.16, .40, .07, -math.pi / 2 - s * .55, .06, gold(), .04)
 def button_purple():
     pill(4.2, .82, purple(), .055)
@@ -231,16 +231,54 @@ def ribbon_banner(w, h, y, z=.25, bend=.06):
     for e in (0, 1): tube([(v[2 * i + e][0], v[2 * i + e][1], z + .08) for i in range(N + 1)], .032, gold())
     for s in (-1, 1):
         tube([(s * w / 2, y - h / 2, z + .08), (s * w / 2, y + h / 2, z + .08)], .032, gold()); q = [(s * (w / 2 - .10), y - h * .72), (s * (w / 2 + h * .75), y - h * .72), (s * (w / 2 + h * .48), y - h * .24), (s * (w / 2 + h * .75), y + h * .24), (s * (w / 2 - .10), y + h * .24)]; prism(q if s > 0 else q[::-1], .05, z - .06, m, .012); tube([(a, b_, z - .03) for a, b_ in q], .022, gold(), closed=True)
+def cluster(x, y, s, seed, pals=('amethyst', 'pink', 'aqua'), n=5, spread=1.1):
+    """A bouquet of cut crystals growing out of leaves."""
+    r = random.Random(seed)
+    for k in range(7): leaf(x, y, s * r.uniform(1.0, 1.35), s * .34, math.pi * (k + .5) / 7 + r.uniform(-.1, .1), .16)
+    for k in range(n):
+        a = math.pi / 2 + (k - (n - 1) / 2) * spread / max(1, n - 1) * 1.5; L = s * (1.45 - .42 * abs(k - (n - 1) / 2)); w = s * .27; b = objs()
+        o = [(0, w * .55), (0, -w * .55), (L * .62, -w), (L, 0), (L * .62, w)]; f = [q for i in range(5) for q in (o[i], tuple((o[i][t] + o[(i + 1) % 5][t]) / 2 for t in (0, 1)))]
+        gem(f, PAL[pals[k % len(pals)]], .34, .70, w * .8, seed + k, center=(L * .55, 0), emit=.5); group(b, x=x, y=y - s * .1, z=.24 + .03 * (n - abs(k - n // 2)), rot=a)
+def lotus(x, y, s=1.0):
+    """Gold lotus crown holding a tall crystal."""
+    for ring, (n, L, z) in enumerate(((7, .92, .22), (5, .74, .34))):
+        for k in range(n): a = math.pi / 2 + (k - (n - 1) / 2) * (2.5 / (n - 1)); leaf(x + .10 * s * math.cos(a), y, L * s * (1 - .12 * abs(k - (n - 1) / 2) / n), .19 * s, a, z, gold(), .10)
+    o = [(0, .92), (.30, .46), (.24, .06), (0, -.12), (-.24, .06), (-.30, .46)]; o = [(a * s, b * s) for a, b in o]; f = [q for i in range(6) for q in (o[i], tuple((o[i][t] + o[(i + 1) % 6][t]) / 2 for t in (0, 1)))][::-1]; b = objs(); gem(f, PAL['pink'], .45, .75, .26 * s, 5, center=(0, .36 * s), emit=.5); tube([(p[0], p[1], .02) for p in o], .035 * s, gold(), closed=True); group(b, x=x, y=y, z=.50)
 def panel():
-    """Parchment sheet in a wooden, gold-trimmed frame. 5.32 x 8.84."""
-    w, h = 4.86, 7.78; y0 = -.42; b = objs(); prism(rrect(w, h, .55, 14), .16, 0, wood('oak'), .07, 5); tube([(x, y, .05) for x, y in rrect(w, h, .55, 14)], .075, gold(), closed=True)
-    prism(rrect(w - .52, h - .52, .34, 12), .08, .08, parchment(), .03, 4); tube([(x, y, .11) for x, y in rrect(w - .52, h - .52, .34, 12)], .038, gold(), closed=True); group(b, y=y0)
-    ribbon_banner(3.05, .78, 3.13, .32, .09); stud(0, 3.92, .20, 'pink', .42)
-    for s in (-1, 1): [leaf(s * .16, 3.86, .62, .11, .28 if s > 0 else math.pi - .28, .36, gold(), .06), leaf(s * .10, 3.96, .46, .09, .75 if s > 0 else math.pi - .75, .34, gold(), .06)]
-    stud(0, -4.24, .17, 'pink', .25); [leaf(s * .14, -4.24, .66, .10, .10 if s > 0 else math.pi - .10, .2, gold(), .05) for s in (-1, 1)]
-    for x, y, s in ((-2.34, 1.9, .30), (-2.40, 1.35, .20), (2.36, -1.2, .22), (-2.24, -3.75, .34), (-1.75, -4.02, .22), (2.24, -3.75, .34), (1.75, -4.02, .22), (2.40, -3.15, .20)):
-        for k in range(5): leaf(x, y, s * 1.7, s * .55, k * 1.26 + x, .20)
-        blossom(x, y, s, .28, x + y, ((.86, .03, .36), (1, .50, .76)) if s > .21 else ((.55, .03, .75), (.88, .55, 1)))
+    """Parchment page in a gold frame, with ribbon, lotus crown, leaves and crystals. 5.32 x 8.84."""
+    from shapely.geometry import box
+    w, h, y0 = 4.70, 7.35, -.42; pts = []
+    for x, y in rrect(w, h, .62, 16): pts.append((x * (1 + .018 * math.cos(y / h * math.pi * 2)), y + (.0 if abs(x) > w * .47 else (.10 if y < 0 else -.0) * -(1 - (2 * x / w) ** 2) * 1.6)))
+    b = objs(); prism(pts, .16, 0, parchment(), .06, 5); tube([(x, y, .07) for x, y in pts], .115, gold(), closed=True, flat=.8); tube([(x * .945, y * .966, .10) for x, y in pts], .024, gold(), closed=True)
+    for sx in (-1, 1):
+        for sy in (-1, 1): swirl(sx * (w / 2 - .34), sy * (h / 2 - .30), .20, 1.15, (0 if sx > 0 else math.pi) + (.8 if sy * sx > 0 else -.8), sx * sy, .042, .16, 1.5)
+    group(b, y=y0)
+    ribbon_banner(3.30, .84, 3.13, .34, .13); lotus(0, 3.60, .80)
+    for s in (-1, 1):
+        for k in range(5): leaf(s * 2.16, 2.60 - k * .23, .44 - .03 * k, .15, (.9 if k % 2 else -.5) if s > 0 else math.pi - (.9 if k % 2 else -.5), .18 + .02 * k)
+        blossom(s * 2.24, 2.44, .24, .36, s); blossom(s * 2.30, 1.98, .15, .34, s, ((.55, .03, .75), (.88, .55, 1)))
+        for k in range(6): leaf(s * 2.18, -2.45 - k * .21, .42, .14, (1.9 if k % 2 else .5) if s > 0 else math.pi - (1.9 if k % 2 else .5), .18)
+    cluster(-1.82, -3.96, .62, 3); cluster(1.84, -3.96, .60, 8, ('aqua', 'amethyst', 'pink')); stud(0, y0 - h / 2 + .02, .19, 'pink', .26)
+    [leaf(s * .16, y0 - h / 2 + .02, .74, .12, .06 if s > 0 else math.pi - .06, .2, gold(), .05) for s in (-1, 1)]
+def button_amber(): pill(4.0, 1.02, enamel('am2', (.62, .22, .0), (.90, .42, .02), (1, .68, .14), .32), .085)
+def button_tan(): pill(4.0, 1.02, enamel('tn', (.60, .27, .07), (.80, .42, .14), (.95, .62, .28), .28), .085)
+def button_ruby(): pill(4.0, 1.02, enamel('rb', (.42, .0, .05), (.76, .02, .12), (.96, .16, .24), .30), .085)
+def icon_play(): p = rounded([(-.62, .86), (-.62, -.86), (.92, 0)], .16, 8); p = p[::-1] if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) < 0 else p; prism(p, .36, 0, gold(), .13, 8)
+def icon_restart():
+    a = [(.66 * math.cos(t), .66 * math.sin(t), 0) for t in [math.radians(70 + 285 * i / 60) for i in range(61)]]; tube(a, .155, gold(), flat=.9); e = a[0]; p = [(e[0] - .06, e[1] + .42), (e[0] + .52, e[1] - .02), (e[0] - .12, e[1] - .36)]; prism(p[::-1], .26, .04, gold(), .06, 5)
+def icon_target():
+    for k, (r, m) in enumerate(((.92, red()), (.70, ivory()), (.48, red()), (.24, ivory()))): prism([(r * math.cos(TAU * i / 80), r * math.sin(TAU * i / 80)) for i in range(80)], .16, .05 * k, m, .05, 5)
+    tube([(.05, .05, .40), (.86, .86, .55)], .055, gold()); [prism([(.72, .72), (.72 + a, .72 + b), (1.02 + a, 1.02 + b), (1.02, 1.02)][:: 1 if a > b else -1], .06, .5 + .03 * k, purple(), .02) for k, (a, b) in enumerate(((.26, .0), (.0, .26)))]
+def icon_gear():
+    o = []
+    for i in range(8):
+        for d, r in ((-.21, .70), (-.13, .98), (.13, .98), (.21, .70)): o.append((r * math.cos(TAU * i / 8 + d), r * math.sin(TAU * i / 8 + d)))
+    prism(o, .30, 0, purple(), .09, 7); prism([(.34 * math.cos(TAU * i / 40), .34 * math.sin(TAU * i / 40)) for i in range(40)], .1, .16, ivory(), .03); frame([(.36 * math.cos(TAU * i / 60), .36 * math.sin(TAU * i / 60)) for i in range(60)], .06, z=.20)
+def icon_home():
+    prism([(-.62, -.80), (.62, -.80), (.62, .16), (0, .66), (-.62, .16)], .34, 0, ivory(), .06, 5); tube(spline([(-.92, -.02, .14), (0, .82, .14), (.92, -.02, .14)], 2) and [(-.92, -.02, .14), (0, .82, .14), (.92, -.02, .14)], .145, red(), smooth=False); prism([(-.20, -.80), (.20, -.80), (.20, -.22), (0, -.04), (-.20, -.22)], .1, .18, wood('honey'), .03); ball(.12, -.46, .26, .035, gold()); prism([(.42, .40), (.62, .40), (.62, .78), (.42, .78)], .2, -.05, red(), .03)
+def icon_access(): medal(1, purple(), .1, False); m = ivory(); ball(0, .46, .24, .17, m); tube([(-.52, .16, .22), (0, .10, .26), (.52, .16, .22)], .085, m); tube([(0, .10, .24), (0, -.18, .24)], .13, m); [tube([(0, -.16, .24), (s * .26, -.66, .22)], .085, m) for s in (-1, 1)]
+def icon_profile():
+    medal(1, enamel('b', (.0, .10, .40), (.0, .34, .80), (.2, .7, 1)), .1); star5(.60, None, .22, .16)
 def hud():
     """Moves medallion, goal plaque and star plaque. 4.89 x 2.06; text positions follow ContentView.levelCard."""
     X = lambda f: (f - .5) * 4.89; Y = lambda f: (.5 - f) * 2.06; w1 = .74 * 4.89
@@ -258,7 +296,8 @@ SQ = dict(ButtonGear=gear, StoryClose=close, ButtonPlus=plus, IconHaptics=haptic
           NodeLocked=node_locked, NodeLock=padlock, CurrencyCoin=coin, CurrencyHeart=heart_icon, CurrencyGem=gem_icon, MagicMallet=mallet, SwirlOrb=swirl_orb, HeartlightOverdrive=overdrive, NavShop=shop, NavPowerUps=potion, NavMap=atlasmap, NavQuests=quests,
           NavCollection=codex, NavRewards=chest, GiftChest=giftbox, KitMedallionSapphire=booster_base)
 WIDE = dict(StoryButtonGreen=(button_green, 4.5, 1.40), StoryButtonPurple=(button_purple, 4.5, 1.02), KitToggleOn=(lambda: toggle(True), 2.5, 1.3), KitToggleOff=(lambda: toggle(False), 2.5, 1.3), StoryDock=(dock, 8.8, 1.667), BoosterDock=(booster_dock, 8.2, 2.3), DockMapMedallion=(map_medal, 3.3, 2.4), StoryPanel=(panel, 5.32, 8.84), StoryHUD=(hud, 4.89, 2.06))
-SQ.update(SFX)
+SQ.update(SFX); SQ.update(MenuPlay=icon_play, MenuRestart=icon_restart, MenuGoals=icon_target, MenuGear=icon_gear, MenuHome=icon_home, MenuAccess=icon_access, MenuProfile=icon_profile)
+WIDE.update(StoryButtonAmber=(button_amber, 4.3, 1.32), StoryButtonTan=(button_tan, 4.3, 1.32), StoryButtonRuby=(button_ruby, 4.3, 1.32))
 if __name__ == '__main__':
     out = sys.argv[1]; S = float(os.environ.get('SCALE', 1)); spp = int(os.environ.get('SPP', 36))
     for n in sys.argv[2:] or [*SQ, *WIDE]:

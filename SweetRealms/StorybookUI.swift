@@ -28,6 +28,16 @@ enum StoryPalette {
 
 extension View {
     /// Chunky storybook lettering: bright face, dark rim, soft drop.
+    /// Storybook italics for the names of places and pages.
+    func storyTitle(_ size: CGFloat, color: Color = .white, rim: Color = StoryPalette.plum) -> some View {
+        font(.custom("Georgia-BoldItalic", size: size))
+            .foregroundStyle(color)
+            .shadow(color: rim, radius: 0, x: 0, y: size * 0.07)
+            .shadow(color: rim, radius: 0, x: size * 0.04, y: 0)
+            .shadow(color: rim, radius: 0, x: -size * 0.04, y: 0)
+            .shadow(color: rim.opacity(0.8), radius: size * 0.10, x: 0, y: size * 0.08)
+    }
+
     func storyLettering(_ size: CGFloat, color: Color = .white, rim: Color = StoryPalette.plum) -> some View {
         font(.system(size: size, weight: .black, design: .rounded))
             .foregroundStyle(color)
@@ -51,38 +61,63 @@ struct StoryPressStyle: ButtonStyle {
 }
 
 struct StoryButton: View {
-    enum Style { case primary, secondary }
+    enum Style {
+        case primary, secondary, amber, tan, ruby
+
+        var art: String {
+            switch self {
+            case .primary: return "StoryButtonGreen"
+            case .secondary: return "StoryButtonPurple"
+            case .amber: return "StoryButtonAmber"
+            case .tan: return "StoryButtonTan"
+            case .ruby: return "StoryButtonRuby"
+            }
+        }
+
+        /// A deep tone of the button itself, so white lettering stays readable on every colour.
+        var rim: Color {
+            switch self {
+            case .primary: return Color(red: 0.05, green: 0.30, blue: 0.03)
+            case .secondary: return StoryPalette.plum
+            case .amber: return Color(red: 0.44, green: 0.17, blue: 0.0)
+            case .tan: return Color(red: 0.38, green: 0.16, blue: 0.05)
+            case .ruby: return Color(red: 0.36, green: 0.0, blue: 0.08)
+            }
+        }
+    }
 
     let title: String
     let icon: String
     let identifier: String
     var style: Style = .secondary
     var height: CGFloat = 54
+    var label: String?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Image(icon).resizable().scaledToFit().frame(width: height * 0.60, height: height * 0.60)
-                Text(title)
-                    .storyLettering(height * 0.33)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, height * 0.46)
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
-            .background {
-                Image(style == .primary ? "StoryButtonGreen" : "StoryButtonPurple")
-                    .resizable()
-                    .shadow(color: .black.opacity(0.28), radius: 4, y: 3)
-                    .accessibilityHidden(true)
-            }
+            Text(title)
+                .storyLettering(height * 0.35, rim: style.rim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .padding(.leading, height * 0.62)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .leading) {
+                    Image(icon).resizable().scaledToFit().frame(width: height * 0.66, height: height * 0.66)
+                        .shadow(color: .black.opacity(0.3), radius: 2, y: 2)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, height * 0.36)
+                .frame(height: height)
+                .background {
+                    Image(style.art).resizable()
+                        .shadow(color: .black.opacity(0.28), radius: 4, y: 3)
+                        .accessibilityHidden(true)
+                }
             .contentShape(Capsule())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel(title)
+        .accessibilityLabel(label ?? title)
         .accessibilityIdentifier(identifier)
     }
 }
@@ -113,6 +148,12 @@ struct StoryPanel<Content: View>: View {
     let closeLabel: String
     let closeIdentifier: String
     let onClose: () -> Void
+    /// A friend who sits on the ribbon.
+    var friend: CompanionCharacter?
+    var friendMood: CompanionEmotion = .happy
+    /// Spoken title, when it differs from the painted one.
+    var titleLabel: String?
+    var showsClose = true
     @ViewBuilder let content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -133,17 +174,25 @@ struct StoryPanel<Content: View>: View {
                     .shadow(color: Color.purple.opacity(breathing ? 0.55 : 0.18), radius: breathing ? 30 : 14)
                     .accessibilityHidden(true)
                 Text(title)
-                    .storyLettering(width * 0.066)
+                    .storyTitle(width * 0.074)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(width: width * 0.42)
                     .position(x: width / 2, y: height * 0.133)
+                    .accessibilityLabel(titleLabel ?? title)
                 content()
-                    .frame(width: width * 0.76, height: height * 0.655, alignment: .top)
+                    .frame(width: width * 0.76, height: height * 0.672, alignment: .top)
                     .clipped()
-                    .position(x: width / 2, y: height * 0.535)
-                AssetCloseButton(label: closeLabel, identifier: closeIdentifier, action: onClose)
-                    .position(x: width * 0.905, y: height * 0.128)
+                    .position(x: width / 2, y: height * 0.548)
+                if let friend {
+                    CompanionView(character: friend, mood: friendMood, canSleep: false)
+                        .frame(width: width * 0.30, height: width * 0.30)
+                        .position(x: width * 0.235, y: height * 0.026)
+                }
+                if showsClose {
+                    AssetCloseButton(label: closeLabel, identifier: closeIdentifier, action: onClose)
+                        .position(x: width * 0.905, y: height * 0.128)
+                }
             }
             .frame(width: width, height: height)
             .rotation3DEffect(.degrees(presented || reduceMotion ? 0 : -16), axis: (x: 1, y: 0, z: 0), anchor: .bottom)

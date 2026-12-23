@@ -164,6 +164,8 @@ final class GameplaySmokeTests: XCTestCase {
         app.buttons["atlas.dock.quests"].tap()
         XCTAssertTrue(app.staticTexts["SPARK'S QUEST"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Crystal Grove")).firstMatch.exists)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "daily.challenge.")).count, 3,
+                       "The quest panel must list today's three challenges.")
         app.buttons["atlas.dock.sheet.close"].tap()
 
         app.buttons["atlas.dock.powerUps"].tap()
@@ -315,7 +317,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertLessThan(settingsEntry.frame.height, 80,
                           "The Settings hit frame must match the illustrated button.")
         let resumeEntry = app.buttons["Resume"]
-        let atlasEntry = app.buttons["Realm Atlas"]
+        let atlasEntry = app.buttons["Quit to Map"]
         let collectionEntry = app.buttons["Collection"]
         let shopEntry = app.buttons["Treasure Shop"]
         XCTAssertTrue(resumeEntry.exists)
@@ -329,6 +331,14 @@ final class GameplaySmokeTests: XCTestCase {
                               "Menu hit targets must stay aligned to their authored illustrated button surfaces.")
         }
         attachVisualPreview(of: app, named: "01-game-menu")
+        app.buttons["game.menu.goals"].tap()
+        XCTAssertTrue(app.buttons["level.goals.done"].waitForExistence(timeout: 5), "Level Goals must open from the menu.")
+        app.buttons["level.goals.done"].tap()
+        app.buttons["game.menu.profile"].tap()
+        XCTAssertTrue(app.textFields["profile.name"].waitForExistence(timeout: 5), "The profile must open from the menu.")
+        attachVisualPreview(of: app, named: "01-profile")
+        app.buttons["profile.close"].tap()
+        XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5))
         settingsEntry.tap()
 
         let doneButton = app.buttons["Close settings"]

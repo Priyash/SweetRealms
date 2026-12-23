@@ -46,7 +46,15 @@ if __name__=='__main__':
                 if 20<hue<130: fg[s]&=~(lab[s]==i+1)   # framed by vine, not by a petal
         for i,n in enumerate(N): r,c=divmod(i,4); out.append(put(G[i],n,cut(z,fg,k,(X[c],Y[r],X[c+1],Y[r+1]),spark=(882-X[2],672-Y[2],62) if n=='BoosterBomb' else None)))
     if 'icons' in sys.argv:
-        W=H=1254; k=3; z,b=load('Sheet9f',W,H,k); fg,bg,lab=silhouette(b,True); q=1254/1092
+        W=H=1254; k=3; z,b=load('Sheet9f',W,H,k); fg,bg,lab=silhouette(b); q=1254/1092
         N=['NavShop','NavPowerUps','NavMap','NavQuests','NavCollection','NavHome','CompanionPair','NavInbox','NavRewards']; X=[0,int(385*q),int(722*q),W]; Y=[0,int(358*q),int(725*q),H]
-        for i,n in enumerate(N): r,c=divmod(i,3); out.append(put('Companions' if n=='CompanionPair' else 'Storybook',n,cut(z,fg,k,(X[c],Y[r],X[c+1],Y[r+1]),px=700 if n=='CompanionPair' else 512)))
+        hsv=cv2.cvtColor(b,cv2.COLOR_BGR2HSV).astype(int); S_,V_,H_=hsv[...,1],hsv[...,2],hsv[...,0]; el=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))
+        for i,n in enumerate(N):
+            r,c=divmod(i,3); t=np.s_[Y[r]:Y[r+1],X[c]:X[c+1]]; f=fg[t].copy(); ys=np.where(f.any(1))[0]
+            if n in ('NavPowerUps','NavMap','NavQuests','NavCollection','NavInbox','NavRewards'):
+                yy=np.mgrid[0:f.shape[0],0:f.shape[1]][0]; low=yy>ys[0]+(ys[-1]-ys[0])*(.62 if n!='NavPowerUps' else .80)
+                soft=((S_[t]<78)&(V_[t]>84)&low&~((H_[t]>8)&(H_[t]<30)&(S_[t]>34)))|((S_[t]<62)&(V_[t]>205)&(H_[t]>130)&(yy<ys[0]+(ys[-1]-ys[0])*.72)&(n!='NavPowerUps')); l,m=nd.label(~f|soft); edge=np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]); f&=~np.isin(l,edge[edge>0])
+                f=cv2.morphologyEx(f.astype(np.uint8),cv2.MORPH_OPEN,el(3))>0; l,m=nd.label(f); a=np.bincount(l.ravel()); a[0]=0; f=l==a.argmax()
+            else: l,m=nd.label(f); a=np.bincount(l.ravel()); a[0]=0; f=np.isin(l,np.where(a>400)[0])
+            g=np.zeros_like(fg); g[t]=f; out.append(put('Companions' if n=='CompanionPair' else 'Storybook',n,cut(z,g,k,(X[c],Y[r],X[c+1],Y[r+1]),px=700 if n=='CompanionPair' else 512)))
     print(' '.join(out))

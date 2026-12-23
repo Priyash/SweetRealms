@@ -277,7 +277,7 @@ def wood(kind='oak'):
     def make():
         m = tint(mat('wood' + kind, rough=.36, coat=.45, emit=.10), [(.28, pal[0]), (.50, pal[1]), (.70, pal[2])], 1.5, (1.1, 13, 6), 8, 1.1); bump(m, 2.0, .55, (1.2, 22, 8), 7, .02); return m
     return once('wood' + kind, make)
-def parchment(): return once('parch', lambda: bump_only(tint(mat('parch', rough=.6, emit=.22), [(.25, (.80, .56, .34)), (.50, (.96, .80, .58)), (.75, (1, .90, .72))], 1.3)))
+def parchment(): return once('parch', lambda: bump_only(tint(mat('parch', rough=.6, emit=.22), [(.25, (.93, .72, .50)), (.50, (.98, .82, .61)), (.75, (1, .89, .71))], .8)))
 def bump_only(m): bump(m, 14, .12); return m
 def enamel(name, dark, mid, light, emit=.30): return once('en' + name, lambda: tint(mat('en' + name, rough=.14, coat=1, emit=emit), [(.25, dark), (.5, mid), (.8, light)], .8, distort=.5))
 def purple(): return enamel('p', (.13, .01, .26), (.26, .025, .46), (.42, .07, .66))

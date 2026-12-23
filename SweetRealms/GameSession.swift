@@ -28,7 +28,7 @@ final class GameSession: ObservableObject {
     @Published var selectedBooster: Booster?
     @Published var toast: String?
 
-    private var definition: LevelDefinition
+    private(set) var definition: LevelDefinition
     private struct ActiveLevelSave: Codable {
         let schemaVersion: Int
         let engine: GameEngine

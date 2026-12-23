@@ -11,6 +11,11 @@ def grade(raw, outline=True, sat=1.22, contrast=.55):
         ink = np.float32([.10, .035, .16]) * .9; o = a + d * .92 * (1 - a); c = (c * a + ink * d * .92 * (1 - a)) / np.maximum(o, 1e-4); a = o
     return (np.dstack([c, a]).clip(0, 1) * 255 + .5).astype(np.uint8)
 
+def sheen(im, strength=.42):
+    """Soft window light across the upper half of a glossy button."""
+    h, w = im.shape[:2]; m = np.zeros((h, w), np.float32); r = int(h * .135); cv2.rectangle(m, (int(w * .11) + r, int(h * .22)), (int(w * .89) - r, int(h * .22) + 2 * r), 1, -1); [cv2.circle(m, (x, int(h * .22) + r), r, 1, -1) for x in (int(w * .11) + r, int(w * .89) - r)]
+    m = cv2.GaussianBlur(m, (0, 0), h * .020); y = np.mgrid[0:h, 0:w][0].astype(np.float32) / h; m *= np.clip(1.25 - (y - .20) / .27, .12, 1); a = (m * strength)[..., None]; o = im.astype(np.float32); o[..., :3] = o[..., :3] * (1 - a) + 255 * a; return o.clip(0, 255).astype(np.uint8)
+
 def fit(im, px, pad=.012, square=True):
     ys, xs = np.where(im[..., 3] > 8); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = im.shape[:2]
     if square: s = max(h, w); H = W = int(s * (1 + 2 * pad))

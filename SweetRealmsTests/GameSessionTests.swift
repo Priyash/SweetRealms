@@ -413,4 +413,58 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(restored.lives, 4)
     }
 
+
+    // MARK: Fair recovery, daily challenges and coaching
+
+    func testRepeatedDefeatsBringExtraMovesAndAWinResetsThem() {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+        let normal = session.moves
+        defaults.set([1, 2], forKey: "sr.lossStreak.v1")
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        session.addLives(3)
+        session.retry()
+        XCTAssertEqual(session.moves, normal + FairPlay.bonusMoves(afterLosses: 2))
+        XCTAssertFalse(session.restartCostsLife, "Unused extra moves must not look like a spent move.")
+    }
+
+    func testLossStreakBelongsToOneLevel() {
+        let defaults = isolatedDefaults()
+        defaults.set([4, 5], forKey: "sr.lossStreak.v1")
+        let session = makeSession(defaults: defaults)
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        session.addLives(3)
+        session.retry()
+        XCTAssertEqual(session.assistMoves, 0)
+    }
+
+    func testDailyChallengesPersistPayOnceAndRefreshNextDay() {
+        let defaults = isolatedDefaults()
+        let today = Date(timeIntervalSince1970: 2_000_000_000)
+        let session = makeSession(defaults: defaults, now: today)
+        XCTAssertEqual(session.dailyChallenges.count, 3)
+        let first = session.dailyChallenges[0]
+        session.claimChallenge(first.id)
+        XCTAssertFalse(session.dailyChallenges[0].claimed, "An unfinished challenge cannot be claimed.")
+        while !(session.dailyChallenges.first?.isComplete ?? true) {
+            guard let move = session.engine.legalMoves().first else { break }
+            if session.status != .playing { session.configurePlayableTurnForUITesting(levelNumber: 1); continue }
+            session.swap(move.0, move.1)
+        }
+        let before = session.coins
+        session.claimChallenge(first.id)
+        session.claimChallenge(first.id)
+        XCTAssertEqual(session.coins, before + first.rewardCoins)
+        XCTAssertTrue(makeSession(defaults: defaults, now: today).dailyChallenges[0].claimed)
+        XCTAssertFalse(makeSession(defaults: defaults, now: today.addingTimeInterval(86_400)).dailyChallenges.contains { $0.claimed })
+    }
+
+    func testACoachTipAppearsOnlyOnce() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.coachLevelStart()
+        XCTAssertEqual(session.coachTip?.id, "swap")
+        session.dismissCoachTip()
+        session.coachLevelStart()
+        XCTAssertNil(session.coachTip)
+    }
 }

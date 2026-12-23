@@ -87,6 +87,7 @@ struct ContentView: View {
                 }
                 if showingGameMenu {
                     GameMenuOverlay(
+                        game: game,
                         realm: activeRealmBackgroundAsset,
                         restartCostsLife: game.restartCostsLife,
                         onResume: resumeFromGameMenu,
@@ -361,9 +362,9 @@ struct ContentView: View {
                     .frame(width: width * 0.44, height: height * 0.32)
                     .position(x: width * 0.4785, y: height * 0.735)
                 ForEach(0..<3, id: \.self) { index in
-                    Image("NodeStarEmpty").resizable().scaledToFit()
+                    Image(index < game.projectedStars ? "NodeStar" : "NodeStarEmpty").resizable().scaledToFit()
                         .frame(width: width * 0.074)
-                        .opacity(index < game.projectedStars ? 0 : 1)
+                        .scaleEffect(index < game.projectedStars ? 1 : 0.86)
                         .position(x: width * [0.785, 0.867, 0.951][index], y: height * 0.570)
                         .animation(.easeOut(duration: 0.3), value: game.projectedStars)
                         .accessibilityHidden(true)
@@ -388,7 +389,7 @@ struct ContentView: View {
     private var companionCorner: some View {
         HStack(alignment: .bottom, spacing: -6) {
             CompanionView(character: .forRealm(activeRealm), mood: companionMood, moment: companionMoment, canSleep: false)
-                .frame(width: 92, height: 92)
+                .frame(width: 84, height: 84)
             if let tip = game.coachTip {
                 Button(action: game.dismissCoachTip) {
                     HStack(spacing: 6) {
@@ -411,7 +412,7 @@ struct ContentView: View {
                 .accessibilityHint("Double tap to dismiss this tip.")
             }
         }
-        .offset(x: -4, y: -34)
+        .offset(x: -2, y: -16)
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.4, dampingFraction: 0.65), value: game.coachTip)
     }
 
@@ -559,7 +560,8 @@ struct ContentView: View {
             parts.append("empty cell")
         }
         if let hitPoints = game.engine.blockers[point] {
-            parts.append("crystal lock, \(hitPoints) hits remaining")
+            let kind = game.engine.blockerKinds[point] ?? .ice
+            parts.append("\(kind.displayName), \(hitPoints) \(hitPoints == 1 ? "hit" : "hits") remaining")
         }
         if voiceOverSelection == point {
             parts.append("selected")
@@ -700,91 +702,90 @@ struct ContentView: View {
     }
 
     private var resultOverlay: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.055, green: 0.025, blue: 0.15).opacity(0.96),
-                                    Color(red: 0.12, green: 0.045, blue: 0.25).opacity(0.97)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-            VStack(spacing: 14) {
-                CompanionView(character: .forRealm(activeRealm), mood: game.status == .won ? .cheer : .worried, canSleep: false)
-                    .frame(width: 150, height: 150)
-                    .background { Circle().fill(Color.yellow.opacity(0.14)).blur(radius: 14) }
-                Text(game.status == .won ? "REALM RESTORED!" : "ONE MORE TRY")
-                    .font(.system(size: 24, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
-                if game.status == .won {
-                    HStack(spacing: 10) {
-                        ForEach(0..<3, id: \.self) { index in
-                            Image("StarReward")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 34, height: 34)
-                                .opacity(index < game.lastVictoryStars ? 1 : 0.22)
-                                .shadow(color: index < game.lastVictoryStars ? .yellow.opacity(0.55) : .clear, radius: 8)
-                        }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(game.lastVictoryStars) out of 3 stars earned")
-                    .accessibilityIdentifier("result.stars")
-                    Text(game.victoryMilestoneTitle ?? "A new path through the realm has opened")
-                        .font(.system(.subheadline, design: .rounded).bold())
-                        .foregroundStyle(Color(red: 0.62, green: 0.96, blue: 0.83))
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("result.milestone")
-                    Text("+\(game.victoryRewardCoins) COINS")
-                        .font(.system(.headline, design: .rounded).weight(.black))
-                        .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.38))
-                        .accessibilityIdentifier("result.reward")
-                    ShareLink(item: "I restored \(game.levelTitle) in Sweet Realms and earned \(game.lastVictoryStars) stars!") {
-                        Label("Share victory", systemImage: "square.and.arrow.up")
-                            .font(.system(.subheadline, design: .rounded).bold())
-                            .foregroundStyle(.white.opacity(0.88))
-                            .padding(.vertical, 4)
-                    }
-                } else {
-                    Text(game.lives > 0 ? "Your next great match is waiting." : "You are out of lives. Visit the Treasure Shop to continue.")
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.75))
-                        .multilineTextAlignment(.center)
-                    Text(game.objectiveSummary)
-                        .font(.system(.caption, design: .rounded).weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.66))
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("result.objective-gap")
-                }
-                Button {
-                    isShowingResult = false
-                    if game.status == .won {
-                        game.nextLevel()
-                        // The atlas lights the road and flies Spark to the new level.
-                        if game.level <= 30, !ProcessInfo.processInfo.arguments.contains("--uitesting") { showingCampaignMap = true }
-                    }
-                    else if game.lives > 0 { game.retry() }
-                    else { showingShop = true }
-                    scene.drawBoard()
-                } label: {
-                    ZStack {
-                        Image("ContinueButton")
-                            .resizable()
-                            .scaledToFill()
-                            .frame(height: 56)
-                        Text(game.status == .won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"))
-                            .font(.system(.headline, design: .rounded).bold())
-                            .foregroundStyle(.white)
-                            .shadow(color: .purple.opacity(0.75), radius: 3, y: 1)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
+        let won = game.status == .won
+        return ZStack {
+            StoryPalette.night.opacity(0.72).ignoresSafeArea()
+            if won {
+                AtlasAmbientParticleField(tint: StoryPalette.gold, realmNumber: 4,
+                                          reducedMotion: reduceMotion || ProcessInfo.processInfo.arguments.contains("--uitesting"))
+                    .ignoresSafeArea()
+            }
+            StoryPanel(title: won ? "Realm Restored" : "One More Try", closeLabel: "", closeIdentifier: "result.close", onClose: {},
+                       titleLabel: won ? "REALM RESTORED!" : "ONE MORE TRY", showsClose: false) {
+                VStack(spacing: 11) {
+                    CompanionView(character: .forRealm(activeRealm), mood: won ? .cheer : .worried, canSleep: false)
+                        .frame(width: 168, height: 168)
+                        .background { Circle().fill(Color(red: 1, green: 0.78, blue: 0.30).opacity(0.55)).blur(radius: 22) }
+                        .padding(.top, 8)
+                    if won { victoryDetails } else { defeatDetails }
+                    Spacer(minLength: 0)
+                    StoryButton(title: won ? "Next Level" : (game.lives > 0 ? "Play Again" : "Restore Lives"),
+                                icon: won ? "MenuPlay" : (game.lives > 0 ? "MenuRestart" : "CurrencyHeart"), identifier: "result.continue",
+                                style: .primary, height: 64, label: won ? "NEXT LEVEL" : (game.lives > 0 ? "PLAY AGAIN" : "RESTORE LIVES"),
+                                action: continueFromResult)
                 }
             }
-            .padding(26)
-            .background(LinearGradient(colors: [Color(red: 0.22, green: 0.13, blue: 0.42), Color(red: 0.10, green: 0.075, blue: 0.24)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(LinearGradient(colors: [Color.yellow.opacity(0.55), .white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
-            .shadow(color: .purple.opacity(0.45), radius: 26, y: 12)
-            .padding(30)
         }
     }
 
+    @ViewBuilder private var victoryDetails: some View {
+        HStack(alignment: .bottom, spacing: 4) {
+            ForEach(0..<3, id: \.self) { index in
+                Image(index < game.lastVictoryStars ? "NodeStar" : "NodeStarEmpty")
+                    .resizable().scaledToFit()
+                    .frame(width: index == 1 ? 84 : 66)
+                    .shadow(color: index < game.lastVictoryStars ? Color.orange.opacity(0.7) : .clear, radius: 10)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(game.lastVictoryStars) out of 3 stars earned")
+        .accessibilityIdentifier("result.stars")
+        Text(game.victoryMilestoneTitle ?? "A new path through the realm has opened")
+            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .foregroundStyle(StoryPalette.ink)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("result.milestone")
+        HStack(spacing: 6) {
+            Image("CurrencyCoin").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+            Text("+\(game.victoryRewardCoins) COINS")
+                .font(.system(size: 21, weight: .black, design: .rounded))
+                .foregroundStyle(Color(red: 0.55, green: 0.13, blue: 0.62))
+                .accessibilityIdentifier("result.reward")
+        }
+        ShareLink(item: "I restored \(game.levelTitle) in Sweet Realms and earned \(game.lastVictoryStars) stars!") {
+            Label("Share victory", systemImage: "square.and.arrow.up")
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(StoryPalette.inkSoft)
+                .frame(minHeight: 44)
+        }
+    }
+
+    @ViewBuilder private var defeatDetails: some View {
+        Text(game.lives > 0 ? "So close! Let's try that again together." : "You are out of lives. Visit the Treasure Shop to continue.")
+            .font(.system(size: 17, weight: .bold, design: .rounded))
+            .foregroundStyle(StoryPalette.ink)
+            .multilineTextAlignment(.center)
+        Text(game.objectiveSummary)
+            .font(.system(size: 14, weight: .semibold, design: .rounded))
+            .foregroundStyle(StoryPalette.inkSoft)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("result.objective-gap")
+    }
+
+    private func continueFromResult() {
+        isShowingResult = false
+        if game.status == .won {
+            game.nextLevel()
+            // The atlas lights the road and flies Spark to the new level.
+            if game.level <= 30, !ProcessInfo.processInfo.arguments.contains("--uitesting") { showingCampaignMap = true }
+        } else if game.lives > 0 {
+            game.retry()
+            game.coachLevelStart()
+        } else {
+            showingShop = true
+        }
+        scene.drawBoard()
+    }
 
     private func presentGameMenu() {
         // Publish the SwiftUI overlay before pausing SpriteKit. This keeps the

@@ -32,7 +32,7 @@ struct TutorialOverlay: View {
             symbol: "crown.fill",
             accent: Color(red: 1, green: 0.78, blue: 0.32),
             title: "Restore each realm",
-            detail: "Keep your goals and moves in view. Clear beside crystal locks to damage them. Hammer, Prism and Shuffle are optional tools—not requirements."
+            detail: "Keep your goals and moves in view. Match beside obstacles to clear them; each kind has its own trick. Hammer, Prism and Shuffle are optional tools—not requirements."
         )
     ]
 

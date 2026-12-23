@@ -204,6 +204,23 @@ extension BoardVFX {
             ]))
             after(start) { $0.shatter(at: base, tint: violet, count: 2, force: board.cell * 7, size: board.cell * 0.55, debris: .crystal, board: board) }
         }
+        // Light and splinters at the roots tie the cluster to the board.
+        after(rise + 0.04) { vfx in
+            for index in 0..<7 {
+                let spread = (CGFloat(index) - 3) / 3
+                let spike = vfx.sprite("FXBolt", at: CGPoint(x: origin.x + spread * board.cell * 1.5, y: origin.y - board.cell * (0.62 - 0.2 * abs(spread))), tint: index.isMultiple(of: 2) ? violet : Self.rose, size: board.cell * 2.2)
+                spike.anchorPoint = CGPoint(x: 0.5, y: 0.1)
+                spike.zRotation = -spread * 0.95
+                spike.zPosition = 5
+                spike.yScale = 0.05
+                spike.run(.sequence([.wait(forDuration: Double(index) * 0.03), vfx.easeOut(.scaleY(to: 1.1, duration: 0.14)), .scaleY(to: 0.7, duration: 0.40), .fadeOut(withDuration: 0.25), .removeFromParent()]))
+            }
+            let root = vfx.sprite("FXGlow", at: CGPoint(x: origin.x, y: origin.y - board.cell * 0.72), tint: violet, size: board.cell * 4.2)
+            root.size.height = board.cell * 1.5
+            root.zPosition = 5.2
+            root.alpha = 0
+            root.run(.sequence([.fadeAlpha(to: 0.95, duration: 0.16), .wait(forDuration: 0.55), .fadeOut(withDuration: 0.25), .removeFromParent()]))
+        }
         after(burst) { vfx in
             let focus = CGPoint(x: origin.x, y: origin.y + board.cell * 0.3)
             vfx.paint("VFXBloom", at: focus, size: board.cell * 6.2, duration: 0.95, grow: 1.16)

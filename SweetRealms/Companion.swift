@@ -30,19 +30,21 @@ enum CompanionCharacter: String, CaseIterable {
     }
 
     /// Painted eyes in unit coordinates (origin bottom left), with their size and the lid colour.
-    struct Eye { let x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat, tilt: CGFloat }
+    struct Eye { let x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat, tilt: CGFloat; var lid: UIColor? }
     var eyes: [Eye] {
         switch self {
-        case .spark: return [Eye(x: 0.548, y: 0.652, width: 0.150, height: 0.135, tilt: 0.05), Eye(x: 0.760, y: 0.700, width: 0.110, height: 0.120, tilt: 0.10)]
-        case .dragon: return [Eye(x: 0.370, y: 0.690, width: 0.118, height: 0.118, tilt: 0.04), Eye(x: 0.612, y: 0.698, width: 0.116, height: 0.118, tilt: -0.04)]
-        case .pair: return [Eye(x: 0.400, y: 0.668, width: 0.105, height: 0.105, tilt: 0.0), Eye(x: 0.548, y: 0.690, width: 0.085, height: 0.100, tilt: 0.1),
-                            Eye(x: 0.700, y: 0.520, width: 0.070, height: 0.075, tilt: -0.05), Eye(x: 0.815, y: 0.520, width: 0.070, height: 0.075, tilt: 0.05)]
+        case .spark: return [Eye(x: 0.543, y: 0.630, width: 0.205, height: 0.175, tilt: 0.05), Eye(x: 0.768, y: 0.690, width: 0.125, height: 0.160, tilt: 0.10)]
+        case .dragon: return [Eye(x: 0.376, y: 0.703, width: 0.142, height: 0.158, tilt: 0.02), Eye(x: 0.628, y: 0.724, width: 0.142, height: 0.158, tilt: 0.02)]
+        case .pair:
+            let fleece = UIColor(red: 0.98, green: 0.93, blue: 0.95, alpha: 1)
+            return [Eye(x: 0.382, y: 0.660, width: 0.130, height: 0.135, tilt: 0.02), Eye(x: 0.543, y: 0.690, width: 0.100, height: 0.125, tilt: 0.10),
+                    Eye(x: 0.608, y: 0.508, width: 0.085, height: 0.100, tilt: 0.05, lid: fleece), Eye(x: 0.738, y: 0.496, width: 0.090, height: 0.100, tilt: 0.05, lid: fleece)]
         }
     }
     var lidColor: UIColor {
         switch self {
-        case .spark, .pair: return UIColor(red: 0.96, green: 0.66, blue: 0.36, alpha: 1)
-        case .dragon: return UIColor(red: 0.72, green: 0.52, blue: 0.84, alpha: 1)
+        case .spark, .pair: return UIColor(red: 1, green: 0.76, blue: 0.46, alpha: 1)
+        case .dragon: return UIColor(red: 0.72, green: 0.54, blue: 0.86, alpha: 1)
         }
     }
     /// Vertical band of the wings, and where the head begins.
@@ -96,7 +98,7 @@ final class CompanionNode: SKNode {
         for eye in character.eyes {
             let lid = SKSpriteNode(texture: RealmArt.texture("CompanionLid"))
             lid.size = CGSize(width: body.size.width * eye.width, height: height * eye.height)
-            lid.color = character.lidColor
+            lid.color = eye.lid ?? character.lidColor
             lid.colorBlendFactor = 1
             lid.zRotation = eye.tilt
             lid.zPosition = 0.1

@@ -43,6 +43,21 @@ class RealmAssetNamespaceContractTests(unittest.TestCase):
     def test_gameplay_namespace_is_landscape_and_aligned(self) -> None:
         self.read_pack("Gameplay", (1.45, 1.55))
 
+    def test_preview_namespace_is_present_and_used_by_player_cards(self) -> None:
+        content = (ROOT / "SweetRealms/ContentView.swift").read_text(encoding="utf-8")
+        for realm in REALMS:
+            name = f"RealmPreview{realm}"
+            folder = ASSETS / f"{name}.imageset"
+            self.assertTrue((folder / f"{name}.svg").is_file())
+            manifest = json.loads((folder / "Contents.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["images"][0]["filename"], f"{name}.svg")
+            source = (folder / f"{name}.svg").read_text(encoding="utf-8")
+            match = re.search(r'viewBox="([0-9. -]+)"', source)
+            self.assertIsNotNone(match)
+            values = [float(part) for part in match.group(1).split()]
+            self.assertGreater(values[2] / values[3], 1.45)
+            self.assertIn(name, content)
+
     def test_legacy_assets_remain_available_for_protected_menu(self) -> None:
         for realm in REALMS:
             for plane in PLANES:

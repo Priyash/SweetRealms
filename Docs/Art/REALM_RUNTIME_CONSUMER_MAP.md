@@ -11,8 +11,8 @@ This map defines the boundary for replacing provisional realm art. The current `
 | Treasure Shop | `ContentView.swift` → `FantasyBackdrop(realm: ...)` | Shop background behind the store UI | Keep the legacy background until an approved shop-specific migration; do not inherit atlas art implicitly. |
 | Game Menu and Settings | `GameMenuOverlay.swift` → `FantasyBackdrop` | Approved, protected menu/settings screens and controls | Keep the current `FantasyBackdrop` and legacy asset names unchanged. No menu/settings redesign or backdrop replacement is part of this atlas migration. |
 | Game Menu Atlas action / Settings stat icon | `GameMenuOverlay.swift` → `EmeraldFar` | Small decorative sprite in approved menu/settings UI | Preserve the legacy `EmeraldFar` asset name and content until a separate approved UI asset change. |
-| Level-start preview card | `ContentView.swift` → `LevelStartExperience.realmImage` | Wide, shallow scene card with a fixed 190-point height | Use a separate `RealmPreview{Realm}` master exported for this card viewport. Do not reuse portrait atlas planes. |
-| Collection world cards | `ContentView.swift` → `worldsGrid/worldCard` | Small landscape thumbnail (122×92 points) | Use a separately framed `RealmPreview{Realm}` crop or thumbnail. Do not stretch atlas planes into the card. |
+| Level-start preview card | `ContentView.swift` → `LevelStartExperience.realmImage` | Wide, shallow scene card with a fixed 190-point height | Now consumes `RealmPreview{Realm}` dedicated wide scenic assets. Do not reuse portrait atlas planes. |
+| Collection world cards | `ContentView.swift` → `worldsGrid/worldCard` | Small landscape thumbnail (122×92 points) | Now consumes the same dedicated `RealmPreview{Realm}` scenic master at thumbnail scale. Do not stretch atlas planes into the card. |
 | Campaign dock | `CampaignMapView.swift` → `AtlasBottomDock` | Fixed illustrated wood-and-gold five-action dock | Preserve `AtlasWoodDock`, the five original icon assets, selected Map medallion, layout and press feedback. |
 
 ## Required asset namespaces
@@ -42,3 +42,5 @@ The legacy landscape SVGs remain preserved for protected surfaces. The new Atlas
 - Gameplay namespace: added 12 landscape SVG copies (three realms × four planes) and routed the gameplay `ContentView` backdrop and realm preview through the explicit `useGameplayAssets` opt-in.
 - Protected legacy namespace: retained the original names and content; `GameMenuOverlay` continues to use the default legacy backdrop path.
 - Preview namespace: dedicated `RealmPreview*` exports remain outstanding. Level-start/collection preview framing must be handled separately rather than reusing Atlas art.
+
+- Added `RealmPreviewEmerald`, `RealmPreviewCrystal` and `RealmPreviewCelestial` copies of the existing wide scenic masters. `ContentView` now uses these for level-start, collection and campaign-preview thumbnails.

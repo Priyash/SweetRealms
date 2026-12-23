@@ -7,6 +7,7 @@ approval, style-quality review, source-art provenance review, or device sign-off
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -113,6 +114,39 @@ def check_realm(repo_root: Path, prefix: str) -> tuple[list[str], str, str]:
     return failures, ratio_summary, crop_summary
 
 
+def check_visual_approval(repo_root: Path) -> tuple[list[str], dict[str, str]]:
+    approval_path = repo_root / "Docs" / "Art" / "REALM_ART_APPROVAL.json"
+    if not approval_path.is_file():
+        return ["Missing REALM_ART_APPROVAL.json; explicit sign-off is required"], {realm: "PENDING" for realm in REALMS}
+    try:
+        payload = json.loads(approval_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return [f"Cannot read art approval record ({error})"], {realm: "INVALID" for realm in REALMS}
+    failures: list[str] = []
+    statuses: dict[str, str] = {}
+    if payload.get("schemaVersion") != 1:
+        failures.append("Approval record must use schemaVersion 1")
+    keys = (
+        ("approved", "approved reference comparison"),
+        ("compactSimulatorReviewed", "compact simulator review"),
+        ("largeSimulatorReviewed", "large simulator review"),
+        ("physicalDeviceReviewed", "physical-device review"),
+        ("provenanceVerified", "provenance verification"),
+    )
+    for realm in REALMS:
+        record = payload.get("realms", {}).get(realm, {})
+        missing = [label for key, label in keys if record.get(key) is not True]
+        reviewer = record.get("reviewer")
+        if not isinstance(reviewer, str) or not reviewer.strip():
+            missing.append("named reviewer")
+        if missing:
+            failures.append(f"{realm}: missing " + ", ".join(missing))
+            statuses[realm] = "PENDING"
+        else:
+            statuses[realm] = f"APPROVED by {reviewer.strip()}"
+    return failures, statuses
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -143,17 +177,22 @@ def main() -> int:
         detail = "Portrait framing and plane geometry checks passed." if not failures else "; ".join(failures)
         rows.append((display_name, ratio_summary, crop_summary, f"{status}: {detail}"))
 
+    approval_failures, approval_statuses = check_visual_approval(repo_root)
+    total_failures += len(approval_failures)
     overall = "PASS" if total_failures == 0 else f"BLOCKED — {total_failures} finding(s)"
     report_lines = [
         "## Realm environment art readiness",
         "",
-        f"**Framing gate:** {overall}",
+        f"**Framing and sign-off gate:** {overall}",
         "",
-        "| Realm | Source plane aspect ratios | Estimated current fill/zoom crop | Result |",
-        "|---|---:|---:|---|",
+        "| Realm | Plane aspect ratios | Estimated crop | Framing result | Visual/device/provenance sign-off |",
+        "|---|---:|---:|---|---|",
     ]
     for realm, ratios, crop, result in rows:
-        report_lines.append(f"| {realm} | {ratios} | {crop} | {result} |")
+        prefix = next(key for key, label in REALMS.items() if label == realm)
+        report_lines.append(f"| {realm} | {ratios} | {crop} | {result} | {approval_statuses.get(prefix, 'PENDING')} |")
+    report_lines.extend(["", "**Approval findings:**"])
+    report_lines.extend([f"- {failure}" for failure in approval_failures] or ["- All sign-offs recorded."])
     report_lines.extend(
         [
             "",

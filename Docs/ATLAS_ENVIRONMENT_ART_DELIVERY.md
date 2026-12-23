@@ -86,3 +86,8 @@ Grand gold-and-rose palace architecture; ornate arches and domes; floating garde
 ## 8. Integration rule
 
 Once all three realm packs pass this gate, replace the current realm plane image sets in one controlled asset integration, preserve the existing `CampaignMapView` route/node model and its layer movement factors, then capture actual simulator screenshots for all three realms and key restoration states. Do not partially ship one realm's new art while the other two retain the old visual system.
+
+
+### Explicit production sign-off
+
+Portrait geometry cannot promote provisional art to production. CI also reads `Docs/Art/REALM_ART_APPROVAL.json`. Each realm must explicitly record approved reference comparison, compact and large simulator reviews, physical-device review, source-art provenance, and a named reviewer. Keep these fields false/blank until the reviews are actually completed.

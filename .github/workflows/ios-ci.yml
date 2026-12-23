@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   realm-art-production-readiness:
-    name: Realm Art Production Readiness
+    name: Realm Art Framing & Approval Gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -25,7 +25,7 @@ jobs:
       - name: Test realm environment art validator
         run: python3 -m unittest discover -s Tools/Assets/tests -p 'test_*.py' -v
 
-      - name: Enforce approved portrait realm masters
+      - name: Enforce portrait geometry and recorded sign-off
         run: python3 Tools/Assets/validate_realm_environment_art.py --strict --github-summary
 
   build-and-test:

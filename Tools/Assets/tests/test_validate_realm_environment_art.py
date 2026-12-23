@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,6 +70,28 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
         self.write_pack("Emerald", override={"Far": "<svg>"})
         failures, _, _ = validator.check_realm(self.root, "Emerald")
         self.assertTrue(any("cannot parse SVG" in failure for failure in failures))
+
+    def test_visual_signoff_required(self) -> None:
+        failures, statuses = validator.check_visual_approval(self.root)
+        self.assertEqual(len(failures), 4)
+        self.assertEqual(set(statuses.values()), {"PENDING"})
+
+    def test_complete_visual_signoff_passes(self) -> None:
+        path = self.root / "Docs/Art/REALM_ART_APPROVAL.json"
+        path.parent.mkdir(parents=True)
+        payload = {
+            "schemaVersion": 1,
+            "realms": {
+                realm: {"approved": True, "compactSimulatorReviewed": True,
+                        "largeSimulatorReviewed": True, "physicalDeviceReviewed": True,
+                        "provenanceVerified": True, "reviewer": "QA"}
+                for realm in validator.REALMS
+            }
+        }
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        failures, statuses = validator.check_visual_approval(self.root)
+        self.assertEqual(failures, [])
+        self.assertEqual(set(statuses.values()), {"APPROVED by QA"})
 
 
 if __name__ == "__main__":

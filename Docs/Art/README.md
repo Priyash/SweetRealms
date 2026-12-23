@@ -19,3 +19,8 @@ CI runs the same check in report-only mode while the provisional artwork remains
 ## Style-frame note
 
 The generated Emerald Enchantment style frame is a preview only (`1279×720`); it is not a 4K master and must not be used as the final in-game background.
+
+
+## Human approval record
+
+`REALM_ART_APPROVAL.json` is the production sign-off record. Do not mark a realm approved based only on geometry or a generated preview. All three realms require reference comparison, compact and large simulator review, physical-device review, provenance verification, and a named reviewer.

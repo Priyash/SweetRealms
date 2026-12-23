@@ -54,7 +54,7 @@ class AudioPackValidationTests(unittest.TestCase):
         payload={"streams":[{"codec_type":"audio","codec_name":"aac","channels":1,
             "sample_rate":"22050","duration":"0.420","bit_rate":"60000"}],"format":{"duration":"0.420"}}
         result=__import__("subprocess").CompletedProcess([],0,__import__("json").dumps(payload),"")
-        with unittest.mock.patch.object(validator.subprocess,"run",return_value=result):
+        with patch.object(validator.subprocess,"run",return_value=result):
             self.assertTrue(any("bitrate" in error for error in validator.validate_m4a_file(p,0.42)))
 
 if __name__=="__main__": unittest.main()

@@ -509,11 +509,17 @@ final class GameScene: SKScene {
     }
 
     /// A lock cracks or bursts at the moment its match reaches it.
+    /// Where a group of cells lies between the left (−1) and right (1) edge of the board.
+    private func pan<Cells: Collection>(of cells: Cells) -> Float where Cells.Element == GridPoint {
+        guard !cells.isEmpty else { return 0 }
+        return Float(cells.reduce(0) { $0 + $1.column }) / Float(cells.count) / Float(GameEngine.size - 1) * 2 - 1
+    }
+
     private func strikeLocks(_ changes: [LockChange]) {
         guard !changes.isEmpty else { return }
         let area = vfxBoard
         let opened = changes.contains { $0.remainingLayers == 0 }
-        GameAudioManager.shared.play(opened ? .blockerBreak : .blockerHit)
+        GameAudioManager.shared.play(opened ? .lockOpen : .blockerHit, pan: pan(of: changes.map(\.point)))
         GameHaptics.impact(opened ? .medium : .light)
         for change in changes {
             let position = area.center(change.point)
@@ -697,7 +703,7 @@ final class GameScene: SKScene {
         let result = session.use(booster, at: point)
         guard result.isValid else { finishTurnAnimation(generation: generation); return false }
         GameHaptics.impact(.heavy)
-        GameAudioManager.shared.play(.hammer)
+        GameAudioManager.shared.play(booster == .hammer ? .hammer : .cascade, pan: pan(of: [point]))
         let swing = vfx.wield(booster.artName, at: vfxBoard.center(point), board: vfxBoard, strikes: booster == .hammer)
         if booster == .hammer {
             openingStrike = (point, swing)
@@ -739,6 +745,7 @@ final class GameScene: SKScene {
     private func showSelectionFeedback(at point: GridPoint) {
         removeSelectionFeedback()
         GameHaptics.impact(.light)
+        GameAudioManager.shared.play(.pick, pan: pan(of: [point]))
         if let node = childNode(withName: "gem-\(point.row)-\(point.column)") { pick(node, cell: boardRect.width / CGFloat(GameEngine.size)) }
         // Light from behind the raised jewel, never a ring across its face.
         let cell = boardRect.width / CGFloat(GameEngine.size)
@@ -1002,9 +1009,7 @@ final class GameScene: SKScene {
         var plan = BoardVFX.PowerPlan()
         if !activations.isEmpty {
             let powers = Set(activations.map(\.power))
-            if powers.contains(.heartlight) { GameAudioManager.shared.play(.wrappedJewel) }
-            else if powers.contains(.prism) { GameAudioManager.shared.play(.prism) }
-            else { GameAudioManager.shared.play(powers.contains(.bomb) ? .hammer : .cascade) }
+            GameAudioManager.shared.playPowers(Set(powers.map(\.rawValue)))
             GameHaptics.impact(activations.count > 1 || powers.contains(.heartlight) ? .heavy : .medium)
             plan = vfx.activate(activations, targets: targets, board: area)
         }
@@ -1063,7 +1068,7 @@ final class GameScene: SKScene {
         let tint = targets.first.flatMap { before[$0.row][$0.column] }.map { BoardVFX.tint($0.kind) } ?? BoardVFX.gold
         vfx.after(first) { [weak self] vfx in
             guard let self, generation == self.animationGeneration else { return }
-            GameAudioManager.shared.playMatch(gemCount: targets.count, cascade: opening.cascadeIndex)
+            GameAudioManager.shared.playMatch(gemCount: targets.count, cascade: opening.cascadeIndex, pan: self.pan(of: targets))
             vfx.points(score, at: vfx.centroid(centres), tint: tint, board: area)
             var feet: [Int: CGPoint] = [:]
             for point in targets { let spot = area.center(point); if spot.y < feet[point.column]?.y ?? .infinity { feet[point.column] = spot } }
@@ -1170,6 +1175,7 @@ final class GameScene: SKScene {
         configureGemNode(node, gem: gem, cell: cell)
         node.userData?["gemPower"] = gem.power.rawValue
         jewels.jolt(gem.id, squash: 11)
+        GameAudioManager.shared.play(.powerBorn, pan: pan(of: [point]))
         vfx.ring(at: node.position, tint: BoardVFX.tint(gem.kind), size: cell * 2.4, duration: 0.32)
         vfx.debris.burst(.star, at: node.position, count: 5, speed: 4...9, size: 0.24...0.38, lift: 5)
         vfx.debris.burst(.spark, at: node.position, count: 12, speed: 8...16, size: 0.35...0.65, tint: BoardVFX.gold)
@@ -1244,6 +1250,7 @@ final class GameScene: SKScene {
             wave = nil
             for jewel in dying.values { jewel.node.removeFromParent() }
             dying.removeAll()
+            GameAudioManager.shared.play(.land)
             current.finish()
         }
     }
@@ -1262,7 +1269,9 @@ final class GameScene: SKScene {
     /// Obstacles crack or break at the moment the clear next to them reaches them.
     private func strike(_ changes: [BlockerChange]) {
         guard !changes.isEmpty else { return }
-        GameAudioManager.shared.play(changes.contains { $0.remainingHitPoints == 0 } ? .blockerBreak : .blockerHit)
+        let broken = changes.first { $0.remainingHitPoints == 0 }
+        let material = broken.flatMap { blockerNodes[$0.point]?.userData?["kind"] as? String } ?? ""
+        GameAudioManager.shared.play(broken == nil ? .blockerHit : SoundDesign.event(forBroken: material), pan: pan(of: changes.map(\.point)))
         GameHaptics.impact(.light)
         animateBlockerDamage(changes)
         let cell = vfxBoard.cell

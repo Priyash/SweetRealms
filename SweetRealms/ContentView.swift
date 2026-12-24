@@ -191,7 +191,7 @@ struct ContentView: View {
                 RealmInboxPage { showingInbox = false }.environmentObject(game)
                     .presentationDetents([.large]).presentationDragIndicator(.visible)
             }
-            .fullScreenCover(isPresented: $showingCampaignMap) {
+            .fullScreenCover(isPresented: $showingCampaignMap, onDismiss: playMusicForScreen) {
                 CampaignMapView(
                     onSelectLevel: { selectedLevel in
                         showingHome = false
@@ -267,7 +267,7 @@ struct ContentView: View {
                 }
                 scene.drawBoard()
                 isShowingResult = game.status != .playing
-                GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level))
+                playMusicForScreen()
                 if launchArguments.contains("--uitesting-first-launch") {
                     tutorialCompleted = false
                     showingTutorial = true
@@ -299,11 +299,18 @@ struct ContentView: View {
                 // overlay hidden until GameScene reports that the turn settled.
                 isShowingResult = status != .playing && !scene.isTurnAnimating
             }
-            .onChange(of: game.moves) { _, _ in react(to: game.lastTurn) }
-            .onChange(of: showingHome) { _, home in if !home && !showingLevelStart { game.coachLevelStart() } }
-            .onChange(of: game.level) { _, level in
-                GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(level))
+            .onChange(of: game.moves) { old, moves in
+                react(to: game.lastTurn)
+                if moves == 5, old > 5, game.status == .playing { GameAudioManager.shared.play(.lowMoves) }
             }
+            .onChange(of: showingHome || game.moves > 5 || game.status != .playing, initial: true) { _, calm in
+                GameAudioManager.shared.follow(movesLeft: calm ? .max : game.moves, isPlaying: !calm)
+            }
+            .onChange(of: showingHome) { _, home in
+                if !home && !showingLevelStart { game.coachLevelStart() }
+                playMusicForScreen()
+            }
+            .onChange(of: game.level) { _, _ in playMusicForScreen() }
             .onChange(of: store.isPremium) { _, active in game.setPremium(active) }
             .onChange(of: store.pendingGrants, initial: true) { _, grants in
                 for grant in grants {
@@ -387,6 +394,12 @@ struct ContentView: View {
         else if result.createdPower != .none || result.cleared.count >= 4 { companionMood = .happy }
         else { return }
         companionMoment += 1
+    }
+
+    /// Home has its own theme; a level plays the score of its realm. The atlas chooses for itself.
+    private func playMusicForScreen() {
+        guard !showingCampaignMap else { return }
+        GameAudioManager.shared.startMusic(named: showingHome ? SoundDesign.homeTrack : GameAudioManager.shared.trackForCurrentLevel(game.level))
     }
 
     private var exposesVoiceOverControls: Bool {

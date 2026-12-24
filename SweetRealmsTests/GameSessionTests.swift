@@ -393,10 +393,36 @@ final class GameSessionTests: XCTestCase {
                        "A pending StoreManager replay after a crash must not duplicate wallet credit.")
 
         XCTAssertTrue(restored.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
-        XCTAssertEqual(restored.lives, 5)
+        XCTAssertEqual(restored.lives, 10, "Lives that were paid for arrive even when the hearts are already full.")
         let afterLifeGrant = makeSession(defaults: defaults)
         XCTAssertFalse(afterLifeGrant.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
-        XCTAssertEqual(afterLifeGrant.lives, 5)
+        XCTAssertEqual(afterLifeGrant.lives, 10)
+    }
+
+    func testPassHeartsSurviveTheMomentBeforeTheStoreAnswers() {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+        session.setPremium(true)
+        session.addLives(3)
+        XCTAssertEqual(session.lives, 8)
+
+        // On every launch the pass is unknown until StoreKit replies.
+        let relaunched = makeSession(defaults: defaults)
+        relaunched.setPremium(false)
+        XCTAssertEqual(relaunched.lives, 8)
+        relaunched.setPremium(true)
+        XCTAssertEqual(relaunched.lives, 8)
+    }
+
+    func testLosingAgainDoesNotRestartTheHeartCountdown() {
+        let defaults = isolatedDefaults()
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        defaults.set(3, forKey: "sr.lives")
+        defaults.set(clock.timeIntervalSince1970, forKey: "sr.life.last")
+        let session = GameSession(defaults: defaults, now: { clock }, startsLifeTimer: false)
+        session.addLives(1)
+        clock.addTimeInterval(25 * 60)
+        XCTAssertEqual(session.nextLifeSeconds, 5 * 60)
     }
 
     func testWalletStateMigratesLegacyBalancesIntoAtomicWalletSnapshot() {

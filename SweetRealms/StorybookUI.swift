@@ -57,6 +57,7 @@ struct StoryPressStyle: ButtonStyle {
                          y: configuration.isPressed && !reduceMotion ? 0.92 : 1)
             .brightness(configuration.isPressed ? 0.07 : 0)
             .animation(.spring(response: 0.24, dampingFraction: 0.48), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, isPressed in if isPressed { GameAudioManager.shared.play(.tap) } }
     }
 }
 

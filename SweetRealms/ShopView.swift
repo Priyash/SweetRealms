@@ -23,6 +23,7 @@ struct ShopView: View {
     @EnvironmentObject private var game: GameSession
     @EnvironmentObject private var consentManager: ConsentManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var rewardedAds = RewardedAdAdapter()
     @State private var stage = PageStageScene(size: CGSize(width: 390, height: 760))
@@ -52,9 +53,15 @@ struct ShopView: View {
                                 .accessibilityIdentifier("shop.note")
                         }
                     }
-                Button("Restore purchases") { Task { await store.restore() } }
-                    .font(StoryFont.label(17)).foregroundStyle(.white).frame(minHeight: 40)
-                Text("Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.")
+                HStack(spacing: 22) {
+                    Button("Restore purchases") { Task { await store.restore() } }.accessibilityIdentifier("shop.restore")
+                    page("Terms", LegalLinks.terms)
+                    page("Privacy", LegalLinks.privacy)
+                }
+                .font(StoryFont.label(17)).foregroundStyle(.white).frame(minHeight: 40)
+                Text(tab == .bundles
+                     ? "The Royal Pass is a subscription. It renews at the same price and length until you cancel, which you can do any time in your Apple Account up to 24 hours before it renews."
+                     : "Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.")
                     .font(.caption2).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
                     .padding(.horizontal, 24).padding(.bottom, 6)
             }
@@ -68,7 +75,7 @@ struct ShopView: View {
         .task { await invite() }
         .onChange(of: game.coins, initial: true) { _, coins in
             // Coins that arrive while the stall is open are poured in.
-            if let knownCoins, coins >= knownCoins + 300 { stage.shower(width: Self.art.width, coins: 26); GameHaptics.impact(.heavy) }
+            if let knownCoins, coins >= knownCoins + 300 { stage.shower(width: Self.art.width, coins: 26); GameHaptics.impact(.heavy); GameAudioManager.shared.play(.reward) }
             knownCoins = coins
         }
         .onChange(of: consentManager.canRequestAds, initial: true) { _, canRequestAds in
@@ -85,6 +92,11 @@ struct ShopView: View {
             guard !isCalm else { return }
             withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breathing = true }
         }
+    }
+
+    /// A page that opens in the browser. Nothing is shown for one that has not been published.
+    @ViewBuilder private func page(_ title: String, _ link: URL?) -> some View {
+        if let link { Button(title) { openURL(link) }.accessibilityIdentifier("shop.page.\(title.lowercased())") }
     }
 
     /// The chest hops and spills a few gems now and then, so the offer feels alive.
@@ -321,13 +333,23 @@ struct ShopView: View {
 
     @ViewBuilder private func lifeOffers(_ grid: PageGrid) -> some View {
         let unit = grid.unit, elixir = product("lives.pack")
-        offer(art: "CurrencyHeart", title: "Life Elixir", detail: "Fills up to five lives", unit: unit) {
+        offer(art: "CurrencyHeart", title: "Life Elixir", detail: "Five more lives", unit: unit) {
             Button { if let elixir { buy(elixir) } } label: { pill(480, 170, unit: unit) { money(elixir?.displayPrice, size: 84, unit: unit) }.contentShape(Capsule()) }
                 .buttonStyle(StoryPressStyle()).disabled(elixir == nil).saturation(elixir == nil ? 0.3 : 1)
                 .accessibilityLabel("Buy Life Elixir, \(elixir?.displayPrice ?? "Unavailable")")
         }
         .modifier(DealtIn(order: 0)).position(grid.point(924, 1_190))
-        offer(art: "PageGift", title: "One free life", detail: "Watch a short ad", unit: unit) {
+        if RewardedAdAdapter.isConfigured { freeLife(unit).modifier(DealtIn(order: 1)).position(grid.point(924, 1_650)) }
+        Image("NavFriends").resizable().scaledToFit().frame(width: 740 * unit).shadow(color: Color.purple.opacity(0.7), radius: 16, y: 6).offset(y: (breathing ? -8 : 8) * unit).position(grid.point(924, 2_270)).accessibilityHidden(true)
+        Text("Lives come back by themselves, too.").font(StoryFont.label(68 * unit)).foregroundStyle(.white).position(grid.point(924, 2_690))
+        #if DEBUG
+        Text("Development uses Google test ads. Replace test IDs before release.")
+            .font(.system(size: 9)).foregroundStyle(.white.opacity(0.7)).position(grid.point(924, 2_780))
+        #endif
+    }
+
+    private func freeLife(_ unit: CGFloat) -> some View {
+        offer(art: "PageGift", title: "One free life", detail: rewardedAds.isReady() ? "Watch a short ad" : "No ad to show just now", unit: unit) {
             Button { rewardedAds.showRewardedAd { Task { @MainActor in game.grantRewardedLife() } } } label: {
                 pill(480, 170, unit: unit) { Text("Watch").storyLettering(84 * unit, rim: Self.leaf) }.contentShape(Capsule())
             }
@@ -337,13 +359,6 @@ struct ShopView: View {
             .accessibilityLabel("Watch an ad for 1 life")
             .accessibilityIdentifier("shop.rewardedLife")
         }
-        .modifier(DealtIn(order: 1)).position(grid.point(924, 1_650))
-        Image("NavFriends").resizable().scaledToFit().frame(width: 740 * unit).shadow(color: Color.purple.opacity(0.7), radius: 16, y: 6).offset(y: (breathing ? -8 : 8) * unit).position(grid.point(924, 2_270)).accessibilityHidden(true)
-        Text("Lives come back by themselves, too.").font(StoryFont.label(68 * unit)).foregroundStyle(.white).position(grid.point(924, 2_690))
-        #if DEBUG
-        Text("Development uses Google test ads. Replace test IDs before release.")
-            .font(.system(size: 9)).foregroundStyle(.white.opacity(0.7)).position(grid.point(924, 2_780))
-        #endif
     }
 
     private func offer<Trade: View>(art: String, title: String, detail: String, unit: CGFloat, @ViewBuilder trade: () -> Trade) -> some View {
@@ -382,24 +397,30 @@ struct ShopView: View {
         .frame(width: 1_704 * unit, height: 988 * unit).modifier(DealtIn(order: 0)).position(grid.point(924, 1_452))
         perk("CurrencyHeart", "8 lives", "instead of 5", unit: unit).modifier(DealtIn(order: 1)).position(grid.point(504, 2_130))
         perk("CurrencyCoin", "100 coins", "daily, instead of 50", unit: unit).modifier(DealtIn(order: 2)).position(grid.point(1_344, 2_130))
+        if store.isPremium, let link = LegalLinks.manageSubscription {
+            Button { openURL(link) } label: {
+                pill(900, 210, unit: unit) { Text("Manage Pass").storyLettering(92 * unit, rim: Self.leaf) }.contentShape(Capsule())
+            }
+            .buttonStyle(StoryPressStyle()).accessibilityIdentifier("shop.pass.manage").position(grid.point(924, 2_560))
+        }
         if !store.isPremium {
             HStack(alignment: .bottom, spacing: 40 * unit) {
                 if plans.isEmpty {
-                    plan(nil, name: "Royal Pass", unit: unit) {}
+                    plan(nil, name: "Royal Pass", term: "", unit: unit) {}
                 } else {
-                    ForEach(plans) { product in plan(product.displayPrice, name: product.displayName, unit: unit) { buy(product) } }
+                    ForEach(plans) { product in plan(product.displayPrice, name: product.displayName, term: product.id.hasSuffix("yearly") ? "a year" : "a month", unit: unit) { buy(product) } }
                 }
             }
             .position(grid.point(924, 2_560))
         }
     }
 
-    private func plan(_ price: String?, name: String, unit: CGFloat, action: @escaping () -> Void) -> some View {
+    private func plan(_ price: String?, name: String, term: String, unit: CGFloat, action: @escaping () -> Void) -> some View {
         VStack(spacing: 10 * unit) {
             Text(name).pageTitle(70 * unit).minimumScaleFactor(0.6)
-            Button(action: action) { pill(720, 210, unit: unit) { money(price, size: 100, unit: unit) }.contentShape(Capsule()) }
+            Button(action: action) { pill(760, 210, unit: unit) { money(price.map { "\($0) \(term)" }, size: 92, unit: unit) }.contentShape(Capsule()) }
                 .buttonStyle(StoryPressStyle()).disabled(price == nil).saturation(price == nil ? 0.3 : 1)
-                .accessibilityLabel("Buy \(name), \(price ?? "Unavailable")")
+                .accessibilityLabel("Subscribe to \(name), \(price.map { "\($0) \(term)" } ?? "Unavailable")")
         }
     }
 

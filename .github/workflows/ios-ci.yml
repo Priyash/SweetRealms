@@ -54,17 +54,8 @@ jobs:
       - name: Test audio pack validator
         run: python3 -m unittest discover -s Tools/Audio/tests -p 'test_*.py' -v
 
-      - name: Generate and validate original realm music, ambience and gameplay SFX
-        run: |
-          python3 Tools/Audio/generate_original_audio.py
-          python3 Tools/Audio/validate_audio_pack.py --stage wav
-          for source in SweetRealms/Audio/*.wav; do
-            destination="${source%.wav}.m4a"
-            ffmpeg -hide_banner -loglevel error -y -i "$source" -vn -c:a aac -ar 22050 -b:a 128k -movflags +faststart "$destination"
-            rm "$source"
-          done
-          python3 Tools/Audio/validate_audio_pack.py --stage m4a
-          while IFS= read -r resource; do ffmpeg -v error -i "$resource" -f null -; done < <(find SweetRealms/Audio -maxdepth 1 -name '*.m4a' -print)
+      - name: Check that every sound the game asks for is in the app
+        run: python3 Tools/Audio/validate_audio_pack.py
 
       - name: Generate Xcode project
         run: xcodegen generate

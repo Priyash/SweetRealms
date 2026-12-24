@@ -102,6 +102,7 @@ struct CampaignMapView: View {
                                     .padding(.trailing, 6)
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
                             }
+                            if beyondTheAtlas { beyondButton }
                             playButton
                             RealmDock(
                                 prefix: "atlas.dock",
@@ -143,9 +144,6 @@ struct CampaignMapView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("campaign.map")
         .onAppear(perform: prepareScene)
-        .onDisappear {
-            GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(game.level))
-        }
     }
 
     /// Music, ambience and a title follow the traveller into each realm.
@@ -321,6 +319,24 @@ struct CampaignMapView: View {
                 .padding(.top, -70)
                 .allowsHitTesting(false)
         }
+    }
+
+    /// The painted road ends at level 30, but the levels go on. Someone who came back to replay
+    /// an earlier one needs a way to return to the furthest they have reached.
+    private var beyondTheAtlas: Bool { game.highestUnlockedLevel > 30 && game.level != game.highestUnlockedLevel }
+
+    private var beyondButton: some View {
+        Button {
+            GameAudioManager.shared.play(.levelLaunch)
+            onSelectLevel(game.highestUnlockedLevel)
+        } label: {
+            Text("Return to level \(game.highestUnlockedLevel)").storyLettering(14)
+                .padding(.horizontal, 22).frame(height: 44)
+                .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityIdentifier("atlas.beyond")
     }
 
     private var playButton: some View {

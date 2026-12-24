@@ -111,6 +111,9 @@ struct GameSettingsOverlay: View {
             .accessibilityHidden(page != nil)
             if let page { subpage(page) }
         }
+        .alert("Purchases", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
+            Button("OK") { store.message = nil }
+        } message: { Text(store.message ?? "") }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.screen")
@@ -176,6 +179,15 @@ struct GameSettingsOverlay: View {
             StoryButton(title: "Privacy Options", icon: "KitIconHelp", identifier: "privacy.options.open", style: .tan, height: 50) {
                 Task { await consentManager.presentPrivacyOptionsForm() }
             }
+        }
+        if let link = LegalLinks.support {
+            StoryButton(title: "Get Support", icon: "KitIconHelp", identifier: "settings.support", style: .tan, height: 50) { openURL(link) }
+        }
+        if let link = LegalLinks.privacy {
+            StoryButton(title: "Privacy Policy", icon: "KitIconHelp", identifier: "settings.privacy", style: .tan, height: 50) { openURL(link) }
+        }
+        if let link = LegalLinks.terms {
+            StoryButton(title: "Terms of Use", icon: "KitIconHelp", identifier: "settings.terms", style: .tan, height: 50) { openURL(link) }
         }
         footnote("Your progress, coins and preferences are stored on this device.")
     }

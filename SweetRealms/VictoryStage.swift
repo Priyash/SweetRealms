@@ -650,6 +650,7 @@ struct VictoryPage: View {
         scene.onRibbon = { ribbonOpen = true }
         scene.onCoin = { count in
             withAnimation(isCalm ? nil : .spring(response: 0.22, dampingFraction: 0.5)) { coinsIn = count }
+            if !isCalm { GameAudioManager.shared.play(.coin) }
             if !isCalm, count % 2 == 0 { GameHaptics.impact(.light) }
         }
         scene.present(.forRealm(realm), stars: game.lastVictoryStars,

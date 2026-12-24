@@ -89,7 +89,7 @@ final class GameSession: ObservableObject {
         let walletState = defaults.data(forKey: Self.walletStateKey)
             .flatMap { try? JSONDecoder().decode(WalletState.self, from: $0) }
         coins = (walletState?.coins ?? defaults.integer(forKey: "sr.coins")).clamped(to: 0...999999)
-        lives = min(8, max(0, walletState?.lives ?? (defaults.object(forKey: "sr.lives") as? Int ?? 5)))
+        lives = min(99, max(0, walletState?.lives ?? (defaults.object(forKey: "sr.lives") as? Int ?? 5)))
         appliedPurchaseTransactionIDs = walletState?.appliedPurchaseTransactionIDs ?? []
         bestScore = defaults.integer(forKey: "sr.best")
         let decodedSave = defaults.data(forKey: Self.activeLevelSaveKey)
@@ -340,7 +340,7 @@ final class GameSession: ObservableObject {
         coins -= continueCost
         continuesUsed += 1
         defaults.set(continuesUsed, forKey: Self.continuesKey)
-        lives = min(maxLives, lives + 1)
+        lives = max(lives, min(maxLives, lives + 1))
         defaults.set([level, max(0, lossStreak(on: level) - 1)], forKey: Self.lossStreakKey)
         moves += Self.continueMoves
         status = .playing
@@ -438,7 +438,7 @@ final class GameSession: ObservableObject {
         if restartCostsLife {
             guard lives > 1 else { toast = "Keep going — this is your last life"; return }
             lives -= 1
-            if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
+            if lives == maxLives - 1 { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
             persistWalletState()
         }
         beginLevel()
@@ -473,7 +473,8 @@ final class GameSession: ObservableObject {
               !appliedPurchaseTransactionIDs.contains(transactionID) else { return false }
         appliedPurchaseTransactionIDs.insert(transactionID)
         coins = min(999999, max(0, coins + max(0, coinAmount)))
-        lives = min(maxLives, lives + max(0, lifeAmount))
+        // Lives that were paid for always arrive, even on top of a full row of hearts.
+        lives = min(99, lives + max(0, lifeAmount))
         persistWalletState()
         return true
     }
@@ -481,15 +482,13 @@ final class GameSession: ObservableObject {
     func grantRewardedLife() { addLives(1); toast = "A life has been restored!" }
 
     func addLives(_ amount: Int) {
-        lives = min(maxLives, lives + max(0, amount))
-        if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
+        lives = max(lives, min(maxLives, lives + max(0, amount)))
         persistWalletState()
     }
 
     func setPremium(_ enabled: Bool) {
+        // Hearts already earned are never taken away: the pass is only confirmed a moment after launch.
         isPremium = enabled
-        lives = min(maxLives, lives)
-        persistWalletState()
     }
 
     #if DEBUG
@@ -650,7 +649,7 @@ final class GameSession: ObservableObject {
             lives = max(0, lives - 1)
             defaults.set([level, lossStreak(on: level) + 1], forKey: Self.lossStreakKey)
             recordAttempt()
-            if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
+            if lives == maxLives - 1 { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
             persistWalletState()
         }
         persistProgress()

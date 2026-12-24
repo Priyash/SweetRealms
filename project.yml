@@ -19,11 +19,19 @@ settings:
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
+    SWEETREALMS_PRIVACY_POLICY_URL: "https://github.com/Priyash/SweetRealms/blob/main/Docs/AppStore/PRIVACY_POLICY.md"
+    SWEETREALMS_SUPPORT_URL: "https://github.com/Priyash/SweetRealms/issues"
+    SWEETREALMS_REWARDED_AD_UNIT_ID: ""
+    # Your Apple Developer team. Leave it empty to choose the team in Xcode instead.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
   configs:
     debug:
       GAD_APPLICATION_IDENTIFIER: "ca-app-pub-3940256099942544~1458002511"
     release:
       GAD_APPLICATION_IDENTIFIER: ""
+fileGroups:
+  - SweetRealms.storekit
 targets:
   SweetRealms:
     type: application
@@ -86,6 +94,12 @@ schemes:
         SweetRealms: all
         SweetRealmsTests: [test]
         SweetRealmsUITests: [test]
+    run:
+      config: Debug
+      # Lets the shop be tried in the simulator before the products exist in App Store Connect.
+      storeKitConfiguration: SweetRealms.storekit
+    archive:
+      config: Release
     test:
       targets:
         - SweetRealmsTests

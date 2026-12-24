@@ -55,6 +55,10 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 - The current iOS CI workflow runs on pushes to `main`, pull requests to `main`, or manual dispatch. Do not open a PR just to trigger CI because the user explicitly prohibited PR creation. Find a non-PR validation route or wait for explicit approval.
 - Do not merge, create a PR, or push to `main` without the user's explicit instruction.
 
+## Web prototype (24 December)
+
+`ui-kit/` is a React + Tailwind version of every screen, matched to the approved Home and gameplay pictures, with `DESIGN_SPEC.md`. The iOS app is not changed by it. The look the owner wants in Swift is the one shown there: gel candies on a dark stepped tray, painted fox characters on a bending mesh, painted panels with live text.
+
 ## Next steps
 
 1. Run the iOS CI workflow on this branch and fix whatever the real SDK reports.

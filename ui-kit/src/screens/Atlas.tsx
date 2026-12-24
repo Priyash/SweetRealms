@@ -1,0 +1,57 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { url } from '../art'
+import { MeshArt } from '../fx/MeshArt'
+import { fx } from '../fx/particles'
+import { CreamCard, GlossyButton, Medallion, Ribbon, RoundButton, StarRating, goldRim } from '../kit'
+import { stageOf, useStage } from '../kit/stage'
+import { play } from '../sound'
+import { useGame, type Screen } from '../state'
+import { TopBar } from './Home'
+
+const U = 390 / 440, TOP = 2200
+const REALMS = [
+  { id: 'emerald', name: 'Emerald Vale', base: 0, H: 1345, s: 440 / 760, ox: 190, land: 235, far: -190, fh: 834, plate: ['#3fae5a', '#0f5b34'], nodes: [[530, 1140], [384, 1030], [478, 930], [555, 842], [690, 772], [738, 658], [600, 612], [694, 553], [794, 526], [882, 466]] },
+  { id: 'crystal', name: 'Crystal Aurora', base: 690, H: 1136.8, s: 440 / 707, ox: 0, land: 383.6, far: -226.8, fh: 907.2, plate: ['#6d7cf0', '#2a2a9a'], nodes: [[222, 1072], [252, 964], [392, 932], [520, 868], [470, 789], [362, 754], [322, 682], [426, 632], [529, 575], [430, 535]] },
+  { id: 'celestial', name: 'Celestial Throne', base: 1390, H: 1136.8, s: 440 / 705.6, ox: 0, land: 278.6, far: -162.4, fh: 756, plate: ['#f0b24a', '#9a4a9a'], nodes: [[172, 1075], [290, 995], [432, 948], [548, 868], [420, 775], [306, 722], [228, 655], [345, 585], [450, 515], [556, 400]] },
+] as const
+export const FIRST = 25
+export function Atlas({ go }: { go: (s: Screen) => void }) {
+  const { s, set } = useGame(), { h } = useStage(), box = useRef<HTMLDivElement>(null), fars = useRef<(HTMLImageElement | null)[]>([]), [realm, setRealm] = useState(0), [pick, setPick] = useState<number | null>(null), pad = 120, full = TOP * U + pad
+  const nodes = useMemo(() => REALMS.flatMap((R, ri) => R.nodes.map(([x, y], i) => ({ n: FIRST + ri * 10 + i, x: (x - R.ox) * R.s * U, y: (TOP - (R.base + (R.H - y) * R.s)) * U, z: (74 - i * 2.4) * U }))), [])
+  const here = nodes.find(n => n.n === s.currentLevel) ?? nodes[0]
+  const camera = () => { const b = box.current; if (!b) return; const mid = b.scrollTop + h / 2; fars.current.forEach((f, i) => { if (f) { const R = REALMS[i], c = (TOP - (R.base + (R.H - R.far) * R.s) + R.fh * R.s / 2) * U; f.style.transform = `translate3d(0,${Math.max(-46, Math.min(46, (mid - c) * .15))}px,0) scale(1.06)` } }); const w = TOP - mid / U; setRealm(w > 1390 ? 2 : w > 690 ? 1 : 0) }
+  const jump = (smooth = true) => box.current?.scrollTo({ top: here.y - h * .56, behavior: smooth ? 'smooth' : 'auto' })
+  useEffect(() => { fx.clear(); fx.ambient = 'petals'; jump(false); camera() }, []) // eslint-disable-line
+  const R = REALMS[realm]
+  return <div className="absolute inset-0 overflow-hidden bg-[#3a2a7a]">
+    <div ref={box} onScroll={camera} className="no-bar absolute inset-0 overflow-y-scroll overflow-x-hidden"><div className="relative" style={{ height: full, background: 'linear-gradient(180deg,#5a4ac0,#e3b8e6 14%,#f0c9d8 26%,#3a3aa6 38%,#5a48c0 56%,#3f8fae 68%,#2a6a6a 100%)' }}>
+      {REALMS.map((r, i) => <img key={r.id} ref={e => { fars.current[i] = e }} src={url('f_' + r.id)} alt="" draggable={false} className="absolute left-0 w-full" style={{ top: (TOP - (r.base + (r.H - r.far) * r.s)) * U, height: r.fh * r.s * U, willChange: 'transform', WebkitMaskImage: 'linear-gradient(180deg,transparent,#000 24%,#000 78%,transparent)', maskImage: 'linear-gradient(180deg,transparent,#000 24%,#000 78%,transparent)' }} />)}
+      {REALMS.map(r => <img key={r.id} src={url('l_' + r.id)} alt="" draggable={false} className="absolute left-0 w-full" style={{ top: (TOP - (r.base + (r.H - r.land) * r.s)) * U, height: (r.H - r.land) * r.s * U }} />)}
+      {[690, 1390].map((y, i) => <div key={y} className="absolute inset-x-0" style={{ top: (TOP - y) * U - 80, height: 160 }}><div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 50%,${i ? 'rgba(255,224,236,.95)' : 'rgba(222,214,255,.92)'},transparent 72%)` }} />{[0, 1, 2, 3].map(k => <img key={k} src={url('cloud' + (k % 3 + 1))} alt="" className="absolute w-[290px]" style={{ left: k * 95 - 90, top: 14 + (k % 2) * 34, animation: `drift ${11 + k * 2}s ease-in-out infinite alternate` }} />)}</div>)}
+      <div className="absolute inset-x-0 bottom-0" style={{ height: pad + 30, background: 'linear-gradient(0deg,#12243a 60%,transparent)' }} />
+      {nodes.map(({ n, x, y, z }) => { const cur = n === s.currentLevel, done = n < s.currentLevel, w = cur ? z * 1.36 : z
+        return <button key={n} aria-label={`Level ${n}${done ? ', completed' : cur ? ', current' : ', locked'}`} onClick={() => { play.tap(); if (n <= s.currentLevel) setPick(n); else { play.nope(); const b = box.current!; fx.sparks(x, y - b.scrollTop, '#c9c4e8', 6, .6) } }} className="press absolute" style={{ left: x - w / 2, top: y - w * .5, width: w, height: w * .84, zIndex: cur ? 5 : 2 }}>
+          {cur && <><span className="halo absolute -inset-[34%]" style={{ animation: 'pulsebig 1.4s infinite' }} /><span className="absolute inset-[2%] rounded-[50%] border-[3px] border-[#fff3b0]" style={{ animation: 'ripple 1.8s ease-out infinite' }} /></>}
+          <img src={url(cur ? 'n_current' : done ? 'n_done' : 'n_lock')} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain" style={{ clipPath: done || cur ? 'polygon(0 0,100% 0,100% 60%,82% 76%,50% 82%,18% 76%,0 60%)' : undefined, filter: 'drop-shadow(0 4px 3px rgba(20,6,40,.6))', animation: cur ? 'breathe 1.4s infinite' : undefined }} />
+          {(done || cur) && <b className="t-title absolute inset-x-0 text-center leading-none" style={{ top: cur ? '20%' : '19%', fontSize: w * .36 }}>{n}</b>}
+          {!done && !cur && <b className="t-title absolute inset-x-0 -bottom-[7px] text-center text-[14px] leading-none">{n}</b>}
+          {done && <span className="absolute inset-x-0 bottom-[2%] flex justify-center" style={{ marginInline: -4 }}>{[0, 1, 2].map(i => <img key={i} src={url('star')} alt="" className="-mx-[1px]" style={{ width: w * .34, transform: `translateY(${i === 1 ? 3 : 0}px)`, filter: i < (s.stars[n] ?? 0) ? 'drop-shadow(0 1px 1px #5a2a0a)' : 'grayscale(1) brightness(.5)' }} />)}</span>}
+        </button> })}
+      {nodes.filter(q => q.n % 5 === 3).map(q => <img key={q.n} src={url('i_chest')} alt="" className="absolute w-[58px]" style={{ left: q.x > 195 ? q.x - 122 : q.x + 62, top: q.y - 44, filter: 'drop-shadow(0 4px 3px rgba(20,6,40,.6))', animation: 'bob 3.4s infinite' }} />)}
+      <div className="absolute z-[6]" style={{ left: here.x > 195 ? here.x - 158 : here.x + 14, top: here.y - 118, width: 142, height: 122, transition: 'all 1s' }}><MeshArt rig="wizard" width={142} grid={22} style={{ filter: 'drop-shadow(0 6px 5px rgba(20,4,40,.55))' }} /></div>
+    </div></div>
+    <style>{'@keyframes ripple{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.9);opacity:0}}'}</style>
+    <div className="pointer-events-none absolute inset-x-0 top-0 h-[112px]" style={{ background: 'linear-gradient(180deg,#1c0b3acc 30%,transparent)' }} /><TopBar go={go} />
+    <div className="pointer-events-none absolute left-1/2 top-[92px] z-20 -translate-x-1/2"><Ribbon width={236} size={40}>Realm Atlas</Ribbon></div>
+    {[['left-[8px]', [['calendar', 'Events', 'events', true], ['i_gift', 'Rewards', 'events', false]]], ['right-[8px]', [['quests', 'Album', 'collections', false], ['s_chest', 'Shop', 'shop', false]]]].map(([side, list]) => <div key={side as string} className={`absolute top-[196px] z-20 flex flex-col gap-4 ${side}`}>{(list as [string, string, Screen, boolean][]).map(([a, l, to, b], i) => <SideButton key={l} art={a} label={l} badge={b} i={i} onClick={() => go(to)} />)}</div>)}
+    <div className="absolute inset-x-0 bottom-0 z-20 h-[128px]" style={{ background: 'linear-gradient(0deg,#160a30 30%,transparent)' }} />
+    <div className="absolute inset-x-[10px] bottom-[22px] z-30 flex items-center gap-[8px]"><RoundButton kind="back" size={50} onClick={() => go('home')} label="Home" />
+      <button onClick={() => jump()} className="press relative h-[66px] flex-1 rounded-[22px] p-[4px]" style={{ background: goldRim, boxShadow: '0 5px 8px rgba(14,2,30,.6)' }}><span className="relative grid h-full place-items-center overflow-hidden rounded-[18px]" style={{ background: `linear-gradient(180deg,${R.plate[0]},${R.plate[1]})`, transition: 'background .6s' }}><span className="absolute inset-x-3 top-[3px] h-[36%] rounded-full bg-white/25" /><span className="relative text-center leading-none"><b className="t-title block text-[25px] leading-none">{R.name}</b><span className="t-title text-[16px]">Chapter {realm + 3} · {FIRST + realm * 10} to {FIRST + 9 + realm * 10}</span></span></span></button>
+      <GlossyButton size="lg" sheen onClick={() => setPick(s.currentLevel)} label={`Play level ${s.currentLevel}`} style={{ animation: 'breathe 1.8s infinite' }}><svg viewBox="0 0 24 24" className="h-[30px] w-[24px]"><path d="M4 2.5v19L22 12z" fill="#ffd95e" stroke="#7a3a0c" strokeWidth="1.6" strokeLinejoin="round" /></svg>Play</GlossyButton></div>
+    {pick && <div className="absolute inset-0 z-40 grid place-items-center bg-[#12041fcc]" style={{ animation: 'fadein .2s' }}><div className="relative w-[330px]" style={{ animation: 'popin .45s both' }}><div className="absolute -left-[30px] -top-[62px] z-10"><Ribbon width={390} size={36}>{`Level ${pick}`}</Ribbon></div><RoundButton kind="close" size={48} className="absolute -right-[12px] -top-[34px] z-20" onClick={() => setPick(null)} />
+      <CreamCard className="px-6 pb-6 pt-[82px]" style={{ borderRadius: 30, boxShadow: 'inset 0 2px 0 #fff,0 0 0 5px #f0b545,0 0 0 7px #a75d18,0 14px 22px rgba(10,2,30,.6)' }}><StarRating value={pick < s.currentLevel ? s.stars[pick] ?? 0 : 0} size={64} /><p className="t-ink mt-3 text-center text-[20px]">Collect</p><div className="mt-1 flex justify-center gap-6">{[['g_heart', 24], ['g_leaf', 18], ['g_flower', 12]].map(([a, n]) => <span key={a} className="t-ink flex flex-col items-center text-[23px] leading-none"><img src={url(a as string)} alt="" className="h-[50px]" />{n}</span>)}</div>
+        <GlossyButton size="lg" wide sheen className="mt-5" onClick={() => { set(a => ({ run: a.run + 1 })); setTimeout(() => go('play'), 160) }}>{pick < s.currentLevel ? 'Replay' : 'Play'}</GlossyButton></CreamCard></div></div>}
+  </div>
+}
+function SideButton({ art, label, badge, i, onClick }: { art: string; label: string; badge?: boolean; i: number; onClick: () => void }) { return <button onClick={() => { play.tap(); onClick() }} className="press relative h-[66px] w-[62px]" style={{ animation: `dealt .5s ${.2 + i * .1}s both` }} aria-label={label}><span className="absolute inset-x-0 top-0 h-[56px] rounded-[18px] p-[3px]" style={{ background: goldRim, boxShadow: '0 4px 6px rgba(20,4,40,.55)' }}><span className="grid h-full place-items-center rounded-[15px]" style={{ background: 'radial-gradient(circle at 50% 30%,#c257d8,#7a259a 60%,#4a1170)' }}><img src={url(art)} alt="" className="h-[40px] w-[44px] object-contain" style={{ filter: 'drop-shadow(0 2px 2px rgba(20,4,40,.6))', animation: badge ? 'wob 1.6s infinite' : undefined }} /></span></span><b className="t-title absolute inset-x-[-6px] bottom-0 text-center text-[15px] leading-none">{label}</b>{badge && <b className="t-title absolute -right-[5px] -top-[5px] grid h-[23px] w-[23px] place-items-center rounded-full bg-ruby text-[16px] leading-none" style={{ boxShadow: '0 0 0 2px #ffe9d2', animation: 'pulsebig 1.2s infinite' }}>!</b>}</button> }
+void Medallion; void stageOf

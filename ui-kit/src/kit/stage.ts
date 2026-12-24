@@ -1,0 +1,9 @@
+/** The kit is drawn on a 390-point-wide stage that is scaled to fit; these helpers turn DOM boxes into stage points. */
+import { createContext, useContext, useEffect, useState } from 'react'
+export const StageCtx = createContext({ h: 844, scale: 1 }); export const useStage = () => useContext(StageCtx)
+export const stageOf = (el: Element | null, fx = .5, fy = .5) => { const root = document.getElementById('stage')!, r = root.getBoundingClientRect(), k = r.width / 390, b = (el ?? root).getBoundingClientRect(); return { x: (b.left + b.width * fx - r.left) / k, y: (b.top + b.height * fy - r.top) / k } }
+export function useNow(every = 1000) { const [n, set] = useState(Date.now()); useEffect(() => { const i = setInterval(() => set(Date.now()), every); return () => clearInterval(i) }, [every]); return n }
+export const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}:${String(s % 60).padStart(2, '0')}` }
+export const long = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), p = (n: number) => String(n).padStart(2, '0'); return `${Math.floor(s / 86400)}d ${p(Math.floor(s % 86400 / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}` }
+export function useCount(to: number, ms = 700) { const [v, set] = useState(to); useEffect(() => { let raf = 0; const from = v, t0 = performance.now(); if (from === to) return; const f = (n: number) => { const t = Math.min(1, (n - t0) / ms), e = 1 - (1 - t) ** 3; set(Math.round(from + (to - from) * e)); if (t < 1) raf = requestAnimationFrame(f) }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf) }, [to]); return v } // eslint-disable-line
+export const num = (n: number) => n.toLocaleString('en-US')

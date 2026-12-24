@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "BoardPanel.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

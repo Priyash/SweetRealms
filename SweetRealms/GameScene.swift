@@ -120,7 +120,7 @@ final class GameScene: SKScene {
             renderedGeometrySize = .zero
             return
         }
-        // The painted frame extends 3.5% beyond the playable grid on every side.
+        // The outline and its glow reach 6% beyond the playable grid on every side.
         let side = max(0, min(size.width, size.height) / 1.12)
         let cell = side / CGFloat(GameEngine.size)
         boardRect = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
@@ -137,7 +137,7 @@ final class GameScene: SKScene {
         if geometryChanged {
             boardBackgroundNode?.removeFromParent()
 
-            let surface = SKSpriteNode(texture: RealmArt.texture("BoardSurface"))
+            let surface = SKSpriteNode(texture: RealmArt.texture(GameArt.board.rawValue))
             surface.size = CGSize(width: side * 1.12, height: side * 1.12)
             surface.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
             surface.zPosition = -3

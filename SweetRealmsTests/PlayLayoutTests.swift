@@ -21,40 +21,40 @@ final class PlayLayoutTests: XCTestCase {
         for (name, size) in phones {
             let layout = PlayLayout(size: size)
             XCTAssertEqual(layout.header + layout.stage + layout.tray, size.height, accuracy: 0.01, name)
-            XCTAssertTrue((0.12...0.17).contains(layout.header / size.height), "\(name): header \(layout.header / size.height)")
-            XCTAssertTrue((0.13...0.155).contains(layout.tray / size.height), "\(name): ledge \(layout.tray / size.height)")
-            XCTAssertTrue((0.65...0.75).contains(layout.stage / size.height), "\(name): stage \(layout.stage / size.height)")
+            XCTAssertTrue((0.12...0.18).contains(layout.header / size.height), "\(name): header \(layout.header / size.height)")
+            XCTAssertTrue((0.12...0.155).contains(layout.tray / size.height), "\(name): dock \(layout.tray / size.height)")
+            XCTAssertTrue((0.64...0.75).contains(layout.stage / size.height), "\(name): stage \(layout.stage / size.height)")
         }
     }
 
-    func testBoardIsAsWideAsItMayBeAndTheBeamFitsAboveIt() {
+    func testBoardIsAsWideAsItMayBeAndInTheMiddle() {
         for (name, size) in phones {
             let layout = PlayLayout(size: size)
-            if name.contains("SE") { XCTAssertGreaterThan(layout.board, 325, name) }
-            else { XCTAssertEqual(layout.board, size.width - PlayLayout.edge * 2, accuracy: 0.01, "\(name) should use the full width between the edge gestures") }
-            XCTAssertGreaterThanOrEqual(layout.beamRise - layout.beam / 2, 0, "\(name): the beam must not cover the board")
-            XCTAssertLessThanOrEqual(layout.beamRise + layout.beam / 2, layout.gap, "\(name): the beam must not meet the header")
+            XCTAssertEqual(layout.board, size.width - 8, accuracy: 0.01, "\(name) should use the full width")
+            XCTAssertEqual(layout.boardFrame.midY, layout.header + layout.stage / 2, accuracy: 0.01, name)
+            XCTAssertGreaterThanOrEqual(layout.gap, name.contains("SE") ? 25 : 36, "\(name): the Surge meter fits between header and board")
+            XCTAssertLessThanOrEqual(layout.headerWidth, size.width - 8, name)
+            // A cell is 1 / 8.96 of the art and must stay easy to hit.
+            XCTAssertGreaterThanOrEqual(layout.board / 8.96, 40, name)
         }
     }
 
-    func testBoostersKeepAComfortableTargetAndStandOnTheLedge() {
+    func testDockKeepsComfortableTargets() {
         for (name, size) in phones {
             let layout = PlayLayout(size: size)
             XCTAssertGreaterThanOrEqual(layout.medallion, 60, name)
-            XCTAssertLessThanOrEqual(layout.medallion, layout.boosterCell, name)
-            XCTAssertLessThanOrEqual(4 + layout.medallion + 16, layout.tray, "\(name): the price fits under the booster")
-            XCTAssertLessThan(layout.ledgeTop, 4 + layout.medallion, name)
-            // The art must reach the bottom edge of the screen, past the 34-point Home Indicator area.
-            let ledge = layout.width * 1.02 * PlayLayout.ledgeArt.height / PlayLayout.ledgeArt.width
-            XCTAssertGreaterThanOrEqual(layout.ledgeTop + ledge, layout.tray + 34, name)
+            XCTAssertGreaterThanOrEqual(layout.menuSide, GameTheme.target, name)
+            XCTAssertLessThan(layout.medallion, layout.boosterCell, name)
+            XCTAssertLessThanOrEqual(layout.medallion + 8, layout.tray, name)
+            XCTAssertLessThanOrEqual(layout.boosterCell * (CGFloat(PlayLayout.boostersAcross) + 0.86), size.width - GameTheme.edge * 2 + 0.01, "\(name): menu and four boosters fit side by side")
         }
     }
 
     func testLargeWindowsStayInsideTheirBounds() {
         for size in tablets {
             let layout = PlayLayout(size: size)
-            XCTAssertLessThanOrEqual(layout.board, size.width)
-            XCTAssertLessThanOrEqual(layout.beam, layout.gap)
+            XCTAssertLessThanOrEqual(layout.board, min(size.width, layout.stage))
+            XCTAssertLessThanOrEqual(layout.headerWidth, size.width)
         }
     }
 }

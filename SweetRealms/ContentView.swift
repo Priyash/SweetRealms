@@ -38,16 +38,13 @@ struct ContentView: View {
         !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--uitesting-home", "--uitesting-campaign-progress"])
     @State private var settingsOpenedFromHome = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
+    @State private var backdrop = EnchantedBackdropScene(size: CGSize(width: 393, height: 852))
 
     var body: some View {
         GeometryReader { viewport in
             let layout = PlayLayout(size: viewport.size)
             ZStack {
-                if !showingHome { RealmStage(realm: activeRealm) }
-                LinearGradient(colors: [StoryPalette.night.opacity(0.30), StoryPalette.night.opacity(0.12), StoryPalette.night.opacity(0.46)],
-                               startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+                if !showingHome { EnchantedBackdrop(scene: backdrop, realm: activeRealm, board: layout.boardFrame) }
                 // Header, board and ledge share the safe area. Nothing scrolls, so every swipe is a move.
                 VStack(spacing: 0) {
                     PlayHeader(game: game, layout: layout, realm: activeRealm, mood: companionMood, moment: companionMoment, onHint: showHint)
@@ -56,11 +53,12 @@ struct ContentView: View {
                     ZStack {
                         board
                             .frame(width: layout.board, height: layout.board)
-                        PlayBeam(game: game, layout: layout, isCelebrating: rareReward != nil, onPause: presentGameMenu)
-                            .offset(y: -layout.board / 2 - layout.beamRise)
+                        SurgeMeter(game: game, isCelebrating: rareReward != nil)
+                            .frame(width: layout.width * 0.62, height: 32)
+                            .offset(y: -(layout.board + layout.gap) / 2 + layout.board * 0.012)
                     }
                     .frame(width: layout.width, height: layout.stage)
-                    BoosterTray(game: game, layout: layout, onUse: activate)
+                    BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu)
                         .zIndex(1)
                 }
                 .frame(width: viewport.size.width, height: viewport.size.height)
@@ -381,6 +379,8 @@ struct ContentView: View {
 
     private func react(to result: TurnResult?) {
         guard let result, result.isValid else { return }
+        // The realm lights up with the board.
+        if !result.rareRewards.isEmpty { backdrop.pulse(1) } else if result.cascades >= 3 || result.powerChain > 1 { backdrop.pulse(0.6) } else if result.createdPower != .none { backdrop.pulse(0.3) }
         if !result.rareRewards.isEmpty { companionMood = result.rareRewards.contains { $0.kind == .heartlightJewel } && result.rareRewards.count == 1 ? .surprised : .cheer }
         else if result.cascades >= 3 || result.powerChain > 0 { companionMood = .cheer }
         else if game.moves <= 5 && game.status == .playing { companionMood = .worried }
@@ -438,7 +438,6 @@ struct ContentView: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.width)
-            .clipShape(RoundedRectangle(cornerRadius: 25))
             .accessibilityElement(children: exposesVoiceOverControls ? .contain : .ignore)
             .accessibilityLabel("Match-three game board")
             .accessibilityHint(exposesVoiceOverControls

@@ -131,6 +131,7 @@ struct ContentView: View {
                     .environmentObject(game)
                     .environmentObject(gameCenter)
                     .environmentObject(cloud)
+                    .accessibilityHidden(showingSettings || showingLevelStart)
                     .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 1.25).combined(with: .opacity)))
                     .zIndex(15)
                 }

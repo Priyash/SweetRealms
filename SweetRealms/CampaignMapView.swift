@@ -226,7 +226,7 @@ struct CampaignMapView: View {
     }
 
     private func focusCurrentLevel(_ proxy: ScrollViewProxy, animated: Bool) {
-        let target = "campaign.level.\(journey.levels.lowerBound + place - 1)"
+        let target = place
         let anchor: UnitPoint = place <= 2 ? .bottom : .center
         DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0 : 0.05)) {
             if animated {
@@ -285,7 +285,8 @@ struct CampaignMapView: View {
         .disabled(!unlocked)
         .accessibilityLabel(unlocked ? "Level \(level), \(definition.name)\(details)" : "Level \(level), locked")
         .accessibilityIdentifier("campaign.level.\(level)")
-        .id("campaign.level.\(level)")
+        // Places keep their identity when the journey changes, so the map can always find them.
+        .id(place)
         .position(screenPoint(AtlasWorld.position(of: place), scale: scale))
     }
 

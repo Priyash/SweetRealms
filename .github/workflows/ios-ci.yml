@@ -60,6 +60,22 @@ jobs:
           plutil -p "$APP/Info.plist" | grep -E "CFBundle(Identifier|ShortVersion|Version)|GADApplication|SweetRealms|UILaunch|Encryption"
           ls "$APP" | grep -cE "\.(wav|m4a)$"
 
+      - name: Build the version for trying on an iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build -project SweetRealms.xcodeproj -scheme "SweetRealms Play" -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO | tee build-play.log | grep -E "error:|BUILD" || { grep -E "error:|fatal" build-play.log | sort -u | head -40; exit 1; }
+          xcrun assetutil --info build/SweetRealms.xcarchive/Products/Applications/SweetRealms.app/Assets.car > assets.json
+          python3 - <<'PY'
+          import json, collections
+          total = collections.Counter(); biggest = []
+          for item in json.load(open("assets.json"))[1:]:
+              size = item.get("SizeOnDisk", 0); total[(item.get("AssetType"), item.get("Compression"))] += size; biggest.append((size, item.get("Name") or item.get("RenditionName"), item.get("Compression"), item.get("PixelWidth"), item.get("PixelHeight")))
+          for key, size in total.most_common(12): print("ASSETS", round(size / 1e6, 1), "MB", *key)
+          for entry in sorted(biggest, key=lambda e: -e[0])[:45]: print("BIG", round(entry[0] / 1e6, 2), *entry[1:])
+          PY
+          du -sh build/SweetRealms.xcarchive/Products/Applications/SweetRealms.app/* | sort -rh | head -12
+
       - name: Keep the build log
         if: always()
         uses: actions/upload-artifact@v4
@@ -184,12 +200,12 @@ jobs:
             exit 1
           fi
           APP_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
-          if [ "$APP_BUNDLE_ID" != "com.priyash.sweetrealms" ]; then
+          if [ "$APP_BUNDLE_ID" != "com.priyash.sweetrealms.dev" ]; then
             echo "Unexpected app bundle identifier: $APP_BUNDLE_ID ($APP_PATH)"
             exit 1
           fi
           echo "Installing $APP_PATH on $SIMULATOR_NAME ($DEVICE_ID)"
           xcrun simctl install "$DEVICE_ID" "$APP_PATH"
-          xcrun simctl launch "$DEVICE_ID" com.priyash.sweetrealms
+          xcrun simctl launch "$DEVICE_ID" com.priyash.sweetrealms.dev
           sleep 5
-          xcrun simctl terminate "$DEVICE_ID" com.priyash.sweetrealms
+          xcrun simctl terminate "$DEVICE_ID" com.priyash.sweetrealms.dev

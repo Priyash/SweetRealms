@@ -34,6 +34,48 @@ jobs:
       - name: Enforce portrait geometry and recorded sign-off
         run: python3 Tools/Assets/validate_realm_environment_art.py --strict --github-summary
 
+  compile:
+    # Finds code errors quickly, and proves that the App Store (Release) form of the app builds too.
+    name: Compile for iPhone
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate Xcode project
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build the app and its tests (Debug)
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project SweetRealms.xcodeproj -scheme SweetRealms \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO | tee build-debug.log | grep -E "error:|warning: .*SweetRealms/|BUILD|TEST BUILD" || { grep -E "error:|fatal" build-debug.log | sort -u | head -80; exit 1; }
+
+      - name: Build for the App Store (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project SweetRealms.xcodeproj -scheme SweetRealms \
+            -destination 'generic/platform=iOS' -archivePath build/SweetRealms.xcarchive -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO | tee build-release.log | grep -E "error:|ARCHIVE" || { grep -E "error:|fatal" build-release.log | sort -u | head -80; exit 1; }
+          APP="$(find build/SweetRealms.xcarchive/Products -maxdepth 3 -name '*.app' -print -quit)"
+          du -sh "$APP"
+          plutil -p "$APP/Info.plist" | grep -E "CFBundle(Identifier|ShortVersion|Version)|GADApplication|SweetRealms|UILaunch|Encryption"
+          ls "$APP" | grep -cE "\.(wav|m4a)$"
+
+      - name: Keep the build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ github.run_number }}
+          path: build-*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
   build-and-test:
     name: iOS 27.2 / ${{ matrix.device }}
     runs-on: xcode-27

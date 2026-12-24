@@ -74,6 +74,19 @@ case "levers":
     print("square board, obstacles in the middle:", wins(moved([(2, 2), (2, 5), (3, 3), (3, 4), (4, 2), (4, 5), (5, 3), (5, 4), (1, 3), (1, 4)])))
     print("square board, obstacles at the edge:", wins(moved([(0, 1), (0, 6), (2, 0), (2, 7), (5, 0), (5, 7), (7, 1), (7, 6), (7, 3), (0, 4)])))
     print("no pity rule:", wins(base, pity: nil))
+case "stars":
+    // Measures the star scores of every level and changes nothing else: LevelForge stars FILE.json [runs]
+    var catalog = try LevelCatalog.decode(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
+    for index in catalog.levels.indices {
+        let measured = LevelValidator.estimate(catalog.levels[index], runs: number(2, 400), pity: catalog.pity)
+        catalog.levels[index].estimate?.goodScore = measured.goodScore
+        catalog.levels[index].estimate?.greatScore = measured.greatScore
+        let level = catalog.levels[index], rule = level.starRule
+        func shares(_ player: LevelValidator.Player) -> String { LevelValidator.starShares(level, runs: number(2, 400), player: player).map { "\(Int(($0 * 100).rounded()))" }.joined(separator: "/") }
+        print(level.levelId, level.role.rawValue, "goal \(level.goal(.score)?.target ?? 0)", "moves left \(rule.twoMoves)/\(rule.threeMoves)", "score \(rule.twoScore ?? 0)/\(rule.threeScore ?? 0)", "stars average \(shares(.average))", "careful \(shares(.careful))")
+    }
+    catalog.revision += 1
+    try catalog.encoded().write(to: URL(fileURLWithPath: arguments[1]))
 case "endless":
     print(header)
     for id in number(1, 31)...number(2, 60) { var level = LevelGenerator.make(level: id); level.estimate = LevelValidator.estimate(level, runs: number(3, 200)); print(row(level)) }

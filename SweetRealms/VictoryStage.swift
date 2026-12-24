@@ -672,6 +672,10 @@ struct VictoryPage: View {
                 Text(milestone).storyLettering(40 * unit, color: StoryPalette.gold).lineLimit(1).minimumScaleFactor(0.6).frame(width: 560 * unit)
                     .accessibilityIdentifier("result.milestone").position(grid.point(470, 602))
             }
+            else if let note = game.victoryNote, isCalm || starsShown >= game.lastVictoryStars {
+                Text(note).storyLettering(38 * unit, color: StoryPalette.gold).lineLimit(1).minimumScaleFactor(0.6).frame(width: 600 * unit)
+                    .transition(.opacity).accessibilityIdentifier("result.note").position(grid.point(470, 602))
+            }
             VStack(spacing: -10 * unit) {
                 Text(game.victoryMilestoneTitle == nil ? "Level \(game.level) Score" : "Score").font(StoryFont.title(46 * unit)).foregroundStyle(ink)
                 Text(countedScore.formatted()).font(StoryFont.title(98 * unit)).foregroundStyle(ink).monospacedDigit().contentTransition(.numericText())

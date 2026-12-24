@@ -347,6 +347,8 @@ private struct LevelGoalsPanel: View {
 struct ProfilePanel: View {
     @ObservedObject var game: GameSession
     let onDone: () -> Void
+    @EnvironmentObject private var gameCenter: GameCenter
+    @EnvironmentObject private var cloud: CloudSave
     @AppStorage("sr.profile.name") private var name = ""
     @FocusState private var editsName: Bool
 
@@ -403,6 +405,14 @@ struct ProfilePanel: View {
                     SettingsFactRow(title: "Lives", value: "\(game.lives)", icon: "CurrencyHeart")
                     SettingsFactRow(title: "Coins", value: game.coins.formatted(), icon: "CurrencyCoin")
                 }
+                if gameCenter.isSignedIn {
+                    StoryButton(title: "Leaderboards", icon: "WinStar", identifier: "profile.leaderboards", style: .secondary, height: 50) { gameCenter.showLeaderboards() }
+                    SettingsFactRow(title: "Game Center", value: gameCenter.playerName, icon: "NavFriends")
+                } else {
+                    SettingsFactRow(title: "Game Center", value: "Off", icon: "NavFriends", detail: "Sign in under Settings, Game Center on your iPhone to join the leaderboards. The game works without it.")
+                }
+                SettingsFactRow(title: "Saved progress", value: cloud.isAvailable ? "iCloud" : "This iPhone", icon: "NavMap",
+                                detail: cloud.isAvailable ? "Your progress follows you to a new iPhone." : "Turn on iCloud to keep your progress when you change phones.")
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
                     ForEach(badges) { badge in
                         VStack(spacing: 1) {

@@ -30,6 +30,8 @@ struct ContentView: View {
     @State private var showingQuests = false
     @State private var showingEvents = false
     @State private var showingInbox = false
+    @StateObject private var gameCenter = GameCenter()
+    @StateObject private var cloud = CloudSave()
     @State private var shopTab: ShopView.Tab = .featured
     @AppStorage("sr.tutorial.completed") private var tutorialCompleted = false
     @State private var showingTutorial = false
@@ -127,6 +129,8 @@ struct ContentView: View {
                         onInbox: { showingInbox = true }
                     )
                     .environmentObject(game)
+                    .environmentObject(gameCenter)
+                    .environmentObject(cloud)
                     .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 1.25).combined(with: .opacity)))
                     .zIndex(15)
                 }
@@ -287,6 +291,7 @@ struct ContentView: View {
                     scene.recoverToAuthoritativeState()
                     GameAudioManager.shared.resumeCurrentMusic()
                 case .inactive, .background:
+                    if !isUITesting { cloud.save(game) }
                     voiceOverSelection = nil
                     scene.pauseForInterruption()
                     GameAudioManager.shared.pauseMusic()
@@ -295,7 +300,18 @@ struct ContentView: View {
                     scene.pauseForInterruption()
                 }
             }
+            // Sign-in waits for the consent form, so two pages never compete at launch.
+            .onChange(of: consentManager.isReady, initial: true) { _, ready in
+                guard ready, !isUITesting else { return }
+                cloud.start(with: game)
+                gameCenter.signIn()
+                gameCenter.report(game.standing)
+            }
             .onChange(of: game.status) { _, status in
+                if status == .won, !isUITesting {
+                    cloud.save(game)
+                    gameCenter.report(game.standing)
+                }
                 // GameSession commits the terminal status before SpriteKit has
                 // finished presenting the ordered turn events. Keep the result
                 // overlay hidden until GameScene reports that the turn settled.
@@ -346,6 +362,7 @@ struct ContentView: View {
     }
     #endif
 
+    private var isUITesting: Bool { ProcessInfo.processInfo.arguments.contains("--uitesting") }
     private var isPlayCovered: Bool { showingHome || showingGameMenu || showingSettings || showingLevelStart || isShowingResult }
     private var activeRealm: AtlasRealm { .containing(level: game.level) }
     private var activeRealmBackgroundAsset: String { "World" + activeRealm.artName }

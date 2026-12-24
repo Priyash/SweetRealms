@@ -64,6 +64,7 @@ public enum LevelValidator {
         public var solvedAt: Int?
         public var movesPlayed = 0
         public var progress = 0.0
+        public var score = 0
         public var reshuffles = 0
         public var longestStall = 0
         public var brokeDown = false
@@ -127,6 +128,7 @@ public enum LevelValidator {
             if isSolved() { run.solvedAt = run.movesPlayed; break }
         }
         run.progress = progress()
+        run.score = score
         return run
     }
 
@@ -183,7 +185,26 @@ public enum LevelValidator {
         estimate.reshufflesPerRun = (Double(plain.reduce(0) { $0 + $1.reshuffles }) / count * 1_000).rounded() / 1_000
         estimate.nearMissRate = share(plain) { $0.solvedAt == nil && $0.progress >= 0.9 }
         estimate.stallRate = share(plain) { $0.longestStall >= 6 }
+        measureScores(plain, into: &estimate)
         return estimate
+    }
+
+    /// Star scores, rounded to a hundred so that they read well.
+    static func measureScores(_ runs: [Run], into estimate: inout LevelEstimate) {
+        let scores = runs.filter { $0.solvedAt != nil }.map(\.score).sorted()
+        guard scores.count >= 20 else { return }
+        func reached(by share: Double) -> Int { (scores[min(scores.count - 1, Int(Double(scores.count) * (1 - share)))] + 99) / 100 * 100 }
+        let good = reached(by: 0.30)
+        estimate.goodScore = good
+        estimate.greatScore = max(good + 500, reached(by: 0.10))
+    }
+
+    /// How simulated wins are rated, as shares of one, two and three stars.
+    public static func starShares(_ level: LevelConfig, runs: Int, player: Player = .average) -> [Double] {
+        let wins = sample(level, runs: runs, player: player).filter { $0.solvedAt != nil }, rule = level.starRule
+        guard !wins.isEmpty else { return [0, 0, 0] }
+        let stars = wins.map { rule.stars(movesUsed: $0.solvedAt ?? 0, of: level.moves, score: $0.score) }
+        return (1...3).map { count in Double(stars.filter { $0 == count }.count) / Double(wins.count) }
     }
 
     // MARK: Frustration

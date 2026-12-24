@@ -50,6 +50,7 @@ targets:
       - path: SweetRealms
         excludes:
           - Info.plist
+          - SweetRealms.entitlements
           - GameEngine.swift
           - LevelDesign.swift
     resources:
@@ -78,6 +79,9 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.dev
         play:
           PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.dev
+        # Game Center and iCloud need the paid membership, so only the App Store version asks for them.
+        release:
+          CODE_SIGN_ENTITLEMENTS: SweetRealms/SweetRealms.entitlements
   SweetRealmsTests:
     type: bundle.unit-test
     platform: iOS

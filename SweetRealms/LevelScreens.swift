@@ -87,6 +87,9 @@ struct LevelStartCard: View {
                     }
                     .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary).accessibilityIdentifier("levelStart.goals")
                     .position(grid.point(710, top + 590))
+                    Text(game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText)
+                        .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)
+                        .position(grid.point(710, top + 700)).accessibilityIdentifier("levelStart.stars")
                     if game.canPlantHelpers {
                         Text("Select Boosters").pageTitle(78 * unit).position(grid.point(710, top + 780))
                         HStack(spacing: 48 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }

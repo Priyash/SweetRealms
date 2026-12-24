@@ -126,6 +126,9 @@ public struct LevelEstimate: Codable, Equatable {
     public var nearMissRate = 0.0
     /// Runs in which six moves in a row brought no goal closer.
     public var stallRate = 0.0
+    /// Points that three in ten, and one in ten, winning runs reach when they meet the last goal.
+    public var goodScore: Int?
+    public var greatScore: Int?
 }
 
 /// One level as data. `gridMask` is the truth about the outline; `shape` names its artwork.

@@ -33,7 +33,7 @@ final class GameSessionTests: XCTestCase {
             let defaults = isolatedDefaults()
             let initial = makeSession(defaults: defaults)
             try overwriteActiveSave(defaults: defaults, fields: [
-                "score": initial.targetScore, "moves": remainingMoves + 1
+                "score": initial.targetScore, "moves": remainingMoves + 1, "movesUsed": initial.definition.moves - remainingMoves - 1
             ])
             let session = makeSession(defaults: defaults)
             let move = try XCTUnwrap(session.engine.hint())
@@ -48,19 +48,94 @@ final class GameSessionTests: XCTestCase {
     func testReplayingALevelKeepsTheBestStarRating() throws {
         let defaults = isolatedDefaults()
         let initial = makeSession(defaults: defaults)
-        try overwriteActiveSave(defaults: defaults, fields: ["score": initial.targetScore, "moves": 11])
+        try overwriteActiveSave(defaults: defaults, fields: ["score": initial.targetScore, "moves": 11, "movesUsed": initial.definition.moves - 11])
         let firstRun = makeSession(defaults: defaults)
         let firstMove = try XCTUnwrap(firstRun.engine.hint())
         XCTAssertTrue(firstRun.swap(firstMove.0, firstMove.1).isValid)
         XCTAssertEqual(firstRun.stars(for: 1), 3)
 
         firstRun.selectLevel(1)
-        try overwriteActiveSave(defaults: defaults, fields: ["score": firstRun.targetScore, "moves": 4])
+        try overwriteActiveSave(defaults: defaults, fields: ["score": firstRun.targetScore, "moves": 4, "movesUsed": firstRun.definition.moves - 4])
         let replay = makeSession(defaults: defaults)
         let replayMove = try XCTUnwrap(replay.engine.hint())
         XCTAssertTrue(replay.swap(replayMove.0, replayMove.1).isValid)
         XCTAssertEqual(replay.lastVictoryStars, 1)
         XCTAssertEqual(replay.stars(for: 1), 3)
+    }
+
+    /// Wins level 1 on the next swap, with so many of its own moves left and so many points.
+    private func win(_ defaults: UserDefaults, movesLeft: Int, extra: Int = 0, score: Int? = nil) throws -> GameSession {
+        let before = makeSession(defaults: defaults)
+        if before.status != .playing || before.level != 1 { before.selectLevel(1) }
+        try overwriteActiveSave(defaults: defaults, fields: ["score": score ?? before.targetScore, "moves": movesLeft + extra + 1, "movesUsed": before.definition.moves - movesLeft - 1])
+        let session = makeSession(defaults: defaults), move = try XCTUnwrap(session.engine.hint())
+        XCTAssertTrue(session.swap(move.0, move.1).isValid)
+        XCTAssertEqual(session.status, .won)
+        return session
+    }
+
+    func testABeautifulWinEarnsStarsWithoutSparingMoves() throws {
+        let rule = LevelDesign.definition(for: 1).config.starRule
+        XCTAssertEqual(try win(isolatedDefaults(), movesLeft: 0, score: try XCTUnwrap(rule.threeScore)).lastVictoryStars, 3)
+        XCTAssertEqual(try win(isolatedDefaults(), movesLeft: 0, score: try XCTUnwrap(rule.twoScore)).lastVictoryStars, 2)
+    }
+
+    func testExtraMovesWinTheLevelButNoStars() throws {
+        let session = try win(isolatedDefaults(), movesLeft: -4, extra: 9)
+        XCTAssertEqual(session.lastVictoryStars, 1)
+        XCTAssertEqual(session.victoryNote, "Win within \(session.definition.moves) moves for more stars")
+    }
+
+    func testEveryNewStarPaysOnceAndReplaysPayLittle() throws {
+        let defaults = isolatedDefaults(), first = try win(defaults, movesLeft: 0)
+        XCTAssertEqual(first.lastVictoryStars, 1)
+        XCTAssertEqual(first.victoryRewardCoins, 95)
+        XCTAssertNotNil(first.victoryNote)
+        let better = try win(defaults, movesLeft: 20)
+        XCTAssertEqual(better.victoryRewardCoins, 10 + 30)
+        let again = try win(defaults, movesLeft: 20)
+        XCTAssertEqual(again.victoryRewardCoins, 10)
+        XCTAssertEqual(again.coins, 95 + 40 + 10)
+    }
+
+    func testBestScoreOfALevelIsKept() throws {
+        let defaults = isolatedDefaults(), high = try win(defaults, movesLeft: 0, score: 60_000), best = try XCTUnwrap(high.best(for: 1))
+        XCTAssertGreaterThanOrEqual(best, 60_000)
+        let low = try win(defaults, movesLeft: 0)
+        XCTAssertEqual(low.best(for: 1), best)
+        XCTAssertEqual(low.totalBestScore, best)
+    }
+
+    private final class PretendCloud: BackupStore {
+        var kept: [String: Data] = [:]
+        func data(forKey key: String) -> Data? { kept[key] }
+        func set(_ data: Data?, forKey key: String) { kept[key] = data }
+        func synchronize() -> Bool { true }
+    }
+
+    func testANewPhoneReceivesProgressAndCoinsExactlyOnce() throws {
+        let cloud = PretendCloud(), old = try win(isolatedDefaults(), movesLeft: 20)
+        old.addCoins(400)
+        let coins = old.coins
+        CloudSave(store: cloud, isAvailable: true).save(old)
+
+        let defaults = isolatedDefaults(), new = makeSession(defaults: defaults)
+        CloudSave(store: cloud, isAvailable: true).start(with: new)
+        XCTAssertEqual(new.level, 2)
+        XCTAssertEqual(new.stars(for: 1), 3)
+        XCTAssertEqual(new.coins, coins)
+
+        let relaunched = makeSession(defaults: defaults)
+        CloudSave(store: cloud, isAvailable: true).start(with: relaunched)
+        XCTAssertEqual(relaunched.coins, coins, "The same coins must not arrive twice.")
+        CloudSave(store: cloud, isAvailable: true).start(with: old)
+        XCTAssertEqual(old.coins, coins, "The first phone must not be paid with its own coins.")
+    }
+
+    func testAnUntouchedPhoneNeverOverwritesTheBackup() throws {
+        let cloud = PretendCloud()
+        CloudSave(store: cloud, isAvailable: true).save(makeSession(defaults: isolatedDefaults()))
+        XCTAssertTrue(cloud.kept.isEmpty)
     }
 
     func testChapterFinalesExposeRestorationCelebrationAndBonus() {
@@ -69,7 +144,7 @@ final class GameSessionTests: XCTestCase {
         let session = makeSession(defaults: defaults)
         session.configureTerminalStateForUITesting(.won, levelNumber: 10)
         XCTAssertEqual(session.victoryMilestoneTitle, "Heart-tree castle awakens")
-        XCTAssertEqual(session.victoryRewardCoins, 280)
+        XCTAssertEqual(session.victoryRewardCoins, 325, "First win, three new stars and the realm bonus.")
         XCTAssertEqual(session.lastVictoryStars, 3)
     }
 

@@ -9,6 +9,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.163,
       "estimate" : {
+        "goodScore" : 23300,
+        "greatScore" : 29000,
         "movesLeft" : 6.5,
         "nearMissRate" : 0.01,
         "reshufflesPerRun" : 0,
@@ -66,6 +68,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.249,
       "estimate" : {
+        "goodScore" : 30200,
+        "greatScore" : 41700,
         "movesLeft" : 5.2,
         "nearMissRate" : 0.03,
         "reshufflesPerRun" : 0,
@@ -129,6 +133,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.224,
       "estimate" : {
+        "goodScore" : 25200,
+        "greatScore" : 31200,
         "movesLeft" : 7.3,
         "nearMissRate" : 0.028,
         "reshufflesPerRun" : 0,
@@ -214,6 +220,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.445,
       "estimate" : {
+        "goodScore" : 18300,
+        "greatScore" : 20600,
         "movesLeft" : 6.2,
         "nearMissRate" : 0.14,
         "reshufflesPerRun" : 0.008,
@@ -324,6 +332,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.495,
       "estimate" : {
+        "goodScore" : 21100,
+        "greatScore" : 27800,
         "movesLeft" : 4.5,
         "nearMissRate" : 0.14,
         "reshufflesPerRun" : 0.005,
@@ -439,6 +449,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.56,
       "estimate" : {
+        "goodScore" : 25700,
+        "greatScore" : 30500,
         "movesLeft" : 2.1,
         "nearMissRate" : 0.363,
         "reshufflesPerRun" : 0.01,
@@ -564,6 +576,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.249,
       "estimate" : {
+        "goodScore" : 32400,
+        "greatScore" : 41000,
         "movesLeft" : 5,
         "nearMissRate" : 0.04,
         "reshufflesPerRun" : 0,
@@ -626,6 +640,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.306,
       "estimate" : {
+        "goodScore" : 19400,
+        "greatScore" : 24700,
         "movesLeft" : 6.4,
         "nearMissRate" : 0.018,
         "reshufflesPerRun" : 0,
@@ -689,6 +705,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.451,
       "estimate" : {
+        "goodScore" : 17900,
+        "greatScore" : 22700,
         "movesLeft" : 4.3,
         "nearMissRate" : 0.12,
         "reshufflesPerRun" : 0.003,
@@ -752,6 +770,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.509,
       "estimate" : {
+        "goodScore" : 21900,
+        "greatScore" : 28400,
         "movesLeft" : 3.7,
         "nearMissRate" : 0.2,
         "reshufflesPerRun" : 0.095,
@@ -816,6 +836,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.457,
       "estimate" : {
+        "goodScore" : 26700,
+        "greatScore" : 35400,
         "movesLeft" : 5.8,
         "nearMissRate" : 0.02,
         "reshufflesPerRun" : 0,
@@ -905,6 +927,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.253,
       "estimate" : {
+        "goodScore" : 24000,
+        "greatScore" : 30300,
         "movesLeft" : 7.6,
         "nearMissRate" : 0.02,
         "reshufflesPerRun" : 0,
@@ -991,6 +1015,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.522,
       "estimate" : {
+        "goodScore" : 16100,
+        "greatScore" : 18300,
         "movesLeft" : 5.9,
         "nearMissRate" : 0.113,
         "reshufflesPerRun" : 0.058,
@@ -1101,6 +1127,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.582,
       "estimate" : {
+        "goodScore" : 16400,
+        "greatScore" : 19800,
         "movesLeft" : 6.1,
         "nearMissRate" : 0.09,
         "reshufflesPerRun" : 0.098,
@@ -1204,6 +1232,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.654,
       "estimate" : {
+        "goodScore" : 19000,
+        "greatScore" : 24100,
         "movesLeft" : 3.1,
         "nearMissRate" : 0.343,
         "reshufflesPerRun" : 0.108,
@@ -1330,6 +1360,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.32,
       "estimate" : {
+        "goodScore" : 11800,
+        "greatScore" : 14100,
         "movesLeft" : 6,
         "nearMissRate" : 0.033,
         "reshufflesPerRun" : 0.01,
@@ -1392,6 +1424,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.269,
       "estimate" : {
+        "goodScore" : 30000,
+        "greatScore" : 39800,
         "movesLeft" : 8,
         "nearMissRate" : 0.013,
         "reshufflesPerRun" : 0,
@@ -1490,6 +1524,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.492,
       "estimate" : {
+        "goodScore" : 14700,
+        "greatScore" : 16300,
         "movesLeft" : 6.3,
         "nearMissRate" : 0.15,
         "reshufflesPerRun" : 0.118,
@@ -1600,6 +1636,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.669,
       "estimate" : {
+        "goodScore" : 12800,
+        "greatScore" : 17000,
         "movesLeft" : 3.8,
         "nearMissRate" : 0.14,
         "reshufflesPerRun" : 0.118,
@@ -1703,6 +1741,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.639,
       "estimate" : {
+        "goodScore" : 23400,
+        "greatScore" : 29700,
         "movesLeft" : 3.2,
         "nearMissRate" : 0.335,
         "reshufflesPerRun" : 0.093,
@@ -1830,6 +1870,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.5,
       "estimate" : {
+        "goodScore" : 26300,
+        "greatScore" : 35000,
         "movesLeft" : 5.6,
         "nearMissRate" : 0.03,
         "reshufflesPerRun" : 0,
@@ -1919,6 +1961,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.311,
       "estimate" : {
+        "goodScore" : 21100,
+        "greatScore" : 26800,
         "movesLeft" : 7.4,
         "nearMissRate" : 0.025,
         "reshufflesPerRun" : 0,
@@ -2005,6 +2049,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.696,
       "estimate" : {
+        "goodScore" : 16200,
+        "greatScore" : 20000,
         "movesLeft" : 6.6,
         "nearMissRate" : 0.158,
         "reshufflesPerRun" : 0.055,
@@ -2115,6 +2161,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.55,
       "estimate" : {
+        "goodScore" : 12700,
+        "greatScore" : 16000,
         "movesLeft" : 6.3,
         "nearMissRate" : 0.178,
         "reshufflesPerRun" : 0.08,
@@ -2206,6 +2254,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.845,
       "estimate" : {
+        "goodScore" : 16200,
+        "greatScore" : 19800,
         "movesLeft" : 2.8,
         "nearMissRate" : 0.313,
         "reshufflesPerRun" : 0.245,
@@ -2323,6 +2373,8 @@
       "colorCount" : 4,
       "difficultyScore" : 0.326,
       "estimate" : {
+        "goodScore" : 88800,
+        "greatScore" : 118500,
         "movesLeft" : 5.5,
         "nearMissRate" : 0.038,
         "reshufflesPerRun" : 0,
@@ -2384,6 +2436,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.292,
       "estimate" : {
+        "goodScore" : 24300,
+        "greatScore" : 30500,
         "movesLeft" : 6.3,
         "nearMissRate" : 0.025,
         "reshufflesPerRun" : 0,
@@ -2470,6 +2524,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.712,
       "estimate" : {
+        "goodScore" : 14400,
+        "greatScore" : 18700,
         "movesLeft" : 5.7,
         "nearMissRate" : 0.14,
         "reshufflesPerRun" : 0.153,
@@ -2580,6 +2636,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.822,
       "estimate" : {
+        "goodScore" : 14200,
+        "greatScore" : 17600,
         "movesLeft" : 5.1,
         "nearMissRate" : 0.14,
         "reshufflesPerRun" : 0.163,
@@ -2695,6 +2753,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.703,
       "estimate" : {
+        "goodScore" : 21800,
+        "greatScore" : 27800,
         "movesLeft" : 3.7,
         "nearMissRate" : 0.34,
         "reshufflesPerRun" : 0.25,
@@ -2822,6 +2882,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.42,
       "estimate" : {
+        "goodScore" : 11000,
+        "greatScore" : 15400,
         "movesLeft" : 9.9,
         "nearMissRate" : 0.06,
         "reshufflesPerRun" : 0.007,
@@ -2911,6 +2973,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.307,
       "estimate" : {
+        "goodScore" : 22900,
+        "greatScore" : 32000,
         "movesLeft" : 7.6,
         "nearMissRate" : 0.003,
         "reshufflesPerRun" : 0,
@@ -2997,6 +3061,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.792,
       "estimate" : {
+        "goodScore" : 16400,
+        "greatScore" : 20600,
         "movesLeft" : 6,
         "nearMissRate" : 0.15,
         "reshufflesPerRun" : 0.06,
@@ -3107,6 +3173,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.6,
       "estimate" : {
+        "goodScore" : 14300,
+        "greatScore" : 17900,
         "movesLeft" : 5,
         "nearMissRate" : 0.157,
         "reshufflesPerRun" : 0.06,
@@ -3198,6 +3266,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.845,
       "estimate" : {
+        "goodScore" : 17400,
+        "greatScore" : 22500,
         "movesLeft" : 2.7,
         "nearMissRate" : 0.337,
         "reshufflesPerRun" : 0.08,
@@ -3312,6 +3382,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.349,
       "estimate" : {
+        "goodScore" : 20900,
+        "greatScore" : 26100,
         "movesLeft" : 5.4,
         "nearMissRate" : 0.027,
         "reshufflesPerRun" : 0.003,
@@ -3374,6 +3446,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.256,
       "estimate" : {
+        "goodScore" : 24600,
+        "greatScore" : 30500,
         "movesLeft" : 7.4,
         "nearMissRate" : 0.017,
         "reshufflesPerRun" : 0,
@@ -3460,6 +3534,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.59,
       "estimate" : {
+        "goodScore" : 14700,
+        "greatScore" : 16800,
         "movesLeft" : 6.5,
         "nearMissRate" : 0.143,
         "reshufflesPerRun" : 0.22,
@@ -3570,6 +3646,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.682,
       "estimate" : {
+        "goodScore" : 16100,
+        "greatScore" : 20500,
         "movesLeft" : 5.2,
         "nearMissRate" : 0.117,
         "reshufflesPerRun" : 0.15,
@@ -3685,6 +3763,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.855,
       "estimate" : {
+        "goodScore" : 23400,
+        "greatScore" : 29500,
         "movesLeft" : 4.4,
         "nearMissRate" : 0.33,
         "reshufflesPerRun" : 0.19,
@@ -3824,6 +3904,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.569,
       "estimate" : {
+        "goodScore" : 18300,
+        "greatScore" : 23000,
         "movesLeft" : 6.2,
         "nearMissRate" : 0.05,
         "reshufflesPerRun" : 0.007,
@@ -3913,6 +3995,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.26,
       "estimate" : {
+        "goodScore" : 27600,
+        "greatScore" : 33500,
         "movesLeft" : 7,
         "nearMissRate" : 0.017,
         "reshufflesPerRun" : 0,
@@ -4011,6 +4095,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.529,
       "estimate" : {
+        "goodScore" : 13700,
+        "greatScore" : 15500,
         "movesLeft" : 4.4,
         "nearMissRate" : 0.107,
         "reshufflesPerRun" : 0.033,
@@ -4121,6 +4207,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.567,
       "estimate" : {
+        "goodScore" : 18100,
+        "greatScore" : 22300,
         "movesLeft" : 4.4,
         "nearMissRate" : 0.133,
         "reshufflesPerRun" : 0.033,
@@ -4248,6 +4336,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.798,
       "estimate" : {
+        "goodScore" : 17700,
+        "greatScore" : 23700,
         "movesLeft" : 2.6,
         "nearMissRate" : 0.327,
         "reshufflesPerRun" : 0.05,
@@ -4377,6 +4467,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.281,
       "estimate" : {
+        "goodScore" : 16300,
+        "greatScore" : 21200,
         "movesLeft" : 5.5,
         "nearMissRate" : 0.03,
         "reshufflesPerRun" : 0,
@@ -4439,6 +4531,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.267,
       "estimate" : {
+        "goodScore" : 24800,
+        "greatScore" : 31700,
         "movesLeft" : 6.6,
         "nearMissRate" : 0.03,
         "reshufflesPerRun" : 0,
@@ -4525,6 +4619,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.504,
       "estimate" : {
+        "goodScore" : 13300,
+        "greatScore" : 15600,
         "movesLeft" : 5.8,
         "nearMissRate" : 0.143,
         "reshufflesPerRun" : 0.123,
@@ -4623,6 +4719,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.667,
       "estimate" : {
+        "goodScore" : 18900,
+        "greatScore" : 23500,
         "movesLeft" : 4.8,
         "nearMissRate" : 0.133,
         "reshufflesPerRun" : 0.047,
@@ -4738,6 +4836,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.774,
       "estimate" : {
+        "goodScore" : 25400,
+        "greatScore" : 31600,
         "movesLeft" : 3.4,
         "nearMissRate" : 0.343,
         "reshufflesPerRun" : 0.063,
@@ -4880,6 +4980,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.452,
       "estimate" : {
+        "goodScore" : 22200,
+        "greatScore" : 29700,
         "movesLeft" : 6,
         "nearMissRate" : 0.03,
         "reshufflesPerRun" : 0,
@@ -4969,6 +5071,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.222,
       "estimate" : {
+        "goodScore" : 24300,
+        "greatScore" : 30300,
         "movesLeft" : 6.5,
         "nearMissRate" : 0.027,
         "reshufflesPerRun" : 0,
@@ -5055,6 +5159,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.543,
       "estimate" : {
+        "goodScore" : 15600,
+        "greatScore" : 17300,
         "movesLeft" : 5.6,
         "nearMissRate" : 0.117,
         "reshufflesPerRun" : 0.037,
@@ -5177,6 +5283,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.631,
       "estimate" : {
+        "goodScore" : 16600,
+        "greatScore" : 21200,
         "movesLeft" : 4.5,
         "nearMissRate" : 0.143,
         "reshufflesPerRun" : 0.057,
@@ -5292,6 +5400,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.668,
       "estimate" : {
+        "goodScore" : 19500,
+        "greatScore" : 23200,
         "movesLeft" : 3,
         "nearMissRate" : 0.293,
         "reshufflesPerRun" : 0.123,
@@ -5421,6 +5531,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.318,
       "estimate" : {
+        "goodScore" : 23100,
+        "greatScore" : 31800,
         "movesLeft" : 5.4,
         "nearMissRate" : 0.037,
         "reshufflesPerRun" : 0,
@@ -5483,6 +5595,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.279,
       "estimate" : {
+        "goodScore" : 24700,
+        "greatScore" : 30900,
         "movesLeft" : 6.5,
         "nearMissRate" : 0.02,
         "reshufflesPerRun" : 0,
@@ -5569,6 +5683,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.694,
       "estimate" : {
+        "goodScore" : 16200,
+        "greatScore" : 19200,
         "movesLeft" : 6.7,
         "nearMissRate" : 0.147,
         "reshufflesPerRun" : 0.12,
@@ -5691,6 +5807,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.828,
       "estimate" : {
+        "goodScore" : 15100,
+        "greatScore" : 18500,
         "movesLeft" : 5.7,
         "nearMissRate" : 0.137,
         "reshufflesPerRun" : 0.173,
@@ -5806,6 +5924,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.714,
       "estimate" : {
+        "goodScore" : 22500,
+        "greatScore" : 27600,
         "movesLeft" : 4.1,
         "nearMissRate" : 0.29,
         "reshufflesPerRun" : 0.193,
@@ -5924,6 +6044,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.551,
       "estimate" : {
+        "goodScore" : 17900,
+        "greatScore" : 22700,
         "movesLeft" : 5.5,
         "nearMissRate" : 0.053,
         "reshufflesPerRun" : 0.003,
@@ -6013,6 +6135,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.246,
       "estimate" : {
+        "goodScore" : 35600,
+        "greatScore" : 43100,
         "movesLeft" : 7.7,
         "nearMissRate" : 0.017,
         "reshufflesPerRun" : 0,
@@ -6123,6 +6247,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.519,
       "estimate" : {
+        "goodScore" : 28500,
+        "greatScore" : 33900,
         "movesLeft" : 7.2,
         "nearMissRate" : 0.147,
         "reshufflesPerRun" : 0.017,
@@ -6269,6 +6395,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.528,
       "estimate" : {
+        "goodScore" : 23300,
+        "greatScore" : 32000,
         "movesLeft" : 3.7,
         "nearMissRate" : 0.177,
         "reshufflesPerRun" : 0.017,
@@ -6384,6 +6512,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.665,
       "estimate" : {
+        "goodScore" : 24100,
+        "greatScore" : 31800,
         "movesLeft" : 2.9,
         "nearMissRate" : 0.41,
         "reshufflesPerRun" : 0.08,
@@ -6525,6 +6655,8 @@
       "colorCount" : 5,
       "difficultyScore" : 0.328,
       "estimate" : {
+        "goodScore" : 22700,
+        "greatScore" : 30300,
         "movesLeft" : 5.8,
         "nearMissRate" : 0.02,
         "reshufflesPerRun" : 0,
@@ -6587,6 +6719,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.371,
       "estimate" : {
+        "goodScore" : 10000,
+        "greatScore" : 12400,
         "movesLeft" : 7.1,
         "nearMissRate" : 0.03,
         "reshufflesPerRun" : 0.03,
@@ -6651,6 +6785,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.57,
       "estimate" : {
+        "goodScore" : 21100,
+        "greatScore" : 28600,
         "movesLeft" : 4,
         "nearMissRate" : 0.137,
         "reshufflesPerRun" : 0.037,
@@ -6766,6 +6902,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.502,
       "estimate" : {
+        "goodScore" : 15000,
+        "greatScore" : 19200,
         "movesLeft" : 5.3,
         "nearMissRate" : 0.177,
         "reshufflesPerRun" : 0.137,
@@ -6872,6 +7010,8 @@
       "colorCount" : 6,
       "difficultyScore" : 0.841,
       "estimate" : {
+        "goodScore" : 21000,
+        "greatScore" : 25700,
         "movesLeft" : 2.8,
         "nearMissRate" : 0.303,
         "reshufflesPerRun" : 0.047,
@@ -6995,7 +7135,7 @@
     "lastMovesFactor" : 1.8,
     "movesLeft" : 3
   },
-  "revision" : 1,
+  "revision" : 2,
   "schemaVersion" : 1,
   "tuningBucket" : "launch"
 }

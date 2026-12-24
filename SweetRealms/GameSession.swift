@@ -24,6 +24,13 @@ final class GameSession: ObservableObject {
     @Published private(set) var events: [RealmEvent] = []
     /// A short tip shown beside the companion the first time something happens.
     @Published private(set) var coachTip: CoachTip?
+    /// Best score of every level won.
+    @Published private(set) var levelBests: [Int: Int] = [:]
+    /// Coins the last win brought.
+    @Published private(set) var victoryRewardCoins = VictoryReward.firstWin
+    /// One line for the win screen: a new best, or what one star more would have taken.
+    @Published private(set) var victoryNote: String?
+    private var movesUsed = 0
     /// Extra moves granted on this attempt after repeated defeats.
     @Published private(set) var assistMoves = 0
     @Published private(set) var lastTurn: TurnResult?
@@ -49,6 +56,8 @@ final class GameSession: ObservableObject {
         let status: String
         /// The level as it was when it began, so new tuning never moves a goal in the middle of a try.
         var config: LevelConfig?
+        /// Moves played, whatever was added to them. Stars are measured against this.
+        var movesUsed: Int?
     }
     private struct WalletState: Codable {
         var coins: Int
@@ -58,6 +67,8 @@ final class GameSession: ObservableObject {
     private static let walletStateKey = "sr.walletState.v1"
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
     private static let levelStarsKey = "sr.levelStars.v1"
+    private static let levelBestsKey = "sr.levelBests.v1"
+    private static let lastRewardKey = "sr.lastReward.v1"
     private static let boosterStockKey = "sr.boosterStock.v1"
     private static let discoveriesKey = "sr.discoveries.v1"
     private static let continuesKey = "sr.continuesUsed.v1"
@@ -118,6 +129,9 @@ final class GameSession: ObservableObject {
         }
         locksRemaining = engine.locks.count
         assistMoves = max(0, moves - levelDefinition.moves)
+        movesUsed = restored.map { max(0, $0.movesUsed ?? (levelDefinition.moves - $0.moves)) } ?? 0
+        levelBests = Self.readNumbers(Self.levelBestsKey, from: defaults)
+        if let coins = defaults.object(forKey: Self.lastRewardKey) as? Int { victoryRewardCoins = coins }
         for (name, count) in defaults.dictionary(forKey: Self.boosterStockKey) ?? [:] {
             if let booster = Booster(rawValue: name), let count = count as? Int, count > 0 { boosterStock[booster] = min(99, count) }
         }
@@ -148,7 +162,6 @@ final class GameSession: ObservableObject {
         guard status == .won else { return nil }
         return Self.restorationMilestones[level]
     }
-    var victoryRewardCoins: Int { 80 + (Self.chapterFinaleLevels.contains(level) ? 200 : 0) }
     func stars(for levelNumber: Int) -> Int { levelStars[levelNumber] ?? 0 }
 
     func restoredLandmarkCount(in chapter: Int) -> Int {
@@ -194,6 +207,7 @@ final class GameSession: ObservableObject {
         var result = engine.swap(first, second)
         guard result.isValid else { toast = "Try a move that makes a match"; return result }
         moves = max(0, moves - 1)
+        movesUsed += 1
         apply(result)
         coach(after: result)
         finishTurn()
@@ -512,6 +526,7 @@ final class GameSession: ObservableObject {
             blockersRemaining = 0
             locksRemaining = 0
             lastVictoryStars = 3
+            victoryRewardCoins = VictoryReward.coins(earned: 3, before: 0, isFirstWin: true, isFinale: Self.chapterFinaleLevels.contains(level))
             status = .won
         case .lost:
             moves = 0
@@ -631,14 +646,13 @@ final class GameSession: ObservableObject {
            collectedCount >= definition.collectionTarget,
            blockersRemaining == 0, locksRemaining == 0 {
             status = .won
-            recordVictoryStars()
+            settleVictory()
             recordChallenges { $0.recordWin() }
             recordEvents { $0.recordWin() }
             defaults.removeObject(forKey: Self.lossStreakKey)
             recordAttempt()
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
             defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
-            addCoins(victoryRewardCoins)
             if let milestone = victoryMilestoneTitle {
                 toast = "\(milestone)! +\(victoryRewardCoins) coins"
             } else {
@@ -668,6 +682,7 @@ final class GameSession: ObservableObject {
             bestScore = score
             defaults.set(bestScore, forKey: "sr.best")
         }
+        recordBest()
         lastTurn = result
         persistProgress()
     }
@@ -689,6 +704,8 @@ final class GameSession: ObservableObject {
         selectedBooster = nil
         lastTurn = nil
         lastVictoryStars = 0
+        victoryNote = nil
+        movesUsed = 0
         continuesUsed = 0
         defaults.removeObject(forKey: Self.continuesKey)
         defaults.removeObject(forKey: Self.helpersKey)
@@ -866,15 +883,97 @@ final class GameSession: ObservableObject {
 
     /// Stars this level would award if it were won now.
     var projectedStars: Int {
-        let needed = definition.config.starMoves
-        return moves >= needed.three ? 3 : (moves >= needed.two ? 2 : 1)
+        definition.config.starRule.stars(movesUsed: movesUsed, of: definition.moves, score: score)
     }
 
-    private func recordVictoryStars() {
-        let earned = projectedStars
+    /// What three stars take on this level, for the card before it.
+    var starGoalText: String {
+        let rule = definition.config.starRule, spare = "\(rule.threeMoves) moves left"
+        return "3 stars: " + (rule.threeScore.map { "\(spare) or \($0.formatted()) points" } ?? spare)
+    }
+
+    func best(for level: Int) -> Int? { levelBests[level] }
+    /// The number on the leaderboard: every level counts with its best result.
+    var totalBestScore: Int { levelBests.values.reduce(0, +) }
+
+    /// Stars, coins, best score and the note, all from the board as it stood when the last goal was met.
+    private func settleVictory() {
+        let earned = projectedStars, before = levelStars[level] ?? 0
         lastVictoryStars = earned
-        levelStars[level] = max(levelStars[level] ?? 0, earned)
+        victoryNote = Self.note(for: definition.config.starRule.missing(movesUsed: movesUsed, of: definition.moves, score: score), stars: earned, budget: definition.moves)
+        pay(for: earned, before: before)
+        levelStars[level] = max(before, earned)
         persistLevelStars()
+        recordBest()
+    }
+
+    private func pay(for earned: Int, before: Int) {
+        victoryRewardCoins = VictoryReward.coins(earned: earned, before: before, isFirstWin: before == 0, isFinale: Self.chapterFinaleLevels.contains(level))
+        defaults.set(victoryRewardCoins, forKey: Self.lastRewardKey)
+        addCoins(victoryRewardCoins)
+    }
+
+    private func recordBest() {
+        let old = levelBests[level]
+        guard score > old ?? 0 else { return }
+        levelBests[level] = score
+        defaults.set(Dictionary(uniqueKeysWithValues: levelBests.map { (String($0.key), $0.value) }), forKey: Self.levelBestsKey)
+        if old != nil, lastVictoryStars == 3 { victoryNote = "New best score!" }
+    }
+
+    static func note(for missing: (stars: Int, moves: Int, points: Int?)?, stars: Int, budget: Int) -> String? {
+        guard let missing else { return stars < 3 ? "Win within \(budget) moves for more stars" : nil }
+        let moves = missing.moves == 1 ? "1 more move" : "\(missing.moves) more moves"
+        return moves + (missing.points.map { " or \($0.formatted()) points" } ?? "") + " for \(missing.stars) stars"
+    }
+
+    private static func readNumbers(_ key: String, from defaults: UserDefaults) -> [Int: Int] {
+        Dictionary((defaults.dictionary(forKey: key) ?? [:]).compactMap { name, value in
+            guard let number = Int(name), number > 0, let value = value as? Int, value > 0 else { return nil }
+            return (number, value)
+        }, uniquingKeysWith: max)
+    }
+
+    var standing: Standing { Standing(stars: levelStars.values.reduce(0, +), score: totalBestScore, levels: highestUnlockedLevel - 1) }
+
+    // MARK: A new phone
+
+    var backup: PlayerBackup {
+        PlayerBackup(highestLevel: highestUnlockedLevel, stars: levelStars, bests: levelBests, discoveries: discoveries,
+                     name: defaults.string(forKey: "sr.profile.name") ?? "", coins: coins,
+                     boosters: Dictionary(uniqueKeysWithValues: boosterStock.map { ($0.key.rawValue, $0.value) }), installs: [installID])
+    }
+
+    private var installID: String {
+        if let id = defaults.string(forKey: "sr.install.id") { return id }
+        let id = UUID().uuidString
+        defaults.set(id, forKey: "sr.install.id")
+        return id
+    }
+
+    /// Nothing has been won, earned or bought on this phone yet.
+    var isUntouched: Bool { highestUnlockedLevel == 1 && levelStars.isEmpty && coins == 0 && boosterStock.isEmpty }
+
+    /// Takes in progress from the player's other phone. Nothing earned here is ever lowered. A new
+    /// phone also receives the coins and boosters, once.
+    func absorb(_ other: PlayerBackup) {
+        let isNewPhone = !other.installs.contains(installID), wasUntouched = isUntouched, all = backup.merged(with: other)
+        guard isNewPhone || all.highestLevel > highestUnlockedLevel || all.stars != levelStars || all.bests != levelBests || all.discoveries != discoveries else { return }
+        levelStars = all.stars.filter { $0.key > 0 && (1...3).contains($0.value) }
+        levelBests = all.bests.filter { $0.key > 0 && $0.value > 0 }
+        highestUnlockedLevel = max(1, all.highestLevel)
+        for find in all.discoveries.subtracting(discoveries).sorted() { discoveries.insert(find) }
+        defaults.set(Array(discoveries).sorted(), forKey: Self.discoveriesKey)
+        defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
+        defaults.set(Dictionary(uniqueKeysWithValues: levelBests.map { (String($0.key), $0.value) }), forKey: Self.levelBestsKey)
+        if !all.name.isEmpty { defaults.set(all.name, forKey: "sr.profile.name") }
+        persistLevelStars()
+        guard isNewPhone else { return }
+        addCoins(max(0, min(999_999, other.coins)))
+        for (name, count) in other.boosters { if let booster = Booster(rawValue: name), count > 0 { boosterStock[booster] = min(99, stock(of: booster) + count) } }
+        persistBoosterStock()
+        if wasUntouched, highestUnlockedLevel > 1, !restartCostsLife { selectLevel(highestUnlockedLevel) }
+        toast = "Welcome back! Your progress is here."
     }
 
     private static func readLevelStars(from defaults: UserDefaults) -> [Int: Int] {
@@ -923,7 +1022,7 @@ final class GameSession: ObservableObject {
     private func persistProgress() {
         let save = ActiveLevelSave(schemaVersion: 1, engine: engine, score: score,
                                    moves: moves, level: level, collectedCount: collectedCount,
-                                   status: status.rawValue, config: definition.config)
+                                   status: status.rawValue, config: definition.config, movesUsed: movesUsed)
         guard let data = try? JSONEncoder().encode(save) else { return }
         defaults.set(data, forKey: Self.activeLevelSaveKey)
         defaults.set(level, forKey: "sr.level")

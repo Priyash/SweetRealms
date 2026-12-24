@@ -17,7 +17,7 @@ final class RareMatchBalanceTests: XCTestCase {
         for level in 1...30 {
             let definition = LevelDesign.definition(for: level)
             for seed in seeds {
-                var engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks, seed: UInt64(level * 1_000 + seed))
+                var engine = definition.makeEngine(seed: UInt64(level * 1_000 + seed))
                 var score = 0, collected = 0
                 tally.levels += 1
                 for turn in 0..<definition.moves {

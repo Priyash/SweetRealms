@@ -24,7 +24,7 @@ enum RealmArt {
         names += ["LockChain", "LockHoney", "LockIce", "LockVine"]
         names += ["ChunkHoney1", "ChunkIce1", "ChunkIce2", "ChunkOpal1", "ChunkOpal2", "ChunkStar1", "ChunkStone1", "ChunkStone2", "ChunkWood1"]
         names += ["BoosterBomb", "HeartlightWrappedJewel", "OverdriveEmblem", "RocketHorizontal", "RocketVertical", "StarCrystal", "SwirlOrb"]
-        names += ["BoardPanel", "FXCrystalA", "FXCrystalB", "FXCrystalC", "FXArc", "FXBeam", "FXBolt", "FXGlow", "FXPetal", "FXRays", "FXSpark", "SurgeVortex"]
+        names += ["FXCrystalA", "FXCrystalB", "FXCrystalC", "FXArc", "FXBeam", "FXBolt", "FXGlow", "FXPetal", "FXRays", "FXSpark", "SurgeVortex"]
         names += ["SolidBeam", "SolidBolt1", "SolidBolt2", "SolidBolt3", "SolidRing", "SolidSpark"]
         names += ["VFXBloom", "VFXBurst", "VFXButterfly", "VFXPillar"]
         return names
@@ -33,6 +33,11 @@ enum RealmArt {
     /// Reads and decodes them before the first move. Without this the first use of each booster
     /// loaded its pictures in the middle of its own animation, and the board stood still.
     static func warmUp() { SKTexture.preload(boardArt.map(texture)) {} }
+
+    /// Only the outline in play stays in memory; each is 7 MB once decoded.
+    static func releaseBoardPanels(except name: String) {
+        cache = cache.filter { !$0.key.hasPrefix("BoardPanel") || $0.key == name }
+    }
 
     /// Realm paintings are large; release them when neither the atlas nor a level needs them.
     static func releaseRealmTextures(except realms: Set<AtlasRealm> = []) {

@@ -1,6 +1,7 @@
 #if canImport(CoreText)
 import CoreText
 #endif
+import GameCore
 import SwiftUI
 import UIKit
 
@@ -60,6 +61,11 @@ enum GameArt: String, CaseIterable {
     case surge = "PrismaticSurge", overdrive = "HeartlightOverdrive"
     case star = "WinStar", starEmpty = "WinStarEmpty", check = "CollectCheck", hint = "BoosterWand", coin = "CurrencyCoin"
     case bokeh = "BokehDisc"
+
+    /// The panel behind the jewels, one for every outline a level can have.
+    static func board(_ shape: BoardShape) -> String {
+        shape == .square ? GameArt.board.rawValue : GameArt.board.rawValue + shape.rawValue.prefix(1).uppercased() + String(shape.rawValue.dropFirst())
+    }
 
     @MainActor var image: Image { Image(rawValue) }
     /// The realm's painting, out of focus, behind the whole screen.

@@ -31,6 +31,7 @@ final class GameScene: SKScene {
         guard isReadyForUITestTurn else { return false }
         for row in 0..<GameEngine.size {
             for column in 0..<GameEngine.size {
+                if session?.engine.voids.contains(GridPoint(row: row, column: column)) == true { continue }
                 guard childNode(withName: "gem-\(row)-\(column)") != nil else { return false }
             }
         }
@@ -137,11 +138,14 @@ final class GameScene: SKScene {
         hintNodes.forEach { $0.removeFromParent() }
         hintNodes.removeAll(keepingCapacity: true)
 
-        let geometryChanged = renderedGeometrySize != size || boardBackgroundNode == nil
+        let panel = GameArt.board(BoardShape(voids: session.engine.voids))
+        let geometryChanged = renderedGeometrySize != size || boardBackgroundNode == nil || boardBackgroundNode?.name != panel
         if geometryChanged {
             boardBackgroundNode?.removeFromParent()
 
-            let surface = SKSpriteNode(texture: RealmArt.texture(GameArt.board.rawValue))
+            let surface = SKSpriteNode(texture: RealmArt.texture(panel))
+            surface.name = panel
+            RealmArt.releaseBoardPanels(except: panel)
             surface.size = CGSize(width: side * 1.12, height: side * 1.12)
             surface.position = CGPoint(x: boardRect.midX, y: boardRect.midY)
             surface.zPosition = -3
@@ -764,7 +768,7 @@ final class GameScene: SKScene {
         // The finale is a gift, not a wait: a tap goes straight to the result.
         if isAnimatingTurn && isPlayingFinale { recoverToAuthoritativeState(); return }
         guard !isAnimatingTurn, let touch = touches.first,
-              let point = gridPoint(from: touch.location(in: self)) else { return }
+              let point = gridPoint(from: touch.location(in: self)), session?.engine.voids.contains(point) != true else { return }
         if let session, let booster = session.selectedBooster, booster.needsTarget {
             if !performAccessibleBooster(booster, at: point, session: session) { GameAudioManager.shared.play(.invalidMove) }
             return
@@ -1048,7 +1052,7 @@ final class GameScene: SKScene {
             return (change.point, plan.hits[change.point]?.time ?? near.min() ?? plan.hits.values.map(\.time).max() ?? 0.16)
         }, uniquingKeysWith: min)
         for (point, time) in unlocks { plan.holds[point.column] = max(plan.holds[point.column] ?? 0, time) }
-        jewels.begin(before: before, after: settled.board, blockers: Set(cleared.blockers.keys).union(cleared.locks.keys),
+        jewels.begin(before: before, after: settled.board, blockers: Set(cleared.blockers.keys).union(cleared.locks.keys).union(session?.engine.voids ?? []),
                      clears: plan.hits.filter { targets.contains($0.key) }.mapValues(\.time),
                      openings: openings.filter { cleared.blockers[$0.key] == nil }, holds: plan.holds)
 

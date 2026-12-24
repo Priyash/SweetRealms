@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="8192" viewBox="0 0 2048 4096">
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffbdc"/><stop offset=".18" stop-color="#ffe277"/><stop offset=".43" stop-color="#ce8128"/><stop offset=".70" stop-color="#874119"/><stop offset=".88" stop-color="#ffdc75"/><stop offset="1" stop-color="#fff6ca"/></linearGradient>
+ <linearGradient id="goldSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9cd"/><stop offset=".48" stop-color="#d18b33"/><stop offset="1" stop-color="#74401d"/></linearGradient>
+ <linearGradient id="plum" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8b4cc6"/><stop offset=".28" stop-color="#54218d"/><stop offset=".67" stop-color="#2b105c"/><stop offset="1" stop-color="#17082f"/></linearGradient>
+ <linearGradient id="paper" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#fffdf0"/><stop offset=".48" stop-color="#faedcf"/><stop offset="1" stop-color="#eacb98"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dfff9e"/><stop offset=".2" stop-color="#8bff58"/><stop offset=".55" stop-color="#28c93b"/><stop offset="1" stop-color="#076c32"/></linearGradient>
+ <linearGradient id="purpleButton" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f2c6ff"/><stop offset=".2" stop-color="#c35bec"/><stop offset=".55" stop-color="#7d29c7"/><stop offset="1" stop-color="#34105e"/></linearGradient>
+ <linearGradient id="ruby" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffc0d2"/><stop offset=".25" stop-color="#ff5786"/><stop offset=".65" stop-color="#d51653"/><stop offset="1" stop-color="#7d0b3b"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c3ffff"/><stop offset=".35" stop-color="#37aaff"/><stop offset="1" stop-color="#14317f"/></linearGradient>
+ <linearGradient id="greenOn" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#baff7d"/><stop offset=".52" stop-color="#31cc4b"/><stop offset="1" stop-color="#08743b"/></linearGradient>
+ <linearGradient id="slateOff" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c8b2cb"/><stop offset=".5" stop-color="#7a637f"/><stop offset="1" stop-color="#34253f"/></linearGradient>
+ <radialGradient id="amethyst"><stop stop-color="#ffd7ff"/><stop offset=".38" stop-color="#cf70ff"/><stop offset="1" stop-color="#6416a5"/></radialGradient>
+ <radialGradient id="cyanGem"><stop stop-color="#ecffff"/><stop offset=".4" stop-color="#53efff"/><stop offset="1" stop-color="#126caa"/></radialGradient>
+ <radialGradient id="pearl"><stop stop-color="#fff"/><stop offset=".68" stop-color="#f7f0db"/><stop offset="1" stop-color="#a89b89"/></radialGradient>
+ <filter id="shadow" x="-25%" y="-25%" width="150%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+
+<!-- Settings parchment panel: 0,0 / 768x1536 -->
+<g transform="translate(0 0)">
+ <rect x="24" y="30" width="720" height="1480" rx="86" fill="#050315" opacity=".5" filter="url(#shadow)"/>
+ <rect x="16" y="10" width="736" height="1506" rx="82" fill="url(#gold)" stroke="#fff8d7" stroke-width="10"/>
+ <rect x="32" y="26" width="704" height="1474" rx="72" fill="url(#plum)" stroke="#874621" stroke-width="8"/>
+ <rect x="52" y="108" width="664" height="1375" rx="56" fill="url(#gold)" stroke="#fff6c8" stroke-width="6"/>
+ <rect x="64" y="120" width="640" height="1350" rx="48" fill="url(#paper)" stroke="#b46a2d" stroke-width="5"/>
+ <rect x="82" y="138" width="604" height="1314" rx="38" fill="none" stroke="#fff" stroke-width="3" opacity=".75"/>
+ <path d="M46 174 Q26 90 92 58 Q170 20 244 52 L524 52 Q598 20 676 58 Q742 90 722 174" fill="none" stroke="#fff2b8" stroke-width="9"/>
+ <path d="M66 1285 Q18 1345 65 1432 Q107 1464 151 1403 M702 1285 Q750 1345 703 1432 Q661 1464 617 1403" fill="none" stroke="#9b5a27" stroke-width="8" opacity=".52"/>
+ <g fill="#2ba45e" stroke="#c8ff9f" stroke-width="4"><path d="M54 1330 Q20 1270 65 1236 Q103 1292 54 1330Z"/><path d="M100 1396 Q49 1354 83 1314 Q133 1357 100 1396Z"/><path d="M714 1330 Q748 1270 703 1236 Q665 1292 714 1330Z"/><path d="M668 1396 Q719 1354 685 1314 Q635 1357 668 1396Z"/></g>
+ <g fill="#ef66ca" stroke="#fff2fb" stroke-width="4"><circle cx="62" cy="1262" r="16"/><circle cx="105" cy="1390" r="13"/><circle cx="706" cy="1262" r="16"/><circle cx="663" cy="1390" r="13"/></g>
+ <g transform="translate(384 66)"><path d="M0 -43 L35 -2 L0 39 L-35 -2Z" fill="url(#amethyst)" stroke="url(#gold)" stroke-width="9"/><path d="M0 -29 L0 27 M-21 -2 L21 -2" stroke="#fff" stroke-width="4" opacity=".8"/></g>
+ <g transform="translate(384 1491)"><path d="M0 -42 L38 -2 L0 40 L-38 -2Z" fill="url(#cyanGem)" stroke="url(#gold)" stroke-width="9"/><path d="M0 -28 L0 25" stroke="#fff" stroke-width="4" opacity=".75"/></g>
+ <g fill="#fff9d8" opacity=".75"><path d="M40 330 L50 350 L70 360 L50 370 L40 390 L30 370 L10 360 L30 350Z"/><path d="M728 330 L738 350 L758 360 L738 370 L728 390 L718 370 L698 360 L718 350Z"/><path d="M54 1110 L62 1128 L80 1136 L62 1144 L54 1162 L46 1144 L28 1136 L46 1128Z"/><path d="M714 1110 L722 1128 L740 1136 L722 1144 L714 1162 L706 1144 L688 1136 L706 1128Z"/></g>
+</g>
+
+<!-- Game menu panel: 800,0 / 768x1536 -->
+<g transform="translate(800 0)">
+ <rect x="24" y="30" width="720" height="1480" rx="86" fill="#050315" opacity=".5" filter="url(#shadow)"/>
+ <rect x="16" y="10" width="736" height="1506" rx="82" fill="url(#gold)" stroke="#fff8d7" stroke-width="10"/>
+ <rect x="32" y="26" width="704" height="1474" rx="72" fill="url(#plum)" stroke="#874621" stroke-width="8"/>
+ <rect x="52" y="108" width="664" height="1375" rx="56" fill="url(#gold)" stroke="#fff6c8" stroke-width="6"/>
+ <rect x="64" y="120" width="640" height="1350" rx="48" fill="url(#paper)" stroke="#b46a2d" stroke-width="5"/>
+ <rect x="82" y="138" width="604" height="1314" rx="38" fill="none" stroke="#fff" stroke-width="3" opacity=".75"/>
+ <path d="M46 174 Q26 90 92 58 Q170 20 244 52 L524 52 Q598 20 676 58 Q742 90 722 174" fill="none" stroke="#fff2b8" stroke-width="9"/>
+ <path d="M66 1285 Q18 1345 65 1432 Q107 1464 151 1403 M702 1285 Q750 1345 703 1432 Q661 1464 617 1403" fill="none" stroke="#9b5a27" stroke-width="8" opacity=".52"/>
+ <g fill="#29a962" stroke="#caff9f" stroke-width="4"><path d="M54 1330 Q20 1270 65 1236 Q103 1292 54 1330Z"/><path d="M100 1396 Q49 1354 83 1314 Q133 1357 100 1396Z"/><path d="M714 1330 Q748 1270 703 1236 Q665 1292 714 1330Z"/><path d="M668 1396 Q719 1354 685 1314 Q635 1357 668 1396Z"/></g>
+ <g fill="#f36bc8" stroke="#fff2fb" stroke-width="4"><circle cx="62" cy="1262" r="16"/><circle cx="105" cy="1390" r="13"/><circle cx="706" cy="1262" r="16"/><circle cx="663" cy="1390" r="13"/></g>
+ <g transform="translate(384 66)"><path d="M0 -43 L35 -2 L0 39 L-35 -2Z" fill="url(#cyanGem)" stroke="url(#gold)" stroke-width="9"/><path d="M0 -29 L0 27 M-21 -2 L21 -2" stroke="#fff" stroke-width="4" opacity=".8"/></g>
+ <g transform="translate(384 1491)"><path d="M0 -42 L38 -2 L0 40 L-38 -2Z" fill="url(#amethyst)" stroke="url(#gold)" stroke-width="9"/><path d="M0 -28 L0 25" stroke="#fff" stroke-width="4" opacity=".75"/></g>
+</g>
+
+<!-- Settings banner: 0,1560 / 768x192 -->
+<g transform="translate(0 1560)">
+ <path d="M64 28 Q24 4 15 64 L54 92 Q33 136 12 153 L130 136 Q384 176 638 136 L756 153 Q735 136 714 92 L753 64 Q744 4 704 28 Q384 75 64 28Z" fill="#170832" opacity=".45" transform="translate(0 8)"/>
+ <path d="M64 18 Q24 -4 15 54 L54 82 Q35 122 12 143 L130 126 Q384 162 638 126 L756 143 Q733 122 714 82 L753 54 Q744 -4 704 18 Q384 64 64 18Z" fill="url(#gold)" stroke="#fff7cf" stroke-width="7"/>
+ <path d="M78 30 Q42 11 37 57 L70 82 Q54 109 42 123 L134 109 Q384 143 634 109 L726 123 Q714 109 698 82 L731 57 Q726 11 690 30 Q384 77 78 30Z" fill="url(#plum)" stroke="#ffecaa" stroke-width="5"/>
+ <path d="M125 47 Q384 94 643 47" fill="none" stroke="#fff" stroke-width="8" opacity=".48" stroke-linecap="round"/>
+ <path d="M384 0 L403 20 L384 41 L365 20Z" fill="url(#cyanGem)" stroke="#fff1a4" stroke-width="4"/>
+</g>
+
+<!-- Settings row: 800,1560 / 680x128 -->
+<g transform="translate(800 1560)">
+ <rect x="6" y="12" width="668" height="108" rx="32" fill="#744b34" opacity=".17"/>
+ <rect x="4" y="4" width="672" height="112" rx="32" fill="url(#gold)" stroke="#fff8d9" stroke-width="4"/>
+ <rect x="12" y="12" width="656" height="96" rx="26" fill="url(#paper)" stroke="#bd8040" stroke-width="3"/>
+ <path d="M34 31 Q340 7 646 31" fill="none" stroke="#fff" stroke-width="7" opacity=".6" stroke-linecap="round"/>
+ <path d="M32 91 Q340 111 648 91" fill="none" stroke="#b7783d" stroke-width="2" opacity=".2"/>
+</g>
+
+<!-- Primary emerald button: 0,1780 / 768x192 -->
+<g transform="translate(0 1780)">
+ <rect x="14" y="23" width="740" height="152" rx="76" fill="#0e0829" opacity=".42" transform="translate(0 8)"/>
+ <rect x="12" y="8" width="744" height="160" rx="80" fill="url(#gold)" stroke="#fff8d2" stroke-width="7"/>
+ <rect x="28" y="24" width="712" height="128" rx="64" fill="url(#green)" stroke="#fff4c2" stroke-width="5"/>
+ <path d="M85 55 Q384 -2 683 55" fill="none" stroke="#fff" stroke-width="13" opacity=".52" stroke-linecap="round"/>
+ <path d="M92 125 Q384 165 676 125" fill="none" stroke="#07562c" stroke-width="9" opacity=".4" stroke-linecap="round"/>
+ <g fill="#fff8dc"><path d="M72 56 L82 75 L101 84 L82 93 L72 112 L62 93 L43 84 L62 75Z"/><path d="M696 56 L706 75 L725 84 L706 93 L696 112 L686 93 L667 84 L686 75Z"/></g>
+</g>
+
+<!-- Secondary amethyst button: 800,1780 / 768x192 -->
+<g transform="translate(800 1780)">
+ <rect x="14" y="23" width="740" height="152" rx="76" fill="#0e0829" opacity=".42" transform="translate(0 8)"/>
+ <rect x="12" y="8" width="744" height="160" rx="80" fill="url(#gold)" stroke="#fff8d2" stroke-width="7"/>
+ <rect x="28" y="24" width="712" height="128" rx="64" fill="url(#purpleButton)" stroke="#fff0ff" stroke-width="5"/>
+ <path d="M85 55 Q384 -2 683 55" fill="none" stroke="#fff" stroke-width="13" opacity=".52" stroke-linecap="round"/>
+ <path d="M92 125 Q384 165 676 125" fill="none" stroke="#28094e" stroke-width="9" opacity=".38" stroke-linecap="round"/>
+ <g fill="#fff8dc"><path d="M72 56 L82 75 L101 84 L82 93 L72 112 L62 93 L43 84 L62 75Z"/><path d="M696 56 L706 75 L725 84 L706 93 L696 112 L686 93 L667 84 L686 75Z"/></g>
+</g>
+
+<!-- Toggle on: 0,2020 / 256x128 -->
+<g transform="translate(0 2020)">
+ <rect x="5" y="10" width="246" height="108" rx="54" fill="#15092d" opacity=".4" transform="translate(0 4)"/>
+ <rect x="5" y="4" width="246" height="108" rx="54" fill="url(#gold)" stroke="#fff9d8" stroke-width="4"/>
+ <rect x="13" y="12" width="230" height="92" rx="46" fill="url(#greenOn)" stroke="#87511b" stroke-width="3"/>
+ <path d="M30 33 Q128 5 226 33" fill="none" stroke="#fff" stroke-width="8" opacity=".38" stroke-linecap="round"/>
+ <circle cx="195" cy="58" r="43" fill="#8b4d1e" opacity=".48"/>
+ <circle cx="191" cy="53" r="40" fill="url(#gold)" stroke="#fff6d3" stroke-width="4"/>
+ <circle cx="191" cy="53" r="31" fill="url(#pearl)" stroke="#fff" stroke-width="3"/>
+ <path d="M175 53 L187 65 L209 39" stroke="#2d9b43" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+
+<!-- Toggle off: 300,2020 / 256x128 -->
+<g transform="translate(300 2020)">
+ <rect x="5" y="10" width="246" height="108" rx="54" fill="#15092d" opacity=".4" transform="translate(0 4)"/>
+ <rect x="5" y="4" width="246" height="108" rx="54" fill="url(#gold)" stroke="#fff9d8" stroke-width="4"/>
+ <rect x="13" y="12" width="230" height="92" rx="46" fill="url(#slateOff)" stroke="#55405e" stroke-width="3"/>
+ <path d="M30 33 Q128 5 226 33" fill="none" stroke="#fff" stroke-width="8" opacity=".3" stroke-linecap="round"/>
+ <circle cx="64" cy="58" r="43" fill="#38223d" opacity=".48"/>
+ <circle cx="64" cy="53" r="40" fill="url(#gold)" stroke="#fff6d3" stroke-width="4"/>
+ <circle cx="64" cy="53" r="31" fill="url(#pearl)" stroke="#fff" stroke-width="3"/>
+ <path d="M51 40 L77 66 M77 40 L51 66" stroke="#87698b" stroke-width="6" stroke-linecap="round"/>
+</g>
+
+<!-- Slider track 600,2052 / 768x64 -->
+<g transform="translate(600 2052)">
+ <rect x="2" y="9" width="764" height="48" rx="24" fill="#241044" opacity=".36"/>
+ <rect x="2" y="3" width="764" height="48" rx="24" fill="url(#gold)" stroke="#fff6cf" stroke-width="3"/>
+ <rect x="10" y="11" width="748" height="32" rx="16" fill="#3b155e" stroke="#fce9a0" stroke-width="2"/>
+ <path d="M30 20 Q384 7 738 20" fill="none" stroke="#fff" stroke-width="4" opacity=".35" stroke-linecap="round"/>
+</g>
+<!-- Slider jewel knob 1400,2018 / 128x128 -->
+<g transform="translate(1400 2018)">
+ <path d="M64 4 L109 48 L64 124 L19 48Z" fill="#19082d" opacity=".4" transform="translate(0 5)"/>
+ <path d="M64 4 L109 48 L64 124 L19 48Z" fill="url(#gold)" stroke="#fffbdc" stroke-width="5"/>
+ <path d="M64 16 L96 50 L64 106 L32 50Z" fill="url(#cyanGem)" stroke="#fff" stroke-width="3"/>
+ <path d="M64 16 L64 106 M32 50 L96 50" stroke="#fff" stroke-width="3" opacity=".75"/>
+</g>
+
+<!-- Active tab 0,2220 /320x116 -->
+<g transform="translate(0 2220)">
+ <rect x="3" y="5" width="314" height="106" rx="28" fill="url(#gold)" stroke="#fff7d1" stroke-width="4"/>
+ <rect x="11" y="12" width="298" height="90" rx="23" fill="url(#purpleButton)" stroke="#ffe7a2" stroke-width="3"/>
+ <path d="M34 31 Q160 0 286 31" fill="none" stroke="#fff" stroke-width="7" opacity=".45" stroke-linecap="round"/>
+</g>
+<!-- Inactive tab 350,2220 /320x116 -->
+<g transform="translate(350 2220)">
+ <rect x="3" y="5" width="314" height="106" rx="28" fill="url(#gold)" stroke="#fff7d1" stroke-width="4"/>
+ <rect x="11" y="12" width="298" height="90" rx="23" fill="url(#paper)" stroke="#c28b45" stroke-width="3"/>
+ <path d="M34 31 Q160 0 286 31" fill="none" stroke="#fff" stroke-width="7" opacity=".7" stroke-linecap="round"/>
+</g>
+
+<!-- Gear medallion 0,2430 /256x256 -->
+<g transform="translate(0 2430)">
+ <circle cx="128" cy="130" r="119" fill="#110626" opacity=".4"/>
+ <circle cx="128" cy="128" r="118" fill="url(#gold)" stroke="#fff8d8" stroke-width="7"/>
+ <circle cx="128" cy="128" r="99" fill="url(#amethyst)" stroke="#ffe18a" stroke-width="5"/>
+ <path d="M118 43 L138 43 L148 67 Q161 70 170 78 L195 69 L207 87 L190 106 Q194 121 190 135 L210 154 L199 172 L173 166 Q162 176 149 181 L140 207 L118 207 L109 181 Q96 177 85 167 L59 175 L48 155 L67 136 Q63 122 68 108 L48 88 L60 70 L85 78 Q96 68 109 65Z" fill="url(#gold)" stroke="#fff2b5" stroke-width="4"/>
+ <circle cx="128" cy="124" r="37" fill="#421177" stroke="#fff1b5" stroke-width="7"/><circle cx="128" cy="124" r="16" fill="url(#cyanGem)" stroke="#fff" stroke-width="4"/>
+ <path d="M77 44 Q128 24 179 44" stroke="#fff" stroke-width="8" opacity=".5" fill="none" stroke-linecap="round"/>
+</g>
+
+<!-- Game menu medallion 300,2430 /256x256 -->
+<g transform="translate(300 2430)">
+ <circle cx="128" cy="130" r="119" fill="#110626" opacity=".4"/>
+ <circle cx="128" cy="128" r="118" fill="url(#gold)" stroke="#fff8d8" stroke-width="7"/>
+ <circle cx="128" cy="128" r="99" fill="url(#blue)" stroke="#ffe18a" stroke-width="5"/>
+ <g fill="none" stroke="#fff7dc" stroke-width="13" stroke-linecap="round"><path d="M77 88 H179"/><path d="M77 128 H179"/><path d="M77 168 H179"/></g>
+ <g fill="#ffda70" stroke="#fff" stroke-width="3"><path d="M56 81 L64 94 L56 107 L48 94Z"/><path d="M200 121 L208 134 L200 147 L192 134Z"/><path d="M56 161 L64 174 L56 187 L48 174Z"/></g>
+ <path d="M52 45 Q128 17 204 45" stroke="#fff" stroke-width="8" opacity=".5" fill="none" stroke-linecap="round"/>
+</g>
+
+<!-- Close medallion 600,2430 -->
+<g transform="translate(600 2430)">
+ <circle cx="128" cy="130" r="119" fill="#110626" opacity=".4"/>
+ <circle cx="128" cy="128" r="118" fill="url(#gold)" stroke="#fff8d8" stroke-width="7"/>
+ <circle cx="128" cy="128" r="99" fill="url(#ruby)" stroke="#ffe2ef" stroke-width="5"/>
+ <path d="M88 88 L168 168 M168 88 L88 168" stroke="#fff9e8" stroke-width="19" stroke-linecap="round"/>
+ <path d="M65 48 Q128 23 191 48" stroke="#fff" stroke-width="8" opacity=".55" fill="none" stroke-linecap="round"/>
+</g>
+
+<!-- Music icon 900,2430 /192x192 -->
+<g transform="translate(900 2430)">
+ <circle cx="96" cy="96" r="90" fill="url(#gold)" stroke="#fff8d6" stroke-width="6"/><circle cx="96" cy="96" r="75" fill="url(#amethyst)" stroke="#fff" stroke-width="3"/>
+ <path d="M111 43 V118 Q111 144 84 148 Q61 150 61 131 Q61 111 89 108 Q99 106 99 109 V63 L145 52 V104 Q145 128 119 132" fill="none" stroke="#fff4d9" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M101 60 L145 50" stroke="#ffe0a0" stroke-width="9" stroke-linecap="round"/>
+</g>
+
+<!-- Effects icon 1110,2430 /192x192 -->
+<g transform="translate(1110 2430)">
+ <circle cx="96" cy="96" r="90" fill="url(#gold)" stroke="#fff8d6" stroke-width="6"/><circle cx="96" cy="96" r="75" fill="url(#blue)" stroke="#fff" stroke-width="3"/>
+ <path d="M48 78 H68 L106 48 V144 L68 114 H48Z" fill="#fff1d3" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M122 72 Q150 96 122 120 M136 55 Q178 96 136 137" stroke="#fff5cf" stroke-width="10" fill="none" stroke-linecap="round"/>
+</g>
+
+<!-- Ambience icon 1320,2430 /192x192 -->
+<g transform="translate(1320 2430)">
+ <circle cx="96" cy="96" r="90" fill="url(#gold)" stroke="#fff8d6" stroke-width="6"/><circle cx="96" cy="96" r="75" fill="url(#green)" stroke="#fff" stroke-width="3"/>
+ <path d="M139 50 Q130 130 55 143 Q47 72 139 50Z" fill="#b9f978" stroke="#fff8d9" stroke-width="6"/>
+ <path d="M54 144 Q85 98 126 66" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M80 116 L74 87 M101 98 L96 72" stroke="#207e4b" stroke-width="4" fill="none" stroke-linecap="round"/>
+</g>
+
+<!-- Haptics icon 1530,2430 /192x192 -->
+<g transform="translate(1530 2430)">
+ <circle cx="96" cy="96" r="90" fill="url(#gold)" stroke="#fff8d6" stroke-width="6"/><circle cx="96" cy="96" r="75" fill="url(#purpleButton)" stroke="#fff" stroke-width="3"/>
+ <rect x="67" y="39" width="58" height="114" rx="14" fill="#fff4d4" stroke="#fff" stroke-width="5"/><rect x="76" y="51" width="40" height="82" rx="5" fill="#7225ab"/><circle cx="96" cy="143" r="4" fill="#bb7b31"/>
+ <path d="M49 65 Q30 96 49 127 M143 65 Q162 96 143 127 M34 49 Q7 96 34 143 M158 49 Q185 96 158 143" stroke="#fff1c6" stroke-width="6" fill="none" stroke-linecap="round" opacity=".85"/>
+</g>
+
+<!-- Currency pill 0,2780 /256x128 -->
+<g transform="translate(0 2780)">
+ <rect x="3" y="8" width="250" height="110" rx="55" fill="#050316" opacity=".35"/>
+ <rect x="3" y="3" width="250" height="110" rx="55" fill="url(#gold)" stroke="#fff8d3" stroke-width="4"/>
+ <rect x="11" y="11" width="234" height="94" rx="47" fill="#29134e" stroke="#c88a44" stroke-width="3"/>
+ <path d="M35 29 Q128 4 221 29" stroke="#fff" stroke-width="8" opacity=".35" fill="none" stroke-linecap="round"/>
+</g>
+
+<!-- Match-three booster medallion, 300,2780 -->
+<g transform="translate(300 2780)">
+ <circle cx="96" cy="98" r="92" fill="#100629" opacity=".42"/>
+ <circle cx="96" cy="94" r="91" fill="url(#gold)" stroke="#fff8d7" stroke-width="6"/>
+ <circle cx="96" cy="94" r="75" fill="url(#plum)" stroke="#ffe38a" stroke-width="5"/>
+ <path d="M96 24 L113 63 L156 53 L139 92 L169 124 L124 128 L96 166 L68 128 L23 124 L53 92 L36 53 L79 63Z" fill="url(#amethyst)" stroke="#fff2b4" stroke-width="4"/>
+ <circle cx="96" cy="94" r="18" fill="url(#cyanGem)" stroke="#fff" stroke-width="4"/>
+</g>
+<!-- Selected match-three booster medallion, 510,2780 -->
+<g transform="translate(510 2780)">
+ <circle cx="96" cy="98" r="95" fill="#36f0ff" opacity=".22" filter="url(#shadow)"/>
+ <circle cx="96" cy="98" r="92" fill="#100629" opacity=".42"/>
+ <circle cx="96" cy="94" r="91" fill="url(#gold)" stroke="#fffbdc" stroke-width="8"/>
+ <circle cx="96" cy="94" r="75" fill="url(#purpleButton)" stroke="#fff2bb" stroke-width="6"/>
+ <path d="M96 24 L113 63 L156 53 L139 92 L169 124 L124 128 L96 166 L68 128 L23 124 L53 92 L36 53 L79 63Z" fill="url(#cyanGem)" stroke="#fff" stroke-width="4"/>
+ <circle cx="96" cy="94" r="18" fill="#fff" stroke="#fff" stroke-width="4"/>
+</g>
+<!-- Footer square icon button, 720,2780 -->
+<g transform="translate(720 2780)">
+ <rect x="7" y="8" width="178" height="178" rx="44" fill="#100629" opacity=".42"/>
+ <rect x="4" y="3" width="184" height="184" rx="45" fill="url(#gold)" stroke="#fff8d7" stroke-width="6"/>
+ <rect x="14" y="13" width="164" height="164" rx="36" fill="url(#plum)" stroke="#f8d775" stroke-width="4"/>
+ <path d="M33 43 Q96 15 159 43" fill="none" stroke="#fff" stroke-width="8" opacity=".45" stroke-linecap="round"/>
+ <path d="M36 151 Q96 173 156 151" fill="none" stroke="#16082f" stroke-width="7" opacity=".5" stroke-linecap="round"/>
+</g>
+<!-- Selected footer square icon button, 930,2780 -->
+<g transform="translate(930 2780)">
+ <rect x="7" y="8" width="178" height="178" rx="44" fill="#100629" opacity=".42"/>
+ <rect x="4" y="3" width="184" height="184" rx="45" fill="url(#gold)" stroke="#fffbd7" stroke-width="7"/>
+ <rect x="14" y="13" width="164" height="164" rx="36" fill="url(#green)" stroke="#f8ffca" stroke-width="4"/>
+ <path d="M33 43 Q96 15 159 43" fill="none" stroke="#fff" stroke-width="8" opacity=".55" stroke-linecap="round"/>
+</g>
+<!-- Booster dock plate, 0,3020 -->
+<g transform="translate(0 3020)">
+ <rect x="8" y="14" width="1270" height="300" rx="72" fill="#100629" opacity=".4"/>
+ <rect x="4" y="4" width="1278" height="300" rx="72" fill="url(#gold)" stroke="#fff6d0" stroke-width="7"/>
+ <rect x="17" y="17" width="1252" height="274" rx="60" fill="url(#plum)" stroke="#f7d889" stroke-width="5"/>
+ <path d="M74 58 Q640 4 1204 58" fill="none" stroke="#fff" stroke-width="12" opacity=".25" stroke-linecap="round"/>
+ <path d="M70 245 Q640 297 1210 245" fill="none" stroke="#08041b" stroke-width="9" opacity=".4" stroke-linecap="round"/>
+</g>
+</svg>

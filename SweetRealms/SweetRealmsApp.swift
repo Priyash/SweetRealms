@@ -1,9 +1,13 @@
+import GameCore
 import SwiftUI
 
 @main
 struct SweetRealmsApp: App {
     @StateObject private var store = StoreManager()
     @StateObject private var consentManager = ConsentManager()
+
+    /// Hand a downloaded level file to `levelStore.install(_:)`; it is checked, kept and used from the next launch.
+    static let levelStore = LevelCatalogStore(folder: URL.applicationSupportDirectory.appendingPathComponent("SweetRealms", isDirectory: true))
 
     init() {
         let arguments = ProcessInfo.processInfo.arguments
@@ -19,6 +23,8 @@ struct SweetRealmsApp: App {
         } else if arguments.contains("--uitesting-complete-tutorial") {
             UserDefaults.standard.set(true, forKey: "sr.tutorial.completed")
         }
+        // Levels that arrived since the last launch take effect now, before any level opens.
+        if !arguments.contains("--uitesting") { LevelDesign.use(Self.levelStore.current()) }
     }
 
     var body: some Scene {

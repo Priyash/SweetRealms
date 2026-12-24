@@ -47,6 +47,8 @@ final class GameSession: ObservableObject {
         let level: Int
         let collectedCount: Int
         let status: String
+        /// The level as it was when it began, so new tuning never moves a goal in the middle of a try.
+        var config: LevelConfig?
     }
     private struct WalletState: Codable {
         var coins: Int
@@ -97,7 +99,7 @@ final class GameSession: ObservableObject {
         let unlockedLevel = max(savedLevel, max(1, defaults.integer(forKey: "sr.highestUnlockedLevel")))
         highestUnlockedLevel = unlockedLevel
         defaults.set(unlockedLevel, forKey: "sr.highestUnlockedLevel")
-        let levelDefinition = LevelDesign.definition(for: savedLevel)
+        let levelDefinition = restored?.config.map { LevelDefinition($0) } ?? LevelDesign.definition(for: savedLevel)
         level = savedLevel
         definition = levelDefinition
         lastVictoryStars = (restored?.status == LevelStatus.won.rawValue) ? (loadedLevelStars[savedLevel] ?? 0) : 0
@@ -105,10 +107,9 @@ final class GameSession: ObservableObject {
         score = restored?.score ?? 0
         collectedCount = restored?.collectedCount ?? 0
         status = LevelStatus(rawValue: restored?.status ?? "playing") ?? .playing
-        engine = restored?.engine ?? GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds, locks: levelDefinition.locks)
+        engine = restored?.engine ?? levelDefinition.makeEngine(attempt: Self.attempts(on: savedLevel, in: defaults))
         blockersRemaining = engine.blockers.count
         if restored == nil {
-            engine = GameEngine(blockers: levelDefinition.blockers, kinds: levelDefinition.blockerKinds, locks: levelDefinition.locks)
             score = 0
             moves = levelDefinition.moves
             collectedCount = 0
@@ -189,6 +190,7 @@ final class GameSession: ObservableObject {
     @discardableResult
     func swap(_ first: GridPoint, _ second: GridPoint) -> TurnResult {
         guard status == .playing else { return TurnResult() }
+        leanTowardsGoal()
         var result = engine.swap(first, second)
         guard result.isValid else { toast = "Try a move that makes a match"; return result }
         moves = max(0, moves - 1)
@@ -497,7 +499,7 @@ final class GameSession: ObservableObject {
             level = max(1, levelNumber)
             defaults.set(level, forKey: "sr.level")
             definition = LevelDesign.definition(for: level)
-            engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks)
+            engine = definition.makeEngine()
             moves = definition.moves
             score = 0
             collectedCount = 0
@@ -597,6 +599,34 @@ final class GameSession: ObservableObject {
         else if result.createdPower != .none { toast = "A powerful \(result.createdPower) gem was created!" }
     }
 
+    // MARK: Guardrails
+
+    private static let attemptsKey = "sr.attempts.v1"
+
+    private static func attempts(on level: Int, in defaults: UserDefaults) -> Int {
+        (defaults.dictionary(forKey: attemptsKey)?["\(level)"] as? Int).map { max(0, $0) } ?? 0
+    }
+
+    private func recordAttempt() {
+        var all = defaults.dictionary(forKey: Self.attemptsKey) ?? [:]
+        all["\(level)"] = Self.attempts(on: level, in: defaults) + 1
+        defaults.set(all, forKey: Self.attemptsKey)
+    }
+
+    /// Before each move: the goal colour falls a little more often in the last moves and in a drought.
+    private func leanTowardsGoal() {
+        engine.lean(towards: LevelDesign.catalog.pity.boost(for: definition.collectionKind, remaining: definition.collectionTarget - collectedCount,
+                                                            movesLeft: moves, board: engine.board))
+    }
+
+    /// After two defeats at a wall the shelf points out a booster that suits the level. It only
+    /// points: the board and everything that falls stay exactly as they would have been.
+    var suggestedBooster: Booster? {
+        guard status == .playing, definition.role.isWall, lossStreak(on: level) >= 2 else { return nil }
+        let suited = definition.config.boosterHints.compactMap(Booster.init(rawValue:))
+        return suited.first { stock(of: $0) > 0 } ?? suited.first
+    }
+
     private func finishTurn() {
         if score >= targetScore,
            collectedCount >= definition.collectionTarget,
@@ -606,6 +636,7 @@ final class GameSession: ObservableObject {
             recordChallenges { $0.recordWin() }
             recordEvents { $0.recordWin() }
             defaults.removeObject(forKey: Self.lossStreakKey)
+            recordAttempt()
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
             defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
             addCoins(victoryRewardCoins)
@@ -618,6 +649,7 @@ final class GameSession: ObservableObject {
             status = .lost
             lives = max(0, lives - 1)
             defaults.set([level, lossStreak(on: level) + 1], forKey: Self.lossStreakKey)
+            recordAttempt()
             if lives < maxLives { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
             persistWalletState()
         }
@@ -643,7 +675,8 @@ final class GameSession: ObservableObject {
 
     private func beginLevel() {
         definition = LevelDesign.definition(for: level)
-        engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks)
+        // The first try is the designed board; every later one is new, yet repeatable.
+        engine = definition.makeEngine(attempt: Self.attempts(on: level, in: defaults))
         score = 0
         // Repeated defeats on one level quietly bring extra moves, then a head start.
         let losses = lossStreak(on: level)
@@ -834,9 +867,8 @@ final class GameSession: ObservableObject {
 
     /// Stars this level would award if it were won now.
     var projectedStars: Int {
-        let twoStarThreshold = max(1, Int(ceil(Double(definition.moves) * 0.25)))
-        let threeStarThreshold = max(twoStarThreshold, Int(ceil(Double(definition.moves) * 0.50)))
-        return moves >= threeStarThreshold ? 3 : (moves >= twoStarThreshold ? 2 : 1)
+        let needed = definition.config.starMoves
+        return moves >= needed.three ? 3 : (moves >= needed.two ? 2 : 1)
     }
 
     private func recordVictoryStars() {
@@ -881,7 +913,7 @@ final class GameSession: ObservableObject {
         for row in 0..<GameEngine.size {
             for column in 0..<GameEngine.size {
                 let point = GridPoint(row: row, column: column)
-                if save.engine.blockers[point] == nil && save.engine.board[row][column] == nil {
+                if save.engine.blockers[point] == nil && save.engine.board[row][column] == nil && !save.engine.voids.contains(point) {
                     return false
                 }
             }
@@ -892,7 +924,7 @@ final class GameSession: ObservableObject {
     private func persistProgress() {
         let save = ActiveLevelSave(schemaVersion: 1, engine: engine, score: score,
                                    moves: moves, level: level, collectedCount: collectedCount,
-                                   status: status.rawValue)
+                                   status: status.rawValue, config: definition.config)
         guard let data = try? JSONEncoder().encode(save) else { return }
         defaults.set(data, forKey: Self.activeLevelSaveKey)
         defaults.set(level, forKey: "sr.level")

@@ -716,13 +716,14 @@ final class GameEngineTests: XCTestCase {
         let level60 = LevelDesign.definition(for: 60)
         XCTAssertTrue(level31.name.contains("31"))
         XCTAssertTrue(level60.name.contains("60"))
-        XCTAssertGreaterThan(level60.scoreTarget, level31.scoreTarget)
+        XCTAssertGreaterThan(level60.config.targetDifficulty, level31.config.targetDifficulty)
+        XCTAssertEqual(LevelDesign.definition(for: 60).config, level60.config, "Endless levels are the same every time")
     }
     func testCampaignLayoutsRemainPlayableAcrossDeterministicSeedsAndTurns() {
         for levelNumber in 1...30 {
             let definition = LevelDesign.definition(for: levelNumber)
             for seed in 1...8 {
-                var engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, seed: UInt64(seed))
+                var engine = definition.makeEngine(seed: UInt64(seed))
                 XCTAssertTrue(engine.isPlayable, "Level \(levelNumber), seed \(seed) must start playable")
                 for turn in 0..<12 {
                     guard let move = engine.hint() else {

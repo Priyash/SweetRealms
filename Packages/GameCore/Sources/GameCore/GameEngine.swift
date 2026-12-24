@@ -220,6 +220,12 @@ public struct GameEngine: Codable {
     private var honeyLimit = 0
     /// Jewels held in place, and what holds them.
     public private(set) var locks: [GridPoint: JewelLock] = [:]
+    /// Squares that are not part of this board: notches, gaps and corners. Nothing ever stands there.
+    public private(set) var voids: Set<GridPoint> = []
+    /// Which jewels fall, and how often.
+    public private(set) var spawn = SpawnRules.standard
+    /// A gentle push towards one colour, set by whoever counts the moves. See `PityRule`.
+    private var pity: PityBoost?
     private var generator: SeededGenerator
     private var resolutionWaveLimit: Int
     /// Presents opened during the current turn. Always empty between turns, so it is never saved.
@@ -288,7 +294,7 @@ public struct GameEngine: Codable {
 
     private enum CodingKeys: String, CodingKey { case board, blockers, generator, resolutionWaveLimit, identityNamespace, nextGemIdentity, refillScript, refillScriptCursor
         case surgeCharge, surgesReleased, overdriveTier, overdriveMovesRemaining
-        case blockerKinds, honeyLimit, locks
+        case blockerKinds, honeyLimit, locks, voids, spawn, pity
     }
 
     public init(from decoder: Decoder) throws {
@@ -298,6 +304,9 @@ public struct GameEngine: Codable {
         blockerKinds = try values.decodeIfPresent([GridPoint: BlockerKind].self, forKey: .blockerKinds) ?? [:]
         honeyLimit = max(0, try values.decodeIfPresent(Int.self, forKey: .honeyLimit) ?? 0)
         locks = try values.decodeIfPresent([GridPoint: JewelLock].self, forKey: .locks) ?? [:]
+        voids = try values.decodeIfPresent(Set<GridPoint>.self, forKey: .voids) ?? []
+        spawn = try values.decodeIfPresent(SpawnRules.self, forKey: .spawn) ?? .standard
+        pity = try values.decodeIfPresent(PityBoost.self, forKey: .pity)
         generator = try values.decode(SeededGenerator.self, forKey: .generator)
         resolutionWaveLimit = max(0, min(30, try values.decodeIfPresent(Int.self, forKey: .resolutionWaveLimit) ?? 30))
         identityNamespace = try values.decodeIfPresent(UInt64.self, forKey: .identityNamespace) ?? 0x5357454554524541
@@ -321,6 +330,9 @@ public struct GameEngine: Codable {
         try values.encode(blockerKinds, forKey: .blockerKinds)
         try values.encode(honeyLimit, forKey: .honeyLimit)
         try values.encode(locks, forKey: .locks)
+        if !voids.isEmpty { try values.encode(voids, forKey: .voids) }
+        if spawn != .standard { try values.encode(spawn, forKey: .spawn) }
+        try values.encodeIfPresent(pity, forKey: .pity)
         try values.encode(generator, forKey: .generator)
         try values.encode(resolutionWaveLimit, forKey: .resolutionWaveLimit)
         try values.encode(identityNamespace, forKey: .identityNamespace)
@@ -334,33 +346,39 @@ public struct GameEngine: Codable {
     }
 
     public init(blockers initialBlockers: [GridPoint: Int] = [:], kinds: [GridPoint: BlockerKind] = [:],
-                locks initialLocks: [GridPoint: JewelLock] = [:], seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
+                locks initialLocks: [GridPoint: JewelLock] = [:], voids initialVoids: Set<GridPoint> = [], spawn rules: SpawnRules = .standard,
+                seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) {
         generator = SeededGenerator(seed: seed)
         resolutionWaveLimit = 30
         identityNamespace = seed == 0 ? 0x5357454554524541 : seed
         nextGemIdentity = 1
         refillScript = []
         refillScriptCursor = 0
-        blockers = initialBlockers.filter { Self.isInside($0.key) && $0.value > 0 }
+        voids = initialVoids.filter(Self.isInside)
+        spawn = rules
+        blockers = initialBlockers.filter { Self.isInside($0.key) && !initialVoids.contains($0.key) && $0.value > 0 }
         board = Array(repeating: Array(repeating: nil, count: Self.size), count: Self.size)
         adoptKinds(kinds)
-        locks = initialLocks.filter { Self.isInside($0.key) && blockers[$0.key] == nil }
+        locks = initialLocks.filter { Self.isInside($0.key) && !initialVoids.contains($0.key) && blockers[$0.key] == nil }
         for row in 0..<Self.size {
-            for column in 0..<Self.size where blockers[GridPoint(row: row, column: column)] == nil {
-                let choices = GemKind.allCases.filter { kind in
+            for column in 0..<Self.size where holdsJewel(GridPoint(row: row, column: column)) {
+                let choices = spawn.kinds.filter { kind in
                     let horizontal = column >= 2 && board[row][column - 1]?.kind == kind && board[row][column - 2]?.kind == kind
                     let vertical = row >= 2 && board[row - 1][column]?.kind == kind && board[row - 2][column]?.kind == kind
                     return !horizontal && !vertical
                 }
-                board[row][column] = makeGem(kind: choices.randomElement(using: &generator) ?? .ruby)
+                board[row][column] = makeGem(kind: spawn.draw(from: choices, using: &generator))
             }
         }
         ensurePlayable()
     }
 
     public init(seedBoard: [[Gem?]], blockers: [GridPoint: Int] = [:], kinds: [GridPoint: BlockerKind] = [:],
-                locks: [GridPoint: JewelLock] = [:], seed: UInt64 = 0xA11CE) {
-        self.init(seedBoard: seedBoard, blockers: blockers, seed: seed, resolutionWaveLimit: 30)
+                locks: [GridPoint: JewelLock] = [:], voids: Set<GridPoint> = [], spawn: SpawnRules = .standard, seed: UInt64 = 0xA11CE) {
+        self.init(seedBoard: seedBoard, blockers: blockers.filter { !voids.contains($0.key) }, seed: seed, resolutionWaveLimit: 30)
+        self.voids = voids.filter(Self.isInside)
+        self.spawn = spawn
+        for point in self.voids { board[point.row][point.column] = nil }
         adoptKinds(kinds)
         self.locks = locks.filter { Self.isInside($0.key) && self.blockers[$0.key] == nil && board[$0.key.row][$0.key.column] != nil }
     }
@@ -1243,7 +1261,7 @@ public struct GameEngine: Codable {
             for row in (0..<Self.size).reversed() {
                 let point = GridPoint(row: row, column: col)
                 // Obstacles and held jewels both keep what is above them from falling past.
-                if blockers[point] != nil || locks[point] != nil {
+                if blockers[point] != nil || locks[point] != nil || voids.contains(point) {
                     compact(segment, column: col)
                     segment.removeAll(keepingCapacity: true)
                 } else {
@@ -1266,18 +1284,63 @@ public struct GameEngine: Codable {
         for row in 0..<Self.size {
             for col in 0..<Self.size {
                 let point = GridPoint(row: row, column: col)
-                if blockers[point] == nil && board[row][col] == nil {
+                if holdsJewel(point) && board[row][col] == nil {
                     let kind: GemKind
                     if refillScriptCursor < refillScript.count {
                         kind = refillScript[refillScriptCursor]
                         refillScriptCursor += 1
                     } else {
-                        kind = GemKind.allCases.randomElement(using: &generator) ?? .ruby
+                        kind = spawn.draw(from: spawn.kinds, pity: pity, using: &generator)
                     }
                     board[row][col] = makeGem(kind: kind)
                 }
             }
         }
+    }
+
+    /// Part of the board and not taken by an obstacle.
+    private func holdsJewel(_ point: GridPoint) -> Bool { blockers[point] == nil && !voids.contains(point) }
+
+    /// Leans the refill towards one colour until told otherwise. Boards, swaps and boosters are untouched.
+    public mutating func lean(towards boost: PityBoost?) { pity = boost }
+
+    /// What a player can see a swap do before making it: no refill, no luck.
+    func preview(_ first: GridPoint, _ second: GridPoint) -> SwapPreview {
+        var trial = self
+        guard let a = board[first.row][first.column], let b = board[second.row][second.column] else { return SwapPreview() }
+        trial.board[first.row][first.column] = b
+        trial.board[second.row][second.column] = a
+        var preview = SwapPreview(), seeds = trial.matches(in: trial.board)
+        if a.power != .none || b.power != .none {
+            if Set([a.power, b.power]).isSubset(of: [.prism, .swirl]) {
+                seeds = trial.cells(of: Set(GemKind.allCases))
+            } else if a.power == .prism || b.power == .prism {
+                seeds.formUnion(trial.cells(of: [a.power == .prism ? b.kind : a.kind]))
+            } else if a.power != .none, b.power != .none {
+                seeds.formUnion(comboArea(first, second, a.power, b.power).filter(Self.isInside))
+            } else {
+                seeds.insert(a.power != .none ? second : first)
+            }
+            preview.firesPower = true
+        } else {
+            for point in [first, second] {
+                let square = trial.squareCells(containing: point, in: trial.board)
+                seeds.formUnion(square)
+                if seeds.contains(point) || !square.isEmpty, preview.created == .none { preview.created = trial.createdPower(at: point, square: square) }
+            }
+        }
+        var flights: [GridPoint: [GridPoint]] = [:]
+        let cleared = trial.expandSpecials(seeds, flights: &flights)
+        for point in cleared {
+            if let gem = trial.board[point.row][point.column], locks[point] == nil { preview.cleared[gem.kind, default: 0] += 1 }
+            if blockers[point] != nil { preview.obstacles.insert(point) }
+            if locks[point] != nil { preview.locks.insert(point) }
+            for near in Self.neighbors(of: point) {
+                if let kind = blockers[near].map({ _ in blockerKinds[near] ?? .ice }), kind != .chain || preview.firesPower || cleared.count >= BlockerRules.chainClearSize { preview.obstacles.insert(near) }
+                if locks[near]?.kind == .ice { preview.locks.insert(near) }
+            }
+        }
+        return preview
     }
 
     public mutating func activateHammer(at point: GridPoint) -> TurnResult {
@@ -1395,7 +1458,7 @@ public struct GameEngine: Codable {
         let movable = (0..<Self.size).flatMap { row in
             (0..<Self.size).compactMap { col -> GridPoint? in
                 let point = GridPoint(row: row, column: col)
-                return blockers[point] == nil && locks[point] == nil ? point : nil
+                return holdsJewel(point) && locks[point] == nil ? point : nil
             }
         }
         let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
@@ -1460,7 +1523,7 @@ public struct GameEngine: Codable {
             let movable = (0..<Self.size).flatMap { row in
                 (0..<Self.size).compactMap { col -> GridPoint? in
                     let point = GridPoint(row: row, column: col)
-                    return blockers[point] == nil && locks[point] == nil ? point : nil
+                    return holdsJewel(point) && locks[point] == nil ? point : nil
                 }
             }
             let gems = movable.compactMap { board[$0.row][$0.column] }.shuffled(using: &generator)
@@ -1470,13 +1533,13 @@ public struct GameEngine: Codable {
         for row in 0..<Self.size {
             for col in 0..<Self.size {
                 let point = GridPoint(row: row, column: col)
-                if blockers[point] == nil && locks[point] == nil {
-                    let options = GemKind.allCases.filter { kind in
+                if holdsJewel(point) && locks[point] == nil {
+                    let options = spawn.kinds.filter { kind in
                         let h = col >= 2 && board[row][col - 1]?.kind == kind && board[row][col - 2]?.kind == kind
                         let v = row >= 2 && board[row - 1][col]?.kind == kind && board[row - 2][col]?.kind == kind
                         return !h && !v
                     }
-                    board[row][col] = makeGem(kind: options.randomElement(using: &generator) ?? .ruby)
+                    board[row][col] = makeGem(kind: spawn.draw(from: options, using: &generator))
                 }
             }
         }

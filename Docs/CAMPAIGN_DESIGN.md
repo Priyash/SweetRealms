@@ -6,29 +6,13 @@ The first thirty levels are the opening chapter of a 300-level roadmap. They sho
 
 ## Pacing map
 
-| Levels | Player experience | Objective design |
-|---|---|---|
-| 1–3 | Welcome and confidence | Score/matching only; no blockers or collection quota |
-| 4–5 | Learn colour collection | One collection objective at a time; open board |
-| 6 | Learn blocker interaction | Blockers introduced without a colour quota |
-| 7–9 | Guided combination | Add one learned objective at a time; include an open-board breather |
-| 10 | First chapter finale | First combined challenge, with a generous move budget |
-| 11–14 | Build planning skill | Gradually raise collection and blocker complexity |
-| 15 | Recovery | Open board and comfortable move budget |
-| 16–19 | Mastery | Tougher blocker layouts and larger collection goals |
-| 20 | Second chapter finale | Combined objectives with more moves than ordinary stages |
-| 21–24 | Strategic variety | Vary layouts and target colours; avoid monotonically shrinking moves |
-| 25 | Recovery | Open board before the final stretch |
-| 26–29 | Final preparation | Combine learned mechanics with measured increases |
-| 30 | Launch capstone | A memorable, fair exam with a generous move budget |
+Replaced on 24 December 2026 by the measured curve in [LEVEL_SYSTEM.md](LEVEL_SYSTEM.md).
 
 ## Difficulty contract
 
 - Teach a mechanic in isolation before asking players to combine it with another.
 - Keep early levels free of simultaneous collection and blocker requirements.
 - Use recovery levels after dense sequences; not every level must be harder than the previous one.
-- Preserve at least 20 moves in the authored launch campaign. Finale levels receive extra room.
-- Keep collection targets close to the available move budget; the player should have room to make setup moves and recover from imperfect cascades.
 - Do not require boosters, purchases, rewarded ads, a specific random refill, or one exact move sequence.
 - Score is a baseline objective in the current game model. It should remain a modest threshold rather than a hidden third difficulty wall.
 - Keep the 300-level endless progression separate from the authored first chapter. Its scaling must not retroactively make launch levels punishing.

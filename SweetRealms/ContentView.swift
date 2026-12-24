@@ -457,7 +457,7 @@ struct ContentView: View {
                 parts.append("\(String(describing: gem.power)) power")
             }
         } else {
-            parts.append("empty cell")
+            parts.append(game.engine.voids.contains(point) ? "outside the board" : "empty cell")
         }
         if let hitPoints = game.engine.blockers[point] {
             let kind = game.engine.blockerKinds[point] ?? .ice

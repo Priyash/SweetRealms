@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff9d8"/><stop offset=".42" stop-color="#e6b34e"/><stop offset="1" stop-color="#89451b"/></linearGradient><linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fffdf0"/><stop offset="1" stop-color="#e5c48c"/></linearGradient><linearGradient id="ribbon" x2="0" y2="1"><stop stop-color="#ffb2d1"/><stop offset="1" stop-color="#b61c65"/></linearGradient></defs>
+<path d="M49 34 Q60 23 74 32 Q95 43 117 31 Q136 24 148 39 L150 147 Q136 136 119 146 Q96 160 73 145 Q59 137 43 149Z" fill="url(#gold)" stroke="#663319" stroke-width="6"/>
+<path d="M55 42 Q65 33 77 41 Q96 52 116 41 Q132 33 142 47 V139 Q129 133 115 142 Q95 151 76 140 Q63 133 52 142Z" fill="url(#paper)" stroke="#fff1c2" stroke-width="4"/>
+<path d="M69 65 L81 77 L100 54" fill="none" stroke="#31a65a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M108 67 H132" stroke="#a76a2d" stroke-width="5" stroke-linecap="round"/>
+<path d="M69 95 L81 107 L100 84" fill="none" stroke="#31a65a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M108 97 H132" stroke="#a76a2d" stroke-width="5" stroke-linecap="round"/>
+<path d="M68 126 L81 138 L100 115" fill="none" stroke="#31a65a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M108 128 H126" stroke="#a76a2d" stroke-width="5" stroke-linecap="round"/>
+<path d="M62 21 L95 33 L128 21 L128 49 L95 61 L62 49Z" fill="url(#ribbon)" stroke="url(#gold)" stroke-width="4"/>
+<path d="M95 31 L106 41 L95 51 L84 41Z" fill="#ffe99b" stroke="#89451c" stroke-width="3"/>
+</svg>

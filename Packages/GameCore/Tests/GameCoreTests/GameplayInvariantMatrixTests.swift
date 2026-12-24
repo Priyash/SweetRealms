@@ -115,9 +115,9 @@ final class GameplayInvariantMatrixTests: XCTestCase {
         for level in 1...LevelDesign.campaign.count {
             let definition = LevelDesign.definition(for: level)
             for seed in seeds {
-                let engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks, seed: seed)
+                let engine = definition.makeEngine(seed: seed)
                 let identities = engine.board.flatMap { $0 }.compactMap { $0?.id }
-                XCTAssertEqual(identities.count, 64 - definition.blockers.count,
+                XCTAssertEqual(identities.count, 64 - definition.blockers.count - definition.config.voids.count,
                                "Level \(level), seed \(seed) must fill every non-blocker cell")
                 XCTAssertEqual(Set(identities).count, identities.count,
                                "Level \(level), seed \(seed) must have unique identities")

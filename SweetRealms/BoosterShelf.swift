@@ -65,6 +65,12 @@ struct BoosterTray: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var laid: BoosterShelf {
+        var shelf = arranged
+        if let suggested = game.suggestedBooster { shelf.bring(suggested) }
+        return shelf
+    }
+
+    private var arranged: BoosterShelf {
         shelf ?? BoosterShelf(locks: game.locksRemaining, obstacles: game.blockersRemaining, collects: game.collectsJewels, stock: game.stock(of:))
     }
 
@@ -245,6 +251,7 @@ struct BoosterButton: View {
             onUse()
         } label: {
             ZStack {
+                if !selected, booster == game.suggestedBooster { BreathingHalo() }
                 if selected {
                     Circle().stroke(GameTheme.gold, lineWidth: 4)
                         .shadow(color: GameTheme.gold, radius: 10)
@@ -284,9 +291,25 @@ struct BoosterButton: View {
         .animation(GameTheme.press, value: selected)
         .accessibilityLabel("\(booster.title) booster")
         .accessibilityValue(owned > 0 ? "\(owned) owned" : "\(booster.cost) coins")
-        .accessibilityHint(booster.needsTarget ? "\(booster.detail) Then choose a jewel on the board." : booster.detail)
+        .accessibilityHint((booster == game.suggestedBooster ? "Would help here. " : "") + (booster.needsTarget ? "\(booster.detail) Then choose a jewel on the board." : booster.detail))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("booster.\(booster.rawValue)")
+    }
+}
+
+/// A quiet light behind the booster that would help here.
+private struct BreathingHalo: View {
+    @State private var isWide = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Circle().fill(GameTheme.gold.opacity(0.55)).blur(radius: 7)
+            .scaleEffect(isWide ? 1.20 : 1.04)
+            .accessibilityHidden(true)
+            .onAppear {
+                guard !reduceMotion, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { isWide = true }
+            }
     }
 }
 

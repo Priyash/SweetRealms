@@ -29,7 +29,7 @@ final class GameSessionTests: XCTestCase {
     }
 
     func testVictoryAwardsMoveBasedStarsAndPersistsThem() throws {
-        for (remainingMoves, expectedStars) in [(10, 3), (5, 2), (4, 1)] {
+        for (remainingMoves, expectedStars) in [(10, 3), (5, 2), (3, 1)] {
             let defaults = isolatedDefaults()
             let initial = makeSession(defaults: defaults)
             try overwriteActiveSave(defaults: defaults, fields: [
@@ -55,7 +55,7 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(firstRun.stars(for: 1), 3)
 
         firstRun.selectLevel(1)
-        try overwriteActiveSave(defaults: defaults, fields: ["score": firstRun.targetScore, "moves": 5])
+        try overwriteActiveSave(defaults: defaults, fields: ["score": firstRun.targetScore, "moves": 4])
         let replay = makeSession(defaults: defaults)
         let replayMove = try XCTUnwrap(replay.engine.hint())
         XCTAssertTrue(replay.swap(replayMove.0, replayMove.1).isValid)
@@ -455,11 +455,47 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(session.coins, 180)
     }
 
+    func testEveryTryIsRepeatableAndTheFirstIsTheDesignedBoard() {
+        let first = makeSession(defaults: isolatedDefaults()), second = makeSession(defaults: isolatedDefaults())
+        XCTAssertEqual(first.engine.board, second.engine.board, "Two new players see the same first board")
+        XCTAssertEqual(first.engine.board, LevelDesign.definition(for: 1).makeEngine().board)
+    }
+
+    func testAShapedLevelSurvivesSavingWithItsGoals() throws {
+        let defaults = isolatedDefaults()
+        defaults.set(10, forKey: "sr.level")
+        let session = makeSession(defaults: defaults)
+        XCTAssertEqual(session.engine.voids, BoardShape.butterfly.voids)
+        let move = try XCTUnwrap(session.engine.hint())
+        XCTAssertTrue(session.swap(move.0, move.1).isValid)
+        let again = makeSession(defaults: defaults)
+        XCTAssertEqual(again.engine.board, session.engine.board)
+        XCTAssertEqual(again.engine.voids, session.engine.voids)
+        XCTAssertEqual(again.definition.config, session.definition.config)
+    }
+
+    /// Two defeats at a wall light up a booster. The board must not know about it.
+    func testBoosterHintAppearsOnlyAtWallsAndLeavesTheBoardAlone() {
+        let defaults = isolatedDefaults()
+        defaults.set(6, forKey: "sr.level")
+        let calm = makeSession(defaults: defaults)
+        XCTAssertNil(calm.suggestedBooster)
+        defaults.set([6, 2], forKey: "sr.lossStreak.v1")
+        let board = calm.engine.board
+        XCTAssertNotNil(calm.suggestedBooster)
+        XCTAssertTrue(calm.definition.config.boosterHints.contains(calm.suggestedBooster?.rawValue ?? ""))
+        XCTAssertEqual(calm.engine.board, board)
+        let easy = isolatedDefaults()
+        easy.set(5, forKey: "sr.level")
+        easy.set([5, 4], forKey: "sr.lossStreak.v1")
+        XCTAssertNil(makeSession(defaults: easy).suggestedBooster, "Only walls")
+    }
+
     func testCollectionRecordsOnlyWhatThePlayerHasMet() {
         let defaults = isolatedDefaults(), fresh = makeSession(defaults: defaults)
         XCTAssertFalse(fresh.hasDiscovered("lock.chain"))
         XCTAssertFalse(fresh.hasDiscovered("power.heartlight"))
-        defaults.set(20, forKey: "sr.highestUnlockedLevel")
+        defaults.set(24, forKey: "sr.highestUnlockedLevel")
         let returning = makeSession(defaults: defaults)
         XCTAssertTrue(returning.hasDiscovered("jewel.ruby"))
         XCTAssertTrue(returning.discoveries.contains { $0.hasPrefix("lock.") }, "Levels already beaten must count.")

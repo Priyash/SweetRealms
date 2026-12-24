@@ -18,7 +18,7 @@ final class CampaignSimulationTests: XCTestCase {
 
     private func simulate(level levelNumber: Int, seed: UInt64) -> (RunMetrics, [String]) {
         let definition = LevelDesign.definition(for: levelNumber)
-        var engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks, seed: seed)
+        var engine = definition.makeEngine(seed: seed)
         var metrics = RunMetrics(level: levelNumber, seed: seed,
                                  blockersRemaining: engine.blockers.count)
         var failures: [String] = []

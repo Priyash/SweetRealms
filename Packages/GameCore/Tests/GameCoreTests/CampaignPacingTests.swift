@@ -3,45 +3,26 @@ import XCTest
 
 final class CampaignPacingTests: XCTestCase {
     func testOpeningTeachesOneObjectiveAtATime() {
-        for level in 1...3 {
-            let definition = LevelDesign.definition(for: level)
-            XCTAssertNil(definition.collectionKind, "Opening level \(level) should focus on matching and score")
-            XCTAssertEqual(definition.collectionTarget, 0)
-            XCTAssertTrue(definition.blockers.isEmpty)
-        }
-
-        for level in 4...5 {
-            let definition = LevelDesign.definition(for: level)
-            XCTAssertNotNil(definition.collectionKind)
-            XCTAssertGreaterThan(definition.collectionTarget, 0)
-            XCTAssertTrue(definition.blockers.isEmpty, "Collection is taught before blockers are combined")
-        }
-
-        let blockerIntroduction = LevelDesign.definition(for: 6)
-        XCTAssertNil(blockerIntroduction.collectionKind)
-        XCTAssertFalse(blockerIntroduction.blockers.isEmpty)
+        XCTAssertNil(LevelDesign.definition(for: 1).collectionKind, "The first level is about matching")
+        XCTAssertNotNil(LevelDesign.definition(for: 2).collectionKind)
+        for level in 1...2 { XCTAssertTrue(LevelDesign.definition(for: level).blockers.isEmpty) }
+        let ice = LevelDesign.definition(for: 3)
+        XCTAssertNil(ice.collectionKind, "Obstacles are taught on their own")
+        XCTAssertFalse(ice.blockers.isEmpty)
     }
 
-    func testCampaignUsesBreatherLevelsAfterDifficultyPeaks() {
-        for level in [15, 25] {
-            let definition = LevelDesign.definition(for: level)
-            XCTAssertTrue(definition.blockers.isEmpty)
-            XCTAssertGreaterThanOrEqual(definition.moves, 25)
-        }
-        for level in [10, 20, 30] {
-            XCTAssertGreaterThanOrEqual(LevelDesign.definition(for: level).moves, 27)
+    func testReliefFollowsEveryWall() {
+        for level in 1..<30 where LevelDesign.definition(for: level).role.isWall {
+            XCTAssertEqual(LevelDesign.definition(for: level + 1).role, .relief, "level \(level + 1)")
         }
     }
 
-    func testAllThirtyLevelsStayWithinReadableObjectiveBudgets() {
+    func testAllThirtyLevelsStayReadable() {
         XCTAssertEqual(LevelDesign.campaign.count, 30)
         for (index, definition) in LevelDesign.campaign.enumerated() {
-            XCTAssertGreaterThanOrEqual(definition.moves, 20, "Level \(index + 1) needs a fair move budget")
-            XCTAssertLessThanOrEqual(definition.collectionTarget, definition.moves + 2,
-                                     "Level \(index + 1) collection target is too dense for its move budget")
-            XCTAssertLessThanOrEqual(definition.blockers.count, 6)
-            XCTAssertLessThanOrEqual(definition.scoreTarget / definition.moves, 230,
-                                     "Level \(index + 1) score target is too aggressive per move")
+            XCTAssertTrue(DifficultyCurve.allowedMoves.contains(definition.moves), "level \(index + 1)")
+            XCTAssertLessThanOrEqual(definition.blockers.count + definition.locks.count, 14, "level \(index + 1)")
+            XCTAssertLessThanOrEqual(definition.config.objectives.count, 4, "The top bar shows four goals at most")
         }
     }
 
@@ -62,6 +43,6 @@ final class CampaignPacingTests: XCTestCase {
         let level31 = LevelDesign.definition(for: 31)
         XCTAssertEqual(level30.name, "The Enchanted Crown")
         XCTAssertNotEqual(level31.name, level30.name)
-        XCTAssertGreaterThan(level31.scoreTarget, level30.scoreTarget)
+        XCTAssertGreaterThan(level31.config.targetDifficulty, LevelDesign.definition(for: 1).config.targetDifficulty)
     }
 }

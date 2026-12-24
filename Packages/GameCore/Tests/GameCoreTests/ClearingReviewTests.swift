@@ -52,7 +52,7 @@ final class ClearingReviewTests: XCTestCase {
                 XCTAssertEqual(after.contains(gem.id), !clear.affected.contains(point(r, c)), "\(note): cell \(r),\(c)", file: file, line: line)
             } }
         }
-        for r in 0..<size { for c in 0..<size {
+        for r in 0..<size { for c in 0..<size where !engine.voids.contains(point(r, c)) {
             XCTAssertTrue((engine.board[r][c] != nil) != (engine.blockers[point(r, c)] != nil), "\(note): hole at \(r),\(c)", file: file, line: line)
         } }
         XCTAssertFalse(result.resolutionLimitReached, note, file: file, line: line)
@@ -141,11 +141,14 @@ final class ClearingReviewTests: XCTestCase {
         }
     }
 
-    func testTheCampaignKeepsItsObstacles() {
-        for level in 1...30 {
-            XCTAssertTrue(Set(LevelDesign.definition(for: level).blockerKinds.values).isDisjoint(with: [.blossom, .crate]))
+    func testPresentsArriveOnSchedule() {
+        for level in 1...61 where level != 17 {
+            let kinds = Set(LevelDesign.definition(for: level).blockerKinds.values)
+            XCTAssertFalse(kinds.contains(.blossom), "level \(level)")
+            if level < 17 { XCTAssertFalse(kinds.contains(.crate), "level \(level)") }
         }
-        XCTAssertTrue(LevelDesign.definition(for: 31).blockerKinds.values.contains(.crate))
+        XCTAssertTrue(LevelDesign.definition(for: 17).blockerKinds.values.contains(.crate))
+        XCTAssertTrue(LevelDesign.definition(for: 62).blockerKinds.values.contains(.blossom))
     }
 
     func testBoostersWorkOnEveryObstacle() {
@@ -191,9 +194,9 @@ final class ClearingReviewTests: XCTestCase {
     func testLongPlayWithEveryPowerObstacleAndLockStaysHonest() {
         for level in [8, 12, 14, 17, 19, 21, 23, 26, 28, 30, 31, 33, 37] {
             let design = LevelDesign.definition(for: level)
-            var engine = GameEngine(blockers: design.blockers, kinds: design.blockerKinds, locks: design.locks, seed: UInt64(level) &* 7919)
+            var engine = design.makeEngine(seed: UInt64(level) &* 7919)
             for turn in 0..<24 {
-                let cells = (0..<64).map { point($0 / 8, $0 % 8) }, spot = cells[(turn * 19 + level) % 64], note = "level \(level) turn \(turn)"
+                let cells = design.shape.cells, spot = cells[(turn * 19 + level) % cells.count], note = "level \(level) turn \(turn)"
                 switch turn % 6 {
                 case 0: let r = engine.activateHammer(at: spot); assertHonest(r, engine, note)
                 case 1: let r = engine.strike(.star, at: spot); assertHonest(r, engine, note)

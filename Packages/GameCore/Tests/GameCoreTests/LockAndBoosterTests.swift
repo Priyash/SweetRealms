@@ -70,12 +70,12 @@ final class LockAndBoosterTests: XCTestCase {
     }
 
     func testCampaignBoardsWithLocksArePlayableAndMeetEveryKind() {
-        XCTAssertEqual(Set(LevelDesign.campaign.flatMap { $0.locks.values.map(\.kind) }), Set(LockKind.allCases))
+        XCTAssertEqual(Set((1...60).flatMap { LevelDesign.definition(for: $0).locks.values.map(\.kind) }), Set(LockKind.allCases))
         XCTAssertTrue(LevelDesign.campaign.prefix(7).allSatisfy { $0.locks.isEmpty }, "The first chapter teaches matching first")
         for level in 1...45 {
             let definition = LevelDesign.definition(for: level)
             for seed in 0..<12 {
-                let engine = GameEngine(blockers: definition.blockers, kinds: definition.blockerKinds, locks: definition.locks, seed: UInt64(seed))
+                let engine = definition.makeEngine(seed: UInt64(seed))
                 XCTAssertTrue(engine.isPlayable, "level \(level) seed \(seed)")
                 XCTAssertEqual(engine.locks.count, definition.locks.count)
             }

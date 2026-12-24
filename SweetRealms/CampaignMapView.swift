@@ -50,6 +50,7 @@ struct CampaignMapView: View {
     @State private var activeDockSheet: AtlasDockDestination?
     /// The walk on show; nil follows the player.
     @State private var chosenJourney: Journey?
+    @State private var scrollSpot = ScrollPosition(edge: .bottom)
     @State private var enteredRealm: AtlasRealm?
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
@@ -69,7 +70,7 @@ struct CampaignMapView: View {
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
 
-                ScrollViewReader { proxy in
+                Group {
                     ScrollView(.vertical) {
                         journeyControls(scale: scale)
                             .background {
@@ -94,16 +95,17 @@ struct CampaignMapView: View {
                     .coordinateSpace(name: "campaignAtlasScroll")
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(.bottom)
+                    .scrollPosition($scrollSpot)
                     .accessibilityIdentifier("campaign.map.scroll")
-                    .onAppear { focusCurrentLevel(proxy, animated: false) }
+                    .onAppear { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: false) }
                     .onChange(of: chosenJourney) { _, _ in
                         showJourney()
-                        focusCurrentLevel(proxy, animated: false)
+                        focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: false)
                     }
                     .overlay(alignment: .bottom) {
                         VStack(spacing: 4) {
                             if let edge = currentLevelIs {
-                                jumpButton(edge) { focusCurrentLevel(proxy, animated: !reduceMotion) }
+                                jumpButton(edge) { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion) }
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                                     .padding(.trailing, 6)
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
@@ -115,7 +117,7 @@ struct CampaignMapView: View {
                                 questsReady: game.claimableChallengeCount,
                                 onShop: onOpenShop,
                                 onPowerUps: { activeDockSheet = .powerUps },
-                                onMap: { focusCurrentLevel(proxy, animated: !reduceMotion) },
+                                onMap: { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion) },
                                 onQuests: { activeDockSheet = .quests },
                                 onCollection: onOpenCollection
                             )
@@ -225,14 +227,15 @@ struct CampaignMapView: View {
         .accessibilityIdentifier("atlas.jumpToCurrent")
     }
 
-    private func focusCurrentLevel(_ proxy: ScrollViewProxy, animated: Bool) {
-        let target = place
-        let anchor: UnitPoint = place <= 2 ? .bottom : .center
+    /// Brings the player's medallion to the middle of the screen, or as near as the ends of the road allow.
+    private func focusCurrentLevel(scale: CGFloat, viewport: CGFloat, animated: Bool) {
+        let middle = (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
+        let spot = min(max(0, middle - viewport / 2), max(0, AtlasWorld.height * scale + bottomInset - viewport))
         DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0 : 0.05)) {
             if animated {
-                withAnimation(.spring(response: 0.75, dampingFraction: 0.86)) { proxy.scrollTo(target, anchor: anchor) }
+                withAnimation(.spring(response: 0.75, dampingFraction: 0.86)) { scrollSpot.scrollTo(y: spot) }
             } else {
-                proxy.scrollTo(target, anchor: anchor)
+                scrollSpot.scrollTo(y: spot)
             }
         }
     }
@@ -285,8 +288,6 @@ struct CampaignMapView: View {
         .disabled(!unlocked)
         .accessibilityLabel(unlocked ? "Level \(level), \(definition.name)\(details)" : "Level \(level), locked")
         .accessibilityIdentifier("campaign.level.\(level)")
-        // Places keep their identity when the journey changes, so the map can always find them.
-        .id(place)
         .position(screenPoint(AtlasWorld.position(of: place), scale: scale))
     }
 

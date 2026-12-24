@@ -18,6 +18,8 @@ final class ScreenTourTests: XCTestCase {
         let button = app.buttons[id].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 8), "\(id) is missing", line: line)
         guard button.exists else { return }
+        // A page may still be fading out over it.
+        for _ in 0..<8 where !button.isHittable { Thread.sleep(forTimeInterval: 0.5) }
         if !button.isHittable { print("NOT REACHABLE \(id)\n\(app.debugDescription)") }
         XCTAssertTrue(button.isHittable, "\(id) cannot be reached", line: line)
         button.tap()
@@ -136,6 +138,7 @@ final class ScreenTourTests: XCTestCase {
         expect("atlas.journey")
         XCTAssertTrue(app.buttons["campaign.level.34"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["campaign.level.3"].exists)
+        XCTAssertTrue(app.buttons["campaign.level.34"].isHittable, "The map must open at the player's own level.")
         keep("28-second-journey")
         press("Earlier journey")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 8))

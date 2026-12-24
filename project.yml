@@ -29,7 +29,9 @@ settings:
     debug:
       GAD_APPLICATION_IDENTIFIER: "ca-app-pub-3940256099942544~1458002511"
     release:
-      GAD_APPLICATION_IDENTIFIER: ""
+      # Google's sample id. The ads library stops an app that has no id at all, and ConsentManager
+      # treats this one as "not set up", so a release build runs without ads until it is replaced.
+      GAD_APPLICATION_IDENTIFIER: "ca-app-pub-3940256099942544~1458002511"
 fileGroups:
   - SweetRealms.storekit
 targets:

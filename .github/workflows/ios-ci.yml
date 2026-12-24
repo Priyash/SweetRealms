@@ -57,6 +57,9 @@ jobs:
       - name: Check that every sound the game asks for is in the app
         run: python3 Tools/Audio/validate_audio_pack.py
 
+      - name: Check the project against App Store needs
+        run: python3 Tools/release_check.py
+
       - name: Generate Xcode project
         run: xcodegen generate
 

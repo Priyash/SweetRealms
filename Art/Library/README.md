@@ -22,7 +22,7 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Storybook](Storybook) | 30 |
 | [StorybookKit](StorybookKit) | 18 |
 | [Treasure](Treasure) | 140 |
-| [UI](UI) | 15 |
+| [UI](UI) | 16 |
 | [VFX](VFX) | 9 |
 | [Volumetric](Volumetric) | 96 |
 | [World/Celestial](World/Celestial) | 6 |

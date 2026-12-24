@@ -162,6 +162,8 @@ final class GameAudioManager: ObservableObject {
         play(gemCount >= 5 ? .matchFive : (gemCount == 4 ? .matchFour : .matchThree), step: cascade, pan: pan)
     }
 
+    func playCascade(_ step: Int) { play(.cascade, step: step, pan: 0) }
+
     /// The powers that fire in one wave, named by `GemPower.rawValue`.
     func playPowers(_ powers: Set<String>) { SoundDesign.event(forPowers: powers).forEach { play($0) } }
 

@@ -899,7 +899,7 @@ final class GameScene: SKScene {
                                     after: holdsTurnForUITest ? 3.0 : 0.01)
         case .cascadeStarted:
             if event.cascadeIndex > 1 {
-                GameAudioManager.shared.play(.cascade)
+                GameAudioManager.shared.playCascade(event.cascadeIndex)
                 GameHaptics.impact(event.cascadeIndex >= 3 ? .heavy : .medium)
             }
             let next = events[(index + 1)...].firstIndex { !Self.wavePhases.contains($0.phase) } ?? events.count

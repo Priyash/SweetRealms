@@ -511,9 +511,15 @@ final class GameplaySmokeTests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["booster.hammer"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["booster.hammer"].isHittable, "The hammer always lies on the shelf.")
+        app.buttons["booster.chest"].tap()
+        XCTAssertTrue(app.buttons["booster.chest.close"].waitForExistence(timeout: 4))
         for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] {
-            XCTAssertTrue(app.buttons["booster.\(booster)"].isHittable, "The \(booster) booster must be in sight without sliding.")
+            XCTAssertTrue(app.buttons["booster.\(booster)"].firstMatch.isHittable, "The chest must show the \(booster) booster.")
         }
+        attachVisualPreview(of: app, named: "03b-booster-chest")
+        app.buttons["booster.chest.close"].tap()
+        XCTAssertTrue(app.buttons["booster.chest"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["game.hint"].exists)
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }

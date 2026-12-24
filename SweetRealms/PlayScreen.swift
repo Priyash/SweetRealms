@@ -6,28 +6,36 @@ import UIKit
 /// iPhone from 16 to 18 Pro Max can be checked in a unit test.
 ///
 /// Header, board and dock share the height, with the board in the exact middle between the
-/// other two. The dock holds the menu and all nine boosters in two rows; none is ever hidden.
+/// other two. The dock holds one shelf: the menu, three boosters and the chest with all nine.
+/// The chest's tray opens into the dock and the gap above it, so it never covers the board.
 struct PlayLayout: Equatable {
     /// The header painting's own grid; the file may be any size.
     static let headerArt = CGSize(width: 2_304, height: 735)
-    static let dockColumns = 5, dockRows = 2
+    /// The shelf's painting, and the open tray with the points it is measured in.
+    static let shelfArt = CGSize(width: 1_320, height: 372), chestArt = CGSize(width: 440, height: 250)
+    /// The menu button's place, as a share of a booster's.
+    static let menuShare: CGFloat = 0.84
     /// Room for the Surge meter above the board, and the same below it.
     static let smallestGap: CGFloat = 26
 
     let width: CGFloat, header: CGFloat, tray: CGFloat, stage: CGFloat
     /// Side of the square that holds the board, its outline and the glow around it.
     let board: CGFloat
-    /// One place in the dock, and the round button in it: never under the touch minimum.
-    let boosterCell: CGFloat, medallion: CGFloat
+    /// One place on the shelf, and the round button in it: never under the touch minimum.
+    let shelfCell: CGFloat, medallion: CGFloat
 
-    init(size: CGSize) {
-        let height = max(1, size.height), rows = CGFloat(Self.dockRows), below: CGFloat = 10
+    /// How far the open tray may dip below the safe area, beside the Home Indicator.
+    let dip: CGFloat
+
+    init(size: CGSize, below inset: CGFloat = 0) {
+        dip = min(22, inset * 0.65)
+        let height = max(1, size.height)
         width = max(1, size.width)
         header = min(height * 0.17, (width - 10) * Self.headerArt.height / Self.headerArt.width)
-        boosterCell = min(104, (width - GameTheme.edge * 2) / CGFloat(Self.dockColumns))
         let left = height - header - (width - 8) - Self.smallestGap * 2
-        tray = min((boosterCell - 7 + below) * rows, max((GameTheme.target + below) * rows, left))
-        medallion = max(GameTheme.target, tray / rows - below)
+        tray = min((min(104, (width - GameTheme.edge * 2) / 5) + 3) * 2, max(GameTheme.target * 2 + 20, left))
+        shelfCell = min(110, (width - GameTheme.edge * 2) / (CGFloat(BoosterShelf.room + 1) + Self.menuShare))
+        medallion = max(GameTheme.target, min(shelfCell - 6, tray - 24))
         stage = max(1, height - header - tray)
         board = max(1, min(width - 8, stage - 12))
     }
@@ -35,6 +43,11 @@ struct PlayLayout: Equatable {
     var headerWidth: CGFloat { header * Self.headerArt.width / Self.headerArt.height }
     /// Free height above the board, and the same again below it.
     var gap: CGFloat { (stage - board) / 2 }
+    var menuSide: CGFloat { max(GameTheme.target, medallion * 0.78) }
+    var shelfHeight: CGFloat { min(tray, width * Self.shelfArt.height / Self.shelfArt.width) }
+    /// The open tray, and a round button in it.
+    var chestTray: CGSize { CGSize(width: width, height: min(width * Self.chestArt.height / Self.chestArt.width, tray + gap - 2 + dip)) }
+    var chestMedallion: CGFloat { max(GameTheme.target, chestTray.height * 58 / Self.chestArt.height) }
     /// The board in the safe area, from its top left.
     var boardFrame: CGRect { CGRect(x: (width - board) / 2, y: header + gap, width: board, height: board) }
 }
@@ -201,104 +214,5 @@ struct SurgeMeter: View {
             ? "Heartlight Overdrive, score times \(game.engine.overdriveMultiplier), \(game.engine.overdriveMovesRemaining) moves left"
             : "Prismatic Surge \(Int(game.surgeProgress * 100)) percent charged")
         .accessibilityIdentifier("game.surge")
-    }
-}
-
-/// The menu and all nine boosters, two rows of five above the Home Indicator.
-struct BoosterTray: View {
-    @ObservedObject var game: GameSession
-    let layout: PlayLayout
-    let onUse: (Booster) -> Void
-    let onPause: () -> Void
-
-    var body: some View {
-        let first = PlayLayout.dockColumns - 1
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                menu.frame(width: layout.boosterCell)
-                ForEach(Booster.allCases.prefix(first)) { button($0).frame(width: layout.boosterCell) }
-            }
-            .frame(maxHeight: .infinity)
-            HStack(spacing: 0) {
-                ForEach(Booster.allCases.dropFirst(first)) { button($0).frame(width: layout.boosterCell) }
-            }
-            .frame(maxHeight: .infinity)
-        }
-        .frame(width: layout.width, height: layout.tray)
-        .overlay(alignment: .top) {
-            if let booster = game.selectedBooster, booster.needsTarget {
-                Text("\(booster.detail) Pick a jewel.")
-                    .font(GameTheme.label(16)).foregroundStyle(GameTheme.cream)
-                    .padding(.horizontal, 16).frame(height: 32)
-                    .background(Capsule().fill(GameTheme.plum.opacity(0.92)).overlay(Capsule().stroke(GameTheme.gold, lineWidth: 1.5)))
-                    .offset(y: -30)
-                    .transition(.scale.combined(with: .opacity))
-                    .allowsHitTesting(false)
-            }
-        }
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: game.selectedBooster)
-    }
-
-    private var menu: some View {
-        Button(action: onPause) {
-            GameArt.menu.image.resizable().scaledToFit().frame(width: layout.medallion, height: layout.medallion)
-                .themeShadow(GameTheme.panelShadow)
-                .flattened()
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("Open game menu")
-        .accessibilityIdentifier("game.menu.open")
-    }
-
-    private func button(_ booster: Booster) -> some View {
-        let selected = booster == game.selectedBooster, owned = game.stock(of: booster), side = layout.medallion, badge = side * 0.36
-        return Button {
-            GameHaptics.impact(.light)
-            onUse(booster)
-        } label: {
-            ZStack {
-                if selected {
-                    Circle().stroke(GameTheme.gold, lineWidth: 4)
-                        .shadow(color: GameTheme.gold, radius: 10)
-                        .shadow(color: Color(red: 1, green: 0.55, blue: 0.85), radius: 18)
-                }
-                GameArt.boosterDisc.image.resizable()
-                Image(booster.artName).resizable().scaledToFit().padding(side * 0.155).shadow(color: GameTheme.night.opacity(0.55), radius: 4, y: 3)
-            }
-            .saturation(game.canUse(booster) ? 1 : 0.35)
-            .frame(width: side, height: side)
-            .themeShadow(GameTheme.panelShadow)
-            .overlay(alignment: .bottomTrailing) {
-                if owned > 0 {
-                    Text("\(owned)").font(GameTheme.figures(badge * (owned > 9 ? 0.52 : 0.70))).foregroundStyle(.white).shadow(color: GameTheme.ink.opacity(0.7), radius: 1, y: 1).monospacedDigit()
-                        .frame(width: badge, height: badge).background { GameArt.countBadge.image.resizable() }.offset(x: 4, y: 3)
-                } else {
-                    GameArt.addBadge.image.resizable().frame(width: badge, height: badge).offset(x: 4, y: 3)
-                }
-            }
-            // What a tap will cost is always in sight when none are left.
-            .overlay(alignment: .bottomLeading) {
-                if owned == 0 {
-                    HStack(spacing: 2) {
-                        GameArt.coin.image.resizable().scaledToFit().frame(width: 13, height: 13)
-                        Text("\(booster.cost)").font(GameTheme.figures(13)).monospacedDigit().foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 6).frame(height: 19)
-                    .background(Capsule().fill(GameTheme.plum.opacity(0.94)).overlay(Capsule().stroke(GameTheme.gold.opacity(0.8), lineWidth: 1)))
-                    .offset(x: -2, y: 5)
-                }
-            }
-            .flattened(margin: 30)
-            .scaleEffect(selected ? 1.08 : 1)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .animation(GameTheme.press, value: selected)
-        .accessibilityLabel("\(booster.title) booster")
-        .accessibilityValue(owned > 0 ? "\(owned) owned" : "\(booster.cost) coins")
-        .accessibilityHint(booster.needsTarget ? "\(booster.detail) Then choose a jewel on the board." : booster.detail)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("booster.\(booster.rawValue)")
     }
 }

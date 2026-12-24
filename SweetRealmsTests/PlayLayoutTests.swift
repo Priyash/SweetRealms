@@ -42,15 +42,42 @@ final class PlayLayoutTests: XCTestCase {
     func testDockKeepsComfortableTargets() {
         for (name, size) in phones {
             let layout = PlayLayout(size: size)
-            XCTAssertGreaterThanOrEqual(layout.medallion, name.contains("SE") ? GameTheme.target : 62, name)
-            XCTAssertLessThan(layout.medallion, layout.boosterCell, name)
-            XCTAssertLessThanOrEqual((layout.medallion + 8) * CGFloat(PlayLayout.dockRows), layout.tray, name)
-            XCTAssertLessThanOrEqual(layout.boosterCell * CGFloat(PlayLayout.dockColumns), size.width - GameTheme.edge * 2 + 0.01, name)
+            XCTAssertGreaterThanOrEqual(layout.medallion, name.contains("SE") ? 60 : name.contains("mini") ? 65 : 68, name)
+            XCTAssertLessThan(layout.medallion, layout.shelfCell, name)
+            XCTAssertGreaterThanOrEqual(layout.menuSide, GameTheme.target, name)
+            XCTAssertLessThanOrEqual(layout.shelfCell * (CGFloat(BoosterShelf.room + 1) + PlayLayout.menuShare), size.width - GameTheme.edge * 2 + 0.01, name)
         }
     }
 
-    func testMenuAndEveryBoosterHaveAPlace() {
-        XCTAssertEqual(Booster.allCases.count + 1, PlayLayout.dockColumns * PlayLayout.dockRows)
+    /// Opening the chest must never hide a jewel.
+    func testChestTrayStaysBelowTheBoard() {
+        for (name, size) in phones {
+            let layout = PlayLayout(size: size, below: name.contains("SE") ? 0 : 34)
+            XCTAssertLessThanOrEqual(layout.chestTray.height - layout.dip, size.height - layout.boardFrame.maxY, name)
+            XCTAssertGreaterThanOrEqual(layout.chestMedallion, GameTheme.target, name)
+            XCTAssertLessThanOrEqual(layout.chestMedallion * CGFloat(Booster.instant.count), layout.width * 384 / 440, name)
+        }
+    }
+
+    func testEveryBoosterHasAPlaceInTheChest() {
+        XCTAssertEqual(Set(Booster.aimed + Booster.instant), Set(Booster.allCases))
+        XCTAssertEqual(Booster.aimed.count + Booster.instant.count, Booster.allCases.count)
+    }
+
+    func testShelfSuitsTheLevel() {
+        let none: (Booster) -> Int = { _ in 0 }
+        XCTAssertEqual(BoosterShelf(locks: 0, obstacles: 0, collects: false, stock: none).boosters, [.hammer, .rockets, .blast])
+        XCTAssertEqual(BoosterShelf(locks: 0, obstacles: 4, collects: false, stock: none).boosters, [.hammer, .rockets, .blast])
+        XCTAssertEqual(BoosterShelf(locks: 5, obstacles: 0, collects: true, stock: none).boosters, [.hammer, .rockets, .prism])
+        XCTAssertTrue(BoosterShelf(locks: 0, obstacles: 0, collects: false, stock: { $0 == .gift ? 2 : 0 }).boosters.contains(.gift), "What the player owns comes first")
+    }
+
+    func testBoosterFromTheChestStaysAtHand() {
+        var shelf = BoosterShelf(locks: 0, obstacles: 4, collects: false, stock: { _ in 0 })
+        shelf.bring(.wand)
+        XCTAssertEqual(shelf.boosters, [.hammer, .rockets, .wand])
+        shelf.bring(.hammer)
+        XCTAssertEqual(shelf.boosters, [.hammer, .rockets, .wand])
     }
 
     func testLargeWindowsStayInsideTheirBounds() {

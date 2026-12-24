@@ -443,6 +443,7 @@ final class GameSession: ObservableObject {
     }
 
     var surgeProgress: Double { Double(engine.surgeCharge) / Double(RareMatchRules.surgeCapacity) }
+    var collectsJewels: Bool { definition.collectionKind != nil && definition.collectionTarget > collectedCount }
     var objectives: [LevelObjective] {
         var items: [LevelObjective] = []
         if let kind = definition.collectionKind, definition.collectionTarget > 0 {

@@ -42,7 +42,7 @@ struct ContentView: View {
 
     var body: some View {
         GeometryReader { viewport in
-            let layout = PlayLayout(size: viewport.size)
+            let layout = PlayLayout(size: viewport.size, below: viewport.safeAreaInsets.bottom)
             ZStack {
                 if !showingHome { EnchantedBackdrop(scene: backdrop, realm: activeRealm, board: layout.boardFrame, isCovered: showingGameMenu || isShowingResult) }
                 // Header, board and dock share the safe area. Nothing scrolls, so every swipe is a move.

@@ -103,7 +103,9 @@ struct CampaignMapView: View {
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
                             }
                             playButton
-                            AtlasBottomDock(
+                            RealmDock(
+                                prefix: "atlas.dock",
+                                questsReady: game.claimableChallengeCount,
                                 onShop: onOpenShop,
                                 onPowerUps: { activeDockSheet = .powerUps },
                                 onMap: { focusCurrentLevel(proxy, animated: !reduceMotion) },
@@ -430,63 +432,6 @@ private enum AtlasDockDestination: String, Identifiable, Equatable {
     case powerUps
     case quests
     var id: String { rawValue }
-}
-
-private struct AtlasBottomDock: View {
-    let onShop: () -> Void
-    let onPowerUps: () -> Void
-    let onMap: () -> Void
-    let onQuests: () -> Void
-    let onCollection: () -> Void
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            dockButton("SHOP", art: "NavShop", id: "atlas.dock.shop", action: onShop)
-            dockButton("POWER-UPS", art: "NavPowerUps", id: "atlas.dock.powerUps", action: onPowerUps)
-            mapButton
-            dockButton("QUESTS", art: "NavQuests", id: "atlas.dock.quests", action: onQuests)
-            dockButton("COLLECTION", art: "NavCollection", id: "atlas.dock.collection", action: onCollection)
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 78)
-        .background {
-            Image("StoryDock").resizable().shadow(color: .black.opacity(0.5), radius: 9, y: 5).accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("campaign.map.dock")
-    }
-
-    private var mapButton: some View {
-        Button(action: onMap) {
-            Image("DockMapMedallion").resizable().scaledToFit().frame(width: 104)
-                .overlay(alignment: .bottom) { Text("Map").storyLettering(13).padding(.bottom, 7) }
-                .shadow(color: StoryPalette.gold.opacity(0.6), radius: 10)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .frame(width: 100)
-        .accessibilityLabel("MAP")
-        .accessibilityIdentifier("atlas.dock.map")
-    }
-
-    private func dockButton(_ title: String, art: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 0) {
-                Image(art).resizable().scaledToFit().frame(height: 48)
-                    .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-                Text(title.capitalized)
-                    .storyLettering(10.5)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 9)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(id)
-    }
 }
 
 /// Today's goals, on the painted page.

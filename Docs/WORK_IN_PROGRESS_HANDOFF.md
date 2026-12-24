@@ -11,16 +11,17 @@
 | Board | Wooden frame, one continuous jewel simulation, solid particle field, 120 Hz requested where the display supports it |
 | Power-ups | Staged rocket, bomb, Heartlight, prism, Surge and Overdrive sequences. See `RARE_MATCH_AND_POWER_UPS.md` |
 | Rules | Five blocker behaviours, rare-match rewards, extra help after repeated defeats, daily challenges, first-time tips during play |
-| Locks and boosters | Four kinds of held jewel, two new power jewels, eight boosters, a booster bag, five more moves for coins |
+| Locks and boosters | Four kinds of held jewel, three new power jewels, nine boosters, two present obstacles, a booster bag, five more moves for coins |
 | Characters | Spark, Pip and the pair blink, breathe, flap, cheer, worry and sleep |
-| Screens | Game Menu and Settings are cut from the owner's six-screen board (frame, ribbon, jewels, crystals, switches, icons and buttons) with live text in Bree Serif and Alegreya Sans. Level goals, profile, quests and help share the same frame. Shop, Power-Ups, Collection and the home buttons are cut from the owner's boards by `Tools/Assets/realm_plates/library_board.py`. Win and Lose use the Power-Ups frame with the realm's friend above it |
+| Screens | Game Menu and Settings are cut from the owner's six-screen board (frame, ribbon, jewels, crystals, switches, icons and buttons) with live text in Bree Serif and Alegreya Sans. Level goals, profile, quests and help share the same frame. Power-Ups, Collection and the home buttons are cut from the owner's boards by `Tools/Assets/realm_plates/library_board.py`. The Shop is the owner's stall painting (`shop_stall.py`) with live text. Lose uses the Power-Ups frame |
+| Play screens | Gameplay shows moves, goals and the realm's friend above the board, and round boosters and pause below it. Lives, coins and stars are counted on Home only. A level card offers three start power-ups. Level Complete is a physics scene (`VictoryStage.swift`). Home has Resume and Start Fresh, Events, Inbox, daily treasure and profile. `RealmDock` is the shared bottom menu. The parts are modelled in Blender by `level_screens.py` |
 
 ## Verified
 
 - GameCore: full test suite on Linux with Swift 6.1.
 - App code: type-checked against hand-written stand-ins for SwiftUI and SpriteKit, and 400 random turns played through the real `GameScene` code with no stuck turn.
 - App unit tests (`GameSessionTests`, `CompanionTests`, `AtlasWorldTests`, `JewelPhysicsTests`) against the same stand-ins.
-- 178 turns on 12 locked levels with every booster: the board on screen matched the rules in every cell.
+- 244 turns on 16 levels with every booster, and all 72 swaps of special jewels: the board on screen matched the rules in every cell.
 - Asset and audio contract tests.
 
 ## Not verified yet

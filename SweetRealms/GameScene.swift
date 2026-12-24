@@ -308,6 +308,11 @@ final class GameScene: SKScene {
             if !reduceMotionEnabled {
                 node.children.last?.run(.repeatForever(.sequence([.scaleX(to: 0.55, duration: 0.16), .scaleX(to: 1, duration: 0.18), .wait(forDuration: 0.5)])), withKey: "wings")
             }
+        case .swirl:
+            // The orb carries two colours, so like the prism it wears no gem.
+            sprite.isHidden = true
+            addBadge("SwirlOrb", to: node, side: cell * 0.94, at: .zero, sway: 0)
+            if !reduceMotionEnabled { node.children.last?.run(.repeatForever(.rotate(byAngle: -.pi * 2, duration: 5))) }
         case .prism:
             // A prism matches any colour it is swapped with, so it wears no gem.
             sprite.isHidden = true
@@ -754,6 +759,17 @@ final class GameScene: SKScene {
     }
 
     /// Prism and Shuffle act on the whole board and need no target.
+    /// Puts the power-ups from the level card onto the fresh board, one flight each.
+    func performStartHelpers(_ helpers: Set<StartHelper>, session: GameSession) {
+        guard !isAnimatingTurn, !helpers.isEmpty else { return }
+        let generation = beginTurnAnimation()
+        let result = session.plantHelpers(helpers)
+        guard result.isValid else { finishTurnAnimation(generation: generation); return }
+        GameHaptics.impact(.heavy)
+        let opens = vfx.wield("BoosterGift", at: vfxBoard.middle, board: vfxBoard, strikes: false)
+        advanceResolutionEvents(result.events, index: 0, generation: generation, after: opens)
+    }
+
     func performBoardBooster(_ booster: Booster, session: GameSession) {
         guard !isAnimatingTurn, !booster.needsTarget else { return }
         let generation = beginTurnAnimation()
@@ -769,6 +785,13 @@ final class GameScene: SKScene {
             }]), withKey: "turn-resolution")
         } else {
             switch booster {
+            case .crate:
+                let opens = vfx.wield(booster.artName, at: vfxBoard.middle, board: vfxBoard, strikes: false)
+                vfx.after(opens) { [weak self] vfx in
+                    guard let self else { return }
+                    vfx.callout("+\(GameSession.crateMoves) MOVES!", tint: BoardVFX.gold, board: self.vfxBoard, size: 0.50)
+                }
+                advanceResolutionEvents(result.events, index: 0, generation: generation, after: opens + 0.5)
             case .swarm:
                 // The swarm rises from below the frame.
                 openingActivations = [SpecialActivation(point: GridPoint(row: GameEngine.size, column: 3), power: .butterfly,
@@ -1047,6 +1070,23 @@ final class GameScene: SKScene {
             let draw = SKAction.move(to: goal, duration: hit.time - 0.05)
             draw.timingMode = .easeIn
             node.run(.sequence([.scale(to: 1.10, duration: 0.05), .group([draw, .scale(to: 0.55, duration: hit.time - 0.05)])]), withKey: "leave")
+        case .whirl(let centre, let opens):
+            // Lifted, then carried round and down into the whirlpool, faster and smaller all the way.
+            let start = node.position, dx = start.x - centre.x, dy = start.y - centre.y, reach = hypot(dx, dy), bearing = atan2(dy, dx)
+            let path = CGMutablePath(), turn = CGFloat.pi * 1.15
+            path.move(to: start)
+            for step in 1...14 {
+                let share = CGFloat(step) / 14, radius = reach * (1 - share * share), angle = bearing - turn * share
+                // The current runs along the wooden frame, never over it.
+                path.addLine(to: CGPoint(x: min(boardRect.maxX - cell * 0.4, max(boardRect.minX + cell * 0.4, centre.x + radius * cos(angle))),
+                                         y: min(boardRect.maxY - cell * 0.4, max(boardRect.minY + cell * 0.4, centre.y + radius * sin(angle)))))
+            }
+            let flight = max(0.12, hit.time - opens), ride = SKAction.follow(path, asOffset: false, orientToPath: false, duration: flight)
+            ride.timingMode = .easeIn
+            let shrink = SKAction.scale(to: 0.30, duration: flight)
+            shrink.timingMode = .easeIn
+            node.zPosition = 6
+            node.run(.sequence([.wait(forDuration: max(0, opens - 0.10)), .scale(to: 1.14, duration: 0.10), .group([ride, shrink, .rotate(byAngle: -5, duration: flight)])]), withKey: "leave")
         case .sweep, .blast:
             node.run(.sequence([.wait(forDuration: max(0, hit.time - 0.05)), .group([.scale(to: 1.16, duration: 0.05), .rotate(byAngle: 0.25, duration: 0.05)])]), withKey: "leave")
         case .crystal:
@@ -1302,6 +1342,8 @@ extension BlockerKind {
         case .moss: return "MossBlocker"
         case .honey: return "HoneyBlocker"
         case .thorn: return "ThornBlocker"
+        case .blossom: return "StoneBlossom"
+        case .crate: return "CrystalCrate"
         }
     }
 }

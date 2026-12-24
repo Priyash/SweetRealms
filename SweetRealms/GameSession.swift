@@ -20,6 +20,8 @@ final class GameSession: ObservableObject {
     @Published private(set) var locksRemaining = 0
     /// Three small goals that refresh every day.
     @Published private(set) var dailyChallenges: [DailyChallenge] = []
+    /// The three timed celebrations that are running now.
+    @Published private(set) var events: [RealmEvent] = []
     /// A short tip shown beside the companion the first time something happens.
     @Published private(set) var coachTip: CoachTip?
     /// Extra moves granted on this attempt after repeated defeats.
@@ -57,7 +59,9 @@ final class GameSession: ObservableObject {
     private static let boosterStockKey = "sr.boosterStock.v1"
     private static let discoveriesKey = "sr.discoveries.v1"
     private static let continuesKey = "sr.continuesUsed.v1"
+    private static let helpersKey = "sr.startHelpers.v1"
     static let continueMoves = 5
+    static let crateMoves = 5
     private static let chapterFinaleLevels: Set<Int> = [10, 20, 30]
     static let restorationMilestones: [Int: String] = [
         3: "Heartflowers bloom", 5: "Crystal bridge restored",
@@ -122,6 +126,7 @@ final class GameSession: ObservableObject {
         persistProgress()
         tickLives()
         refreshDailyChallenges()
+        refreshEvents()
         if startsLifeTimer {
             lifeTask = Task { [weak self] in
                 while !Task.isCancelled {
@@ -218,6 +223,15 @@ final class GameSession: ObservableObject {
         case .gift:
             GameAudioManager.shared.play(.starAward)
             result = engine.openGift()
+        case .crate:
+            GameAudioManager.shared.play(.reward)
+            moves += Self.crateMoves
+            result = TurnResult(isValid: true)
+            result.events = [TurnEvent(phase: .turnCompleted, cascadeIndex: 0, affected: [], board: engine.board, blockers: engine.blockers, locks: engine.locks)]
+            spend(booster)
+            selectedBooster = nil
+            persistProgress()
+            return result
         case .prism:
             GameAudioManager.shared.play(.prism)
             let counts = GemKind.allCases.map { kind in
@@ -252,6 +266,24 @@ final class GameSession: ObservableObject {
     func canUse(_ booster: Booster) -> Bool { stock(of: booster) > 0 || coins >= booster.cost }
     func stock(of booster: Booster) -> Int { boosterStock[booster] ?? 0 }
 
+    /// Help can only be bought while the board is untouched.
+    var canPlantHelpers: Bool { status == .playing && score == 0 && !restartCostsLife && !hasPlantedHelpers }
+    private var hasPlantedHelpers: Bool { defaults.integer(forKey: Self.helpersKey) == level }
+
+    /// Plants the power-ups chosen on the level card. All or nothing, so nobody pays for half.
+    func plantHelpers(_ helpers: Set<StartHelper>) -> TurnResult {
+        let chosen = StartHelper.allCases.filter(helpers.contains), cost = chosen.reduce(0) { $0 + $1.cost }
+        guard canPlantHelpers, !chosen.isEmpty else { return TurnResult() }
+        guard coins >= cost else { toast = "Not enough coins"; return TurnResult() }
+        let result = engine.plantStart(chosen.map(\.power))
+        guard result.isValid else { toast = "This board has no room for them"; return result }
+        coins -= cost
+        persistCoins()
+        defaults.set(level, forKey: Self.helpersKey)
+        persistProgress()
+        return result
+    }
+
     private func spend(_ booster: Booster) {
         if stock(of: booster) > 0 {
             boosterStock[booster] = stock(of: booster) - 1
@@ -269,6 +301,19 @@ final class GameSession: ObservableObject {
         guard coins >= booster.packCost else { toast = "Not enough coins"; return false }
         coins -= booster.packCost
         boosterStock[booster] = stock(of: booster) + Booster.packSize
+        persistCoins()
+        persistBoosterStock()
+        GameAudioManager.shared.play(.reward)
+        return true
+    }
+
+    /// Three of each explosive booster for less than the packs cost apart.
+    @discardableResult
+    func buyValueBundle() -> Bool {
+        guard Booster.bundle.allSatisfy({ stock(of: $0) + Booster.packSize <= 99 }) else { toast = "Your bag is full"; return false }
+        guard coins >= Booster.bundleCost else { toast = "Not enough coins"; return false }
+        coins -= Booster.bundleCost
+        for booster in Booster.bundle { boosterStock[booster] = stock(of: booster) + Booster.packSize }
         persistCoins()
         persistBoosterStock()
         GameAudioManager.shared.play(.reward)
@@ -543,6 +588,7 @@ final class GameSession: ObservableObject {
         lastTurn = result
         discoverBoard(after: result)
         recordChallenges { $0.record(result) }
+        recordEvents { $0.record(result) }
         // Rare rewards and cascades are announced on the board itself.
         if !result.rareRewards.isEmpty { toast = nil }
         else if result.cascades >= 2 { toast = "✨ \(result.cascades)x cascade!" }
@@ -557,6 +603,7 @@ final class GameSession: ObservableObject {
             status = .won
             recordVictoryStars()
             recordChallenges { $0.recordWin() }
+            recordEvents { $0.recordWin() }
             defaults.removeObject(forKey: Self.lossStreakKey)
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
             defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
@@ -611,6 +658,7 @@ final class GameSession: ObservableObject {
         lastVictoryStars = 0
         continuesUsed = 0
         defaults.removeObject(forKey: Self.continuesKey)
+        defaults.removeObject(forKey: Self.helpersKey)
         discoverBoard()
         persistProgress()
     }
@@ -672,6 +720,58 @@ final class GameSession: ObservableObject {
         defaults.set(data, forKey: Self.dailyChallengeKey)
     }
 
+    // MARK: Events
+
+    private static let eventsKey = "sr.events.v1"
+
+    /// Moves on to the next run when one ends. A finished prize nobody collected is handed over first.
+    func refreshEvents(at date: Date = Date()) {
+        let saved = defaults.data(forKey: Self.eventsKey).flatMap { try? JSONDecoder().decode([RealmEvent].self, from: $0) } ?? []
+        let known = saved.isEmpty ? events : saved
+        var next: [RealmEvent] = []
+        for fresh in RealmEvent.current(at: date) {
+            guard let old = known.first(where: { $0.kind == fresh.kind }) else { next.append(fresh); continue }
+            if old.run == fresh.run { next.append(old); continue }
+            if old.isComplete && !old.claimed { award(old) }
+            next.append(fresh)
+        }
+        guard next != events || saved != next else { return }
+        events = next
+        persistEvents()
+    }
+
+    @discardableResult
+    func claimEvent(_ id: RealmEvent.ID) -> Bool {
+        refreshEvents()
+        guard let index = events.firstIndex(where: { $0.id == id }), events[index].isComplete, !events[index].claimed else { return false }
+        events[index].claimed = true
+        persistEvents()
+        award(events[index])
+        GameAudioManager.shared.play(.reward)
+        return true
+    }
+
+    var claimableEventCount: Int { events.filter { $0.isComplete && !$0.claimed }.count }
+    /// Everything waiting to be collected, for the badges on Home and Profile.
+    var waitingRewardCount: Int { claimableEventCount + claimableChallengeCount + (canClaimDailyReward ? 1 : 0) }
+
+    private func award(_ event: RealmEvent) {
+        addCoins(event.kind.rewardCoins)
+        let prize = event.kind.prize
+        boosterStock[prize] = min(99, stock(of: prize) + 1)
+        persistBoosterStock()
+    }
+
+    private func recordEvents(_ update: (inout RealmEvent) -> Void) {
+        refreshEvents()
+        for index in events.indices where !events[index].isComplete { update(&events[index]) }
+        persistEvents()
+    }
+
+    private func persistEvents() {
+        if let data = try? JSONEncoder().encode(events) { defaults.set(data, forKey: Self.eventsKey) }
+    }
+
     // MARK: Learning by playing
 
     private static let coachedKey = "sr.coach.seen.v1"
@@ -714,6 +814,7 @@ final class GameSession: ObservableObject {
         case .prism: offer(CoachTip(id: "made.prism", text: "A prism! Swap it with any jewel to clear that colour.", art: "PrismaticSurge"))
         case .heartlight: offer(CoachTip(id: "made.heartlight", text: "Heartlight! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
         case .star: offer(CoachTip(id: "made.star", text: "A star! Match it to clear a row and a column at once.", art: "StarCrystal"))
+        case .swirl: offer(CoachTip(id: "made.swirl", text: "A Swirl Orb! Match it and two whole colours are pulled in.", art: "SwirlOrb"))
         case .butterfly, .none:
             if engine.board.joined().contains(where: { $0?.power == .butterfly }) {
                 offer(CoachTip(id: "made.butterfly", text: "A long chain left a butterfly! It flies to whatever needs help most.", art: "ButterflyJewel"))

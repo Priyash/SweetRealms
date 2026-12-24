@@ -65,6 +65,7 @@ struct PowerEntry: Identifiable {
         PowerEntry(id: "power.bomb", art: "BoosterBomb", title: "Jewel Bomb", detail: "Match in an L. Explodes a 3 × 3 area."),
         PowerEntry(id: "power.star", art: "StarCrystal", title: "Star Crystal", detail: "Match in a T or plus. Clears a row and a column."),
         PowerEntry(id: "power.prism", art: "RainbowPrism", title: "Rainbow Prism", detail: "Match 5 in a line. Clears one colour."),
+        PowerEntry(id: "power.swirl", art: "SwirlOrb", title: "Swirl Orb", detail: "Match 5 with a line crossing it. Clears two colours."),
         PowerEntry(id: "power.heartlight", art: "HeartlightWrappedJewel", title: "Heartlight Jewel", detail: "Match a 2 × 2 square. A wide double blast."),
         PowerEntry(id: "power.butterfly", art: "ButterflyJewel", title: "Butterfly", detail: "Chain 4 cascades. Flies to 3 jewels you need."),
         PowerEntry(id: "reward.prismaticSurge", art: "PrismaticSurge", title: "Prismatic Surge", detail: "Fill the rainbow bar. Plants power-ups."),

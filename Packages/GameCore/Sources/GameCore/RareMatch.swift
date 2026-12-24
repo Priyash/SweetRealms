@@ -55,6 +55,7 @@ public enum RareMatchRules {
         case .butterfly: return 0
         case .heartlight: return 24
         case .prism: return 32
+        case .swirl: return 36
         }
     }
 

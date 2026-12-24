@@ -48,6 +48,7 @@ extension BoardVFX {
             case .heartlight: heartlight(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             case .star: star(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             case .butterfly: butterflies(from: board.center(activation.point), to: activation.targets, cell: activation.point, board: board, delay: delay, plan: &plan)
+            case .swirl: swirl(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             case .prism: prism(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             }
         }
@@ -212,6 +213,59 @@ extension BoardVFX {
         }
         debris.burst(.magic, at: origin, count: 2, speed: 1...3, size: 1.3...1.8, delay: takeOff)
         debris.burst(.dust, at: origin, count: 12, speed: 2...7, size: 0.35...0.7, tint: Self.rose, delay: takeOff)
+    }
+
+    // MARK: Swirl
+
+    /// The orb spins up and opens into a whirlpool. Jewels of two colours are lifted out of
+    /// the board and spiral in, nearest first; when the last is swallowed the whirlpool bursts.
+    private func swirl(at point: GridPoint, targets: Set<GridPoint>, board: Board, delay: TimeInterval, plan: inout PowerPlan) {
+        let origin = board.center(point), cell = board.cell, opens = delay + 0.42
+        let drawn = targets.filter { $0 != point && plan.hits[$0] == nil }
+        let far = max(1, drawn.map { reach($0, point) }.max() ?? 1)
+        var last = opens + 0.30
+        for target in drawn {
+            let share = Double(reach(target, point) / far), time = opens + 0.30 + 0.62 * share
+            last = max(last, time)
+            plan.hit(target, at: time, .whirl(origin, opens + 0.10 * share))
+            // Dust is torn loose in the direction the jewel is about to be pulled.
+            let start = board.center(target), aim = atan2(start.y - origin.y, start.x - origin.x) - .pi * 0.62
+            debris.burst(.dust, at: start, count: 2, speed: 3...8, size: 0.3...0.6, aim: aim, cone: 0.7, tint: Self.spectrum[(target.row + target.column) % 6], delay: opens + 0.10 * share)
+        }
+        plan.hit(point, at: last + 0.05, .match)
+        for column in drawn.map(\.column) { plan.holds[column] = max(plan.holds[column] ?? 0, last) }
+
+        let orb = sprite("SwirlOrb", at: origin, tint: nil, size: cell * 1.05, additive: false)
+        orb.zPosition = 8
+        orb.run(.rotate(byAngle: -.pi * 9, duration: last - delay + 0.1))
+        orb.run(.sequence([.wait(forDuration: delay), easeOut(.scale(to: 1.7, duration: 0.30)), easeIn(.scale(to: 1.25, duration: 0.12)), .wait(forDuration: max(0.01, last - opens - 0.06)),
+                           .group([.scale(to: 2.6, duration: 0.12), .fadeOut(withDuration: 0.12)]), .removeFromParent()]))
+        after(opens) { vfx in
+            for (index, spin) in [CGFloat(-5.5), -8.5].enumerated() {
+                let pool = vfx.sprite("SurgeVortex", at: origin, tint: nil, size: cell * (index == 0 ? 8.6 : 5.2), additive: true)
+                pool.zPosition = 5
+                pool.alpha = 0
+                pool.setScale(0.25)
+                pool.run(.rotate(byAngle: spin, duration: last - opens + 0.2))
+                pool.run(.sequence([.group([.fadeAlpha(to: 0.85, duration: 0.14), vfx.easeOut(.scale(to: 1, duration: 0.26))]), .wait(forDuration: max(0.01, last - opens - 0.34)),
+                                    .group([vfx.easeIn(.scale(to: 0.12, duration: 0.16)), .fadeOut(withDuration: 0.16)]), .removeFromParent()]))
+            }
+        }
+        // A river of sparks runs round the rim and tightens with it.
+        for step in 0..<12 {
+            let share = CGFloat(step) / 12, angle = -share * .pi * 5, radius = cell * (3.4 * (1 - share) + 0.6)
+            debris.burst(.spark, at: CGPoint(x: origin.x + radius * cos(angle), y: origin.y + radius * sin(angle)), count: 3, speed: 6...12, size: 0.35...0.65,
+                         aim: angle - .pi / 2, cone: 0.5, tint: Self.spectrum[step % 6], delay: opens + (last - opens) * Double(share))
+        }
+        after(last + 0.05) { vfx in
+            vfx.ring(at: origin, tint: .white, size: cell * 6.4, duration: 0.40)
+            vfx.debris.burst(.magic, at: origin, count: 3, speed: 1...4, size: 2.4...3.4)
+            vfx.debris.burst(.smoke, at: origin, count: 5, speed: 3...8, size: 1.0...1.6)
+            for (index, tint) in Self.spectrum.enumerated() { vfx.debris.burst(.spark, at: origin, count: 5, speed: 12...28, size: 0.45...0.9, aim: CGFloat(index), tint: tint) }
+            vfx.debris.burst(.star, at: origin, count: 8, speed: 8...16, size: 0.3...0.5, lift: 6)
+            vfx.onShove?(origin, 4.5, 14)
+            vfx.shake(cell * 0.22)
+        }
     }
 
     // MARK: Bomb

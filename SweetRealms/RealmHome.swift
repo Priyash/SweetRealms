@@ -6,17 +6,23 @@ struct HomeScreen: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onPlay: () -> Void
+    /// Begins the level in progress again from its first move.
+    let onStartFresh: () -> Void
     let onAtlas: () -> Void
     let onCollection: () -> Void
     let onShop: () -> Void
+    let onLives: () -> Void
     let onSettings: () -> Void
     let onPowers: () -> Void
     let onQuests: () -> Void
+    let onEvents: () -> Void
+    let onInbox: () -> Void
 
     @State private var arrived = false
     @State private var hovering = false
     @State private var showsProfile = false
     @State private var greeting = 0
+    @State private var asksToRestart = false
 
     private var realm: AtlasRealm { .containing(level: game.level) }
 
@@ -31,52 +37,40 @@ struct HomeScreen: View {
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                 VStack(spacing: 0) {
-                    HStack(spacing: 10) {
-                        StoryCurrencyPill(icon: "CurrencyHeart", value: "\(game.lives)").accessibilityLabel("\(game.lives) lives")
-                        Spacer()
-                        Button(action: onShop) { StoryCurrencyPill(icon: "CurrencyCoin", value: "\(game.coins)", showsPlus: true) }
-                            .buttonStyle(StoryPressStyle())
-                            .accessibilityLabel("\(game.coins) coins. Open shop")
-                    }
+                    counts
                     Image("StoryLogo")
                         .resizable().scaledToFit()
-                        .frame(maxWidth: compact ? 230 : 300)
+                        .frame(maxWidth: compact ? 210 : 290)
                         .shadow(color: .black.opacity(0.35), radius: 12, y: 8)
                         .scaleEffect(arrived || reduceMotion ? 1 : 0.4)
                         .rotationEffect(.degrees(arrived || reduceMotion ? 0 : -8))
-                        .padding(.top, compact ? 0 : 10)
+                        .padding(.top, compact ? 0 : 8)
                         .accessibilityLabel("Sweet Realms")
                     Spacer(minLength: 0)
-                    Button { greeting += 1 } label: {
-                        CompanionView(character: .forRealm(realm), mood: .happy, moment: greeting)
-                            .frame(width: compact ? 180 : 262, height: compact ? 140 : 218)
-                            .shadow(color: Color.purple.opacity(0.5), radius: 18, y: 10)
+                    HStack(alignment: .bottom, spacing: 0) {
+                        VStack(spacing: compact ? 6 : 14) {
+                            side("Events", art: "EventCalendar", id: "home.events", badge: game.claimableEventCount, small: compact, action: onEvents)
+                            side("Inbox", art: "NavInbox", id: "home.inbox", badge: game.waitingRewardCount, small: compact, action: onInbox)
+                        }
+                        Button { greeting += 1 } label: {
+                            CompanionView(character: .forRealm(realm), mood: .happy, moment: greeting)
+                                .frame(maxWidth: .infinity).frame(height: compact ? 150 : 226)
+                                .shadow(color: Color.purple.opacity(0.5), radius: 18, y: 10)
+                        }
+                        .buttonStyle(.plain)
+                        .offset(x: arrived || reduceMotion ? 0 : -320)
+                        .accessibilityLabel("Say hello to \(CompanionCharacter.forRealm(realm).name)")
+                        .accessibilityIdentifier("home.companion")
+                        VStack(spacing: compact ? 6 : 14) {
+                            side(game.canClaimDailyReward ? "+\(game.dailyRewardCoins)" : "Tomorrow", art: "NavRewards", id: "home.daily", badge: game.canClaimDailyReward ? 1 : 0, small: compact,
+                                 label: game.canClaimDailyReward ? "Claim daily treasure, \(game.dailyRewardCoins) coins" : "Daily treasure, back tomorrow") { if game.canClaimDailyReward { game.claimDailyReward() } }
+                                .saturation(game.canClaimDailyReward ? 1 : 0.35)
+                            side("Profile", art: "NavFriends", id: "home.profile", badge: 0, small: compact) { showsProfile = true }
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .offset(x: arrived || reduceMotion ? 0 : -320)
-                    .accessibilityLabel("Say hello to \(CompanionCharacter.forRealm(realm).name)")
-                    .accessibilityIdentifier("home.companion")
-                    OrnateButton(title: game.hasLevelInProgress ? "Resume" : "Play", subtitle: "Level \(game.level)", icon: "MenuPlay", style: .play,
-                                 width: width * (compact ? 0.80 : 0.86), identifier: "home.play",
-                                 label: game.hasLevelInProgress ? "Resume level \(game.level)" : "Play level \(game.level)", action: onPlay)
-                        .shadow(color: Color.green.opacity(hovering ? 0.60 : 0.2), radius: hovering ? 22 : 10)
-                        .scaleEffect(arrived || reduceMotion ? 1 : 0.6)
-                        .padding(.top, -10)
-                    HStack(spacing: 8) {
-                        OrnateButton(title: "Power-Ups", icon: "BoosterBlast", width: width * 0.48, identifier: "home.powers", action: onPowers)
-                        OrnateButton(title: "Quests", icon: "NavQuests", width: width * 0.48, identifier: "home.quests",
-                                     label: game.claimableChallengeCount > 0 ? "Quests, \(game.claimableChallengeCount) rewards ready" : "Quests", action: onQuests)
-                            .overlay(alignment: .topTrailing) { badge(game.claimableChallengeCount) }
-                    }
-                    .padding(.top, 8)
-                    if game.canClaimDailyReward {
-                        OrnateButton(title: "Daily Treasure", subtitle: "+\(game.dailyRewardCoins) coins", icon: "BoosterGift", width: width * 0.62, identifier: "home.daily",
-                                     label: "Claim daily treasure, \(game.dailyRewardCoins) coins", action: game.claimDailyReward)
-                            .shadow(color: StoryPalette.gold.opacity(hovering ? 0.8 : 0.2), radius: hovering ? 16 : 6)
-                            .padding(.top, 6)
-                            .transition(AnyTransition.scale.combined(with: .opacity))
-                    }
-                    dock.padding(.top, 10)
+                    playButtons(width: width, compact: compact)
+                    RealmDock(prefix: "home", questsReady: game.claimableChallengeCount, onShop: onShop, onPowerUps: onPowers, onMap: onAtlas, onQuests: onQuests, onCollection: onCollection)
+                        .padding(.top, compact ? 4 : 14)
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 12)
@@ -90,61 +84,90 @@ struct HomeScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home")
+        .confirmationDialog("Start Level \(game.level) again?", isPresented: $asksToRestart, titleVisibility: .visible) {
+            Button("Start Fresh", role: .destructive, action: onStartFresh)
+            Button("Keep my board", role: .cancel) {}
+        } message: {
+            Text(game.lives > 1 ? "This board is cleared and one life is used." : "This is your last life. Finish this board, or wait for another life.")
+        }
         .onAppear {
+            game.refreshDailyChallenges()
+            game.refreshEvents()
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.72, dampingFraction: 0.62)) { arrived = true }
             guard !reduceMotion, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
             withAnimation(.easeInOut(duration: 1.7).repeatForever(autoreverses: true)) { hovering = true }
         }
     }
 
-    private var dock: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            shortcut("Shop", art: "NavShop", id: "home.shop", action: onShop)
-            shortcut("Collection", art: "NavCollection", id: "home.collection", action: onCollection)
-            Button(action: onAtlas) {
-                Image("DockMapMedallion").resizable().scaledToFit().frame(width: 100)
-                    .overlay { Image("HomeCastle").resizable().scaledToFit().frame(width: 58).offset(y: -3) }
-                    .overlay(alignment: .bottom) { Text("Map").storyLettering(13).padding(.bottom, 7) }
-                    .shadow(color: StoryPalette.gold.opacity(0.6), radius: 10)
-                    .contentShape(Rectangle())
+    /// Lives with the time to the next one, coins, stars and settings.
+    private var counts: some View {
+        HStack(spacing: 8) {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                Button(action: onLives) {
+                    StoryCurrencyPill(icon: "CurrencyHeart", value: game.lives >= game.maxLives ? "\(game.lives)  Full" : "\(game.lives)  \(clock(game.nextLifeSeconds))")
+                }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel(game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
+                .accessibilityIdentifier("home.lives")
             }
-            .buttonStyle(StoryPressStyle())
-            .accessibilityLabel("Realm map")
-            .accessibilityIdentifier("home.atlas")
-            shortcut("Profile", art: "MenuProfile", id: "home.profile") { showsProfile = true }
-            shortcut("Settings", art: "ButtonGear", id: "home.settings", action: onSettings)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 78)
-        .background { Image("StoryDock").resizable().shadow(color: .black.opacity(0.5), radius: 9, y: 5).accessibilityHidden(true) }
-        .accessibilityElement(children: .contain)
-    }
-
-    @ViewBuilder private func badge(_ count: Int) -> some View {
-        if count > 0 {
-            Text("\(count)").storyLettering(14).frame(width: 25, height: 25)
-                .background(Circle().fill(Color(red: 0.90, green: 0.10, blue: 0.26)).overlay(Circle().stroke(StoryPalette.gold, lineWidth: 2)))
-                .offset(x: -4, y: -4).accessibilityHidden(true)
+            Spacer(minLength: 0)
+            Button(action: onShop) { StoryCurrencyPill(icon: "CurrencyCoin", value: "\(game.coins)", showsPlus: true) }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel("Coins, \(game.coins)")
+                .accessibilityIdentifier("currency.coins")
+            Spacer(minLength: 0)
+            StoryCurrencyPill(icon: "NodeStar", value: "\(game.totalCampaignStars)").accessibilityLabel("\(game.totalCampaignStars) stars").accessibilityIdentifier("home.stars")
+            Button(action: onSettings) { Image("ButtonGear").resizable().scaledToFit().frame(width: 42, height: 42).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel("Settings")
+                .accessibilityIdentifier("home.settings")
         }
     }
 
-    private func shortcut(_ title: String, art: String, id: String, action: @escaping () -> Void) -> some View {
+    private func clock(_ seconds: Int) -> String { "\(seconds / 60):" + (seconds % 60 < 10 ? "0" : "") + "\(seconds % 60)" }
+
+    /// A board already begun offers both: carry on, or begin it again.
+    @ViewBuilder private func playButtons(width: CGFloat, compact: Bool) -> some View {
+        let resumes = game.hasLevelInProgress
+        OrnateButton(title: resumes ? "Resume" : "Play", subtitle: resumes ? "Level \(game.level) · \(game.moves) moves" : "Level \(game.level)", icon: "MenuPlay", style: .play,
+                     width: width * (compact ? 0.74 : 0.84), identifier: "home.play", label: resumes ? "Resume level \(game.level), \(game.moves) moves left" : "Play level \(game.level)", action: onPlay)
+            .shadow(color: Color.green.opacity(hovering ? 0.60 : 0.2), radius: hovering ? 22 : 10)
+            .scaleEffect(arrived || reduceMotion ? 1 : 0.6)
+            .padding(.top, -8)
+        if resumes {
+            OrnateButton(title: "Start Fresh", icon: "MenuRestart", width: width * (compact ? 0.48 : 0.54), identifier: "home.startFresh",
+                         label: game.restartCostsLife ? "Start level \(game.level) again. Uses one life." : "Start level \(game.level) again") {
+                if game.restartCostsLife { asksToRestart = true } else { onStartFresh() }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func side(_ title: String, art: String, id: String, badge: Int, small: Bool, label: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 0) {
-                Image(art).resizable().scaledToFit().frame(height: 48).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-                Text(title).storyLettering(10.5).lineLimit(1).minimumScaleFactor(0.7)
+            VStack(spacing: -4) {
+                Image(art).resizable().scaledToFit().frame(width: small ? 50 : 62, height: small ? 46 : 58).shadow(color: .black.opacity(0.45), radius: 4, y: 3)
+                    .offset(y: badge > 0 && hovering ? -3 : 0)
+                Text(title).storyLettering(11).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6)
+                    .frame(width: small ? 62 : 72, height: 22)
+                    .background { Image("DockPlate").resizable().accessibilityHidden(true) }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 9)
+            .overlay(alignment: .topTrailing) {
+                if badge > 0 {
+                    Text("\(badge)").storyLettering(13).frame(width: 23, height: 23)
+                        .background(Circle().fill(Color(red: 0.90, green: 0.10, blue: 0.20)).overlay(Circle().stroke(StoryPalette.gold, lineWidth: 2)))
+                        .offset(x: 2, y: -5).accessibilityHidden(true)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel(title)
+        .accessibilityLabel((label ?? title) + (badge > 0 && label == nil ? ", \(badge) waiting" : ""))
         .accessibilityIdentifier(id)
     }
 }
 
-/// Win and lose, on the painted frame, with the realm's friend standing over it.
+/// Win or lose. The lose page sits on the painted frame, with the realm's friend standing over it.
 struct ResultPage: View {
     @ObservedObject var game: GameSession
     let onContinue: () -> Void
@@ -152,48 +175,41 @@ struct ResultPage: View {
     let onReplay: () -> Void
     let onMap: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var starsShown = 0
-    @State private var countedScore = 0
-    @State private var glowing = false
-
     private static let frame = CGSize(width: 1_216, height: 1_776)
     /// Room above the frame for the companion.
     private static let headroom: CGFloat = 470
 
-    private var won: Bool { game.status == .won }
-    private var isCalm: Bool { reduceMotion || ProcessInfo.processInfo.arguments.contains("--uitesting") }
-
     var body: some View {
+        if game.status == .won { VictoryPage(game: game, onContinue: onContinue, onReplay: onReplay, onMap: onMap) } else { lost }
+    }
+
+    private var lost: some View {
         ZStack {
             StoryPalette.night.opacity(0.76).ignoresSafeArea()
-            if won {
-                AtlasAmbientParticleField(tint: StoryPalette.gold, realmNumber: 4, reducedMotion: isCalm).ignoresSafeArea()
-            }
             GeometryReader { geometry in
                 let total = Self.frame.height + Self.headroom
                 let unit = min(500 / Self.frame.width, (geometry.size.width - 8) / Self.frame.width, (geometry.size.height - 16) / total)
                 let grid = PageGrid(unit: unit)
                 ZStack(alignment: .topLeading) {
-                    PageHalo(lights: [(point: CGPoint(x: 540, y: 330), reach: 330, tint: won ? Color(red: 1, green: 0.72, blue: 0.30) : Color(red: 0.42, green: 0.50, blue: 1))],
+                    PageHalo(lights: [(point: CGPoint(x: 540, y: 330), reach: 330, tint: Color(red: 0.42, green: 0.50, blue: 1))],
                              unit: Self.frame.width * unit / 1_080)
-                        .opacity(won ? 1 : 0.55)
+                        .opacity(0.55)
                     Image("MenuPanelPowers").resizable()
                         .frame(width: Self.frame.width * unit, height: Self.frame.height * unit)
                         .shadow(color: .black.opacity(0.5), radius: 22, y: 14)
                         .offset(y: Self.headroom * unit)
                         .accessibilityHidden(true)
-                    CompanionView(character: .forRealm(.containing(level: game.level)), mood: won ? .cheer : .worried, moment: starsShown, canSleep: false)
+                    CompanionView(character: .forRealm(.containing(level: game.level)), mood: .worried, canSleep: false)
                         .frame(width: 640 * unit, height: 530 * unit)
                         .shadow(color: Color.purple.opacity(0.6), radius: 14, y: 8)
                         .position(grid.point(600, 312))
-                        .accessibilityLabel("\(CompanionCharacter.forRealm(.containing(level: game.level)).name) \(won ? "is cheering for you" : "believes in you")")
-                    Text(won ? "Realm Restored" : "So Close!")
-                        .pageTitle((won ? 74 : 92) * unit)
-                        .accessibilityLabel(won ? "REALM RESTORED!" : "ONE MORE TRY")
+                        .accessibilityLabel("\(CompanionCharacter.forRealm(.containing(level: game.level)).name) believes in you")
+                    Text("So Close!")
+                        .pageTitle(92 * unit)
+                        .accessibilityLabel("ONE MORE TRY")
                         .accessibilityAddTraits(.isHeader)
                         .position(grid.point(600, Self.headroom + 178))
-                    if won { victory(grid) } else { defeat(grid) }
+                    defeat(grid)
                 }
                 .frame(width: Self.frame.width * unit, height: total * unit)
                 .modifier(PageArrival())
@@ -201,79 +217,7 @@ struct ResultPage: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(won ? "result.won" : "result.lost")
-        .task { await reveal() }
-    }
-
-    /// Stars land one after another while the score counts up.
-    private func reveal() async {
-        guard won, !isCalm else { starsShown = game.lastVictoryStars; countedScore = game.score; return }
-        withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { glowing = true }
-        try? await Task.sleep(for: .milliseconds(420))
-        for star in 1...max(1, game.lastVictoryStars) {
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.48)) { starsShown = star }
-            withAnimation(.easeOut(duration: 0.34)) { countedScore = game.score * star / max(1, game.lastVictoryStars) }
-            GameAudioManager.shared.play(.starAward)
-            GameHaptics.impact(.medium)
-            try? await Task.sleep(for: .milliseconds(360))
-        }
-    }
-
-    // MARK: Win
-
-    @ViewBuilder private func victory(_ grid: PageGrid) -> some View {
-        let unit = grid.unit, top = Self.headroom
-        ZStack {
-            ForEach(0..<3, id: \.self) { index in
-                let side: CGFloat = index == 1 ? 310 : 244
-                ZStack {
-                    Image("NodeStarEmpty").resizable().scaledToFit().opacity(0.75)
-                    Image("NodeStar").resizable().scaledToFit()
-                        .shadow(color: Color.orange.opacity(glowing ? 0.95 : 0.5), radius: (glowing ? 34 : 16) * unit)
-                        .scaleEffect(index < starsShown ? 1 : 2.4)
-                        .rotationEffect(.degrees(index < starsShown ? 0 : -50))
-                        .opacity(index < starsShown ? 1 : 0)
-                }
-                .frame(width: side * unit, height: side * unit)
-                .rotationEffect(.degrees(Double(index - 1) * 10))
-                .offset(x: CGFloat(index - 1) * 280 * unit, y: (index == 1 ? -34 : 20) * unit)
-            }
-        }
-        .position(grid.point(600, top + 498))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(game.lastVictoryStars) out of 3 stars earned")
-        .accessibilityIdentifier("result.stars")
-        Text(game.victoryMilestoneTitle ?? "A new path through the realm has opened")
-            .font(StoryFont.label(56 * unit)).foregroundStyle(.white)
-            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-            .frame(width: 900 * unit)
-            .accessibilityIdentifier("result.milestone")
-            .position(grid.point(600, top + 722))
-        Text(countedScore.formatted())
-            .pageTitle(124 * unit).contentTransition(.numericText()).monospacedDigit()
-            .accessibilityLabel("Score \(game.score)")
-            .position(grid.point(600, top + 852))
-        HStack(spacing: 14 * unit) {
-            Image("CurrencyCoin").resizable().scaledToFit().frame(width: 92 * unit, height: 92 * unit).accessibilityHidden(true)
-            Text("+\(game.victoryRewardCoins) coins").storyLettering(68 * unit, color: StoryPalette.gold)
-                .accessibilityLabel("+\(game.victoryRewardCoins) COINS")
-                .accessibilityIdentifier("result.reward")
-        }
-        .position(grid.point(600, top + 988))
-        OrnateButton(title: "Next Level", icon: "MenuPlay", style: .play, width: 800 * unit, identifier: "result.continue", label: "NEXT LEVEL", action: onContinue)
-            .shadow(color: Color.green.opacity(glowing ? 0.6 : 0.2), radius: glowing ? 18 : 8)
-            .position(grid.point(600, top + 1_190))
-        HStack(spacing: 26 * unit) {
-            OrnateButton(title: "Replay", width: 440 * unit, identifier: "result.replay", action: onReplay)
-            OrnateButton(title: "Map", width: 440 * unit, identifier: "result.map", action: onMap)
-        }
-        .position(grid.point(600, top + 1_388))
-        ShareLink(item: "I restored \(game.levelTitle) in Sweet Realms and earned \(game.lastVictoryStars) stars!") {
-            Image(systemName: "square.and.arrow.up").font(.system(size: 52 * unit, weight: .bold)).foregroundStyle(StoryPalette.gold)
-                .frame(width: max(44, 120 * unit), height: max(44, 120 * unit)).contentShape(Rectangle())
-        }
-        .accessibilityLabel("Share victory")
-        .position(grid.point(1_050, top + 300))
+        .accessibilityIdentifier("result.lost")
     }
 
     // MARK: Lose

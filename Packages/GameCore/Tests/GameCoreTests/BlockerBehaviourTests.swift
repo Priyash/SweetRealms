@@ -72,9 +72,10 @@ final class BlockerBehaviourTests: XCTestCase {
         XCTAssertTrue(try JSONDecoder().decode(GameEngine.self, from: JSONSerialization.data(withJSONObject: old)).blockerKinds.isEmpty)
     }
 
+    /// The two obstacles that hold a present wait for the stages after the campaign.
     func testEveryKindIsIntroducedInTheCampaign() {
         let met = Set(LevelDesign.campaign.flatMap { $0.blockerKinds.values })
-        XCTAssertEqual(met, Set(BlockerKind.allCases.filter { $0 != .ice }))
+        XCTAssertEqual(met, Set(BlockerKind.allCases.filter { ![.ice, .blossom, .crate].contains($0) }))
     }
 
     func testDailyChallengesAreStableVariedAndCountPlay() {

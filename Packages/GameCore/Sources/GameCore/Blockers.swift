@@ -10,6 +10,13 @@ public enum BlockerKind: String, Codable, CaseIterable {
     case honey
     /// Bursts when cut, clearing the jewels beside it.
     case thorn
+    /// Blooms when a match clears beside it, and lets a butterfly go.
+    case blossom
+    /// A strong box. The last hit opens it and leaves a star or a bomb behind.
+    case crate
+
+    /// True for obstacles that give the player something when they open.
+    var holdsPower: Bool { self == .blossom || self == .crate }
 
     public var displayName: String {
         switch self {
@@ -18,6 +25,8 @@ public enum BlockerKind: String, Codable, CaseIterable {
         case .moss: return "Living Moss"
         case .honey: return "Creeping Honey"
         case .thorn: return "Thorn Knot"
+        case .blossom: return "Stone Blossom"
+        case .crate: return "Crystal Crate"
         }
     }
 
@@ -28,6 +37,8 @@ public enum BlockerKind: String, Codable, CaseIterable {
         case .moss: return "Keep cutting: untouched moss grows back."
         case .honey: return "Touch any honey each turn, or it spreads."
         case .thorn: return "Cut it and it bursts, clearing the jewels around it."
+        case .blossom: return "Match beside it to set a butterfly free."
+        case .crate: return "Break it open to win a star or a bomb."
         }
     }
 }

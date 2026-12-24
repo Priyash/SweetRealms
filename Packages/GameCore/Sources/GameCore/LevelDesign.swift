@@ -91,7 +91,8 @@ public enum LevelDesign {
                      max(18, 24 - safeLevel / 40),
                      6800 + (safeLevel - campaign.count) * 220,
                      kind, 32 + cycle * 2, safeLevel % 6,
-                     [[.ice], [.chain, .ice], [.thorn], [.honey, .ice], [.moss, .thorn]][safeLevel % 5],
+                     // Odd stages after the campaign bring the obstacles that give something back.
+                     !safeLevel.isMultiple(of: 2) ? [.blossom, .crate] : [[.ice], [.chain, .ice], [.thorn], [.honey, .ice], [.moss, .thorn]][safeLevel % 5],
                      locks: safeLevel % 3 == 0 ? nil : LockPattern(shape: safeLevel.isMultiple(of: 2) ? .corners : .diamond,
                                                                    kinds: [[.chain], [.ice, .vine], [.honey]][safeLevel / 3 % 3]))
     }

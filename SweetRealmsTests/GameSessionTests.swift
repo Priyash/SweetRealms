@@ -282,11 +282,12 @@ final class GameSessionTests: XCTestCase {
         defaults.set(200, forKey: "sr.coins")
         defaults.set(6, forKey: "sr.level")
         let session = makeSession(defaults: defaults)
-        let blockedPoint = try XCTUnwrap(LevelDesign.definition(for: 6).blockers.keys.first)
+        // Obstacles can be hammered; a cell outside the board cannot.
+        let nowhere = GridPoint(row: GameEngine.size, column: 0)
         let originalBoard = session.engine.board
         let originalMoves = session.moves
 
-        let invalid = session.use(.hammer, at: blockedPoint)
+        let invalid = session.use(.hammer, at: nowhere)
         XCTAssertFalse(invalid.isValid)
         XCTAssertEqual(session.coins, 200)
         XCTAssertEqual(session.engine.board, originalBoard)
@@ -516,5 +517,95 @@ final class GameSessionTests: XCTestCase {
         session.dismissCoachTip()
         session.coachLevelStart()
         XCTAssertNil(session.coachTip)
+    }
+
+    func testStartHelpersArePlantedOncePaidOnceAndNeverWithoutTheCoins() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.addCoins(1_000 - session.coins)
+        let before = session.coins
+        XCTAssertTrue(session.canPlantHelpers)
+        XCTAssertTrue(session.plantHelpers([.rocket, .star]).isValid)
+        XCTAssertEqual(session.coins, before - StartHelper.rocket.cost - StartHelper.star.cost)
+        let powers = session.engine.board.flatMap { $0 }.compactMap { $0?.power }
+        XCTAssertEqual(powers.filter { $0 == .column }.count, 1)
+        XCTAssertEqual(powers.filter { $0 == .star }.count, 1)
+        XCTAssertFalse(session.canPlantHelpers, "One choice for each board.")
+        XCTAssertFalse(session.plantHelpers([.prism]).isValid)
+        XCTAssertEqual(session.coins, before - 160)
+        let poor = makeSession(defaults: isolatedDefaults())
+        poor.addCoins(-poor.coins)
+        XCTAssertFalse(poor.plantHelpers([.prism]).isValid)
+        XCTAssertTrue(poor.engine.board.flatMap { $0 }.allSatisfy { $0?.power == GemPower.none })
+    }
+
+    func testMovesCrateAddsMovesWithoutTouchingTheBoard() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.addCoins(500)
+        let board = session.engine.board, moves = session.moves, coins = session.coins
+        XCTAssertTrue(session.use(.crate).isValid)
+        XCTAssertEqual(session.moves, moves + GameSession.crateMoves)
+        XCTAssertEqual(session.coins, coins - Booster.crate.cost)
+        XCTAssertEqual(session.engine.board, board)
+    }
+
+    func testValueBundleFillsTheBagForLessThanThePacks() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.addCoins(-session.coins)
+        XCTAssertFalse(session.buyValueBundle())
+        session.addCoins(1_000)
+        XCTAssertTrue(session.buyValueBundle())
+        XCTAssertEqual(session.coins, 1_000 - Booster.bundleCost)
+        XCTAssertLessThan(Booster.bundleCost, Booster.bundle.reduce(0) { $0 + $1.packCost })
+        for booster in Booster.bundle { XCTAssertEqual(session.stock(of: booster), Booster.packSize) }
+    }
+
+    func testStartingFreshCostsOneLifeOnlyAfterTheFirstMove() throws {
+        let session = makeSession(defaults: isolatedDefaults())
+        let lives = session.lives, moves = session.moves
+        session.restartLevel()
+        XCTAssertEqual(session.lives, lives, "Nothing was played, so nothing is owed.")
+        let move = try XCTUnwrap(session.engine.legalMoves().first)
+        session.swap(move.0, move.1)
+        XCTAssertTrue(session.hasLevelInProgress)
+        session.restartLevel()
+        XCTAssertEqual(session.lives, lives - 1)
+        XCTAssertEqual(session.moves, moves)
+        XCTAssertEqual(session.score, 0)
+        XCTAssertFalse(session.hasLevelInProgress)
+    }
+
+    func testAFinishedEventPaysOnceAndKeepsItsProgressAcrossRelaunch() {
+        let defaults = isolatedDefaults(), date = Date(timeIntervalSince1970: 2_000_000_000)
+        let session = makeSession(defaults: defaults, now: date)
+        XCTAssertEqual(session.events.count, 3)
+        XCTAssertFalse(session.claimEvent("treasure"), "Nothing to collect yet.")
+        for _ in 0..<6 {
+            session.configureReadyToWinForUITesting(levelNumber: 1)
+            guard let move = session.engine.legalMoves().first else { return XCTFail("The fixture must have a move") }
+            session.swap(move.0, move.1)
+        }
+        XCTAssertEqual(session.events.first { $0.id == "treasure" }?.progress, 6)
+        let again = makeSession(defaults: defaults, now: date), coins = again.coins, wands = again.stock(of: .wand)
+        XCTAssertTrue(again.claimEvent("treasure"))
+        XCTAssertFalse(again.claimEvent("treasure"))
+        XCTAssertEqual(again.coins, coins + 250)
+        XCTAssertEqual(again.stock(of: .wand), wands + 1)
+    }
+
+    func testTheVictorySceneLandsEveryStarAndComesToRest() {
+        for earned in 1...3 {
+            let scene = VictoryScene(size: CGSize(width: 390, height: 800)), unit: CGFloat = 0.27
+            scene.isCalm = true
+            var landed: [Int] = []
+            scene.onStar = { landed.append($0) }
+            scene.present(.spark, stars: earned, coins: 80, layout: .init(stars: [CGPoint(x: 100, y: 600), CGPoint(x: 195, y: 610), CGPoint(x: 290, y: 600)], starSides: [90, 110, 90],
+                                                                          stage: CGRect(x: 30, y: 200, width: 330, height: 190), unit: unit))
+            XCTAssertEqual(landed, Array(0..<earned))
+            XCTAssertTrue(scene.isSettled)
+            for body in scene.physics.bodies {
+                XCTAssertGreaterThanOrEqual(body.position.y, 199)
+                XCTAssertTrue((25...365).contains(body.position.x), "Treasure must stay on the card.")
+            }
+        }
     }
 }

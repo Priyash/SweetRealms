@@ -56,8 +56,8 @@ class RealmAssetNamespaceContractTests(unittest.TestCase):
             self.assertIsNotNone(match)
             values = [float(part) for part in match.group(1).split()]
             self.assertGreater(values[2] / values[3], 1.45)
-            # Player cards now show the painted map; the vector preview stays as a fallback source.
-            self.assertIn(f"WorldPreview{realm}", content)
+        # Menus and sheets show the painted map by realm name; the vector preview stays as a fallback source.
+        self.assertIn('Image("WorldPreview\\(artName)")', content)
 
     def test_legacy_assets_remain_available_for_protected_menu(self) -> None:
         for realm in REALMS:

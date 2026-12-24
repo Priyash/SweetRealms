@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "LevelHUD.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

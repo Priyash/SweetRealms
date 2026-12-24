@@ -85,6 +85,8 @@ final class BoardVFX {
         case match
         /// Drawn into the cell where a power-up is being made.
         case merge(CGPoint)
+        /// Carried round and into a whirlpool that opens at the given moment.
+        case whirl(CGPoint, TimeInterval)
         /// Torn away along a rocket's path.
         case sweep(CGVector)
         /// Thrown outward from an explosion.
@@ -108,6 +110,10 @@ final class BoardVFX {
         let own = DebrisField.Material.chunk(kind.artName)
         switch style {
         case .merge: return
+        case .whirl(let centre, _):
+            // It breaks at the heart of the whirlpool, not where it started.
+            debris.burst(own, at: centre, count: portion(3), speed: 6...15, size: 0.22...0.44, lift: 3, spread: 0.2)
+            debris.burst(.spark, at: centre, count: portion(3), speed: 9...18, size: 0.35...0.6, tint: tint)
         case .match, .zap:
             ring(at: position, tint: tint, size: board.cell * 1.7 * energy, duration: 0.26)
             debris.burst(.smoke, at: position, count: 1, speed: 0...0.3, size: 0.95...1.2, tint: Self.pale(kind))
@@ -250,6 +256,8 @@ final class BoardVFX {
         case .moss: tint = UIColor(red: 0.54, green: 0.88, blue: 0.24, alpha: 1)
         case .honey: tint = UIColor(red: 1, green: 0.70, blue: 0.12, alpha: 1)
         case .thorn: tint = UIColor(red: 1, green: 0.46, blue: 0.70, alpha: 1)
+        case .blossom: tint = UIColor(red: 1, green: 0.56, blue: 0.80, alpha: 1)
+        case .crate: tint = UIColor(red: 0.42, green: 0.78, blue: 1, alpha: 1)
         }
         flash("FXGlow", at: position, tint: tint, size: cell * (destroyed ? 2.0 : 1.3), duration: 0.26, grow: 1.1)
         guard !reduceMotion else { return }
@@ -265,6 +273,13 @@ final class BoardVFX {
         case .moss:
             debris.burst(.stone, at: position, count: some(6), speed: 3...9, size: 0.2...0.45, lift: 4, spread: 0.2)
             debris.burst(.leaf, at: position, count: some(12), speed: 3...9, size: 0.26...0.44, lift: 5, spread: 0.3, tint: tint)
+        case .blossom:
+            debris.burst(.stone, at: position, count: some(12), speed: 4...11, size: 0.2...0.5, lift: 5, spread: 0.25)
+            debris.burst(.leaf, at: position, count: some(14), speed: 3...9, size: 0.26...0.46, lift: 6, spread: 0.3, tint: tint)
+        case .crate:
+            debris.burst(.stone, at: position, count: some(6), speed: 4...10, size: 0.18...0.36, lift: 5, spread: 0.25, tint: Self.gold)
+            debris.burst(.ice, at: position, count: some(14), speed: 5...14, size: 0.22...0.55, lift: 6, spread: 0.25, tint: tint)
+            debris.burst(.spark, at: position, count: some(12), speed: 9...18, size: 0.35...0.65, tint: tint)
         case .honey:
             debris.burst(.honey, at: position, count: some(12), speed: 3...9, size: 0.22...0.44, lift: 6, spread: 0.2)
         case .thorn:

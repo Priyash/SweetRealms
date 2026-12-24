@@ -12,6 +12,9 @@ public enum GemPower: String, Codable, Equatable {
     case star
     /// Flies to the cells that need help most: obstacles, then locks, then jewels.
     case butterfly
+    /// Swirl Orb: the biggest match of all, five in a line with another line through it.
+    /// Draws in its own colour and the most common other one.
+    case swirl
 }
 
 public struct GemIdentity: Codable, Hashable {
@@ -219,6 +222,9 @@ public struct GameEngine: Codable {
     public private(set) var locks: [GridPoint: JewelLock] = [:]
     private var generator: SeededGenerator
     private var resolutionWaveLimit: Int
+    /// Presents opened during the current turn. Always empty between turns, so it is never saved.
+    private var unwrapped: [BlockerKind] = []
+    private var unwrappedCells: [GridPoint] = []
     private var identityNamespace: UInt64
     private var nextGemIdentity: UInt64
     private var refillScript: [GemKind]
@@ -426,7 +432,8 @@ public struct GameEngine: Codable {
             var forcedActivations: [SpecialActivation] = []
             var forcedActivationBoard: [[Gem?]]?
             var planted: [SpecialActivation] = []
-            if firstGem.power == .prism && secondGem.power == .prism {
+            if Set([firstGem.power, secondGem.power]).isSubset(of: [.prism, .swirl]) {
+                // Two colour stones together take the whole board.
                 for row in 0..<Self.size {
                     for col in 0..<Self.size where board[row][col] != nil {
                         seeds.insert(GridPoint(row: row, column: col))
@@ -449,6 +456,17 @@ public struct GameEngine: Codable {
                     // Every jewel of the partner's colour takes on its power, then all fire.
                     planted = plant(partner, at: seeds.subtracting([prismPoint]))
                 }
+                seeds.formUnion(matches(in: board))
+            } else if firstGem.power != .none, secondGem.power != .none, firstGem.power != secondGem.power,
+                      firstGem.power == .butterfly || secondGem.power == .butterfly {
+                // The butterflies carry the other power to where it helps the goal most.
+                let carrier = firstGem.power == .butterfly ? second : first
+                let cargo = firstGem.power == .butterfly ? secondGem.power : firstGem.power
+                if let gem = board[carrier.row][carrier.column] { board[carrier.row][carrier.column] = Gem(kind: gem.kind, id: gem.id) }
+                let landings = landingCells(RareMatchRules.butterflyTargets, avoiding: [first, second], salt: firstGem.id.sequence &+ secondGem.id.sequence)
+                planted = plant(cargo, at: landings)
+                seeds.formUnion(landings)
+                seeds.formUnion([first, second])
                 seeds.formUnion(matches(in: board))
             } else if firstGem.power != .none && secondGem.power != .none {
                 seeds.formUnion(comboArea(first, second, firstGem.power, secondGem.power))
@@ -478,7 +496,7 @@ public struct GameEngine: Codable {
                     phase: .powersPlanted, cascadeIndex: 1,
                     affected: Set(forcedActivations.map(\.point)), board: swappedBoard,
                     blockers: swappedBlockers, specialActivations: planted
-                ), at: 2)
+                ), at: forcedActivations.isEmpty ? 1 : 2)
             }
             applyRareMatchRules(to: &result)
             evolveBlockers(in: &result)
@@ -504,14 +522,17 @@ public struct GameEngine: Codable {
             // Never lose an earned Heartlight jewel to a plain match on the other side.
             anchor = first
         }
-        let anchorSquare = anchor == second ? secondSquare : firstSquare
-        if let gem = board[anchor.row][anchor.column] {
-            let power = createdPower(at: anchor, square: anchorSquare)
-            if power != .none {
-                board[anchor.row][anchor.column] = Gem(kind: gem.kind, power: power, id: gem.id)
-                seeds.remove(anchor)
-                result.createdPower = power
-            }
+        // Both ends of a swap can finish a big match. Each keeps the power it earned.
+        var forged: [(point: GridPoint, square: Set<GridPoint>)] = []
+        let earned = [anchor, anchor == first ? second : first].filter(found.contains).map { point in
+            (point: point, square: point == second ? secondSquare : firstSquare)
+        }.map { ($0.point, $0.square, createdPower(at: $0.point, square: $0.square)) }
+        for (point, square, power) in earned where power != .none {
+            guard let gem = board[point.row][point.column] else { continue }
+            board[point.row][point.column] = Gem(kind: gem.kind, power: power, id: gem.id)
+            seeds.remove(point)
+            if result.createdPower == .none { result.createdPower = power }
+            if power == .heartlight { forged.append((point, square)) }
         }
         let swappedBoard = board
         let swappedBlockers = blockers
@@ -529,14 +550,14 @@ public struct GameEngine: Codable {
             phase: .swapCommitted, cascadeIndex: 0,
             affected: [first, second], board: swappedBoard, blockers: swappedBlockers
         ), at: 0)
-        if result.createdPower == .heartlight {
+        for (order, jewel) in forged.enumerated() {
             let reward = RareReward(kind: .heartlightJewel, tier: 1,
-                                    points: anchorSquare.sorted { ($0.row, $0.column) < ($1.row, $1.column) })
+                                    points: jewel.square.sorted { ($0.row, $0.column) < ($1.row, $1.column) })
             result.rareRewards.append(reward)
             result.events.insert(TurnEvent(
-                phase: .rareReward, cascadeIndex: 0, affected: anchorSquare,
+                phase: .rareReward, cascadeIndex: 0, affected: jewel.square,
                 board: swappedBoard, blockers: swappedBlockers, rareReward: reward
-            ), at: 1)
+            ), at: 1 + order)
         }
         applyRareMatchRules(to: &result)
         evolveBlockers(in: &result)
@@ -554,6 +575,7 @@ public struct GameEngine: Codable {
             switch power {
             case .row, .column: given = index.isMultiple(of: 2) ? .row : .column
             case .heartlight: given = .bomb
+            case .swirl: given = .star
             default: given = power
             }
             board[point.row][point.column] = Gem(kind: gem.kind, power: given, id: gem.id)
@@ -621,7 +643,7 @@ public struct GameEngine: Codable {
                 || (same(point.row - 1, point.column) && same(point.row + 1, point.column))
             return passesThrough ? .star : .bomb
         }
-        return horizontal >= 3 && vertical >= 3 ? .bomb
+        return horizontal >= 3 && vertical >= 3 ? .swirl
             : max(horizontal, vertical) >= 5 ? .prism
             : horizontal >= 4 ? .row
             : vertical >= 4 ? .column : .none
@@ -781,6 +803,14 @@ public struct GameEngine: Codable {
         if (a == .row && b == .column) || (a == .column && b == .row) {
             for col in 0..<Self.size { points.insert(GridPoint(row: center.row, column: col)) }
             for row in 0..<Self.size { points.insert(GridPoint(row: row, column: center.column)) }
+        } else if a != .heartlight && b != .heartlight && a != .butterfly && b != .butterfly && (a == .star || b == .star) {
+            for offset in -1...1 {
+                for line in 0..<Self.size {
+                    points.insert(GridPoint(row: center.row + offset, column: line))
+                    points.insert(GridPoint(row: line, column: center.column + offset))
+                }
+            }
+            points = points.filter(Self.isInside)
         } else if a == .heartlight || b == .heartlight {
             points.formUnion(Self.blast(around: center, radius: 3, trimmingCorners: true))
         } else if a == .bomb || b == .bomb {
@@ -808,7 +838,10 @@ public struct GameEngine: Codable {
         return points
     }
 
-    private mutating func resolve(seeds: Set<GridPoint>, anchor: GridPoint?, original: [[Gem?]]) -> TurnResult {
+    /// `isPowered` marks a booster, which opens chains and briars like a power jewel.
+    /// `charge` is a power fired from a cell without a jewel, such as an obstacle.
+    private mutating func resolve(seeds: Set<GridPoint>, anchor: GridPoint?, original: [[Gem?]],
+                                  isPowered: Bool = false, charge: SpecialActivation? = nil) -> TurnResult {
         var result = TurnResult(isValid: true)
         var pending = seeds
         var chain = 0
@@ -822,10 +855,12 @@ public struct GameEngine: Codable {
 
             var flights: [GridPoint: [GridPoint]] = [:]
             var expanded = expandSpecials(pending, flights: &flights)
-            let activations = expanded.compactMap { point -> SpecialActivation? in
+            var activations = expanded.compactMap { point -> SpecialActivation? in
                 guard let gem = board[point.row][point.column], gem.power != .none else { return nil }
                 return SpecialActivation(point: point, power: gem.power, targets: flights[point] ?? [])
             }.sorted { ($0.point.row, $0.point.column) < ($1.point.row, $1.point.column) }
+            if chain == 1, let charge { activations.insert(charge, at: 0) }
+            let powered = !activations.isEmpty || (isPowered && chain == 1)
             if !activations.isEmpty {
                 result.events.append(TurnEvent(
                     phase: .specialActivated, cascadeIndex: chain,
@@ -838,7 +873,7 @@ public struct GameEngine: Codable {
 
             // A held jewel is loosened instead of cleared.
             let touched = expanded
-            let lockChanges = loosenLocks(touchedBy: touched, powered: !activations.isEmpty)
+            let lockChanges = loosenLocks(touchedBy: touched, powered: powered)
             expanded.subtract(lockChanges.map(\.point))
             expanded.subtract(locks.keys)
             let opened = lockChanges.filter { $0.remainingLayers == 0 }.count
@@ -858,7 +893,7 @@ public struct GameEngine: Codable {
             let blockersBefore = blockers
             result.blockersCleared += damageBlockers(
                 affectedBy: touched,
-                opensChains: !activations.isEmpty || gemCount >= BlockerRules.chainClearSize,
+                opensChains: powered || gemCount >= BlockerRules.chainClearSize,
                 shattering: activations.filter { $0.power == .heartlight }
                     .reduce(into: Set<GridPoint>()) {
                         $0.formUnion(Self.blast(around: $1.point, radius: 2, trimmingCorners: true))
@@ -931,8 +966,33 @@ public struct GameEngine: Codable {
                 board: board, blockers: blockers, gemMovements: recoveryMovements
             ))
         }
+        let gifts = unwrapPresents()
+        if !gifts.isEmpty {
+            result.events.append(TurnEvent(phase: .powersPlanted, cascadeIndex: chain, affected: [], board: board, blockers: blockers,
+                                           specialActivations: gifts, locks: locks))
+        }
         result.events.append(TurnEvent(phase: .turnCompleted, cascadeIndex: chain, affected: [], board: board, blockers: blockers))
         return result
+    }
+
+    /// A Stone Blossom sets a butterfly free; a Crystal Crate holds a star or a bomb.
+    /// Each lands on the nearest plain jewel, once the board has settled.
+    private mutating func unwrapPresents() -> [SpecialActivation] {
+        defer { unwrapped = []; unwrappedCells = [] }
+        var made: [SpecialActivation] = []
+        for (kind, cell) in zip(unwrapped, unwrappedCells) {
+            let near = (0..<Self.size * Self.size).map { GridPoint(row: $0 / Self.size, column: $0 % Self.size) }.filter {
+                blockers[$0] == nil && locks[$0] == nil && board[$0.row][$0.column]?.power == GemPower.none
+            }.min { a, b in
+                let first = abs(a.row - cell.row) + abs(a.column - cell.column), second = abs(b.row - cell.row) + abs(b.column - cell.column)
+                return first == second ? (a.row, a.column) < (b.row, b.column) : first < second
+            }
+            guard let near, let gem = board[near.row][near.column] else { continue }
+            let power: GemPower = kind == .blossom ? .butterfly : ((cell.row + cell.column).isMultiple(of: 2) ? .star : .bomb)
+            board[near.row][near.column] = Gem(kind: gem.kind, power: power, id: gem.id)
+            made.append(SpecialActivation(point: near, power: power))
+        }
+        return made
     }
 
     private func identityPositions(in grid: [[Gem?]]) -> [GemIdentity: GridPoint] {
@@ -963,42 +1023,22 @@ public struct GameEngine: Codable {
 
     private func expandSpecials(_ seeds: Set<GridPoint>, flights: inout [GridPoint: [GridPoint]]) -> Set<GridPoint> {
         var expanded = seeds
-        var queue = Array(seeds)
-        while let point = queue.popLast() {
-            guard Self.isInside(point), let gem = board[point.row][point.column] else { continue }
+        let order: (GridPoint, GridPoint) -> Bool = { ($0.row, $0.column) > ($1.row, $1.column) }
+        var queue = seeds.sorted(by: order)
+        var butterflies: [GridPoint] = []
+        // Butterflies wait until every other power has spread, so none flies to a cell that is already clearing.
+        while let point = queue.popLast() ?? butterflies.popLast() {
+            guard Self.isInside(point), let gem = board[point.row][point.column], gem.power != .none else { continue }
             var extra = Set<GridPoint>()
-            switch gem.power {
-            case .none: break
-            case .row:
-                for col in 0..<Self.size { extra.insert(GridPoint(row: point.row, column: col)) }
-            case .column:
-                for row in 0..<Self.size { extra.insert(GridPoint(row: row, column: point.column)) }
-            case .star:
-                for line in 0..<Self.size {
-                    extra.insert(GridPoint(row: point.row, column: line))
-                    extra.insert(GridPoint(row: line, column: point.column))
-                }
-            case .butterfly:
-                let reserved = expanded.union(flights.values.joined())
-                let targets = butterflyTargets(RareMatchRules.butterflyTargets, avoiding: reserved, salt: gem.id.sequence)
+            if gem.power == .butterfly {
+                if !queue.isEmpty { butterflies.append(point); continue }
+                let targets = butterflyTargets(RareMatchRules.butterflyTargets, avoiding: expanded, salt: gem.id.sequence)
                 flights[point] = targets
                 extra.formUnion(targets)
-            case .prism:
-                for row in 0..<Self.size {
-                    for col in 0..<Self.size where board[row][col]?.kind == gem.kind {
-                        extra.insert(GridPoint(row: row, column: col))
-                    }
-                }
-            case .bomb:
-                for row in max(0, point.row - 1)...min(Self.size - 1, point.row + 1) {
-                    for col in max(0, point.column - 1)...min(Self.size - 1, point.column + 1) {
-                        extra.insert(GridPoint(row: row, column: col))
-                    }
-                }
-            case .heartlight:
-                extra = Self.blast(around: point, radius: 2, trimmingCorners: true)
+            } else {
+                extra = area(of: gem.power, at: point, kind: gem.kind)
             }
-            for next in extra where !expanded.contains(next) {
+            for next in extra.sorted(by: order) where !expanded.contains(next) {
                 expanded.insert(next)
                 queue.append(next)
             }
@@ -1006,11 +1046,56 @@ public struct GameEngine: Codable {
         return expanded
     }
 
+    /// Every cell a power reaches on its own.
+    private func area(of power: GemPower, at point: GridPoint, kind: GemKind) -> Set<GridPoint> {
+        let line = 0..<Self.size
+        switch power {
+        case .none, .butterfly: return []
+        case .row: return Set(line.map { GridPoint(row: point.row, column: $0) })
+        case .column: return Set(line.map { GridPoint(row: $0, column: point.column) })
+        case .star: return Set(line.flatMap { [GridPoint(row: point.row, column: $0), GridPoint(row: $0, column: point.column)] })
+        case .prism: return cells(of: [kind])
+        case .swirl: return cells(of: [kind, busiestKind(besides: kind)])
+        case .bomb: return Self.blast(around: point, radius: 1, trimmingCorners: false)
+        case .heartlight: return Self.blast(around: point, radius: 2, trimmingCorners: true)
+        }
+    }
+
+    private func cells(of kinds: Set<GemKind>) -> Set<GridPoint> {
+        Set((0..<Self.size).flatMap { row in
+            (0..<Self.size).compactMap { column in
+                board[row][column].flatMap { kinds.contains($0.kind) ? GridPoint(row: row, column: column) : nil }
+            }
+        })
+    }
+
+    private func busiestKind(besides kind: GemKind) -> GemKind {
+        let counts = board.joined().reduce(into: [GemKind: Int]()) { if let gem = $1, gem.kind != kind { $0[gem.kind, default: 0] += 1 } }
+        return GemKind.allCases.max { (counts[$0] ?? 0) < (counts[$1] ?? 0) } ?? kind
+    }
+
+    /// Jewels where a carried power does the most good: on, or right beside, what is still needed.
+    private func landingCells(_ count: Int, avoiding taken: Set<GridPoint>, salt: UInt64) -> Set<GridPoint> {
+        var cells = Set<GridPoint>()
+        func isFree(_ point: GridPoint) -> Bool {
+            blockers[point] == nil && locks[point] == nil && board[point.row][point.column]?.power == GemPower.none
+                && !taken.contains(point) && !cells.contains(point)
+        }
+        for goal in butterflyTargets(Self.size * Self.size, avoiding: taken, salt: salt) where cells.count < count {
+            if let cell = ([goal] + Self.neighbors(of: goal)).first(where: isFree) { cells.insert(cell) }
+        }
+        return cells
+    }
+
     /// Blockers inside a Heartlight blast (`shattering`) take two hits instead of one.
     private mutating func damageBlockers(affectedBy cleared: Set<GridPoint>, opensChains: Bool = true, shattering: Set<GridPoint> = []) -> Int {
         var hit = Set<GridPoint>()
         for point in cleared {
-            if blockers[point] != nil { hit.insert(point) }
+            if blockers[point] != nil {
+                hit.insert(point)
+                // A hammer aimed at an obstacle strikes that obstacle alone.
+                if cleared.count == 1 { continue }
+            }
             for delta in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
                 let neighbor = GridPoint(row: point.row + delta.0, column: point.column + delta.1)
                 if blockers[neighbor] != nil { hit.insert(neighbor) }
@@ -1021,7 +1106,10 @@ public struct GameEngine: Codable {
             guard let hp = blockers[point] else { continue }
             if blockerKinds[point] == .chain && !opensChains { continue }
             let damage = shattering.contains(point) ? 2 : 1
-            if hp <= damage { blockers.removeValue(forKey: point); blockerKinds.removeValue(forKey: point); removed += 1 }
+            if hp <= damage {
+                if let kind = blockerKinds[point], kind.holdsPower { unwrapped.append(kind); unwrappedCells.append(point) }
+                blockers.removeValue(forKey: point); blockerKinds.removeValue(forKey: point); removed += 1
+            }
             else { blockers[point] = hp - damage }
         }
         return removed
@@ -1193,9 +1281,8 @@ public struct GameEngine: Codable {
     }
 
     public mutating func activateHammer(at point: GridPoint) -> TurnResult {
-        guard Self.isInside(point), blockers[point] == nil, board[point.row][point.column] != nil else { return TurnResult() }
-        let result = resolve(seeds: [point], anchor: nil, original: board)
-        return result
+        guard Self.isInside(point), blockers[point] != nil || board[point.row][point.column] != nil else { return TurnResult() }
+        return resolve(seeds: [point], anchor: nil, original: board, isPowered: true)
     }
 
     // MARK: Boosters
@@ -1205,8 +1292,12 @@ public struct GameEngine: Codable {
     }
 
     /// Fires a power from any jewel: twin rockets use `.star`, the blast bomb `.bomb`.
-    /// Aimed at a held jewel it breaks the whole lock first.
+    /// Aimed at a held jewel it breaks the whole lock first. It can also be aimed at an obstacle.
     public mutating func strike(_ power: GemPower, at point: GridPoint) -> TurnResult {
+        if Self.isInside(point), blockers[point] != nil, power == .star || power == .bomb {
+            return resolve(seeds: area(of: power, at: point, kind: .ruby), anchor: nil, original: board,
+                           isPowered: true, charge: SpecialActivation(point: point, power: power))
+        }
         guard Self.isInside(point), blockers[point] == nil, power != .none, let gem = board[point.row][point.column] else { return TurnResult() }
         let broken = locks.removeValue(forKey: point)
         if gem.power == .none { board[point.row][point.column] = Gem(kind: gem.kind, power: power, id: gem.id) }
@@ -1225,7 +1316,7 @@ public struct GameEngine: Codable {
     public mutating func releaseSwarm(_ count: Int = RareMatchRules.swarmTargets) -> TurnResult {
         let targets = butterflyTargets(count, avoiding: [], salt: generator.next())
         guard !targets.isEmpty else { return TurnResult() }
-        return resolve(seeds: Set(targets), anchor: nil, original: board)
+        return resolve(seeds: Set(targets), anchor: nil, original: board, isPowered: true)
     }
 
     /// Turns one jewel into a prism, ready to be swapped.
@@ -1244,7 +1335,23 @@ public struct GameEngine: Codable {
             }
         }
         guard !plain.isEmpty else { return TurnResult() }
-        let powers: [GemPower] = [.star, .bomb, .butterfly].shuffled(using: &generator)
+        return hide([GemPower.star, .bomb, .butterfly].shuffled(using: &generator), among: plain)
+    }
+
+    /// Power-ups chosen before the level, waiting on the board when it opens.
+    /// They keep away from the edges, where a rocket or star would do less.
+    public mutating func plantStart(_ powers: [GemPower]) -> TurnResult {
+        var plain: [GridPoint] = []
+        for row in 1..<(Self.size - 1) {
+            for column in 1..<(Self.size - 1) where canEnchant(GridPoint(row: row, column: column)) && board[row][column]?.power == GemPower.none {
+                plain.append(GridPoint(row: row, column: column))
+            }
+        }
+        guard !powers.isEmpty, plain.count >= powers.count else { return TurnResult() }
+        return hide(powers, among: plain)
+    }
+
+    private mutating func hide(_ powers: [GemPower], among plain: [GridPoint]) -> TurnResult {
         var made: [SpecialActivation] = []
         for (point, power) in zip(plain.shuffled(using: &generator), powers) {
             guard let gem = board[point.row][point.column] else { continue }
@@ -1273,7 +1380,7 @@ public struct GameEngine: Codable {
         // A prism with no matching colour is a no-op, not a successful activation.
         // Returning an invalid result prevents callers from charging a booster.
         guard !seeds.isEmpty else { return TurnResult() }
-        return resolve(seeds: seeds, anchor: nil, original: board)
+        return resolve(seeds: seeds, anchor: nil, original: board, isPowered: true)
     }
 
     /// Shuffles the movable cells and reports whether a playable stable board

@@ -7,67 +7,94 @@ extension RealmEvent.Kind {
 }
 
 /// Three goals that run on the calendar. Each card shows real progress and the real time
-/// left, and pays out once.
+/// left, and pays out once, with the treasure it pays.
 struct RealmEventsPage: View {
     @EnvironmentObject private var game: GameSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 760))
+    @State private var beckons = false
     let onClose: () -> Void
 
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            PaintedPage(painting: .powers, title: "Events", closeLabel: "Close events", closeIdentifier: "events.close", onClose: onClose) { grid in
-                TimelineView(.periodic(from: .now, by: 30)) { timeline in
-                    VStack(spacing: 30 * grid.unit) {
-                        ForEach(game.events) { event in card(event, at: timeline.date, unit: grid.unit) }
-                    }
-                }
-                .position(grid.point(600, 900))
+            ParchmentPage(title: "Events", emblem: "EventCalendar", closeLabel: "Close events", closeIdentifier: "events.close", stage: stage, onClose: onClose) { grid in
+                TimelineView(.periodic(from: .now, by: 30)) { timeline in cards(at: timeline.date, grid: grid) }
             }
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("events.sheet")
-        .onAppear { game.refreshEvents() }
+        .onAppear {
+            game.refreshEvents()
+            for row in 0..<3 {
+                let top = CGFloat(row) * 408
+                stage.glints += [CGPoint(x: 236, y: 640 + top), CGPoint(x: 1_010, y: 650 + top), CGPoint(x: 300, y: 740 + top)]
+            }
+            guard !CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { beckons = true }
+        }
     }
 
-    private func card(_ event: RealmEvent, at date: Date, unit: CGFloat) -> some View {
+    private func cards(at date: Date, grid: PageGrid) -> some View {
         ZStack(alignment: .topLeading) {
-            Image(event.kind.cardArt).resizable().shadow(color: .black.opacity(0.4), radius: 8, y: 5).accessibilityHidden(true)
-            Image(event.kind.emblem).resizable().scaledToFit().frame(width: 236 * unit, height: 250 * unit)
-                .shadow(color: .black.opacity(0.45), radius: 6, y: 4).position(x: 172 * unit, y: 184 * unit).accessibilityHidden(true)
+            ForEach(Array(game.events.enumerated()), id: \.element.id) { index, event in
+                card(event, at: date, row: index, unit: grid.unit)
+                    .scaleEffect(0.96)
+                    .modifier(DealtIn(order: index * 2))
+                    .position(grid.point(620, 690 + CGFloat(index) * 408))
+            }
+        }
+    }
+
+    private func card(_ event: RealmEvent, at date: Date, row: Int, unit: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Image(event.kind.cardArt).resizable().shadow(color: Color(red: 0.35, green: 0.12, blue: 0.10).opacity(0.5), radius: 8, y: 6).accessibilityHidden(true)
+            Image("FXRays").resizable().frame(width: 420 * unit, height: 420 * unit).blendMode(.plusLighter).opacity(0.55).rotationEffect(.degrees(beckons ? 14 : -14)).position(x: 180 * unit, y: 188 * unit).accessibilityHidden(true)
+            Image(event.kind.emblem).resizable().scaledToFit().frame(width: 262 * unit, height: 268 * unit)
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 4).offset(y: (beckons == row.isMultiple(of: 2) ? -7 : 7) * unit).position(x: 180 * unit, y: 188 * unit).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8 * unit) {
-                Text(event.kind.title).pageTitle(66 * unit).minimumScaleFactor(0.7)
-                Text(event.detail).font(StoryFont.label(42 * unit)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+                Text(event.kind.title).pageTitle(68 * unit).minimumScaleFactor(0.7)
+                Text(event.detail).font(StoryFont.label(43 * unit)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
                 HStack(spacing: 14 * unit) {
                     StoryProgressBar(value: Double(event.progress) / Double(event.target)).scaleEffect(y: 1.12)
                     Text("\(event.progress)/\(event.target)").storyLettering(38 * unit).monospacedDigit().fixedSize()
                 }
                 HStack(spacing: 10 * unit) {
-                    Image(systemName: "clock.fill").font(.system(size: 34 * unit, weight: .bold)).foregroundStyle(StoryPalette.gold)
-                    Text(event.timeLeft(at: date)).storyLettering(44 * unit, color: StoryPalette.gold)
+                    Image(systemName: "stopwatch.fill").font(.system(size: 34 * unit, weight: .bold)).foregroundStyle(StoryPalette.gold)
+                    Text(event.timeLeft(at: date)).storyLettering(42 * unit)
                 }
+                .padding(.horizontal, 22 * unit).frame(height: 62 * unit)
+                .background(Capsule().fill(Color(red: 0.16, green: 0.04, blue: 0.34)).overlay(Capsule().stroke(StoryPalette.gold.opacity(0.75), lineWidth: 1)))
             }
-            .frame(width: 490 * unit, alignment: .leading)
-            .position(x: 560 * unit, y: 186 * unit)
-            prize(event, unit: unit).frame(width: 190 * unit).position(x: 922 * unit, y: 186 * unit)
+            .frame(width: 474 * unit, alignment: .leading)
+            .position(x: 568 * unit, y: 190 * unit)
+            prize(event, row: row, unit: unit).frame(width: 200 * unit).position(x: 922 * unit, y: 188 * unit)
         }
-        .frame(width: 1_040 * unit, height: 364 * unit)
+        .frame(width: 1_046 * unit, height: 376 * unit)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(event.kind.title). \(event.detail) \(event.progress) of \(event.target). \(event.timeLeft(at: date)) left.")
         .accessibilityIdentifier("events.\(event.id)")
     }
 
-    @ViewBuilder private func prize(_ event: RealmEvent, unit: CGFloat) -> some View {
+    private func collect(_ event: RealmEvent, row: Int) {
+        guard game.claimEvent(event.id) else { return }
+        stage.burst(x: 1_020, y: 650 + CGFloat(row) * 408, gems: 9, coins: 12, scale: 40, power: 1.05)
+        GameHaptics.impact(.heavy)
+    }
+
+    @ViewBuilder private func prize(_ event: RealmEvent, row: Int, unit: CGFloat) -> some View {
         if event.claimed {
             VStack(spacing: 6 * unit) {
-                Image("CollectCheck").resizable().scaledToFit().frame(width: 130 * unit, height: 130 * unit)
+                Image("CollectCheck").resizable().scaledToFit().frame(width: 140 * unit, height: 130 * unit)
                 Text("Collected").storyLettering(36 * unit)
             }
         } else {
-            Button { game.claimEvent(event.id) } label: {
-                VStack(spacing: 4 * unit) {
+            Button { collect(event, row: row) } label: {
+                VStack(spacing: 2 * unit) {
                     ZStack(alignment: .bottomTrailing) {
-                        Image("BoosterGift").resizable().scaledToFit().frame(width: 150 * unit, height: 150 * unit)
+                        Image("PageGift").resizable().scaledToFit().frame(width: 176 * unit, height: 176 * unit).shadow(color: .black.opacity(0.4), radius: 5, y: 4)
+                            .rotationEffect(.degrees(event.isComplete ? (beckons ? 7 : -7) : 0), anchor: .bottom).scaleEffect(event.isComplete && beckons ? 1.08 : 1)
                         Image(event.kind.prize.artName).resizable().scaledToFit().frame(width: 84 * unit, height: 84 * unit).offset(x: 14 * unit, y: 8 * unit)
                     }
                     HStack(spacing: 4 * unit) {

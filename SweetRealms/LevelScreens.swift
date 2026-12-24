@@ -47,8 +47,9 @@ struct LeafButton: View {
     }
 }
 
-/// Moves on the left, the level and its goals in the middle, the realm's friend on the right.
-/// Nothing else: lives and coins belong to Home. Positions are measured on the 2246 × 606 art.
+/// The realm's friend on the left, the level and its goals on parchment in the middle, moves on
+/// the shield at the right. Nothing else: lives and coins belong to Home. Positions are measured
+/// on the 2304 × 690 art.
 struct LevelHUD: View {
     @ObservedObject var game: GameSession
     let realm: AtlasRealm
@@ -56,23 +57,24 @@ struct LevelHUD: View {
     let moment: Int
     let onHint: () -> Void
 
-    static let art = CGSize(width: 2_246, height: 606)
+    static let art = CGSize(width: 2_304, height: 690)
+    private static let ink = Color(red: 0.36, green: 0.09, blue: 0.16)
 
     var body: some View {
         GeometryReader { geometry in
             let unit = geometry.size.width / Self.art.width, grid = PageGrid(unit: unit)
             ZStack(alignment: .topLeading) {
                 Image("LevelHUD").resizable().shadow(color: .black.opacity(0.4), radius: 7, y: 5).accessibilityHidden(true)
-                movesLeft(unit).position(grid.point(254, 336))
+                movesLeft(unit).position(grid.point(2_026, 312))
                 Text("Level \(game.level)")
-                    .storyLettering(100 * unit).lineLimit(1).minimumScaleFactor(0.6)
-                    .frame(width: 600 * unit)
-                    .position(grid.point(1_107, 122))
+                    .storyLettering(108 * unit).lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(width: 640 * unit)
+                    .position(grid.point(1_163, 112))
                 goals(unit)
-                    .frame(width: 1_050 * unit, height: 300 * unit)
-                    .position(grid.point(1_107, 392))
-                starRow(unit).position(grid.point(1_107, 566))
-                portrait(unit).position(grid.point(1_976, 294))
+                    .frame(width: 1_180 * unit, height: 340 * unit)
+                    .position(grid.point(1_186, 402))
+                starRow(unit).position(grid.point(1_186, 634))
+                portrait(unit).position(grid.point(309, 296))
             }
         }
         .aspectRatio(Self.art.width / Self.art.height, contentMode: .fit)
@@ -81,10 +83,11 @@ struct LevelHUD: View {
 
     private func movesLeft(_ unit: CGFloat) -> some View {
         let isShort = game.moves <= 5 && game.status == .playing
-        return VStack(spacing: -22 * unit) {
-            Text("Moves").storyLettering(76 * unit, color: Color(red: 0.96, green: 0.86, blue: 1))
+        return VStack(spacing: -26 * unit) {
+            Text("Moves").font(StoryFont.title(92 * unit)).foregroundStyle(Self.ink)
             Text("\(game.moves)")
-                .storyLettering(212 * unit, color: isShort ? Color(red: 1, green: 0.72, blue: 0.40) : .white)
+                .font(StoryFont.title(226 * unit))
+                .foregroundStyle(isShort ? Color(red: 0.86, green: 0.10, blue: 0.16) : Self.ink)
                 .monospacedDigit()
                 .contentTransition(.numericText(countsDown: true))
                 .scaleEffect(isShort ? 1.10 : 1)
@@ -113,17 +116,17 @@ struct LevelHUD: View {
     private func portrait(_ unit: CGFloat) -> some View {
         Button(action: onHint) {
             CompanionView(character: .forRealm(realm), mood: mood, moment: moment, canSleep: false)
-                .frame(width: 470 * unit, height: 500 * unit)
+                .frame(width: 580 * unit, height: 600 * unit)
                 .allowsHitTesting(false)
                 .mask(alignment: .bottom) {
                     // Ears and wings may leave the ring at the top, never the feet at the bottom.
-                    UnevenRoundedRectangle(cornerRadii: RectangleCornerRadii(bottomLeading: 212 * unit, bottomTrailing: 212 * unit)).frame(width: 424 * unit, height: 500 * unit)
+                    UnevenRoundedRectangle(cornerRadii: RectangleCornerRadii(bottomLeading: 266 * unit, bottomTrailing: 266 * unit)).frame(width: 532 * unit, height: 600 * unit)
                 }
                 .overlay(alignment: .bottomTrailing) {
                     Image("BoosterWand").resizable().scaledToFit().padding(20 * unit)
                         .background { Image("CountBadge").resizable() }
-                        .frame(width: 168 * unit, height: 168 * unit)
-                        .offset(x: 4 * unit, y: 18 * unit)
+                        .frame(width: 178 * unit, height: 178 * unit)
+                        .offset(x: -6 * unit, y: 20 * unit)
                 }
                 .contentShape(Rectangle())
         }
@@ -143,23 +146,23 @@ struct LevelHUD: View {
     }
 
     private func goal(_ art: String, left: Int, label: String, unit: CGFloat) -> some View {
-        VStack(spacing: -34 * unit) {
-            Image(art).resizable().scaledToFit().frame(width: 186 * unit, height: 186 * unit).shadow(color: .black.opacity(0.45), radius: 3, y: 2)
+        VStack(spacing: -30 * unit) {
+            Image(art).resizable().scaledToFit().frame(width: 212 * unit, height: 212 * unit).shadow(color: .black.opacity(0.45), radius: 3, y: 2)
             if left == 0 {
                 Image("CollectCheck").resizable().scaledToFit().frame(width: 104 * unit, height: 104 * unit).transition(AnyTransition.scale.combined(with: .opacity))
             } else {
-                Text(left >= 10_000 ? "\(left / 1_000)k" : "\(left)").storyLettering(96 * unit).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                Text(left >= 10_000 ? "\(left / 1_000)k" : "\(left)").font(StoryFont.title(112 * unit)).foregroundStyle(Self.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                     .contentTransition(.numericText(countsDown: true))
             }
         }
-        .frame(maxWidth: 270 * unit)
+        .frame(maxWidth: 300 * unit)
         .animation(.spring(response: 0.35, dampingFraction: 0.5), value: left)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }
 }
 
-/// Round boosters under the board with their count at the lower right, and the pause button.
+/// The menu gear and the round boosters under the board, each with its count at the lower right.
 struct BoosterRail: View {
     @ObservedObject var game: GameSession
     let onUse: (Booster) -> Void
@@ -169,6 +172,14 @@ struct BoosterRail: View {
         GeometryReader { geometry in
             let side = min(76, (geometry.size.width - 62) / 5)
             HStack(spacing: 6) {
+                Button(action: onPause) {
+                    Image("ButtonGear").resizable().scaledToFit().frame(width: 54, height: 54)
+                        .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel("Open game menu")
+                .accessibilityIdentifier("game.menu.open")
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) { ForEach(Booster.allCases) { button($0, side: side) } }.padding(.vertical, 8)
                 }
@@ -177,14 +188,6 @@ struct BoosterRail: View {
                     // The row fades where it runs on, which shows there is more to slide to.
                     HStack(spacing: 0) { Rectangle(); LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 14) }
                 }
-                Button(action: onPause) {
-                    Image("PauseButton").resizable().scaledToFit().frame(width: 54, height: 54)
-                        .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Open game menu")
-                .accessibilityIdentifier("game.menu.open")
             }
         }
         .frame(height: 84)

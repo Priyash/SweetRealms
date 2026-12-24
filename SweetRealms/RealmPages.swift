@@ -151,71 +151,145 @@ struct CollectionEntry: Identifiable {
     let isFound: Bool
 }
 
-/// The approved Collection painting: golden tiles fill as the player meets each thing.
-struct CollectionPage: View {
-    enum Tab: String, CaseIterable, Identifiable {
-        case gems, powers, artifacts
-        var id: String { rawValue }
-        var title: String { self == .gems ? "Gems" : (self == .powers ? "Power-Ups" : "Artifacts") }
-    }
+/// A family of keepsakes on the Collections page.
+enum CollectionFamily: String, CaseIterable, Identifiable {
+    case gems, powers, locks, obstacles, artifacts, companions
 
+    var id: String { rawValue }
+    var title: String { self == .powers ? "Power Gems" : rawValue.capitalized }
+    var art: String {
+        switch self {
+        case .gems: return "TurnRuby00"
+        case .powers: return "PrismaticSurge"
+        case .locks: return "LockIce"
+        case .obstacles: return "StoneBlossom"
+        case .artifacts: return "AtlasLantern"
+        case .companions: return "NavFriends"
+        }
+    }
+}
+
+/// The approved Collections picture: six families on parchment, each with what has really been
+/// found. A family opens into its pieces; a piece already found answers with treasure.
+struct CollectionPage: View {
     @EnvironmentObject private var game: GameSession
-    @State private var tab: Tab = .gems
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 760))
+    @State private var family: CollectionFamily?
     @State private var chosen: String?
+    @State private var breathing = false
     let onClose: () -> Void
 
     var body: some View {
-        let entries = entries(for: tab)
-        let selected = entries.first { $0.id == chosen } ?? entries.first { $0.isFound } ?? entries[0]
         ZStack {
             PageBackdrop(level: game.level)
-            PaintedPage(painting: .collection, title: "Collection", closeLabel: "Close collection", closeIdentifier: "collection.close", onClose: onClose) { grid in
-                ForEach(Array(Tab.allCases.enumerated()), id: \.element) { index, item in
-                    PaintedTab(title: item.title, on: "CollectTabOn", off: "CollectTabOff", isOn: tab == item,
-                               size: CGSize(width: 318 * grid.unit, height: 142 * grid.unit), lettering: 54 * grid.unit,
-                               identifier: "collection.tab.\(item.rawValue)") { tab = item; chosen = nil }
-                        .position(grid.point(290 + CGFloat(index) * 336, 388))
-                }
-                ScrollView(.vertical) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14 * grid.unit), count: 4), spacing: 18 * grid.unit) {
-                        ForEach(entries) { entry in tile(entry, isChosen: entry.id == selected.id, unit: grid.unit) }
-                    }
-                    .padding(.vertical, 10 * grid.unit)
-                }
-                .scrollIndicators(.hidden)
-                .frame(width: 1_010 * grid.unit, height: 790 * grid.unit)
-                .position(grid.point(622, 932))
-                Text("\(entries.filter(\.isFound).count) of \(entries.count) found")
-                    .font(StoryFont.label(42 * grid.unit))
-                    .foregroundStyle(StoryPalette.gold)
-                    .shadow(color: Color(red: 0.25, green: 0.08, blue: 0.02).opacity(0.8), radius: 1, y: 1)
-                    .accessibilityIdentifier("collection.count")
-                    .position(grid.point(622, 506))
-                caption(selected, unit: grid.unit)
-                    .position(grid.point(622, 1_412))
+            ParchmentPage(title: family?.title ?? "Collections", emblem: "PageBook", closeLabel: "Close collection", closeIdentifier: "collection.close", stage: stage, onClose: onClose) { grid in
+                if let family { pieces(of: family, grid: grid) } else { families(grid) }
             }
+            .id(family)
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("collection.gallery")
+        .onAppear {
+            stage.glints = CollectionFamily.allCases.indices.map { CGPoint(x: 210 + CGFloat($0 % 3) * 348, y: 720 + CGFloat($0 / 3) * 590) }
+            guard !CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) else { return }
+            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathing = true }
+        }
     }
 
-    private func tile(_ entry: CollectionEntry, isChosen: Bool, unit: CGFloat) -> some View {
-        Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { chosen = entry.id } } label: {
+    // MARK: Families
+
+    private func families(_ grid: PageGrid) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(CollectionFamily.allCases.enumerated()), id: \.element) { index, item in
+                familyCard(item, order: index, unit: grid.unit).modifier(DealtIn(order: index))
+                    .position(grid.point(272 + CGFloat(index % 3) * 348, 810 + CGFloat(index / 3) * 590))
+            }
+            let all = CollectionFamily.allCases.flatMap(entries)
+            Text("\(all.filter(\.isFound).count) of \(all.count) found").pageLabel(58 * grid.unit)
+                .accessibilityIdentifier("collection.count").position(grid.point(620, 1_752))
+        }
+    }
+
+    private func familyCard(_ item: CollectionFamily, order: Int, unit: CGFloat) -> some View {
+        let all = entries(item), found = all.filter(\.isFound).count, isWhole = found == all.count
+        return Button {
+            stage.burst(x: 272 + CGFloat(order % 3) * 348, y: 740 + CGFloat(order / 3) * 590, gems: 7, coins: 0, scale: 36, power: 0.8)
+            GameHaptics.impact(.light)
+            withAnimation(.easeOut(duration: 0.2)) { family = item; chosen = nil }
+        } label: {
+            ZStack(alignment: .topLeading) {
+                Image("PageItemCard").resizable().shadow(color: Color(red: 0.35, green: 0.12, blue: 0.10).opacity(0.45), radius: 6, y: 5)
+                Image("FXRays").resizable().frame(width: 340 * unit, height: 340 * unit).blendMode(.plusLighter).opacity(0.5).rotationEffect(.degrees(breathing ? 16 : -16)).position(x: 164 * unit, y: 186 * unit)
+                Image(item.art).resizable().scaledToFit().frame(width: 238 * unit, height: 230 * unit)
+                    .shadow(color: Color(red: 0.45, green: 0.14, blue: 0.40).opacity(0.55), radius: 6, y: 5)
+                    .offset(y: (breathing == order.isMultiple(of: 2) ? -8 : 8) * unit).position(x: 164 * unit, y: 184 * unit)
+                Text(item.title).pageLabel(56 * unit).minimumScaleFactor(0.6).frame(width: 290 * unit).position(x: 164 * unit, y: 352 * unit)
+                HStack(spacing: 8 * unit) {
+                    Text("\(found)/\(all.count)").storyLettering(48 * unit, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).monospacedDigit()
+                    if isWhole { Image(systemName: "checkmark").font(.system(size: 34 * unit, weight: .black)).foregroundStyle(.white) }
+                }
+                .frame(width: 232 * unit, height: 80 * unit).background { PaintedPill(art: "MenuPillGreen") }
+                .position(x: 164 * unit, y: 450 * unit)
+            }
+            .frame(width: 328 * unit, height: 532 * unit)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("\(item.title), \(found) of \(all.count) found")
+        .accessibilityIdentifier("collection.family.\(item.rawValue)")
+    }
+
+    // MARK: One family
+
+    private func pieces(of family: CollectionFamily, grid: PageGrid) -> some View {
+        let all = entries(family), selected = all.first { $0.id == chosen } ?? all.first { $0.isFound } ?? all[0], unit = grid.unit
+        return ZStack(alignment: .topLeading) {
+            ScrollView(.vertical) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18 * unit), count: 3), spacing: 22 * unit) {
+                    ForEach(Array(all.enumerated()), id: \.element.id) { index, entry in tile(entry, order: index, isChosen: entry.id == selected.id, unit: unit).modifier(DealtIn(order: min(index, 8))) }
+                }
+                .padding(.vertical, 16 * unit).padding(.horizontal, 10 * unit)
+            }
+            .scrollIndicators(.hidden)
+            .frame(width: 1_030 * unit, height: 900 * unit)
+            .position(grid.point(620, 966))
+            VStack(spacing: 2 * unit) {
+                Text(selected.isFound ? selected.title : "Not found yet").pageLabel(66 * unit).minimumScaleFactor(0.7)
+                Text(selected.detail).font(StoryFont.label(46 * unit)).foregroundStyle(StoryPalette.inkSoft).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
+            }
+            .frame(width: 960 * unit, height: 190 * unit).position(grid.point(620, 1_530))
+            Button { withAnimation(.easeOut(duration: 0.2)) { self.family = nil; chosen = nil } } label: {
+                Text("All collections").storyLettering(50 * unit).frame(width: 470 * unit, height: 112 * unit).background { Image("DockPlate").resizable() }.frame(minHeight: 44).contentShape(Capsule())
+            }
+            .buttonStyle(StoryPressStyle())
+            .accessibilityIdentifier("collection.back")
+            .position(grid.point(620, 1_700))
+        }
+    }
+
+    private func tile(_ entry: CollectionEntry, order: Int, isChosen: Bool, unit: CGFloat) -> some View {
+        Button {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { chosen = entry.id }
+            GameHaptics.impact(.light)
+            if entry.isFound { stage.burst(x: 280 + CGFloat(order % 3) * 340, y: 660 + CGFloat(order / 3) * 318, gems: 6, coins: 0, scale: 34, power: 0.75) }
+        } label: {
             ZStack {
-                Image(entry.isFound ? "CollectTile" : "CollectEmpty").resizable()
+                Image("PageItemCard").resizable().saturation(entry.isFound ? 1 : 0.35).opacity(entry.isFound ? 1 : 0.8)
                 if entry.isFound {
-                    Image(entry.art).resizable().scaledToFit().padding(30 * unit).shadow(color: Color(red: 0.45, green: 0.20, blue: 0.02).opacity(0.55), radius: 5 * unit, y: 6 * unit)
-                    Image("CollectCheck").resizable().frame(width: 66 * unit, height: 66 * unit)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).offset(x: 8 * unit, y: 6 * unit)
+                    Image(entry.art).resizable().scaledToFit().padding(42 * unit).shadow(color: Color(red: 0.45, green: 0.20, blue: 0.02).opacity(0.55), radius: 5 * unit, y: 6 * unit)
+                        .offset(y: isChosen && breathing ? -8 * unit : 0)
+                    Image("CollectCheck").resizable().frame(width: 74 * unit, height: 74 * unit)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).offset(x: 4 * unit, y: 4 * unit)
                 } else {
-                    Image(entry.art).renderingMode(.template).resizable().scaledToFit().padding(38 * unit)
-                        .foregroundStyle(Color(red: 0.42, green: 0.24, blue: 0.14).opacity(0.62))
+                    Image(entry.art).renderingMode(.template).resizable().scaledToFit().padding(56 * unit)
+                        .foregroundStyle(Color(red: 0.42, green: 0.24, blue: 0.14).opacity(0.55))
                 }
             }
-            .frame(height: 244 * unit)
+            .frame(height: 296 * unit)
             .scaleEffect(isChosen ? 1.05 : 1)
-            .shadow(color: isChosen ? StoryPalette.gold.opacity(0.9) : .clear, radius: 14 * unit)
+            .shadow(color: isChosen ? Color(red: 0.72, green: 0.20, blue: 0.80).opacity(0.8) : .clear, radius: 16 * unit)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
@@ -225,28 +299,18 @@ struct CollectionPage: View {
         .accessibilityIdentifier("collection.\(entry.id)")
     }
 
-    private func caption(_ entry: CollectionEntry, unit: CGFloat) -> some View {
-        VStack(spacing: 4 * unit) {
-            Text(entry.isFound ? entry.title : "Not found yet").pageTitle(58 * unit, rim: Color(red: 0.36, green: 0.14, blue: 0.05)).minimumScaleFactor(0.7)
-            Text(entry.detail)
-                .font(StoryFont.label(42 * unit))
-                .foregroundStyle(Color(red: 1, green: 0.95, blue: 0.86))
-                .shadow(color: Color(red: 0.25, green: 0.08, blue: 0.02).opacity(0.8), radius: 1, y: 1)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(width: 980 * unit, height: 170 * unit)
-    }
-
-    private func entries(for tab: Tab) -> [CollectionEntry] {
-        switch tab {
+    private func entries(_ family: CollectionFamily) -> [CollectionEntry] {
+        switch family {
         case .gems:
             return GemKind.allCases.map {
                 CollectionEntry(id: "jewel.\($0)", art: $0.artName, title: "\($0)".capitalized, detail: "Clear a \($0) on any board.", isFound: game.hasDiscovered("jewel.\($0)"))
-            } + LockKind.allCases.map {
+            }
+        case .locks:
+            return LockKind.allCases.map {
                 CollectionEntry(id: "lock.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("lock.\($0.rawValue)"))
-            } + BlockerKind.allCases.map {
+            }
+        case .obstacles:
+            return BlockerKind.allCases.map {
                 CollectionEntry(id: "blocker.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("blocker.\($0.rawValue)"))
             }
         case .powers:
@@ -257,6 +321,12 @@ struct CollectionPage: View {
                 return CollectionEntry(id: "artifact.\(level)", art: art, title: GameSession.restorationMilestones[level] ?? "",
                                        detail: found ? "Restored at level \(level)." : "Complete level \(level) to restore this landmark.", isFound: found)
             }
+        case .companions:
+            return AtlasRealm.allCases.enumerated().map { index, realm in
+                let friend = CompanionCharacter.forRealm(realm), first = index * 10 + 1, found = game.highestUnlockedLevel >= first
+                return CollectionEntry(id: "companion.\(friend.rawValue)", art: friend.artName, title: friend.name,
+                                       detail: found ? "Your friend in \(realm.title.capitalized)." : "Reach level \(first) to meet this friend.", isFound: found)
+            }
         }
     }
 
@@ -264,6 +334,6 @@ struct CollectionPage: View {
     private static let artifacts: [(Int, String)] = [
         (3, "BlossomObjective"), (5, "AtlasRune1"), (7, "AtlasLantern"), (10, "KitMedallionRuby"),
         (13, "FXCrystalA"), (15, "AtlasRune2"), (17, "StarReward"), (20, "KitMedallionSapphire"),
-        (23, "CurrencyGem"), (25, "AtlasRune3"), (27, "OverdriveEmblem"), (30, "ShopRoyalChest")
+        (23, "CurrencyGem"), (25, "AtlasRune3"), (27, "OverdriveEmblem"), (30, "ShopRoyal")
     ]
 }

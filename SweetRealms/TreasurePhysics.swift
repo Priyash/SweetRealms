@@ -14,6 +14,8 @@ struct TreasurePhysics {
         /// Seconds spent almost still. A body that has slept stays put until something hits it.
         var stillness: CGFloat = 0
         var isAsleep: Bool { stillness > 0.5 }
+        /// Drawn away by something: it no longer touches ledges, walls or its neighbours.
+        var isFree = false
     }
 
     /// A ledge things can land on, as a line with a round edge.
@@ -60,8 +62,8 @@ struct TreasurePhysics {
         }
         // Several light passes settle a pile without jitter.
         for pass in 0..<4 {
-            for first in bodies.indices { for second in bodies.indices where second > first { separate(first, second, bounces: pass == 0) } }
-            for index in bodies.indices where !bodies[index].isAsleep { contain(index, bounces: pass == 0) }
+            for first in bodies.indices where !bodies[first].isFree { for second in bodies.indices where second > first && !bodies[second].isFree { separate(first, second, bounces: pass == 0) } }
+            for index in bodies.indices where !bodies[index].isAsleep && !bodies[index].isFree { contain(index, bounces: pass == 0) }
         }
         for index in bodies.indices {
             let speed = hypot(bodies[index].velocity.dx, bodies[index].velocity.dy)

@@ -21,56 +21,45 @@ enum StoryFont {
 /// given in those units, so nothing drifts from the picture on any screen size.
 struct PaintedPage<Content: View>: View {
     enum Painting {
-        case settings, gameMenu, stall, powers, collection
+        case settings, gameMenu, powers
 
         var art: String {
             switch self {
             case .settings: return "MenuPanelSettings"
             case .gameMenu: return "MenuPanelGame"
-            case .stall: return "MenuPanelStall"
             case .powers: return "MenuPanelPowers"
-            case .collection: return "MenuPanelCollection"
             }
         }
         /// Each painting keeps its own grid.
         var size: CGSize {
             switch self {
             case .settings, .gameMenu: return CGSize(width: PageGrid.width, height: PageGrid.height)
-            case .stall: return CGSize(width: 1_848, height: 2_864)
             case .powers: return CGSize(width: 1_216, height: 1_776)
-            case .collection: return CGSize(width: 1_248, height: 1_776)
             }
         }
         var title: CGPoint {
             switch self {
             case .settings: return CGPoint(x: 541, y: 238)
             case .gameMenu: return CGPoint(x: 545, y: 257)
-            case .stall: return CGPoint(x: 939, y: 218)
             case .powers: return CGPoint(x: 600, y: 178)
-            case .collection: return CGPoint(x: 607, y: 172)
             }
         }
         var titleSize: CGFloat {
             switch self {
             case .settings: return 88
             case .gameMenu: return 92
-            case .stall: return 190
-            case .powers, .collection: return 92
+            case .powers: return 92
             }
         }
         var close: CGPoint {
             switch self {
             case .settings: return CGPoint(x: 980, y: 239)
             case .gameMenu: return CGPoint(x: 945, y: 240)
-            case .stall: return CGPoint(x: 1_700, y: 214)
             case .powers: return CGPoint(x: 1_118, y: 172)
-            case .collection: return CGPoint(x: 1_112, y: 160)
             }
         }
-        /// Two paintings have no close jewel of their own.
-        var paintsClose: Bool { self != .powers && self != .stall }
-        /// Width of the page over the width of the screen; the stall melts into the realm at its sides.
-        var spill: CGFloat { self == .stall ? 1.045 : 1 }
+        /// The Power-Ups painting has no close jewel of its own.
+        var paintsClose: Bool { self != .powers }
         /// Where light gathers: jewel first, then crystals. In 1080-wide units on every painting.
         var lights: [(point: CGPoint, reach: CGFloat, tint: Color)] {
             let violet = Color(red: 0.72, green: 0.36, blue: 1), rose = Color(red: 1, green: 0.36, blue: 0.86), sky = Color(red: 0.42, green: 0.62, blue: 1)
@@ -78,9 +67,7 @@ struct PaintedPage<Content: View>: View {
             switch self {
             case .settings: return [(CGPoint(x: 537, y: 106), 210, violet), (CGPoint(x: 984, y: 1570), 240, violet), (CGPoint(x: 532, y: 1590), 130, rose)]
             case .gameMenu: return [(CGPoint(x: 540, y: 108), 230, rose), (CGPoint(x: 178, y: 1580), 260, rose), (CGPoint(x: 958, y: 1448), 170, violet), (CGPoint(x: 914, y: 1500), 120, sky)]
-            case .stall: return [(CGPoint(x: 540, y: 60), 200, gold), (CGPoint(x: 230, y: 620), 230, rose), (CGPoint(x: 980, y: 1560), 200, violet)]
             case .powers: return [(CGPoint(x: 530, y: 44), 200, gold), (CGPoint(x: 530, y: 1500), 230, violet)]
-            case .collection: return [(CGPoint(x: 527, y: 44), 190, gold), (CGPoint(x: 540, y: 1470), 200, gold)]
             }
         }
     }
@@ -95,7 +82,7 @@ struct PaintedPage<Content: View>: View {
     var body: some View {
         GeometryReader { geometry in
             let size = painting.size, ratio = size.height / size.width
-            let width = min(560, geometry.size.width * painting.spill - 8, (geometry.size.height - 24) / ratio)
+            let width = min(560, geometry.size.width - 8, (geometry.size.height - 24) / ratio)
             let grid = PageGrid(unit: width / size.width), glow = width / PageGrid.width
             ZStack(alignment: .topLeading) {
                 PageHalo(lights: painting.lights, unit: glow)

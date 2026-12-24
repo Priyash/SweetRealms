@@ -183,21 +183,27 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(openCollection.waitForExistence(timeout: 10))
         openCollection.tap()
 
-        XCTAssertTrue(app.staticTexts["Collection"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["collection.count"].label.hasSuffix("of 17 found"))
-        XCTAssertTrue(app.buttons["collection.jewel.ruby"].exists)
-        XCTAssertTrue(app.buttons["collection.lock.chain"].exists)
-        attachVisualPreview(of: app, named: "05-collection-gems")
+        let gems = app.buttons["collection.family.gems"]
+        XCTAssertTrue(gems.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["collection.count"].label.contains(" found"))
+        for family in ["powers", "locks", "obstacles", "artifacts", "companions"] {
+            XCTAssertTrue(app.buttons["collection.family.\(family)"].exists)
+        }
+        attachVisualPreview(of: app, named: "05-collections")
 
-        app.buttons["collection.tab.powers"].tap()
+        gems.tap()
+        XCTAssertTrue(app.buttons["collection.jewel.ruby"].waitForExistence(timeout: 5))
+        app.buttons["collection.back"].tap()
+
+        app.buttons["collection.family.powers"].tap()
         XCTAssertTrue(app.buttons["collection.power.heartlight"].waitForExistence(timeout: 5))
-        attachVisualPreview(of: app, named: "06-collection-power-ups")
+        attachVisualPreview(of: app, named: "06-collection-power-gems")
+        app.buttons["collection.back"].tap()
 
-        app.buttons["collection.tab.artifacts"].tap()
+        app.buttons["collection.family.artifacts"].tap()
         let castle = app.buttons["collection.artifact.10"]
         XCTAssertTrue(castle.waitForExistence(timeout: 5))
         XCTAssertTrue(castle.value as? String == "Found" || castle.value as? String == "Locked")
-        attachVisualPreview(of: app, named: "07-collection-artifacts")
 
         app.buttons["collection.close"].tap()
         XCTAssertTrue(openCollection.waitForExistence(timeout: 5))
@@ -587,7 +593,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(doneButton.isHittable,
                       "The Shop close button must be a reachable illustrated control.")
         attachVisualPreview(of: app, named: "04-treasure-shop")
-        for tab in ["pass", "boosters", "lives", "featured"] {
+        for tab in ["bundles", "boosters", "lives", "featured"] {
             app.buttons["shop.tab.\(tab)"].tap()
             XCTAssertTrue(app.buttons["shop.tab.\(tab)"].isSelected)
         }

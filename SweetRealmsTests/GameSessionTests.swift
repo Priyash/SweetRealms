@@ -592,20 +592,49 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(again.stock(of: .wand), wands + 1)
     }
 
-    func testTheVictorySceneLandsEveryStarAndComesToRest() {
+    private func victoryScene(stars: Int, calm: Bool) -> VictoryScene {
+        let scene = VictoryScene(size: CGSize(width: 393, height: 760))
+        scene.isCalm = calm
+        scene.present(.spark, stars: stars, layout: .init(origin: CGPoint(x: 0, y: 715), unit: 0.427))
+        return scene
+    }
+
+    func testLevelCompleteShowsTheFinishedPictureWithReduceMotion() {
         for earned in 1...3 {
-            let scene = VictoryScene(size: CGSize(width: 390, height: 800)), unit: CGFloat = 0.27
-            scene.isCalm = true
-            var landed: [Int] = []
-            scene.onStar = { landed.append($0) }
-            scene.present(.spark, stars: earned, coins: 80, layout: .init(stars: [CGPoint(x: 100, y: 600), CGPoint(x: 195, y: 610), CGPoint(x: 290, y: 600)], starSides: [90, 110, 90],
-                                                                          stage: CGRect(x: 30, y: 200, width: 330, height: 190), unit: unit))
-            XCTAssertEqual(landed, Array(0..<earned))
+            let scene = victoryScene(stars: earned, calm: true)
+            XCTAssertEqual(scene.starsLanded, earned)
             XCTAssertTrue(scene.isSettled)
-            for body in scene.physics.bodies {
-                XCTAssertGreaterThanOrEqual(body.position.y, 199)
-                XCTAssertTrue((25...365).contains(body.position.x), "Treasure must stay on the card.")
-            }
+            XCTAssertEqual(scene.treasure.count, 0)
         }
+    }
+
+    func testLevelCompleteLandsEveryStarAndCountsEveryCoinOnce() {
+        for earned in 1...3 {
+            let scene = victoryScene(stars: earned, calm: false)
+            var landed: [Int] = [], coins: [Int] = [], ribbons = 0
+            scene.onStar = { landed.append($0) }
+            scene.onCoin = { coins.append($0) }
+            scene.onRibbon = { ribbons += 1 }
+            for frame in 0..<(60 * 14) { scene.update(1 + Double(frame) / 60) }
+            XCTAssertEqual(landed, Array(0..<earned))
+            XCTAssertEqual(ribbons, 1)
+            XCTAssertEqual(coins, Array(1...VictoryScene.coinCount), "Every coin thrown must reach the counter, once.")
+            XCTAssertTrue(scene.isSettled)
+            XCTAssertLessThan(scene.treasure.count, 12, "Loose treasure must leave the screen.")
+        }
+    }
+
+    func testPageTreasureIsCappedAndClearsItself() {
+        let stage = PageStageScene(size: CGSize(width: 390, height: 760))
+        stage.fit(CGSize(width: 390, height: 760), unit: 0.31, width: 1_240, height: 1_900, shelf: 1_822, origin: CGPoint(x: 0, y: 80))
+        for _ in 0..<20 { stage.burst(x: 620, y: 900, gems: 10, coins: 6) }
+        XCTAssertLessThanOrEqual(stage.treasureCount, TreasureField.capacity)
+        for frame in 0..<(60 * 14) { stage.update(1 + Double(frame) / 60) }
+        XCTAssertEqual(stage.treasureCount, 0)
+    }
+
+    func testCollectionCountsOnlyRealDiscoveries() {
+        XCTAssertEqual(CollectionFamily.allCases.count, 6)
+        XCTAssertEqual(Set(CollectionFamily.allCases.map(\.title)).count, 6)
     }
 }

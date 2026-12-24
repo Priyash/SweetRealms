@@ -19,7 +19,7 @@ Every power in a wave gets its own stage. Columns wait until the last effect has
 ## Rare rewards
 
 - **Prismatic Surge.** Big matches and cascades charge a 100-point meter, at most 60 points per turn. A full meter opens a galaxy over the board and plants three to five power jewels.
-- **Heartlight Overdrive.** Three or more power-ups in one turn start a score multiplier (x2, x3, x4) for three moves.
+- **Heartlight Overdrive.** Three or more power-ups in one turn start a score multiplier (x2, x3, x4) for three moves. A winged crown opens around a turning heart while twelve jewels orbit it in depth; three heartbeats throw coloured magic and gold rings, and the last one flings the jewels across the board. While it lasts, turning jewels and embers mark the frame's corners.
 
 ## Blockers
 

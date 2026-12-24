@@ -2,7 +2,7 @@ name: SweetRealms
 options:
   bundleIdPrefix: com.priyash
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
 packages:
   GameCore:
     path: Packages/GameCore

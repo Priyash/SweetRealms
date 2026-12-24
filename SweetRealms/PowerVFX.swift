@@ -301,7 +301,7 @@ extension BoardVFX {
         flash("FXGlow", at: origin, tint: ember, size: cell * 5 * reach, duration: 0.30, grow: 1.1)
         ring(at: origin, tint: .white, size: cell * 4.2 * reach, duration: 0.30)
         ring(at: origin, tint: ember, size: cell * 5.4 * reach, duration: 0.42, delay: 0.05)
-        debris.burst(.smoke, at: origin, count: 7, speed: 4...9 * reach, size: 2.0...3.0, lift: 1.5, tint: UIColor(red: 0.74, green: 0.62, blue: 0.84, alpha: 1), delay: 0.10)
+        debris.burst(.smoke, at: origin, count: 7, speed: 4...9 * reach, size: 2.0...3.0, lift: 1.5, delay: 0.10)
         debris.burst(.fire, at: origin, count: 1, speed: 0...0.1, size: 3.8 * reach...4.4 * reach)
         debris.burst(.fire, at: origin, count: 7, speed: 5...12 * reach, size: 1.3...2.2)
         debris.burst(.spark, at: origin, count: 22, speed: 14...30, size: 0.5...0.95, tint: Self.gold)
@@ -639,68 +639,149 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
         return landing + 0.36
     }
 
-    /// The crest assembles from four sides, gold rings lock around it, and
-    /// ribbons of light and confetti burst across the board.
+    /// Twelve cut jewels spiral in from the frame and circle a winged crown, passing in front of it
+    /// and behind it. The heart stone wakes, beats three times, draws them in, and everything bursts.
     private func overdrive(_ reward: RareReward, board: Board, multiplier: Int) -> TimeInterval {
         let numerals = ["I", "II", "III"], tier = min(3, max(1, reward.tier))
-        callout("OVERDRIVE \(numerals[tier - 1])  ×\(multiplier)", tint: Self.gold, board: board, size: 0.52 + CGFloat(tier) * 0.04, hold: 1.15, clearOf: CGPoint(x: board.middle.x, y: board.middle.y + 1))
+        callout("OVERDRIVE \(numerals[tier - 1])  ×\(multiplier)", tint: Self.gold, board: board, size: 0.56 + CGFloat(tier) * 0.04, hold: 1.55,
+                clearOf: CGPoint(x: board.middle.x, y: board.middle.y + 1))
         guard !reduceMotion else { return 0.25 }
-        veil(board, strength: 0.60, hold: 1.55)
-        let centre = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.5), lock = 0.46
+        let cell = board.cell, centre = CGPoint(x: board.middle.x, y: board.middle.y + cell * 0.55)
+        let lock = 0.62, beat = 0.24, gather = lock + beat * 3 + 0.06, burst = gather + 0.20
+        veil(board, strength: 0.66, hold: burst - 0.10)
+        glow(at: centre, tint: Self.rose, size: cell * 8.5, from: 0.15, until: burst)
+        glow(at: centre, tint: Self.gold, size: cell * 5.0, from: lock - 0.1, until: burst)
+        ringOfJewels(12, around: centre, board: board, arrive: lock, gather: gather, leave: burst)
 
-        for index in 0..<4 {
-            // Four wedges of light rush in and lock together.
-            let angle = CGFloat(index) * .pi / 2, start = CGPoint(x: centre.x + cos(angle) * board.rect.width * 0.7, y: centre.y + sin(angle) * board.rect.width * 0.7)
-            let wedge = sprite("FXBolt", at: start, tint: index.isMultiple(of: 2) ? Self.gold : Self.rose, size: board.cell * 2.6)
-            wedge.zRotation = angle + .pi / 2
-            wedge.run(.sequence([easeIn(.move(to: centre, duration: lock)), .removeFromParent()]))
-        }
-        for index in 0...tier {
-            let ring = sprite("FXArc", at: centre, tint: index.isMultiple(of: 2) ? Self.gold : Self.rose, size: board.rect.width * (0.56 + 0.15 * CGFloat(index)))
-            ring.zPosition = 1
-            ring.alpha = 0
-            ring.setScale(1.7)
-            ring.run(.sequence([
-                .wait(forDuration: 0.10 + Double(index) * 0.10),
-                .group([.fadeAlpha(to: 0.95, duration: 0.16), easeOut(.scale(to: 1, duration: 0.34)), .rotate(byAngle: index.isMultiple(of: 2) ? 2.4 : -2.4, duration: 0.34)]),
-                .group([.rotate(byAngle: index.isMultiple(of: 2) ? 2.2 : -2.2, duration: 0.95), .scale(to: 1.08, duration: 0.95)]),
-                .group([.fadeOut(withDuration: 0.30), .scale(to: 1.7, duration: 0.30)]), .removeFromParent()
-            ]))
-        }
-        let crest = sprite("OverdriveEmblem", at: centre, tint: nil, size: board.cell * 3.6, additive: false)
-        crest.zPosition = 7
-        crest.setScale(0.05)
-        crest.run(.sequence([
-            .wait(forDuration: lock - 0.06), easeOut(.scale(to: 1.28, duration: 0.18)), .scale(to: 0.94, duration: 0.10), .scale(to: 1.04, duration: 0.08), .scale(to: 1, duration: 0.06),
-            .repeat(.sequence([.scale(to: 1.07, duration: 0.14), .scale(to: 1, duration: 0.14)]), count: 2),
-            .group([.scale(to: 1.8, duration: 0.24), .fadeOut(withDuration: 0.24)]), .removeFromParent()
+        let crown = sprite("OverdriveCrown", at: centre, tint: nil, size: cell * 5.2, additive: false)
+        crown.zPosition = 6
+        crown.setScale(0.05)
+        crown.run(.sequence([
+            .wait(forDuration: 0.20), easeOut(.scale(to: 1.22, duration: 0.26)), .scale(to: 0.95, duration: 0.10), .scale(to: 1.03, duration: 0.08), .scale(to: 1, duration: 0.06),
+            .wait(forDuration: max(0, gather - 0.70)), easeIn(.scale(to: 0.86, duration: burst - gather)),
+            .group([easeOut(.scale(to: 1.75, duration: 0.30)), .fadeOut(withDuration: 0.30)]), .removeFromParent()
         ]))
+        let heart = turning("TurnHeart", at: centre, size: cell * 1.9, pace: 15)
+        heart.zPosition = 6.5
+        heart.setScale(0.02)
+        var pulse: [SKAction] = [.wait(forDuration: lock - 0.16), easeOut(.scale(to: 1.30, duration: 0.16)), .scale(to: 1, duration: 0.06)]
+        for _ in 0..<3 { pulse += [easeOut(.scale(to: 1.34, duration: beat * 0.34)), .scale(to: 1, duration: beat * 0.66)] }
+        pulse += [easeIn(.scale(to: 0.72, duration: 0.16)), .group([easeOut(.scale(to: 3.4, duration: 0.26)), .fadeOut(withDuration: 0.26)]), .removeFromParent()]
+        heart.run(.sequence(pulse))
+
         after(lock) { vfx in
-            vfx.flash("FXRays", at: centre, tint: Self.gold, size: board.rect.width * 1.5, duration: 1.10, grow: 1.15, spin: 0.8)
-            vfx.paint("VFXBurst", at: centre, size: board.cell * 6.5, duration: 0.80, grow: 1.1, spin: 0.4)
-            vfx.shake(board.cell * (0.18 + 0.06 * CGFloat(tier)))
-            vfx.ring(at: centre, tint: .white, size: board.rect.width * 0.9, duration: 0.42)
-            vfx.ring(at: centre, tint: Self.gold, size: board.rect.width * 1.2, duration: 0.60, delay: 0.07)
-            for kind in GemKind.allCases {
-                vfx.debris.burst(.chunk(kind.artName), at: centre, count: 3 + tier, speed: 9...22, size: 0.24...0.5, lift: 6, spread: 0.6)
+            vfx.shake(cell * 0.16)
+            vfx.solidRing(at: centre, size: cell * 6.4, duration: 0.46)
+            vfx.debris.burst(.star, at: centre, count: 10, speed: 7...15, size: 0.28...0.50, lift: 5, spread: 0.5)
+            vfx.debris.burst(.spark, at: centre, count: 18, speed: 14...28, size: 0.5...0.95, tint: Self.gold)
+            vfx.onShove?(centre, 4.5, 8)
+        }
+        for index in 0..<3 {
+            // Each heartbeat pushes a wave of colour and jewel splinters outward.
+            after(lock + 0.06 + Double(index) * beat) { vfx in
+                let colours = [Self.spectrum[(index * 2) % 6], Self.spectrum[(index * 2 + 3) % 6]]
+                vfx.solidRing(at: centre, size: cell * (6.8 + CGFloat(index) * 1.3), duration: 0.42)
+                for (side, colour) in colours.enumerated() {
+                    let aim = CGFloat(side) * .pi + CGFloat(index) * 0.9, edge = CGPoint(x: centre.x + cos(aim) * cell * 2.7, y: centre.y + sin(aim) * cell * 2.3)
+                    vfx.debris.burst(.magic, at: edge, count: 2, speed: 6...10, size: 1.2...1.8, aim: aim, cone: 1.2, tint: Self.candy(colour))
+                    vfx.debris.burst(.dust, at: centre, count: 14, speed: 6...17, size: 0.45...0.95, lift: 1, spread: 1.4, tint: colour)
+                }
+                vfx.debris.burst(.opal, at: centre, count: 6, speed: 8...16, size: 0.22...0.42, lift: 5, spread: 0.8)
+                vfx.onShove?(centre, 3.5 + CGFloat(index), 5)
+                vfx.shake(cell * 0.06)
             }
-            vfx.debris.burst(.star, at: centre, count: 8 + tier * 3, speed: 8...18, size: 0.30...0.55, lift: 8, spread: 0.6)
-            vfx.debris.burst(.spark, at: centre, count: 24, speed: 16...34, size: 0.6...1.1, tint: Self.gold)
-            vfx.debris.burst(.magic, at: centre, count: 9, speed: 6...13, size: 2.0...3.4)
-            vfx.debris.burst(.dust, at: centre, count: 40, speed: 5...20, size: 0.4...0.9, lift: 3, spread: 0.8, tint: Self.gold)
+        }
+        after(burst) { vfx in
+            vfx.flash("FXRays", at: centre, tint: Self.gold, size: board.rect.width * 1.5, duration: 0.90, grow: 1.2, spin: 0.7)
+            vfx.paint("VFXBurst", at: centre, size: cell * 7.5, duration: 0.70, grow: 1.2, spin: 0.4)
+            vfx.shake(cell * (0.22 + 0.06 * CGFloat(tier)))
+            vfx.solidRing(at: centre, size: board.rect.width * 1.25, duration: 0.55)
+            vfx.flingJewels(10 + tier * 3, from: centre, board: board)
+            for (index, kind) in GemKind.allCases.enumerated() {
+                let aim = CGFloat(index) / 6 * .pi * 2
+                vfx.debris.burst(.chunk(kind.artName), at: centre, count: 4 + tier, speed: 9...24, size: 0.26...0.55, lift: 7, spread: 0.6)
+                vfx.debris.burst(.magic, at: centre, count: 2, speed: 9...15, size: 2.2...3.4, aim: aim, cone: 0.6, tint: Self.candy(Self.spectrum[index]))
+                vfx.debris.burst(.smoke, at: centre, count: 1, speed: 6...10, size: 1.8...2.6, aim: aim + 0.5, cone: 0.6, tint: Self.candy(Self.spectrum[(index + 2) % 6]))
+            }
+            vfx.debris.burst(.star, at: centre, count: 10 + tier * 3, speed: 8...20, size: 0.30...0.58, lift: 8, spread: 0.6)
+            vfx.debris.burst(.spark, at: centre, count: 26, speed: 16...36, size: 0.6...1.1, tint: Self.gold)
             vfx.onShove?(centre, 8, 16)
         }
         for column in 0..<GameEngine.size {
             let foot = board.center(GridPoint(row: GameEngine.size - 1, column: column))
-            after(lock + 0.12 + Double(abs(Double(column) - 3.5)) * 0.07) { $0.pillar(at: foot, board: board) }
+            after(burst + 0.10 + Double(abs(Double(column) - 3.5)) * 0.06) { $0.pillar(at: foot, board: board) }
         }
         for x in [board.rect.minX, board.rect.maxX] {
-            after(lock + 0.2) {
-                $0.sparkle(at: CGPoint(x: x, y: board.rect.minY), tint: Self.gold, count: 30 + tier * 10, speed: board.cell * 9, spread: board.cell * 0.4,
-                           angle: .pi / 2 + (x == board.rect.minX ? -0.35 : 0.35), cone: 0.6)
+            after(burst + 0.12) { vfx in
+                for (index, colour) in Self.spectrum.enumerated() where index % 2 == (x == board.rect.minX ? 0 : 1) {
+                    vfx.debris.burst(.dust, at: CGPoint(x: x, y: board.rect.minY), count: 10 + tier * 2, speed: 12...30, size: 0.5...1.0, aim: .pi / 2 + (x == board.rect.minX ? -0.35 : 0.35), cone: 0.7, tint: colour)
+                }
             }
         }
-        for index in 0..<4 { after(lock + 0.3 + Double(index) * 0.10) { $0.butterfly(from: centre, index: index, board: board) } }
-        return 1.75
+        for index in 0..<4 { after(burst + 0.16 + Double(index) * 0.09) { $0.butterfly(from: centre, index: index, board: board) } }
+        return burst + 0.62
+    }
+
+    /// A soft pool of light that breathes in, holds and goes.
+    private func glow(at position: CGPoint, tint: UIColor, size: CGFloat, from start: TimeInterval, until end: TimeInterval) {
+        let light = sprite("FXGlow", at: position, tint: tint, size: size)
+        light.zPosition = 0.5
+        light.alpha = 0
+        light.run(.sequence([.wait(forDuration: start), .group([.fadeAlpha(to: 0.72, duration: 0.28), .scale(to: 1.12, duration: 0.28)]),
+                             .wait(forDuration: max(0, end - start - 0.28)), .group([.fadeOut(withDuration: 0.30), .scale(to: 1.7, duration: 0.30)]), .removeFromParent()]))
+    }
+
+    /// The modelled gold hoop, thrown wide.
+    private func solidRing(at position: CGPoint, size: CGFloat, duration: TimeInterval) {
+        let hoop = sprite("SolidRing", at: position, tint: Self.candy(Self.gold), size: size, additive: false)
+        hoop.zPosition = 2
+        hoop.setScale(0.12)
+        hoop.run(.group([easeOut(.scale(to: 1, duration: duration)), .rotate(byAngle: 0.8, duration: duration)]))
+        hoop.run(.sequence([.wait(forDuration: duration * 0.45), .fadeOut(withDuration: duration * 0.55), .removeFromParent()]))
+    }
+
+    /// A solid object played from its filmed turn, `pace` pictures a second.
+    private func turning(_ film: String, at position: CGPoint, size: CGFloat, pace: Double) -> SKSpriteNode {
+        let node = sprite(film + "00", at: position, tint: nil, size: size, additive: false)
+        let offset = Int.random(in: 0..<TreasureFilm.length)
+        node.run(.customAction(withDuration: 8) { node, elapsed in
+            let shot = (offset + Int(Double(elapsed) * pace)) % TreasureFilm.length
+            (node as? SKSpriteNode)?.texture = RealmArt.texture(film + (shot < 10 ? "0" : "") + "\(shot)")
+        })
+        return node
+    }
+
+    /// Jewels on one tilted orbit. Near ones are larger and pass before the crown, far ones behind it.
+    private func ringOfJewels(_ count: Int, around centre: CGPoint, board: Board, arrive: TimeInterval, gather: TimeInterval, leave: TimeInterval) {
+        for index in 0..<count {
+            let film = TreasureFilm.gems[index % 6], node = turning("Turn" + film.rawValue, at: centre, size: board.cell * 1.02, pace: 16 + Double(index % 3) * 4)
+            let start = CGFloat(index) / CGFloat(count) * .pi * 2, late = Double(index % 4) * 0.03
+            node.alpha = 0
+            node.run(.fadeIn(withDuration: 0.12))
+            node.run(.sequence([.customAction(withDuration: leave) { node, elapsed in
+                let time = Double(elapsed), fly = min(1, max(0, (time - late) / (arrive - late))), settle = CGFloat(1 - pow(1 - fly, 3)), pull = CGFloat(min(1, max(0, (time - gather) / (leave - gather))))
+                let reach = (board.rect.width * 0.86 * (1 - settle) + board.cell * 2.75 * settle) * (1 - pull * pull)
+                let angle = start + CGFloat(time) * 2.5 + (1 - settle) * 2.6 + pull * pull * 2.4, depth = -sin(angle), near = 1 + 0.30 * depth
+                node.position = CGPoint(x: centre.x + cos(angle) * reach, y: centre.y + sin(angle) * reach * (0.36 + 0.5 * (1 - settle)))
+                node.xScale = near * (1 - pull * 0.5)
+                node.yScale = near * (1 - pull * 0.5)
+                node.zPosition = depth > 0 ? 7.2 : 5
+            }, .removeFromParent()]))
+        }
+    }
+
+    /// Whole jewels thrown out by the burst. They arc under gravity and grow as they near the player.
+    private func flingJewels(_ count: Int, from centre: CGPoint, board: Board) {
+        for index in 0..<count {
+            let film = TreasureFilm.gems[index % 6], node = turning("Turn" + film.rawValue, at: centre, size: board.cell * CGFloat.random(in: 0.7...1.15), pace: Double.random(in: 22...40))
+            let angle = CGFloat(index) / CGFloat(count) * .pi * 2 + CGFloat.random(in: -0.2...0.2), speed = board.cell * CGFloat.random(in: 7...13), lift = board.cell * 5, pull = board.cell * 22, grow = CGFloat.random(in: 0.3...1.1)
+            node.zPosition = 9
+            node.run(.sequence([.customAction(withDuration: 0.95) { node, elapsed in
+                node.position = CGPoint(x: centre.x + cos(angle) * speed * elapsed, y: centre.y + (sin(angle) * speed + lift) * elapsed - pull * elapsed * elapsed / 2)
+                node.xScale = 1 + grow * elapsed
+                node.yScale = 1 + grow * elapsed
+                node.alpha = elapsed < 0.65 ? 1 : max(0, 1 - (elapsed - 0.65) / 0.30)
+            }, .removeFromParent()]))
+        }
     }
 }

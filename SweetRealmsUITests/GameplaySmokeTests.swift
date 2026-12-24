@@ -517,8 +517,10 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(prism.exists)
         XCTAssertTrue(shuffle.exists)
         XCTAssertTrue(hammer.isHittable, "Booster controls must have separate, hittable frames.")
-        hammer.swipeLeft()
-        XCTAssertTrue(prism.isHittable && shuffle.isHittable, "Every booster must be reachable by sliding the shelf.")
+        XCTAssertTrue(prism.isHittable, "Five boosters must fit side by side.")
+        prism.swipeLeft()
+        if !shuffle.isHittable { app.buttons["booster.wand"].swipeLeft() }
+        XCTAssertTrue(shuffle.isHittable, "Every booster must be reachable by sliding the row.")
         XCTAssertTrue(app.buttons["game.hint"].exists)
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }

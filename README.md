@@ -28,7 +28,7 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - [Visual direction](Docs/VISUAL_DIRECTION.md) — approved fantasy palette, board-first composition, gem identity, motion and accessibility rules.
 
 ## Build
-Requirements: Xcode 26.2+, iOS 17+ and XcodeGen. Google Mobile Ads 13.13.0 is installed through Swift Package Manager. The pure Swift puzzle engine and its tests live in `Packages/GameCore`.
+Requirements: Xcode 26.2+, iOS 18+ (made for iPhone 16 and later) and XcodeGen. Google Mobile Ads 13.13.0 is installed through Swift Package Manager. The pure Swift puzzle engine and its tests live in `Packages/GameCore`.
 
 \`\`\`sh
 brew install xcodegen

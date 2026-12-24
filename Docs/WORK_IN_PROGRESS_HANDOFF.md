@@ -14,14 +14,16 @@
 | Locks and boosters | Four kinds of held jewel, three new power jewels, nine boosters, two present obstacles, a booster bag, five more moves for coins |
 | Characters | Spark, Pip and the pair blink, breathe, flap, cheer, worry and sleep |
 | Screens | Game Menu and Settings are cut from the owner's six-screen board (frame, ribbon, jewels, crystals, switches, icons and buttons) with live text in Bree Serif and Alegreya Sans. Level goals, profile, quests and help share the same frame. Power-Ups, Collection and the home buttons are cut from the owner's boards by `Tools/Assets/realm_plates/library_board.py`. Lose uses the Power-Ups frame |
-| Play screens | Gameplay follows the owner's Level 31 picture: friend, goals on parchment, moves on a shield, menu gear and round boosters; the wooden board is unchanged. Level Complete (`VictoryStage.swift`) is a physics scene: stars, ribbon, friend, crystals, a burst of filmed 3D gems (`TreasureField.swift`), and coins that fly into the counter. Home has Resume and Start Fresh, Events, Inbox, daily treasure and profile. `RealmDock` is the shared bottom menu |
+| Play screens | Gameplay (`PlayScreen.swift`) follows the wooden layout of the owner's Level 31 picture inside the safe area, with no scrolling: a wooden header (friend in the ring, level plate, goals, moves shield), a crossbeam on top of the board (score, stars, Surge, menu), the square board in the exact middle, and a wooden ledge the boosters stand on. `PlayLayout` holds every measurement and `PlayLayoutTests` checks them for iPhone 16e to 18 Pro Max. Board, jewels, effects and characters are unchanged. Art: `Tools/Assets/blender_kit/play_wood.py`. Level Complete (`VictoryStage.swift`) is a physics scene: stars, ribbon, friend, crystals, a burst of filmed 3D gems (`TreasureField.swift`), and coins that fly into the counter. Home has Resume and Start Fresh, Events, Inbox, daily treasure and profile. `RealmDock` is the shared bottom menu |
 | Shop, Collections, Events | Rebuilt as Blender models after the owner's pictures. `RealmStagecraft.swift` holds the parchment page and the shared living layer: petals, glints and treasure that answers taps, purchases and prizes. Collections groups 42 real finds into six families. The Shop shows the coin balance again, as in the newest shop picture; gems and timed lives in that picture are not in the game, so they are left out |
+
+**Target phones:** iPhone 16 and later, including Plus, Air, Pro and Pro Max. Minimum system is iOS 18.
 
 ## Verified
 
 - GameCore: full test suite on Linux with Swift 6.1.
 - App code: type-checked against hand-written stand-ins for SwiftUI and SpriteKit, and 400 random turns played through the real `GameScene` code with no stuck turn.
-- App unit tests (`GameSessionTests`, `CompanionTests`, `AtlasWorldTests`, `JewelPhysicsTests`) against the same stand-ins.
+- App unit tests (`GameSessionTests`, `CompanionTests`, `AtlasWorldTests`, `PlayLayoutTests`, `JewelPhysicsTests`) against the same stand-ins.
 - 244 turns on 16 levels with every booster, and all 72 swaps of special jewels: the board on screen matched the rules in every cell.
 - Asset and audio contract tests.
 

@@ -64,6 +64,12 @@ final class DebrisField {
     }
 
     static let filmLength = 16
+    /// Pink, honey, mint, sky and lilac: the colours of plain mist.
+    private static let sugar: [UIColor] = [
+        UIColor(red: 1, green: 0.62, blue: 0.84, alpha: 1), UIColor(red: 1, green: 0.84, blue: 0.52, alpha: 1), UIColor(red: 0.62, green: 0.98, blue: 0.78, alpha: 1),
+        UIColor(red: 0.58, green: 0.86, blue: 1, alpha: 1), UIColor(red: 0.84, green: 0.66, blue: 1, alpha: 1)
+    ]
+    private var serial = 0
     private static var films: [String: [SKTexture]] = [:]
 
     private static func film(_ name: String) -> [SKTexture] {
@@ -114,6 +120,7 @@ final class DebrisField {
         // When the field is nearly full, later bursts thin out instead of popping others away.
         let room = Self.capacity - pieces.count, wanted = PowerSaving.enabled ? (count + 1) / 2 : count
         let allowed = min(wanted, room > Self.capacity / 3 ? wanted : max(0, wanted / 2), max(0, room))
+        serial &+= 1
         for index in 0..<max(0, allowed) {
             let film = material.film.randomElement().map(Self.film) ?? []
             let texture = film.first ?? RealmArt.texture(material.textures[Int.random(in: 0..<material.textures.count)])
@@ -125,8 +132,10 @@ final class DebrisField {
             let rest = CGSize(width: side * source.width / longest, height: side * source.height / longest)
             node.texture = texture
             node.size = rest
-            node.color = tint ?? .white
-            node.colorBlendFactor = tint == nil ? 0 : 1
+            // Mist without a colour of its own takes one from the sweet shop, never grey.
+            let hue = tint ?? (material.flight == .puff && material.level == 2 ? Self.sugar[(index + serial) % Self.sugar.count] : nil)
+            node.color = hue ?? .white
+            node.colorBlendFactor = hue == nil ? 0 : 1
             node.blendMode = material.flight == .drift ? .add : .alpha
             node.alpha = 1
             node.zPosition = material.level + CGFloat(index % 5) * 0.05

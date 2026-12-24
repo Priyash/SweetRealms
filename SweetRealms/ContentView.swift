@@ -41,39 +41,29 @@ struct ContentView: View {
 
     var body: some View {
         GeometryReader { viewport in
-            let compactHeight = viewport.size.height < 760
-            let horizontalInset = max(12, min(24, viewport.safeAreaInsets.leading + 8))
-            let boardLimit = min(viewport.size.width - horizontalInset * 2,
-                                 viewport.size.height * (compactHeight ? 0.46 : 0.54))
+            let layout = PlayLayout(size: viewport.size)
             ZStack {
                 if !showingHome { RealmStage(realm: activeRealm) }
                 LinearGradient(colors: [StoryPalette.night.opacity(0.30), StoryPalette.night.opacity(0.12), StoryPalette.night.opacity(0.46)],
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
-                ScrollView(.vertical) {
-                    VStack(spacing: compactHeight ? 6 : 10) {
-                        LevelHUD(game: game, realm: activeRealm, mood: companionMood, moment: companionMoment, onHint: showHint)
-                            .overlay(alignment: .bottomTrailing) { companionTip }
-                            .zIndex(2)
-                        Spacer(minLength: 0)
-                        surgeMeter
+                // Header, board and ledge share the safe area. Nothing scrolls, so every swipe is a move.
+                VStack(spacing: 0) {
+                    PlayHeader(game: game, layout: layout, realm: activeRealm, mood: companionMood, moment: companionMoment, onHint: showHint)
+                        .overlay(alignment: .bottomLeading) { companionTip }
+                        .zIndex(2)
+                    ZStack {
                         board
-                            .frame(maxWidth: max(220, boardLimit))
-                            .frame(maxWidth: .infinity)
-                        BoosterRail(game: game, onUse: activate, onPause: presentGameMenu)
-                            .padding(.top, 4)
-                        Spacer(minLength: 0)
+                            .frame(width: layout.board, height: layout.board)
+                        PlayBeam(game: game, layout: layout, isCelebrating: rareReward != nil, onPause: presentGameMenu)
+                            .offset(y: -layout.board / 2 - layout.beamRise)
                     }
-                    .frame(maxWidth: 560, minHeight: viewport.size.height - 18)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, horizontalInset)
-                    .padding(.top, 8)
-                    .padding(.bottom, 10)
+                    .frame(width: layout.width, height: layout.stage)
+                    BoosterTray(game: game, layout: layout, onUse: activate)
+                        .zIndex(1)
                 }
-                .scrollIndicators(.hidden)
-                // Vertical swaps must reach the board, not the scroll view.
-                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: viewport.size.width, height: viewport.size.height)
                 if isShowingResult {
                     ResultPage(game: game, onContinue: continueFromResult, onKeepPlaying: keepPlaying, onReplay: replayFromResult, onMap: openMapFromResult)
                         .id(game.status.rawValue)
@@ -354,9 +344,9 @@ struct ContentView: View {
 
     private var activeRealmAccent: Color { StoryPalette.accent(for: activeRealm) }
 
-    /// What the friend in the ring has to say, in the space between the panel and the board.
+    /// What the friend in the ring has to say, in the space between the header and the board.
     @ViewBuilder private var companionTip: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack(alignment: .topLeading) {
             if let tip = game.coachTip {
                 Button(action: game.dismissCoachTip) {
                     HStack(spacing: 6) {
@@ -370,10 +360,10 @@ struct ContentView: View {
                     .padding(.horizontal, 11)
                     .padding(.vertical, 8)
                     .background(StoryRowSurface())
-                    .frame(maxWidth: 270, alignment: .trailing)
+                    .frame(maxWidth: 270, alignment: .leading)
                 }
                 .buttonStyle(.plain)
-                .transition(reduceMotion ? .opacity : .scale(scale: 0.4, anchor: .topTrailing).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.4, anchor: .topLeading).combined(with: .opacity))
                 .accessibilityIdentifier("game.coach")
                 .accessibilityHint("Double tap to dismiss this tip.")
             }
@@ -397,43 +387,6 @@ struct ContentView: View {
         else if result.createdPower != .none || result.cleared.count >= 4 { companionMood = .happy }
         else { return }
         companionMoment += 1
-    }
-
-    /// Shows Prismatic Surge charge, or the active Overdrive multiplier.
-    private var surgeMeter: some View {
-        let overdrive = game.engine.overdriveMovesRemaining > 0
-        return HStack(spacing: 7) {
-            Image(overdrive ? "HeartlightOverdrive" : "PrismaticSurge")
-                .resizable().scaledToFit().frame(width: 30, height: 30)
-                .scaleEffect(rareReward == nil ? 1 : 1.12)
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color(red: 0.15, green: 0.05, blue: 0.24).opacity(0.92))
-                    Capsule()
-                        .fill(LinearGradient(
-                            colors: overdrive
-                                ? [Color(red: 1, green: 0.42, blue: 0.70), Color(red: 1, green: 0.84, blue: 0.38)]
-                                : [Color(red: 0.98, green: 0.36, blue: 0.62), Color(red: 1, green: 0.80, blue: 0.32), Color(red: 0.36, green: 0.90, blue: 0.62), Color(red: 0.38, green: 0.70, blue: 1)],
-                            startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(12, geometry.size.width * (overdrive
-                            ? CGFloat(game.engine.overdriveMovesRemaining) / CGFloat(RareMatchRules.overdriveDuration)
-                            : game.surgeProgress)))
-                        .padding(2)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.72), value: game.surgeProgress)
-                    Capsule().stroke(StoryPalette.gold, lineWidth: 2)
-                }
-            }
-            .frame(height: 17)
-            Text(overdrive ? "×\(game.engine.overdriveMultiplier)" : "SURGE")
-                .storyLettering(overdrive ? 19 : 11, color: overdrive ? StoryPalette.gold : .white)
-                .frame(width: 48)
-        }
-        .padding(.horizontal, 6)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(overdrive
-            ? "Heartlight Overdrive, score times \(game.engine.overdriveMultiplier), \(game.engine.overdriveMovesRemaining) moves left"
-            : "Prismatic Surge \(Int(game.surgeProgress * 100)) percent charged")
-        .accessibilityIdentifier("game.surge")
     }
 
     private var exposesVoiceOverControls: Bool {

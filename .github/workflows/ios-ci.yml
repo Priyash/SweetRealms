@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      device:
+        description: Simulator to build and test on
+        type: choice
+        default: iPhone 18 Pro Max
+        options: [iPhone 18 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four]
 
 permissions:
   contents: read
@@ -36,8 +42,8 @@ jobs:
       fail-fast: false
       matrix:
         # PRs use one canonical simulator to reduce runner contention; the full four-device matrix
-        # remains on main and manual dispatch as described below.
-        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro Max"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
+        # runs on main, and by hand when "all four" is chosen.
+        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro Max"]') || (github.event_name == 'workflow_dispatch' && inputs.device != 'all four') && fromJSON(format('["{0}"]', inputs.device)) || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
     steps:
       - uses: actions/checkout@v5
 

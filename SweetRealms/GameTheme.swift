@@ -54,7 +54,7 @@ enum GameTheme {
 
 /// Every picture the play screen draws.
 enum GameArt: String, CaseIterable {
-    case header = "MagicHeader", bouquet = "MagicBouquet", garden = "MagicGarden", board = "BoardPanel"
+    case header = "MagicHeader", bouquet = "MagicBouquet", gardenLeft = "MagicGardenLeft", gardenRight = "MagicGardenRight", board = "BoardPanel"
     case menu = "MagicGear", boosterDisc = "MagicDisc", countBadge = "MagicBadge", addBadge = "ButtonPlus"
     case surge = "PrismaticSurge", overdrive = "HeartlightOverdrive"
     case star = "WinStar", starEmpty = "WinStarEmpty", check = "CollectCheck", hint = "BoosterWand", coin = "CurrencyCoin"
@@ -80,33 +80,51 @@ extension View {
 
     func themeShadow(_ shadow: GameTheme.Shadow) -> some View { self.shadow(color: shadow.color, radius: shadow.radius, y: shadow.y) }
 
+    /// Draws the view, shadows included, into one picture that is kept until it changes. Without
+    /// this every blurred shadow is worked out again on each frame that moves behind it.
+    func flattened(margin: CGFloat = 16) -> some View { padding(margin).drawingGroup().padding(-margin) }
+
     /// A band of light that crosses a gold panel now and then.
     func shine(over art: GameArt, every seconds: Double, delay: Double = 0) -> some View { modifier(ShineSweep(art: art, seconds: seconds, delay: delay)) }
 }
 
 private struct ShineSweep: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var crossed = false
+    /// The band only exists while it crosses; between sweeps it costs nothing.
+    @State private var isCrossing = false
     let art: GameArt, seconds: Double, delay: Double
 
     func body(content: Content) -> some View {
-        content.overlay {
-            if !reduceMotion, !PowerSaving.enabled {
-                GeometryReader { geometry in
-                    LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: geometry.size.height * 0.8, height: geometry.size.height * 2)
-                        .rotationEffect(.degrees(22))
-                        .position(x: crossed ? geometry.size.width * 1.25 : -geometry.size.width * 0.25, y: geometry.size.height / 2)
-                        .blendMode(.plusLighter)
-                }
-                .mask { art.image.resizable() }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                .onAppear {
-                    guard !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
-                    withAnimation(.easeInOut(duration: 1.5).delay(seconds - 1.5).repeatForever(autoreverses: false).delay(delay)) { crossed = true }
+        content
+            .overlay { if isCrossing { ShineBand(art: art) } }
+            .task {
+                guard !reduceMotion, !PowerSaving.enabled, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+                try? await Task.sleep(for: .seconds(delay))
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(max(1, seconds - ShineBand.duration)))
+                    isCrossing = true
+                    try? await Task.sleep(for: .seconds(ShineBand.duration))
+                    isCrossing = false
                 }
             }
+    }
+}
+
+private struct ShineBand: View {
+    static let duration = 1.5
+    let art: GameArt
+    @State private var crossed = false
+
+    var body: some View {
+        GeometryReader { geometry in
+            LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: geometry.size.height * 0.8, height: geometry.size.height * 2)
+                .rotationEffect(.degrees(22))
+                .position(x: crossed ? geometry.size.width * 1.25 : -geometry.size.width * 0.25, y: geometry.size.height / 2)
         }
+        .mask { art.image.resizable() }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { withAnimation(.easeInOut(duration: Self.duration)) { crossed = true } }
     }
 }

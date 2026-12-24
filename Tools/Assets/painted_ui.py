@@ -1,8 +1,9 @@
 """The play screen's top bar and round buttons, painted after the owner's Level 31 picture: slim amber gold that runs
 from the ring into panel, plate and shield as one line, cream silk, violet glass. Drawn from curves, so every edge is
-sharp at any size. python painted_ui.py OUT_DIR"""
+sharp at any size. Sizes match a 440-point screen at 3x: larger files only cost memory and shimmer when scaled down.
+python painted_ui.py OUT_DIR"""
 import sys, os, math, numpy as np, cv2, cairocffi as cairo
-OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); SS = 2
+OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); SS = 3
 GOLD = [(0, '4f1d04'), (.14, '8a3f06'), (.32, 'c8740e'), (.52, 'eea322'), (.70, 'f8bb3c'), (.88, 'ffdc7c'), (1, 'fff3c4')]
 hexa = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
 def ramp(t, stops): xs = [s[0] for s in stops]; c = np.stack([hexa(s[1]) for s in stops]); return np.stack([np.interp(t, xs, c[:, i]) for i in range(3)], -1).astype(np.float32)
@@ -37,7 +38,7 @@ class Canvas:
         return M
     def save(s, name):
         im = np.dstack([s.rgb[..., ::-1] * s.a[..., None] if False else s.rgb[..., ::-1], s.a]); w, h = s.w // SS, s.h // SS
-        p = im.copy(); p = cv2.resize(p, (w, h), interpolation=cv2.INTER_AREA); a = np.maximum(p[..., 3:], 1e-4); p[..., :3] = p[..., :3] / a; cv2.imwrite(f'{OUT}/{name}.png', (np.clip(p, 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); print(name, w, h)
+        p = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA); a = np.maximum(p[..., 3:], 1e-4); p[..., :3] = p[..., :3] / a; cv2.imwrite(f'{OUT}/{name}.png', (np.clip(p, 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); print(name, w, h)
 
 def poly(c, pts, r):
     """Closed outline with a radius for every corner."""
@@ -50,7 +51,7 @@ def open_curve(pts): return lambda c: (c.new_path(), c.move_to(*pts[0]), [c.curv
 
 # ---------------------------------------------------------------- top bar, in the picture's own proportions: 1660 x 530 units
 def header():
-    k = Canvas(1660, 530, 2304 / 1660)
+    k = Canvas(1660, 530, 1320 / 1660)
     panel = [(424, 108, 74), (1322, 108, 74), (1330, 300, 60), (1322, 482, 84), (424, 482, 84), (416, 300, 60)]
     plate = [(592, 34, 26), (1118, 34, 26), (1166, 96, 20), (1118, 164, 26), (592, 164, 26), (544, 96, 20)]
     arch = [(1348, 168, 40), (1390, 112, 60), (1492, 78, 150), (1594, 112, 60), (1636, 168, 40), (1632, 398, 26), (1492, 500, 14), (1352, 398, 26)]
@@ -80,17 +81,17 @@ def glass(k, r, stops, hi=.62):
     s1 = np.exp(-(((xx * .80 + yy * .60 + r * .60) / (r * .15)) ** 2)) * np.exp(-(((xx * .60 - yy * .80) / (r * .46)) ** 2)) * (q < .93); col += (1 - col) * (blur(s1.astype(np.float32), 2.5 * k.u) * hi * .9)[..., None]; k.lay(np.clip(col, 0, 1), m); return m
 RING = lambda c: (c.new_path(), c.arc(100, 100, 83, 0, 7))
 def disc():
-    k = Canvas(200, 200, 2.56); glass(k, 83, [(0, '7a4ae0'), (.40, '5226b4'), (1, '2c1178')]); k.gold([(RING, 21)], 2.0); k.save('MagicDisc')
+    k = Canvas(200, 200, 1.44); glass(k, 83, [(0, '7a4ae0'), (.40, '5226b4'), (1, '2c1178')]); k.gold([(RING, 21)], 2.0, deep=0); k.save('MagicDisc')
 def gear():
-    k = Canvas(200, 200, 2.56); glass(k, 83, [(0, 'b650cc'), (.40, '8c2aa6'), (1, '531270')], .45)
+    k = Canvas(200, 200, 1.44); glass(k, 83, [(0, 'b650cc'), (.40, '8c2aa6'), (1, '531270')], .45)
     def teeth(c):
         c.new_path()
         for i in range(8):
             for d, r in ((-.255, 35), (-.165, 50), (.165, 50), (.255, 35)): a = math.tau * i / 8 + d - math.pi / 2; c.line_to(100 + r * math.cos(a), 100 + r * math.sin(a))
         c.close_path()
     g = k.mask(lambda c: (teeth(c), c.set_line_width(7), c.stroke_preserve(), c.fill())); hole = k.mask(lambda c: (c.arc(100, 100, 18, 0, 7), c.fill())); g = np.clip(g - hole, 0, 1); k.shadow(g, 0, 4, 3, .60, '2a0640'); h = blur(g, 2.2 * k.u) * 7; gy = cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=3) / 8 * k.u; gx = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=3) / 8 * k.u; yy = np.mgrid[0:k.h, 0:k.w][0].astype(np.float32) / k.u
-    k.lay(ramp(np.clip(.80 - (yy - 100) / 260 + (gy * .5 + gx * .3) * .45, 0, 1), [(0, '9d86cf'), (.45, 'd6c8f2'), (.75, 'f1eaff'), (1, 'ffffff')]), g); k.gold([(RING, 21)], 2.0); k.save('MagicGear')
+    k.lay(ramp(np.clip(.80 - (yy - 100) / 260 + (gy * .5 + gx * .3) * .45, 0, 1), [(0, '9d86cf'), (.45, 'd6c8f2'), (.75, 'f1eaff'), (1, 'ffffff')]), g); k.gold([(RING, 21)], 2.0, deep=0); k.save('MagicGear')
 def badge():
-    k = Canvas(200, 200, 1.28); glass(k, 88, [(0, 'ff6fa6'), (.40, 'ea3a7c'), (1, 'b81458')], .35); rim = k.mask(lambda c: (c.set_line_width(11), c.arc(100, 100, 86, 0, 7), c.stroke())); yy = np.mgrid[0:k.h, 0:k.w][0].astype(np.float32) / k.u; o = k.mask(lambda c: (c.set_line_width(4), c.arc(100, 100, 93.5, 0, 7), c.stroke())); k.lay(np.broadcast_to(hexa('7c0f3c'), k.rgb.shape), o * .8); k.lay(ramp(np.clip((yy - 14) / 172, 0, 1), [(0, 'ffd9e2'), (.5, 'ff9dba'), (1, 'e0658c')]), rim); k.save('MagicBadge')
+    k = Canvas(200, 200, .64); glass(k, 88, [(0, 'ff6fa6'), (.40, 'ea3a7c'), (1, 'b81458')], .35); rim = k.mask(lambda c: (c.set_line_width(11), c.arc(100, 100, 86, 0, 7), c.stroke())); yy = np.mgrid[0:k.h, 0:k.w][0].astype(np.float32) / k.u; o = k.mask(lambda c: (c.set_line_width(4), c.arc(100, 100, 93.5, 0, 7), c.stroke())); k.lay(np.broadcast_to(hexa('7c0f3c'), k.rgb.shape), o * .8); k.lay(ramp(np.clip((yy - 14) / 172, 0, 1), [(0, 'ffd9e2'), (.5, 'ff9dba'), (1, 'e0658c')]), rim); k.save('MagicBadge')
 
 if __name__ == '__main__': header(); disc(); gear(); badge()

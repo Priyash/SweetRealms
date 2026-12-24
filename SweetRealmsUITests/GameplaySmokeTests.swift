@@ -510,17 +510,10 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app)
 
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
-        let hammer = app.buttons["booster.hammer"]
-        let prism = app.buttons["booster.prism"]
-        let shuffle = app.buttons["booster.shuffle"]
-        XCTAssertTrue(hammer.waitForExistence(timeout: 8))
-        XCTAssertTrue(prism.exists)
-        XCTAssertTrue(shuffle.exists)
-        XCTAssertTrue(hammer.isHittable, "Booster controls must have separate, hittable frames.")
-        XCTAssertTrue(prism.isHittable, "Four boosters must fit beside the menu button.")
-        prism.swipeLeft()
-        if !shuffle.isHittable { app.buttons["booster.wand"].swipeLeft() }
-        XCTAssertTrue(shuffle.isHittable, "Every booster must be reachable by sliding the row.")
+        XCTAssertTrue(app.buttons["booster.hammer"].waitForExistence(timeout: 8))
+        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] {
+            XCTAssertTrue(app.buttons["booster.\(booster)"].isHittable, "The \(booster) booster must be in sight without sliding.")
+        }
         XCTAssertTrue(app.buttons["game.hint"].exists)
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }

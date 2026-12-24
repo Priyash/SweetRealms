@@ -36,6 +36,7 @@
     <key>UIAppFonts</key>
     <array>
         <string>BreeSerif-Regular.ttf</string>
+        <string>BerkshireSwash-Regular.ttf</string>
         <string>AlegreyaSans-ExtraBold.ttf</string>
     </array>
     <key>UILaunchScreen</key>

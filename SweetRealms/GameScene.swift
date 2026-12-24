@@ -37,7 +37,10 @@ final class GameScene: SKScene {
         return true
     }
     private var firstTouch: GridPoint?
-    private var selectionNode: SKShapeNode?
+    private var selectionNode: SKNode?
+    /// The jewel under the finger, raised off the board until it is let go or swapped.
+    private var pickedNode: SKNode?
+    private var pickedHeight: CGFloat = 0
     private var isAnimatingTurn = false
     private var reduceMotionEnabled: Bool { UIAccessibility.isReduceMotionEnabled }
     private var animationGeneration: UInt64 = 0
@@ -84,6 +87,7 @@ final class GameScene: SKScene {
         scaleMode = .resizeFill
         physicsWorld.gravity = CGVector(dx: 0, dy: -7.5)
         vfx.attach(to: self)
+        RealmArt.warmUp()
         vfx.onShove = { [weak self] center, radius, strength in
             guard let self, self.boardRect.width > 0, !self.reduceMotionEnabled else { return }
             let cell = self.vfxBoard.cell
@@ -263,6 +267,16 @@ final class GameScene: SKScene {
         sprite.zPosition = 1
         sprite.name = "gem.face"
         node.addChild(sprite)
+        // Lifts the jewel off the glass. All of them share one picture, so the whole board costs one extra draw.
+        let shade = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
+        shade.size = CGSize(width: cell * 1.06, height: cell * 0.94)
+        shade.position = CGPoint(x: 0, y: -cell * 0.12)
+        shade.color = UIColor(red: 0.02, green: 0, blue: 0.08, alpha: 1)
+        shade.colorBlendFactor = 1
+        shade.alpha = 0.62
+        shade.zPosition = 0.1
+        shade.name = "gem.shade"
+        node.addChild(shade)
         guard gem.power != .none else { return }
 
         let glow = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
@@ -344,9 +358,23 @@ final class GameScene: SKScene {
         let elapsed = lastFrameTime.map { max(0, currentTime - $0) } ?? 0
         lastFrameTime = currentTime
         guard !isPaused else { return }
+        pace(currentTime)
         vfx.debris.advance(elapsed)
         advanceJewels(elapsed)
         glint(currentTime)
+    }
+
+    /// Set while Home, a menu or a result page hides the board.
+    var isCovered = false
+    private var busyUntil: TimeInterval = 0
+
+    /// Full speed while anything moves or a finger is down; a resting board needs only 60 frames
+    /// a second, a hidden one hardly any. Less heat between moves leaves more for the big ones.
+    private func pace(_ currentTime: TimeInterval) {
+        if isAnimatingTurn || firstTouch != nil || jewels.isActive || !vfx.debris.isEmpty { busyUntil = currentTime + 0.6 }
+        let full = PowerSaving.boardFrameRate(PowerSaving.enabled)
+        let rate = isCovered && !isAnimatingTurn ? PowerSaving.coveredFrameRate : (currentTime < busyUntil ? full : min(full, 60))
+        if let view, view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
     }
 
     /// Now and then a resting jewel catches the light, so the board never looks frozen.
@@ -676,28 +704,57 @@ final class GameScene: SKScene {
         return true
     }
 
+    /// The jewel pops up towards the player on the very touch: larger, above its neighbours,
+    /// with its shadow falling further away.
+    private func pick(_ node: SKNode, cell: CGFloat) {
+        pickedNode = node
+        pickedHeight = node.zPosition
+        node.zPosition = pickedHeight + 6
+        node.removeAction(forKey: "pick")
+        let shade = node.childNode(withName: "gem.shade")
+        guard !reduceMotionEnabled else { node.setScale(1.12); return }
+        node.setScale(1.08)
+        let rise = SKAction.scale(to: 1.24, duration: 0.07)
+        rise.timingMode = .easeOut
+        node.run(.sequence([rise, .scale(to: 1.13, duration: 0.07), .scale(to: 1.17, duration: 0.06)]), withKey: "pick")
+        shade?.run(.group([.move(to: CGPoint(x: cell * 0.04, y: -cell * 0.24), duration: 0.09), .scale(to: 1.10, duration: 0.09)]), withKey: "pick")
+    }
+
+    private func letGo() {
+        guard let node = pickedNode else { return }
+        pickedNode = nil
+        node.zPosition = pickedHeight
+        node.removeAction(forKey: "pick")
+        let cell = boardRect.width / CGFloat(GameEngine.size), rest = CGPoint(x: 0, y: -cell * 0.12), shade = node.childNode(withName: "gem.shade")
+        shade?.removeAction(forKey: "pick")
+        guard !reduceMotionEnabled else { node.setScale(1); return }
+        node.run(.sequence([.scale(to: 0.96, duration: 0.08), .scale(to: 1, duration: 0.06)]), withKey: "pick")
+        shade?.run(.group([.move(to: rest, duration: 0.10), .scale(to: 1, duration: 0.10)]), withKey: "pick")
+    }
+
     private func showSelectionFeedback(at point: GridPoint) {
         removeSelectionFeedback()
+        GameHaptics.impact(.light)
+        if let node = childNode(withName: "gem-\(point.row)-\(point.column)") { pick(node, cell: boardRect.width / CGFloat(GameEngine.size)) }
+        // Light from behind the raised jewel, never a ring across its face.
         let cell = boardRect.width / CGFloat(GameEngine.size)
-        let ring = SKShapeNode(circleOfRadius: cell * 0.43)
-        ring.position = centerPoint(for: point, cell: cell)
-        ring.strokeColor = UIColor.systemCyan
-        ring.fillColor = .clear
-        ring.lineWidth = max(3, cell * 0.055)
-        ring.glowWidth = reduceMotionEnabled ? 2 : 7
-        ring.zPosition = 12
-        ring.name = "selection-feedback"
-        addChild(ring)
-        selectionNode = ring
+        let halo = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
+        halo.size = CGSize(width: cell * 2.0, height: cell * 2.0)
+        halo.position = centerPoint(for: point, cell: cell)
+        halo.color = UIColor(red: 1, green: 0.86, blue: 0.52, alpha: 1)
+        halo.colorBlendFactor = 1
+        halo.blendMode = .add
+        halo.zPosition = pickedHeight + 5
+        halo.name = "selection-feedback"
+        addChild(halo)
+        selectionNode = halo
         if !reduceMotionEnabled {
-            ring.run(.repeatForever(.sequence([
-                .scale(to: 1.08, duration: 0.28),
-                .scale(to: 1.0, duration: 0.28)
-            ])), withKey: "selection-pulse")
+            halo.run(.repeatForever(.sequence([.fadeAlpha(to: 0.60, duration: 0.34), .fadeAlpha(to: 1, duration: 0.34)])), withKey: "selection-pulse")
         }
     }
 
     private func removeSelectionFeedback() {
+        letGo()
         selectionNode?.removeAllActions()
         selectionNode?.removeFromParent()
         selectionNode = nil
@@ -1166,7 +1223,7 @@ final class GameScene: SKScene {
         if wasActive {
             for (column, stack) in jewels.columns.enumerated() {
                 for body in stack where body.clearsAt == nil {
-                    guard let identity = body.identity, let node = gemIdentityNodes[identity], node.action(forKey: "turn-swap") == nil else { continue }
+                    guard let identity = body.identity, let node = gemIdentityNodes[identity], node !== pickedNode, node.action(forKey: "turn-swap") == nil else { continue }
                     let pose = JewelPhysics.pose(of: body)
                     node.position = CGPoint(x: area.rect.minX + (CGFloat(column) + 0.5 + pose.offset.x) * area.cell,
                                             y: area.rect.minY + (pose.height + 0.5 + pose.offset.y) * area.cell)

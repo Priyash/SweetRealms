@@ -1,3 +1,4 @@
+import GameCore
 import SpriteKit
 import UIKit
 
@@ -13,6 +14,25 @@ enum RealmArt {
         cache[name] = texture
         return texture
     }
+
+    /// Every picture an effect, a lock, an obstacle or a special jewel can put on the board.
+    static let boardArt: [String] = {
+        var names: [String] = []
+        for kind in GemKind.allCases { names += [kind.artName, "Chunk" + kind.artName + "1", "Chunk" + kind.artName + "2"] }
+        for kind in BlockerKind.allCases { names.append(kind.artName) }
+        for booster in Booster.allCases { names.append(booster.artName) }
+        names += ["LockChain", "LockHoney", "LockIce", "LockVine"]
+        names += ["ChunkHoney1", "ChunkIce1", "ChunkIce2", "ChunkOpal1", "ChunkOpal2", "ChunkStar1", "ChunkStone1", "ChunkStone2", "ChunkWood1"]
+        names += ["BoosterBomb", "HeartlightWrappedJewel", "OverdriveEmblem", "RocketHorizontal", "RocketVertical", "StarCrystal", "SwirlOrb"]
+        names += ["BoardPanel", "FXCrystalA", "FXCrystalB", "FXCrystalC", "FXArc", "FXBeam", "FXBolt", "FXGlow", "FXPetal", "FXRays", "FXSpark", "SurgeVortex"]
+        names += ["SolidBeam", "SolidBolt1", "SolidBolt2", "SolidBolt3", "SolidRing", "SolidSpark"]
+        names += ["VFXBloom", "VFXBurst", "VFXButterfly", "VFXPillar"]
+        return names
+    }()
+
+    /// Reads and decodes them before the first move. Without this the first use of each booster
+    /// loaded its pictures in the middle of its own animation, and the board stood still.
+    static func warmUp() { SKTexture.preload(boardArt.map(texture)) {} }
 
     /// Realm paintings are large; release them when neither the atlas nor a level needs them.
     static func releaseRealmTextures(except realms: Set<AtlasRealm> = []) {

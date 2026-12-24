@@ -37,10 +37,13 @@ def dream(realm, W=1320, H=2868):
     rnd = random.Random(realm); b = np.zeros_like(im)                                       # bokeh: discs with a brighter rim, as a lens draws them
     for _ in range(46):
         r = rnd.choice((5, 7, 9, 12, 16, 22)) * rnd.uniform(.8, 1.2); x, y = rnd.uniform(0, ww), rnd.choice((rnd.uniform(.02, .32), rnd.uniform(.70, .98), rnd.uniform(0, 1))) * hh; d = np.hypot((xx + .5) * ww - x, yy * hh - y); a = np.clip(r - d, 0, 1.6) / 1.6 * (.45 + .55 * np.clip(d / r, 0, 1) ** 4); b += a[..., None] * np.array(LIGHT[realm][rnd.randrange(3)][::-1], np.float32) * rnd.uniform(.07, .24)
-    im = im + (1 - im) * np.clip(b, 0, .8); big = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC); big += np.random.default_rng(1).normal(0, .004, big.shape[:2])[..., None]; big = (big * 255 + .5).clip(0, 255).astype(np.uint8); put('Play', f'Dream{realm}', big, True)
+    im = im + (1 - im) * np.clip(b, 0, .8)
+    for i in range(3):                                                                      # shafts of light from the upper left
+        x0, a0, w0 = -.48 + .26 * i, .34 + .07 * i, .11 + .035 * i; d = (xx - x0) - (yy + .06) * math.tan(a0) * hh / ww; s = np.exp(-(d / (w0 * (.55 + .7 * yy))) ** 2) * np.clip(1.05 - yy * 1.15, 0, 1) * .17; im = im + (1 - im) * s[..., None] * np.array(LIGHT[realm][i][::-1], np.float32)
+    ax, ay = np.abs(xx) / .47, np.abs(yy - .497) / (.47 * ww / hh); box = np.clip(1 - np.maximum(ax, ay), 0, 1); halo = cv2.GaussianBlur((np.maximum(ax, ay) < 1).astype(np.float32), (0, 0), 17); im = im + (1 - im) * (halo * .30)[..., None] * np.array(hexa('d86cff')[::-1], np.float32)
+    cast = cv2.GaussianBlur(np.roll((np.maximum(ax, ay) < .97).astype(np.float32), 9, 0), (0, 0), 7) * .55; im = im * (1 - cast[..., None]) + cast[..., None] * np.array(hexa('1a0830')[::-1], np.float32)
+    big = cv2.resize(im, (W // 2, H // 2), interpolation=cv2.INTER_CUBIC); big += np.random.default_rng(1).normal(0, .004, big.shape[:2])[..., None]; big = (big * 255 + .5).clip(0, 255).astype(np.uint8); put('Play', f'Dream{realm}', big, True)
 
 if __name__ == '__main__':
     [dream(r) for r in REALM]
     n = 256; yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) - n / 2 + .5; d = np.hypot(xx, yy) / (n / 2 - 6); a = np.clip((1 - d) * 22, 0, 1) * (.42 + .58 * np.clip(d, 0, 1) ** 5); put('Play', 'BokehDisc', np.dstack([np.full((n, n, 3), 255, np.uint8), (cv2.GaussianBlur(a, (0, 0), 1.6) * 255).astype(np.uint8)]))
-    h, w = 768, 256; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); t = yy / h; x = (xx / w - .5) * 2 / (.45 + .55 * t); a = np.exp(-(x / .42) ** 2 * 1.4) * np.clip(t * 8, 0, 1) * np.clip((1 - t) * 1.25, 0, 1) ** 1.3 * np.clip((1 - np.abs(xx / w - .5) * 2) * 6, 0, 1); put('Play', 'LightShaft', np.dstack([np.full((h, w, 3), 255, np.uint8), (a * 235).astype(np.uint8)]))
-    n = 512; m = np.zeros((n, n), np.float32); cv2.rectangle(m, (84, 84), (n - 84, n - 84), 1, -1); m = cv2.GaussianBlur(m, (0, 0), 24); put('Play', 'BoardCast', np.dstack([np.full((n, n, 3), (52, 10, 30), np.uint8), (m * 190).astype(np.uint8)]))

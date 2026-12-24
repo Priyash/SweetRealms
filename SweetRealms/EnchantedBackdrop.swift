@@ -5,15 +5,18 @@ import SpriteKit
 import SwiftUI
 
 /// Behind the board: the realm at dusk and out of focus, a garden around the edges, lens-round
-/// lights that drift, slow shafts of light, fireflies, and a halo that answers big moves.
-/// Three depth layers slide against each other as the phone tilts, and the leaves bend on a mesh.
+/// lights that drift, fireflies, and a halo that answers big moves. Depth layers slide against
+/// each other as the phone tilts, and the leaves bend on a mesh.
+///
+/// It must never cost the board a frame, so it runs at 30 frames a second, and all light that
+/// does not move (shafts, glow and shadow around the board) is part of the painting.
 @MainActor
 final class EnchantedBackdropScene: SKScene {
     private var realm: AtlasRealm = .emerald
     private let stage = SKNode()
     private var halo: SKSpriteNode?
     /// The leaves bend on a mesh; the depth layers shift against each other as the phone tilts.
-    private var garden: SKSpriteNode?
+    private var garden: [(node: SKSpriteNode, from: Float)] = []
     private var depths: [(node: SKNode, depth: CGFloat)] = []
     private var breeze: TimeInterval = 0
     private var lastTime: TimeInterval?
@@ -72,26 +75,33 @@ final class EnchantedBackdropScene: SKScene {
         for layer in depths { layer.node.position = CGPoint(x: -tilt.x * layer.depth, y: -tilt.y * layer.depth) }
     }
 
-    private static let columns = 6, rows = 12
+    /// Each strip is this share of the painting's width; the empty middle is never drawn.
+    private static let strip: Float = 0.40
+    private static let columns = 3, rows = 10
     private static let rest: [SIMD2<Float>] = (0...rows).flatMap { row in (0...columns).map { SIMD2(Float($0) / Float(columns), Float(row) / Float(rows)) } }
 
     /// A breeze runs up the stems: the outer edge is rooted, the tips reach furthest.
     private func bendGarden() {
-        guard let garden else { return }
         let time = Float(breeze), force = 0.010 + Float(gust) * 0.020
-        garden.warpGeometry = SKWarpGeometryGrid(columns: Self.columns, rows: Self.rows, sourcePositions: Self.rest, destinationPositions: Self.rest.map { point in
-            let inward = 1 - abs(point.x * 2 - 1), reach = min(1, inward * 2.4), phase = time * 1.1 + point.y * 7 + (point.x < 0.5 ? 0 : 1.9)
-            let sway = (sin(phase) + 0.45 * sin(phase * 2.3 + point.x * 5)) * force * reach
-            return SIMD2(point.x + sway, point.y + cos(phase * 0.8) * force * 0.45 * reach)
-        })
+        for side in garden {
+            side.node.warpGeometry = SKWarpGeometryGrid(columns: Self.columns, rows: Self.rows, sourcePositions: Self.rest, destinationPositions: Self.rest.map { point in
+                let across = side.from + point.x * Self.strip, inward = 1 - abs(across * 2 - 1), reach = min(1, inward * 2.4)
+                let phase = time * 1.1 + point.y * 7 + (across < 0.5 ? 0 : 1.9)
+                let sway = (sin(phase) + 0.45 * sin(phase * 2.3 + across * 5)) * force * reach
+                return SIMD2(point.x + sway / Self.strip, point.y + cos(phase * 0.8) * force * 0.45 * reach)
+            })
+        }
     }
 
     /// Lights up for a cascade or a reward.
     func pulse(_ strength: CGFloat) {
         guard motionEnabled, let halo else { return }
         gust = min(1, gust + strength)
-        halo.run(.sequence([.group([.fadeAlpha(to: min(0.9, 0.42 + 0.40 * strength), duration: 0.16), .scale(to: 1.10 + 0.08 * strength, duration: 0.22)]),
-                            .group([.fadeAlpha(to: 0.32, duration: 1.1), .scale(to: 1, duration: 1.1)])]), withKey: "pulse")
+        halo.isHidden = false
+        let brightest: CGFloat = min(0.8, 0.22 + 0.50 * strength), widest: CGFloat = 1.10 + 0.08 * strength
+        let swell = SKAction.group([.fadeAlpha(to: brightest, duration: 0.16), .scale(to: widest, duration: 0.22)])
+        let fade = SKAction.group([.fadeOut(withDuration: 1.1), .scale(to: 1, duration: 1.1)])
+        halo.run(.sequence([swell, fade, .hide()]), withKey: "pulse")
         for index in 0..<Int(8 + 10 * strength) {
             let light = lights[index % 3], angle = CGFloat(index) * 2.399, from = CGPoint(x: board.midX + cos(angle) * board.width * 0.46, y: board.midY + sin(angle) * board.width * 0.46)
             let mote = sprite("FXSpark", size: 12 + CGFloat(index % 4) * 5, color: light, alpha: 0.9)
@@ -117,7 +127,7 @@ final class EnchantedBackdropScene: SKScene {
     private func build() {
         stage.removeAllChildren()
         halo = nil
-        garden = nil
+        garden = []
         let far = SKNode(), middle = SKNode(), front = SKNode()
         depths = [(far, 5), (middle, 11), (front, 20)]
         depths.forEach { stage.addChild($0.node) }
@@ -127,51 +137,31 @@ final class EnchantedBackdropScene: SKScene {
         picture.size = CGSize(width: width, height: width * ratio)
         picture.position = CGPoint(x: size.width / 2, y: size.height / 2)
         picture.zPosition = -20
+        // It covers everything, so nothing under it needs blending.
+        picture.blendMode = .replace
         far.addChild(picture)
 
-        let glow = sprite("FXGlow", size: board.width * 1.75, color: UIColor(red: 0.86, green: 0.42, blue: 1, alpha: 1), alpha: 0.32)
+        let glow = sprite("FXGlow", size: board.width * 1.6, color: UIColor(red: 0.86, green: 0.42, blue: 1, alpha: 1), alpha: 0)
         glow.position = CGPoint(x: board.midX, y: board.midY)
         glow.zPosition = -8
+        glow.isHidden = true
         stage.addChild(glow)
         halo = glow
 
         // Leaves and blossoms around the edges, nearer than the realm.
-        let garden = SKSpriteNode(texture: RealmArt.texture(GameArt.garden.rawValue)), cover = max(size.width, size.height / ratio) * 1.10
-        garden.size = CGSize(width: cover, height: cover * ratio)
-        garden.position = picture.position
-        garden.zPosition = -5
-        front.addChild(garden)
-        self.garden = garden
-        garden.subdivisionLevels = 2
-
-        // The board floats in front of the realm and throws a soft shadow on it. The square in the art is 344 of 512.
-        let cast = SKSpriteNode(texture: RealmArt.texture("BoardCast"))
-        cast.size = CGSize(width: board.width * 512 / 344 * 0.90, height: board.width * 512 / 344 * 0.90)
-        cast.position = CGPoint(x: board.midX, y: board.midY - board.width * 0.045)
-        cast.zPosition = -4
-        stage.addChild(cast)
-
-        // Shafts of light from the upper left.
-        for index in 0..<3 {
-            let shaft = SKSpriteNode(texture: RealmArt.texture("LightShaft"))
-            shaft.size = CGSize(width: size.width * (0.46 + 0.14 * CGFloat(index)), height: size.height * 0.95)
-            shaft.anchorPoint = CGPoint(x: 0.5, y: 1)
-            shaft.position = CGPoint(x: size.width * (0.02 + 0.26 * CGFloat(index)), y: size.height * 1.08)
-            shaft.zRotation = 0.30 + 0.07 * CGFloat(index)
-            shaft.color = lights[index]
-            shaft.colorBlendFactor = 1
-            shaft.blendMode = .add
-            shaft.alpha = 0.16
-            shaft.zPosition = -12
-            middle.addChild(shaft)
-            guard motionEnabled else { continue }
-            let period = 6.0 + Double(index) * 1.7
-            shaft.run(.repeatForever(.sequence([.group([.fadeAlpha(to: 0.30, duration: period), .rotate(byAngle: 0.05, duration: period)]),
-                                                .group([.fadeAlpha(to: 0.10, duration: period), .rotate(byAngle: -0.05, duration: period)])])))
+        let cover = max(size.width, size.height / ratio) * 1.10, share = CGFloat(Self.strip)
+        for isLeft in [true, false] {
+            let side = SKSpriteNode(texture: RealmArt.texture((isLeft ? GameArt.gardenLeft : .gardenRight).rawValue))
+            side.size = CGSize(width: cover * share, height: cover * ratio)
+            side.position = CGPoint(x: size.width / 2 + (isLeft ? -1 : 1) * cover * (1 - share) / 2, y: size.height / 2)
+            side.zPosition = -5
+            side.subdivisionLevels = 1
+            front.addChild(side)
+            garden.append((side, isLeft ? 0 : 1 - Self.strip))
         }
 
         // Lights out of focus, larger and slower the nearer they are.
-        for index in 0..<22 {
+        for index in 0..<12 {
             let near = CGFloat((index * 7) % 11) / 10, spot = CGPoint(x: size.width * CGFloat((index * 37) % 100) / 100, y: size.height * CGFloat((index * 61 + 13) % 100) / 100)
             let disc = sprite("BokehDisc", size: 14 + 58 * near * near, color: lights[index % 3], alpha: 0.10 + 0.16 * (1 - near))
             disc.position = spot
@@ -200,7 +190,6 @@ final class EnchantedBackdropScene: SKScene {
         let sway = SKAction.moveBy(x: 7, y: 5, duration: 9)
         sway.timingMode = .easeInEaseOut
         picture.run(.repeatForever(.sequence([sway, sway.reversed()])))
-        glow.run(.repeatForever(.sequence([.scale(to: 1.06, duration: 3.2), .scale(to: 0.97, duration: 3.2)])))
     }
 }
 
@@ -209,11 +198,13 @@ struct EnchantedBackdrop: View {
     let realm: AtlasRealm
     /// The board in the safe area, from the top left.
     let board: CGRect
+    /// True while a page hides it.
+    var isCovered = false
 
     var body: some View {
         GeometryReader { geometry in
             let insets = geometry.safeAreaInsets
-            SpriteView(scene: scene, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(PowerSaving.enabled), options: [.ignoresSiblingOrder])
+            SpriteView(scene: scene, preferredFramesPerSecond: isCovered ? PowerSaving.coveredFrameRate : PowerSaving.backdropFrameRate, options: [.ignoresSiblingOrder])
                 .ignoresSafeArea()
                 .onAppear { place(in: geometry.size, insets) }
                 .onChange(of: realm) { _, _ in place(in: geometry.size, insets) }

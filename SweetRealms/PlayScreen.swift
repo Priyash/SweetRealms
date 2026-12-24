@@ -6,21 +6,28 @@ import UIKit
 /// iPhone from 16 to 18 Pro Max can be checked in a unit test.
 ///
 /// Header, board and dock share the height, with the board in the exact middle between the
-/// other two.
+/// other two. The dock holds the menu and all nine boosters in two rows; none is ever hidden.
 struct PlayLayout: Equatable {
+    /// The header painting's own grid; the file may be any size.
     static let headerArt = CGSize(width: 2_304, height: 735)
-    /// Boosters shown side by side before the row slides.
-    static let boostersAcross = 4
+    static let dockColumns = 5, dockRows = 2
+    /// Room for the Surge meter above the board, and the same below it.
+    static let smallestGap: CGFloat = 26
 
     let width: CGFloat, header: CGFloat, tray: CGFloat, stage: CGFloat
     /// Side of the square that holds the board, its outline and the glow around it.
     let board: CGFloat
+    /// One place in the dock, and the round button in it: never under the touch minimum.
+    let boosterCell: CGFloat, medallion: CGFloat
 
     init(size: CGSize) {
-        let height = max(1, size.height)
+        let height = max(1, size.height), rows = CGFloat(Self.dockRows), below: CGFloat = 10
         width = max(1, size.width)
-        tray = min(140, max(84, height * 0.135))
         header = min(height * 0.17, (width - 10) * Self.headerArt.height / Self.headerArt.width)
+        boosterCell = min(104, (width - GameTheme.edge * 2) / CGFloat(Self.dockColumns))
+        let left = height - header - (width - 8) - Self.smallestGap * 2
+        tray = min((boosterCell - 7 + below) * rows, max((GameTheme.target + below) * rows, left))
+        medallion = max(GameTheme.target, tray / rows - below)
         stage = max(1, height - header - tray)
         board = max(1, min(width - 8, stage - 12))
     }
@@ -30,12 +37,6 @@ struct PlayLayout: Equatable {
     var gap: CGFloat { (stage - board) / 2 }
     /// The board in the safe area, from its top left.
     var boardFrame: CGRect { CGRect(x: (width - board) / 2, y: header + gap, width: board, height: board) }
-
-    /// The menu button is a little smaller than the boosters beside it.
-    var menuSide: CGFloat { max(GameTheme.target, medallion * 0.84) }
-    var boosterCell: CGFloat { min(104, (width - GameTheme.edge * 2) / (CGFloat(Self.boostersAcross) + 0.86)) }
-    /// The medallion: as large as the dock allows, never under the touch minimum.
-    var medallion: CGFloat { min(96, max(GameTheme.target, min(boosterCell - 5, tray - 14))) }
 }
 
 /// Cream and gold: the realm's friend in the ring, the level on its plate, the goals, and the
@@ -51,12 +52,16 @@ struct PlayHeader: View {
     var body: some View {
         let unit = layout.header / PlayLayout.headerArt.height, grid = PageGrid(unit: unit)
         ZStack(alignment: .topLeading) {
-            GameArt.bouquet.image.resizable().scaledToFit().frame(width: 620 * unit, height: 465 * unit)
-                .position(grid.point(190, 104)).accessibilityHidden(true)
-            GameArt.header.image.resizable().themeShadow(GameTheme.panelShadow).shine(over: .header, every: 7).accessibilityHidden(true)
+            ZStack(alignment: .topLeading) {
+                GameArt.bouquet.image.resizable().scaledToFit().frame(width: 620 * unit, height: 465 * unit).position(grid.point(190, 104))
+                GameArt.header.image.resizable().themeShadow(GameTheme.panelShadow)
+            }
+            .flattened(margin: 44)
+            .shine(over: .header, every: 9)
+            .accessibilityHidden(true)
             movesLeft(unit).position(grid.point(2_071, 366))
             Text("Level \(game.level)")
-                .font(GameTheme.figures(128 * unit)).foregroundStyle(.white).shadow(color: GameTheme.plum, radius: 0, y: 6 * unit).shadow(color: GameTheme.night.opacity(0.6), radius: 8 * unit, y: 8 * unit).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                .font(StoryFont.display(138 * unit)).foregroundStyle(.white).shadow(color: GameTheme.plum, radius: 0, y: 6 * unit).shadow(color: GameTheme.night.opacity(0.6), radius: 8 * unit, y: 8 * unit).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 .frame(width: 720 * unit)
                 .position(grid.point(1_187, 134))
             goals(unit)
@@ -90,7 +95,7 @@ struct PlayHeader: View {
     /// The realm's friend looks out of the ring; asking it shows a move.
     private func portrait(_ unit: CGFloat) -> some View {
         Button(action: onHint) {
-            CompanionView(character: .forRealm(realm), mood: mood, moment: moment, canSleep: false)
+            CompanionView(character: .forRealm(realm), mood: mood, moment: moment, canSleep: false, frameRate: PowerSaving.backdropFrameRate)
                 .frame(width: 580 * unit, height: 600 * unit)
                 .allowsHitTesting(false)
                 .mask(alignment: .bottom) {
@@ -125,7 +130,7 @@ struct PlayHeader: View {
 
     private func goal(_ art: String, left: Int, label: String, unit: CGFloat) -> some View {
         VStack(spacing: -6 * unit) {
-            Image(art).resizable().scaledToFit().frame(width: 214 * unit, height: 214 * unit).themeShadow(GameTheme.badgeShadow)
+            Image(art).resizable().scaledToFit().frame(width: 214 * unit, height: 214 * unit).themeShadow(GameTheme.badgeShadow).flattened(margin: 8)
             ZStack {
                 if left == 0 {
                     GameArt.check.image.resizable().scaledToFit().frame(width: 106 * unit, height: 106 * unit).transition(AnyTransition.scale.combined(with: .opacity))
@@ -149,8 +154,9 @@ struct PlayHeader: View {
                 let isLit = index < game.projectedStars
                 (isLit ? GameArt.star : GameArt.starEmpty).image.resizable().scaledToFit()
                     .frame(width: 128 * unit, height: 128 * unit)
-                    .scaleEffect(isLit ? 1.06 : 0.84)
                     .themeShadow(GameTheme.badgeShadow)
+                    .flattened(margin: 8)
+                    .scaleEffect(isLit ? 1.06 : 0.84)
                     .animation(.spring(response: 0.4, dampingFraction: 0.45), value: game.projectedStars)
             }
         }
@@ -171,9 +177,10 @@ struct SurgeMeter: View {
         let share = overdrive ? Double(game.engine.overdriveMovesRemaining) / Double(RareMatchRules.overdriveDuration) : game.surgeProgress
         HStack(spacing: -6) {
             (overdrive ? GameArt.overdrive : GameArt.surge).image.resizable().scaledToFit().frame(width: 32, height: 32)
+                .themeShadow(GameTheme.badgeShadow)
+                .flattened(margin: 8)
                 .scaleEffect(isCelebrating ? 1.2 : 1)
                 .animation(GameTheme.count, value: isCelebrating)
-                .themeShadow(GameTheme.badgeShadow)
                 .zIndex(1)
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
@@ -187,7 +194,7 @@ struct SurgeMeter: View {
                 }
             }
             .frame(height: 15)
-            if overdrive { Text("×\(game.engine.overdriveMultiplier)").inked(22).monospacedDigit().padding(.leading, 12) }
+            if overdrive { Text("×\(game.engine.overdriveMultiplier)").inked(22).monospacedDigit().flattened(margin: 4).padding(.leading, 12) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(overdrive
@@ -197,47 +204,25 @@ struct SurgeMeter: View {
     }
 }
 
-/// The menu and four round boosters above the Home Indicator; the rest are one slide away.
+/// The menu and all nine boosters, two rows of five above the Home Indicator.
 struct BoosterTray: View {
     @ObservedObject var game: GameSession
     let layout: PlayLayout
     let onUse: (Booster) -> Void
     let onPause: () -> Void
-    @State private var beckons = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            Button(action: onPause) {
-                GameArt.menu.image.resizable().scaledToFit().frame(width: layout.menuSide, height: layout.menuSide)
-                    .themeShadow(GameTheme.panelShadow)
-                    .frame(minWidth: GameTheme.target, minHeight: GameTheme.target)
-                    .contentShape(Rectangle())
+        let first = PlayLayout.dockColumns - 1
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                menu.frame(width: layout.boosterCell)
+                ForEach(Booster.allCases.prefix(first)) { button($0).frame(width: layout.boosterCell) }
             }
-            .buttonStyle(StoryPressStyle())
-            .accessibilityLabel("Open game menu")
-            .accessibilityIdentifier("game.menu.open")
-            .frame(width: layout.boosterCell * 0.86)
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(Booster.allCases) { booster in
-                        button(booster).frame(width: layout.boosterCell)
-                    }
-                }
-                .scrollTargetLayout()
-                .frame(height: layout.tray)
+            .frame(maxHeight: .infinity)
+            HStack(spacing: 0) {
+                ForEach(Booster.allCases.dropFirst(first)) { button($0).frame(width: layout.boosterCell) }
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .frame(width: layout.boosterCell * CGFloat(PlayLayout.boostersAcross), height: layout.tray)
-            .overlay(alignment: .trailing) {
-                Image(systemName: "chevron.compact.right")
-                    .font(.system(size: 24, weight: .bold)).foregroundStyle(GameTheme.cream)
-                    .shadow(color: GameTheme.plum, radius: 3)
-                    .offset(x: beckons ? 12 : 8)
-                    .opacity(beckons ? 0.95 : 0.45)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
+            .frame(maxHeight: .infinity)
         }
         .frame(width: layout.width, height: layout.tray)
         .overlay(alignment: .top) {
@@ -252,10 +237,18 @@ struct BoosterTray: View {
             }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: game.selectedBooster)
-        .onAppear {
-            guard !ProcessInfo.processInfo.arguments.contains("--uitesting"), !UIAccessibility.isReduceMotionEnabled else { return }
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { beckons = true }
+    }
+
+    private var menu: some View {
+        Button(action: onPause) {
+            GameArt.menu.image.resizable().scaledToFit().frame(width: layout.medallion, height: layout.medallion)
+                .themeShadow(GameTheme.panelShadow)
+                .flattened()
+                .contentShape(Rectangle())
         }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("Open game menu")
+        .accessibilityIdentifier("game.menu.open")
     }
 
     private func button(_ booster: Booster) -> some View {
@@ -296,8 +289,8 @@ struct BoosterTray: View {
                     .offset(x: -2, y: 5)
                 }
             }
+            .flattened(margin: 30)
             .scaleEffect(selected ? 1.08 : 1)
-            .frame(minWidth: GameTheme.target, minHeight: GameTheme.target)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())

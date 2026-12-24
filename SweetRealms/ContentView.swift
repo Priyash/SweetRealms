@@ -44,8 +44,8 @@ struct ContentView: View {
         GeometryReader { viewport in
             let layout = PlayLayout(size: viewport.size)
             ZStack {
-                if !showingHome { EnchantedBackdrop(scene: backdrop, realm: activeRealm, board: layout.boardFrame) }
-                // Header, board and ledge share the safe area. Nothing scrolls, so every swipe is a move.
+                if !showingHome { EnchantedBackdrop(scene: backdrop, realm: activeRealm, board: layout.boardFrame, isCovered: showingGameMenu || isShowingResult) }
+                // Header, board and dock share the safe area. Nothing scrolls, so every swipe is a move.
                 VStack(spacing: 0) {
                     PlayHeader(game: game, layout: layout, realm: activeRealm, mood: companionMood, moment: companionMoment, onHint: showHint)
                         .overlay(alignment: .bottomLeading) { companionTip }
@@ -135,7 +135,7 @@ struct ContentView: View {
                         .zIndex(12)
                 }
                 if let toast = game.toast {
-                    VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 96) }
+                    VStack { Spacer(); Text(toast).font(.system(.subheadline, design: .rounded).bold()).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, layout.tray + 10) }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .allowsHitTesting(false)
                         .zIndex(30)
@@ -397,6 +397,7 @@ struct ContentView: View {
         GeometryReader { geo in
             ZStack {
                 SpriteView(scene: scene, preferredFramesPerSecond: PowerSaving.boardFrameRate(savesPower), options: [.ignoresSiblingOrder, .allowsTransparency])
+                    .onChange(of: showingHome || showingGameMenu || isShowingResult, initial: true) { _, isCovered in scene.isCovered = isCovered }
                     .frame(width: geo.size.width, height: geo.size.width)
                     // In the UI-test accessibility mode, the transparent SwiftUI
                     // grid owns board interaction; SpriteKit must not swallow taps.

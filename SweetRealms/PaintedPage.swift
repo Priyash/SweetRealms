@@ -8,10 +8,17 @@ enum PowerSaving {
     /// Boards follow the display (120 Hz on Pro iPhones); scenery is calmer.
     static func boardFrameRate(_ saving: Bool) -> Int { saving ? 30 : 120 }
     static func sceneryFrameRate(_ saving: Bool) -> Int { saving ? 30 : 60 }
+    /// Slow scenery behind the board and the friend in the ring.
+    static let backdropFrameRate = 30
+    /// A scene hidden under a page only has to notice when it is shown again.
+    static let coveredFrameRate = 10
 }
 
-/// Lettering used on the painted menus. Both faces are bundled under the Open Font License.
+/// Lettering used on the painted menus. All faces are bundled under the Open Font License.
 enum StoryFont {
+    /// Swash capitals for the level's name and the words a big move earns.
+    static let displayName = "BerkshireSwash-Regular"
+    static func display(_ size: CGFloat) -> Font { .custom(displayName, fixedSize: size) }
     static func title(_ size: CGFloat) -> Font { .custom("BreeSerif-Regular", fixedSize: size) }
     static func label(_ size: CGFloat) -> Font { .custom("AlegreyaSans-ExtraBold", fixedSize: size) }
 }

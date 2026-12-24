@@ -22,8 +22,8 @@ final class PlayLayoutTests: XCTestCase {
             let layout = PlayLayout(size: size)
             XCTAssertEqual(layout.header + layout.stage + layout.tray, size.height, accuracy: 0.01, name)
             XCTAssertTrue((0.12...0.18).contains(layout.header / size.height), "\(name): header \(layout.header / size.height)")
-            XCTAssertTrue((0.12...0.155).contains(layout.tray / size.height), "\(name): dock \(layout.tray / size.height)")
-            XCTAssertTrue((0.64...0.75).contains(layout.stage / size.height), "\(name): stage \(layout.stage / size.height)")
+            XCTAssertTrue((0.17...0.215).contains(layout.tray / size.height), "\(name): dock \(layout.tray / size.height)")
+            XCTAssertTrue((0.60...0.68).contains(layout.stage / size.height), "\(name): stage \(layout.stage / size.height)")
         }
     }
 
@@ -32,7 +32,7 @@ final class PlayLayoutTests: XCTestCase {
             let layout = PlayLayout(size: size)
             XCTAssertEqual(layout.board, size.width - 8, accuracy: 0.01, "\(name) should use the full width")
             XCTAssertEqual(layout.boardFrame.midY, layout.header + layout.stage / 2, accuracy: 0.01, name)
-            XCTAssertGreaterThanOrEqual(layout.gap, name.contains("SE") ? 25 : 36, "\(name): the Surge meter fits between header and board")
+            XCTAssertGreaterThanOrEqual(layout.gap, name.contains("SE") ? PlayLayout.smallestGap - 0.01 : 36, "\(name): the Surge meter fits between header and board")
             XCTAssertLessThanOrEqual(layout.headerWidth, size.width - 8, name)
             // A cell is 1 / 8.96 of the art and must stay easy to hit.
             XCTAssertGreaterThanOrEqual(layout.board / 8.96, 40, name)
@@ -42,12 +42,15 @@ final class PlayLayoutTests: XCTestCase {
     func testDockKeepsComfortableTargets() {
         for (name, size) in phones {
             let layout = PlayLayout(size: size)
-            XCTAssertGreaterThanOrEqual(layout.medallion, 60, name)
-            XCTAssertGreaterThanOrEqual(layout.menuSide, GameTheme.target, name)
+            XCTAssertGreaterThanOrEqual(layout.medallion, name.contains("SE") ? GameTheme.target : 62, name)
             XCTAssertLessThan(layout.medallion, layout.boosterCell, name)
-            XCTAssertLessThanOrEqual(layout.medallion + 8, layout.tray, name)
-            XCTAssertLessThanOrEqual(layout.boosterCell * (CGFloat(PlayLayout.boostersAcross) + 0.86), size.width - GameTheme.edge * 2 + 0.01, "\(name): menu and four boosters fit side by side")
+            XCTAssertLessThanOrEqual((layout.medallion + 8) * CGFloat(PlayLayout.dockRows), layout.tray, name)
+            XCTAssertLessThanOrEqual(layout.boosterCell * CGFloat(PlayLayout.dockColumns), size.width - GameTheme.edge * 2 + 0.01, name)
         }
+    }
+
+    func testMenuAndEveryBoosterHaveAPlace() {
+        XCTAssertEqual(Booster.allCases.count + 1, PlayLayout.dockColumns * PlayLayout.dockRows)
     }
 
     func testLargeWindowsStayInsideTheirBounds() {

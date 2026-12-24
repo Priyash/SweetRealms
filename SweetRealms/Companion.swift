@@ -283,13 +283,15 @@ struct CompanionView: View {
     /// Changes whenever the same mood should play again.
     var moment = 0
     var canSleep = true
+    /// Fixed frame rate for small portraits; nil follows the scenery.
+    var frameRate: Int?
 
     @AppStorage(PowerSaving.key) private var savesPower = false
     @State private var scene = CompanionScene(size: CGSize(width: 120, height: 120))
     @State private var taps = 0
 
     var body: some View {
-        SpriteView(scene: scene, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(savesPower), options: [.allowsTransparency, .ignoresSiblingOrder])
+        SpriteView(scene: scene, preferredFramesPerSecond: frameRate ?? PowerSaving.sceneryFrameRate(savesPower), options: [.allowsTransparency, .ignoresSiblingOrder])
             .contentShape(Rectangle())
             .onTapGesture {
                 taps += 1

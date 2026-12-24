@@ -40,13 +40,6 @@ final class BoardVFX {
         UIColor(red: 0.34, green: 0.78, blue: 1, alpha: 1), UIColor(red: 0.78, green: 0.46, blue: 1, alpha: 1)
     ]
 
-    /// The same colour as light sugar: bright enough to tint mist without turning it to mud.
-    static func candy(_ colour: UIColor) -> UIColor {
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        colour.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        return UIColor(red: 0.42 + red * 0.58, green: 0.42 + green * 0.58, blue: 0.42 + blue * 0.58, alpha: 1)
-    }
-
     var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
     var activeNodeCount: Int { layer.children.count }
 
@@ -209,56 +202,42 @@ final class BoardVFX {
         }
     }
 
-    /// While Overdrive lasts, a jewel turns above each corner of the frame and coloured embers rise.
+    /// Flames of light around the board for as long as Overdrive is active.
     func setOverdriveAura(tier: Int, board: Board) {
         guard tier != auraTier || (tier > 0 && auraLayer.children.isEmpty) else { return }
         auraTier = tier
         auraLayer.removeAllChildren()
         guard tier > 0 else { return }
-        let reach = board.cell * 0.10
-        for (index, corner) in [CGPoint(x: board.rect.minX - reach, y: board.rect.maxY + reach), CGPoint(x: board.rect.maxX + reach, y: board.rect.maxY + reach),
-                                CGPoint(x: board.rect.maxX + reach, y: board.rect.minY - reach), CGPoint(x: board.rect.minX - reach, y: board.rect.minY - reach)].enumerated() {
-            let colour = Self.spectrum[(index * 2 + tier) % 6], light = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
-            light.size = CGSize(width: board.cell * (2.2 + CGFloat(tier) * 0.5), height: board.cell * (2.2 + CGFloat(tier) * 0.5))
-            light.position = corner
-            light.color = colour
-            light.colorBlendFactor = 1
-            light.blendMode = .add
-            light.alpha = 0.55
-            auraLayer.addChild(light)
-            let film = "Turn" + TreasureFilm.gems[(index * 2 + tier) % 6].rawValue, jewel = SKSpriteNode(texture: RealmArt.texture(film + "00"))
-            jewel.size = CGSize(width: board.cell * 0.86, height: board.cell * 0.86)
-            jewel.position = corner
-            jewel.zPosition = 1
-            auraLayer.addChild(jewel)
+        for (index, edge) in [CGPoint(x: board.rect.midX, y: board.rect.minY), CGPoint(x: board.rect.midX, y: board.rect.maxY)].enumerated() {
+            let glow = SKSpriteNode(texture: RealmArt.texture("FXBeam"))
+            glow.size = CGSize(width: board.rect.width * 1.06, height: board.cell * (0.9 + CGFloat(tier) * 0.25))
+            glow.position = edge
+            glow.color = tier >= 3 ? Self.rose : Self.gold
+            glow.colorBlendFactor = 1
+            glow.blendMode = .add
+            glow.alpha = 0.55
+            auraLayer.addChild(glow)
             guard !reduceMotion else { continue }
-            light.run(.repeatForever(.sequence([.fadeAlpha(to: 0.95, duration: 0.42 + Double(index) * 0.03), .fadeAlpha(to: 0.45, duration: 0.42 + Double(index) * 0.03)])))
-            jewel.run(.repeatForever(.customAction(withDuration: 1.25) { node, elapsed in
-                let turn = Double(elapsed) / 1.25, shot = min(TreasureFilm.length - 1, Int(turn * Double(TreasureFilm.length)))
-                (node as? SKSpriteNode)?.texture = RealmArt.texture(film + (shot < 10 ? "0" : "") + "\(shot)")
-                node.position = CGPoint(x: corner.x, y: corner.y + sin(CGFloat(turn) * .pi * 2) * board.cell * 0.07)
-            }))
+            glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.95, duration: 0.30 + Double(index) * 0.05), .fadeAlpha(to: 0.45, duration: 0.38)])))
         }
         guard !reduceMotion else { return }
-        for (index, colour) in [Self.spectrum[0], Self.spectrum[2], Self.spectrum[4]].enumerated() where index < tier + 1 {
-            let embers = SKEmitterNode()
-            embers.particleTexture = RealmArt.texture("FXSpark")
-            embers.particleBirthRate = 7 * CGFloat(tier)
-            embers.particleLifetime = 2.0
-            embers.particlePositionRange = CGVector(dx: board.rect.width * 1.06, dy: 4)
-            embers.position = CGPoint(x: board.rect.midX, y: board.rect.minY)
-            embers.emissionAngle = .pi / 2
-            embers.emissionAngleRange = 0.5
-            embers.particleSpeed = board.cell * 2.4
-            embers.particleSpeedRange = board.cell * 1.6
-            embers.particleScale = 0.17
-            embers.particleScaleRange = 0.12
-            embers.particleAlphaSpeed = -0.48
-            embers.particleColor = colour
-            embers.particleColorBlendFactor = 1
-            embers.particleBlendMode = .add
-            auraLayer.addChild(embers)
-        }
+        let embers = SKEmitterNode()
+        embers.particleTexture = RealmArt.texture("FXSpark")
+        embers.particleBirthRate = 16 * CGFloat(tier)
+        embers.particleLifetime = 1.5
+        embers.particlePositionRange = CGVector(dx: board.rect.width, dy: 4)
+        embers.position = CGPoint(x: board.rect.midX, y: board.rect.minY)
+        embers.emissionAngle = .pi / 2
+        embers.emissionAngleRange = 0.35
+        embers.particleSpeed = board.cell * 2.6
+        embers.particleSpeedRange = board.cell * 1.4
+        embers.particleScale = 0.16
+        embers.particleScaleRange = 0.10
+        embers.particleAlphaSpeed = -0.62
+        embers.particleColor = tier >= 3 ? Self.rose : Self.gold
+        embers.particleColorBlendFactor = 1
+        embers.particleBlendMode = .add
+        auraLayer.addChild(embers)
     }
 
     /// Forces the next `setOverdriveAura` to rebuild after actions were cancelled.

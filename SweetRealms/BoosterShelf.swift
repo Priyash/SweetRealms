@@ -76,12 +76,11 @@ struct BoosterTray: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            shelfRow
-                .frame(width: layout.width, height: layout.tray)
-                .opacity(isOpen ? 0 : 1)
-                .allowsHitTesting(!isOpen)
-                .accessibilityHidden(isOpen)
-            if isOpen {
+            if !isOpen {
+                shelfRow
+                    .frame(width: layout.width, height: layout.tray)
+                    .transition(.opacity)
+            } else {
                 BoosterChestTray(game: game, layout: layout, onPick: take, onClose: close)
                     .offset(y: layout.dip)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

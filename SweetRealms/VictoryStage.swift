@@ -690,6 +690,7 @@ struct VictoryPage: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("+\(game.victoryRewardCoins) COINS")
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityIdentifier("result.reward")
             .position(grid.point(512, 1_236))
         }

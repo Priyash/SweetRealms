@@ -16,6 +16,13 @@ final class GameplaySmokeTests: XCTestCase {
         app.launch()
     }
 
+    /// Says what is on the screen when something cannot be reached, so a failure on a build machine can be understood.
+    private func assertReachable(_ element: XCUIElement, _ name: String, in app: XCUIApplication, line: UInt = #line) {
+        guard !element.isHittable else { return }
+        print("NOT REACHABLE \(name) frame \(element.exists ? "\(element.frame)" : "none")\n\(app.debugDescription)")
+        XCTFail("\(name) must be reachable", line: line)
+    }
+
     private func attachVisualPreview(of app: XCUIApplication, named name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
@@ -64,11 +71,11 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(atlasTitle.waitForExistence(timeout: 10))
         XCTAssertTrue(atlasTitle.isHittable,
                       "Opening the first levels must preserve the Atlas title and navigation context.")
-        XCTAssertTrue(app.staticTexts["EMERALD ENCHANTMENT"].exists,
+        XCTAssertTrue(app.staticTexts["Emerald Enchantment"].exists,
                       "The first realm must use the approved enchanted-forest identity.")
-        XCTAssertTrue(app.staticTexts["CRYSTAL AURORA"].exists,
+        XCTAssertTrue(app.staticTexts["Crystal Aurora"].exists,
                       "The second realm must use the approved floating-crystal identity.")
-        XCTAssertTrue(app.staticTexts["CELESTIAL KINGDOM"].exists,
+        XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists,
                       "The finale realm must use the approved celestial identity.")
         XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.2"].exists,
                       "Crystal Aurora must be visible behind a sealed transition until level 10 is cleared.")
@@ -218,7 +225,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(play.isHittable)
         for id in ["home.companion", "home.powerUps", "home.quests", "home.shop", "home.collection", "home.map", "home.profile", "home.settings",
                    "home.lives", "currency.coins", "home.events", "home.inbox", "home.daily"] {
-            XCTAssertTrue(app.buttons[id].isHittable, "\(id) must be reachable")
+            assertReachable(app.buttons[id], id, in: app)
         }
         attachVisualPreview(of: app, named: "08-home")
         app.buttons["home.events"].tap()
@@ -268,7 +275,8 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@", "Level 2")
         ).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
+        app.buttons["levelStart.play"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 8))
     }
 
     func testVictorySummaryWaitsForTurnAnimationToSettle() {
@@ -330,8 +338,7 @@ final class GameplaySmokeTests: XCTestCase {
         let settingsEntry = app.buttons["Sound & Settings"]
         XCTAssertTrue(settingsEntry.waitForExistence(timeout: 5),
                       "The illustrated game menu must expose Settings as a game action.")
-        XCTAssertTrue(settingsEntry.isHittable,
-                      "Settings must remain independently reachable inside the illustrated menu.")
+        assertReachable(settingsEntry, "Sound & Settings", in: app)
         XCTAssertLessThan(settingsEntry.frame.height, 80,
                           "The Settings hit frame must match the illustrated button.")
         let resumeEntry = app.buttons["Resume"]
@@ -416,8 +423,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(music.waitForExistence(timeout: 8))
         XCTAssertTrue(effects.exists, "Effects must be independently configurable.")
         XCTAssertTrue(ambience.exists, "Realm ambience must have its own independent setting.")
-        XCTAssertTrue(music.isHittable && effects.isHittable && ambience.isHittable,
-                      "Each audio preference must have its own reachable hit target.")
+        for (row, name) in [(music, "Music"), (effects, "Sound Effects"), (ambience, "Realm Ambience")] { assertReachable(row, name, in: app) }
 
         let initialMusicState = music.value as? String
         let initialEffectsState = effects.value as? String
@@ -515,7 +521,7 @@ final class GameplaySmokeTests: XCTestCase {
         app.buttons["booster.chest"].tap()
         XCTAssertTrue(app.buttons["booster.chest.close"].waitForExistence(timeout: 4))
         for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] {
-            XCTAssertTrue(app.buttons["booster.\(booster)"].firstMatch.isHittable, "The chest must show the \(booster) booster.")
+            assertReachable(app.buttons["booster.\(booster)"].firstMatch, "\(booster) in the chest", in: app)
         }
         attachVisualPreview(of: app, named: "03b-booster-chest")
         app.buttons["booster.chest.close"].tap()

@@ -231,6 +231,7 @@ struct ResultPage: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(game.objectiveSummary)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier("result.objective-gap")
         .position(grid.point(600, top + 560))
         Text(hasLives ? "Let's finish this together." : "You are out of lives.")

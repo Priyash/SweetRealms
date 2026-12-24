@@ -62,6 +62,8 @@ struct ContentView: View {
                         .zIndex(1)
                 }
                 .frame(width: viewport.size.width, height: viewport.size.height)
+                // VoiceOver must not wander onto a board that a page is covering.
+                .accessibilityHidden(isPlayCovered)
                 if isShowingResult {
                     ResultPage(game: game, onContinue: continueFromResult, onKeepPlaying: keepPlaying, onReplay: replayFromResult, onMap: openMapFromResult)
                         .id(game.status.rawValue)
@@ -344,6 +346,7 @@ struct ContentView: View {
     }
     #endif
 
+    private var isPlayCovered: Bool { showingHome || showingGameMenu || showingSettings || showingLevelStart || isShowingResult }
     private var activeRealm: AtlasRealm { .containing(level: game.level) }
     private var activeRealmBackgroundAsset: String { "World" + activeRealm.artName }
 

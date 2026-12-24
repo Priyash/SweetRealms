@@ -85,7 +85,7 @@ Measured on level 15 (tuned to 51 %) and level 20 (55 %) with 400 runs each: `Le
 - **Pity:** with three moves left, or when at most four jewels of the goal colour are on the board, that colour falls more often (1.8 and 1.6 times). It changes odds only and never plants a match.
 - **Booster hint:** after two defeats at a wall the shelf lights up a suitable booster. It never touches the board or its random numbers.
 - **Repeatable:** a player's first try uses the level's own seed, later tries a seed worked out from it. The same try always gives the same board.
-- **Stars** follow the moves a typical win leaves over, so three stars are possible on a wall and not free on an easy level.
+- **Stars** come from spare moves or from a high score, both measured on the level itself. See [SCORING_AND_PROGRESSION.md](SCORING_AND_PROGRESSION.md).
 
 ## Changing levels without an update
 

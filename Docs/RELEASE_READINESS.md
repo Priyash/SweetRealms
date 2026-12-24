@@ -1,7 +1,7 @@
 # Sweet Realms — Production Release Readiness
 
 **Assessment date:** 2026-12-24
-**Status:** The code is feature complete. It has never been built by Xcode, so it is not a release candidate yet.
+**Status:** The code is feature complete. It builds in Xcode 27 in Debug and Release form and its tests pass on a simulator. It has not been played on an iPhone yet.
 
 The steps to the App Store are in [AppStore/RELEASE_GUIDE.md](AppStore/RELEASE_GUIDE.md). `python3 Tools/release_check.py` lists what is still missing from the project itself.
 
@@ -9,7 +9,7 @@ The steps to the App Store are in [AppStore/RELEASE_GUIDE.md](AppStore/RELEASE_G
 |---|---|---|
 | Rules and levels | Done | 141 engine tests; every level solved by bots; no human playtest |
 | Board, effects, physics | Done and locked by the owner | 315 turns on 20 levels and 72 pairs of special jewels: screen and rules agree in every cell; 400 random turns without a stuck turn |
-| Screens | Done | Compiled against stand-ins for SwiftUI and SpriteKit; UI tests written but never run |
+| Screens | Done | UI tests open every screen on an iPhone 18 Pro Max simulator |
 | Sound | Done | Pack checked for format, silence, clipping, late starts and clicks; never heard on an iPhone |
 | Purchases | Code done | Verified transactions, one-time delivery, interrupted purchases, refunds, restore. Needs products in App Store Connect and a sandbox test |
 | Ads | Code done, switched off | Needs an AdMob app ID, a rewarded unit and published consent messages |

@@ -16,7 +16,8 @@
 | Screens | Game Menu and Settings are cut from the owner's six-screen board (frame, ribbon, jewels, crystals, switches, icons and buttons) with live text in Bree Serif and Alegreya Sans. Level goals, profile, quests and help share the same frame. Power-Ups, Collection and the home buttons are cut from the owner's boards by `Tools/Assets/realm_plates/library_board.py`. Lose uses the Power-Ups frame |
 | Play screens | Gameplay (`PlayScreen.swift`, `GameTheme.swift`, `EnchantedBackdrop.swift`) follows the layout of the owner's Level 31 picture inside the safe area, with no scrolling: a slim amber-gold top bar (friend in the ring, level plate, goals, stars, moves shield), the Surge meter, the board in the exact middle, and an enchanted wooden shelf (`BoosterShelf.swift`) with the menu, three boosters and a chest. The hammer always lies on the shelf; the other two are picked for the level from its locks, obstacles, goals and what the player owns, and a booster taken from the chest stays at hand. The chest slides out a tray with all nine in two groups (aimed at a jewel, works at once) that never covers the board. Behind it: the realm at dusk and out of focus, a garden that bends on a mesh, and depth layers that shift as the phone tilts. Only the panel behind the jewels changed on the board (`BoardPanel`, same size as the wooden one, which stays in the catalogue as `BoardSurface`). Jewels, blockers, power-ups, effects, physics and rules are unchanged. `PlayLayout` holds every measurement and `PlayLayoutTests` checks them for iPhone 16e to 18 Pro Max. Art scripts: `Tools/Assets/painted_ui.py`, `board_panel.py`, `play_scene.py`, `blender_kit/play_magic.py`, `blender_kit/board_rim.py`. Level Complete (`VictoryStage.swift`) is a physics scene: stars, ribbon, friend, crystals, a burst of filmed 3D gems (`TreasureField.swift`), and coins that fly into the counter. Home has Resume and Start Fresh, Events, Inbox, daily treasure and profile. `RealmDock` is the shared bottom menu |
 | Play screen performance | Backdrop at 30 frames a second with its still light painted in, garden drawn as two strips, all board art decoded before the first move (`RealmArt.warmUp`), shadows flattened (`flattened()`), board at 120 while busy, 60 at rest, 10 when a page hides it. Measured in the stand-in renderer only: the backdrop fills 2.4 screens a frame instead of 6.5 |
-| Levels | Data-driven: 70 measured levels, sawtooth curve, 19 board shapes, simulator and balancer. See `LEVEL_SYSTEM.md` |
+| Levels | Data-driven: 90 measured levels in three journeys, sawtooth curve, 19 board shapes, simulator and balancer. See `LEVEL_SYSTEM.md` |
+| Progression | Star rating by moves or score, best scores, star chests, streaks, seven-day treasure, Game Center, iCloud backup. See `SCORING_AND_PROGRESSION.md` |
 | Sound | Composed in code, played through a 16-voice engine, mixed by tested rules. See `SOUND.md` |
 | App Store | Icon, launch screen, privacy manifest, legal links, StoreKit test products, listing and policy drafts, `Tools/release_check.py`. See `AppStore/RELEASE_GUIDE.md` |
 | Web board | An unfinished experiment, kept on the branch `archive/web-board-experiment`. The product is the iPhone app |
@@ -37,8 +38,7 @@
 
 ## Not verified yet
 
-- **No Xcode build, simulator or device run has happened on this branch.** Run the iOS CI workflow by hand on the branch first.
-- UI tests were updated for the new screens but have not been executed.
+- Built by Xcode 27 on GitHub in Debug, Play and Release form; app tests and UI tests run on an iPhone 18 Pro Max simulator, plain launch on an iPhone 17e simulator. **Not played on a real iPhone yet.**
 - Frame rate and memory on a real iPhone.
 - The realm art sign-off in `Docs/Art/REALM_ART_APPROVAL.json` is still pending; it needs a person.
 

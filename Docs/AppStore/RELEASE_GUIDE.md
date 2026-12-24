@@ -1,29 +1,26 @@
 # From here to the App Store
 
-The code is ready for its first Xcode build. The steps below need your accounts, so only you can do them. Do them in order. Run `python3 Tools/release_check.py` at any time to see what the project itself is still missing.
+The app builds in Xcode 27 on GitHub, in Debug and in App Store form, and its tests pass on an iPhone simulator. The steps below need your accounts, so only you can do them. Do them in order. Run `python3 Tools/release_check.py` at any time to see what the project itself is still missing.
 
-## 1. Build and play it
+## 1. Play it on your iPhone
 
-```bash
-brew install xcodegen
-xcodegen generate
-open SweetRealms.xcodeproj
-```
+Follow [PLAY_ON_YOUR_IPHONE.md](../PLAY_ON_YOUR_IPHONE.md). A free Apple account is enough. Judge look, feel, sound and difficulty before spending money on the rest.
 
-Choose the SweetRealms scheme and an iPhone 16 or later, then Run. The shop works in the simulator through `SweetRealms.storekit`; its prices are examples. Send back any error text: this code has never been through Xcode, so expect a few.
+## 2. Register with Apple
 
-Then play on a real iPhone. Look for dropped frames, heat, sound balance, and how hard the levels feel. Win rates so far come from bots.
+**Before you start:** if your employer has rules about apps you publish in your own name, check them first. Use your personal Mac and your personal Apple account.
 
-## 2. Apple Developer account
-
-1. Join the Apple Developer Program.
-2. Put your team ID in `project.yml` (`DEVELOPMENT_TEAM`), or choose the team in Xcode.
-3. Register the bundle ID `com.priyash.sweetrealms` with In-App Purchase.
-4. In App Store Connect, sign the Paid Apps agreement and fill in tax and bank details. Products do not load without it.
+1. On your iPhone, install the **Apple Developer** app. In India enrolment works only there, not on the website.
+2. Sign in with your personal Apple account. It needs two-factor authentication and your legal name, spelled as on your identity document.
+3. Open Account, Enroll Now, and choose **Individual**. Your legal name will be shown as the seller.
+4. Take the photo of your identity document when asked, accept the agreement, and pay the yearly fee (99 US dollars, shown in rupees).
+5. Wait for the confirmation e-mail. It can take from a day to several weeks; if the app says "Unable to Continue", write to Apple Developer Support.
+6. Put your team ID (developer.apple.com, Account, Membership details) in `project.yml` next to `DEVELOPMENT_TEAM`, run `xcodegen generate`.
+7. In App Store Connect, open Business and complete the Paid Apps agreement with bank and tax details. Shop products do not load without it.
 
 ## 3. App Store Connect
 
-1. Create the app. The name, subtitle, keywords, description and review notes are in [listing.json](listing.json). Check that the name is free.
+1. My Apps, the plus sign, New App: platform iOS, bundle ID `com.priyash.sweetrealms` (Xcode registers it the first time you archive with your team; or add it by hand under Identifiers with Game Center, iCloud and In-App Purchase). Any text works as SKU, for example `sweetrealms-1`. The name, subtitle, keywords, description and review notes are in [listing.json](listing.json). Check that the name is free.
 2. Create the six products with exactly these IDs. You choose the prices.
 
 | Product ID | Type | Name | Gives |
@@ -39,6 +36,22 @@ Put both subscriptions in one group called Royal Pass. Submit the products toget
 
 3. Answer the age rating questions. The game has no violence, gambling, chat or web browsing. It does have in-app purchases.
 4. Export compliance is already answered in the app: it uses only Apple's standard encryption.
+
+### Game Center
+
+Under Services, Game Center, create three leaderboards (integer, high to low) and six achievements with these IDs. Everything works without them; only the boards stay empty.
+
+| Leaderboard ID | Name |
+|---|---|
+| `com.priyash.sweetrealms.stars` | Stars |
+| `com.priyash.sweetrealms.score` | Total best score |
+| `com.priyash.sweetrealms.level` | Levels won |
+
+| Achievement ID | Reached by |
+|---|---|
+| `com.priyash.sweetrealms.first.win` | Winning level 1 |
+| `com.priyash.sweetrealms.emerald`, `.crystal`, `.celestial` | Winning 10, 20 and 30 levels |
+| `com.priyash.sweetrealms.stars.30`, `.stars.90` | 30 and 90 stars |
 
 ## 4. Privacy
 

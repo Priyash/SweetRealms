@@ -14,7 +14,7 @@ import struct
 CATALOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "SweetRealms", "Assets.xcassets")
 PAINTED = {"Board", "World", "Menu", "Game", "Shop", "Play", "Pages", "Storybook"}
 # Fine gold edges and lettering plates: measured below 42 dB when compressed, so they stay as painted.
-CRISP = {"PageRibbon", "StoryButtonPurple", "ButtonLeaf", "StoryDock", "RibbonBand", "ShopBanner", "ShopBigChest", "ScorePlaque", "ShopHeroCard", "LevelCard",
+CRISP = {"PageRibbon", "StoryButtonPurple", "ButtonLeaf", "StoryDock", "RibbonBand", "ShopBanner", "ShopBigChest", "StoryLogo", "NavCollection", "NavQuests", "NavRewards", "WorldEmeraldLand", "ScorePlaque", "ShopHeroCard", "LevelCard",
          "BoosterTray", "MagicHeader", "PageParchment", "ShopStall", "WorldCelestialLand", "BoosterShelf", "WinNext", "WorldCrystalLand"}
 SMALLEST = 250_000  # pixels; anything smaller saves too little to matter
 

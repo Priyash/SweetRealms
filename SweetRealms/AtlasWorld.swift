@@ -28,13 +28,34 @@ enum AtlasRealm: Int, CaseIterable {
 
     var levels: ClosedRange<Int> { (rawValue * 10 - 9)...(rawValue * 10) }
 
+    /// The road leads through the three realms again and again, each time with new levels.
     static func containing(level: Int) -> AtlasRealm {
-        switch level {
+        switch Journey.place(of: level) {
         case ...10: return .emerald
         case 11...20: return .crystal
         default: return .celestial
         }
     }
+}
+
+/// One walk along the whole road: thirty levels through three realms.
+struct Journey: Equatable {
+    static let length = 30
+    /// 0 for the first walk.
+    let index: Int
+
+    init(index: Int) { self.index = max(0, index) }
+    init(level: Int) { index = max(0, level - 1) / Self.length }
+
+    /// Where a level stands on the road, from 1 to 30.
+    static func place(of level: Int) -> Int { max(0, level - 1) % length + 1 }
+
+    var levels: ClosedRange<Int> { index * Self.length + 1 ... (index + 1) * Self.length }
+    var title: String { ["First Light", "Moonlight", "Starfall"].indices.contains(index) ? ["First Light", "Moonlight", "Starfall"][index] : "Journey \(index + 1)" }
+
+    /// How far a player has come on this walk: 0 before it, 30 when all of it is open.
+    func reached(by highest: Int) -> Int { min(Self.length, max(0, highest - levels.lowerBound + 1)) }
+    func stars(in all: [Int: Int]) -> [Int: Int] { Dictionary(uniqueKeysWithValues: all.filter { levels.contains($0.key) }.map { (Self.place(of: $0.key), $0.value) }) }
 }
 
 struct AtlasRealmGeometry {

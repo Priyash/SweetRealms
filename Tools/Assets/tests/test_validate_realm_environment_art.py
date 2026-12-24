@@ -27,7 +27,7 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
             content = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view_box}"><path d="M0 0L2 2"/></svg>'
             if override and plane in override:
                 content = override[plane]
-            target = self.root / "SweetRealms/Assets.xcassets/Realms" / f"{name}.imageset" / f"{name}.svg"
+            target = self.root / "Art/Retired/Realms" / f"{name}.imageset" / f"{name}.svg"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
 
@@ -47,7 +47,7 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
 
     def test_plane_viewboxes_must_align(self) -> None:
         self.write_pack("AtlasEmerald")
-        target = self.root / "SweetRealms/Assets.xcassets/Realms/AtlasEmeraldMid.imageset/AtlasEmeraldMid.svg"
+        target = self.root / "Art/Retired/Realms/AtlasEmeraldMid.imageset/AtlasEmeraldMid.svg"
         target.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 2048"/>', encoding="utf-8")
         failures, _, _ = validator.check_realm(self.root, "AtlasEmerald")
         self.assertIn("planes do not share the same viewBox; compositing alignment is unsafe", failures)
@@ -61,7 +61,7 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
 
     def test_missing_plane_is_rejected(self) -> None:
         self.write_pack("AtlasEmerald")
-        target = self.root / "SweetRealms/Assets.xcassets/Realms/AtlasEmeraldAtmosphere.imageset/AtlasEmeraldAtmosphere.svg"
+        target = self.root / "Art/Retired/Realms/AtlasEmeraldAtmosphere.imageset/AtlasEmeraldAtmosphere.svg"
         target.unlink()
         failures, _, _ = validator.check_realm(self.root, "AtlasEmerald")
         self.assertTrue(any("AtlasEmeraldAtmosphere: missing SVG source" in failure for failure in failures))

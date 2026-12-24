@@ -20,7 +20,7 @@ public enum DifficultyCurve {
     public static let chapterLength = 10
     public static let campaignLength = 30
     /// Levels that ship measured and balanced. Later ones are new versions of the last thirty of these.
-    public static let tunedLength = 70
+    public static let tunedLength = 90
 
     private static let firstChapter: [LevelRole] = [.tutorial, .warmUp, .tutorial, .standard, .standard, .gatekeeper, .relief, .tutorial, .standard, .boss]
     private static let laterChapter: [LevelRole] = [.relief, .tutorial, .standard, .standard, .gatekeeper, .relief, .tutorial, .standard, .standard, .boss]

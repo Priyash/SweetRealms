@@ -32,7 +32,7 @@ Then play on a real iPhone. Look for dropped frames, heat, sound balance, and ho
 | `com.priyash.sweetrealms.coins.medium` | Consumable | Gem Chest | 1,400 coins |
 | `com.priyash.sweetrealms.coins.large` | Consumable | Royal Chest | 3,500 coins |
 | `com.priyash.sweetrealms.lives.pack` | Consumable | Life Elixir | 5 lives |
-| `com.priyash.sweetrealms.premium.monthly` | Subscription, 1 month | Royal Pass Monthly | 8 lives, 100 coins a day |
+| `com.priyash.sweetrealms.premium.monthly` | Subscription, 1 month | Royal Pass Monthly | 8 lives, double daily coins |
 | `com.priyash.sweetrealms.premium.yearly` | Subscription, 1 year | Royal Pass Yearly | The same |
 
 Put both subscriptions in one group called Royal Pass. Submit the products together with the first version of the app.

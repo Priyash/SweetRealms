@@ -48,6 +48,8 @@ struct CampaignMapView: View {
     @AppStorage(PowerSaving.key) private var savesPower = false
     @AppStorage("sr.atlas.lastSeenUnlocked") private var lastSeenUnlocked = 1
     @State private var activeDockSheet: AtlasDockDestination?
+    /// The walk on show; nil follows the player.
+    @State private var chosenJourney: Journey?
     @State private var enteredRealm: AtlasRealm?
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
@@ -94,6 +96,10 @@ struct CampaignMapView: View {
                     .defaultScrollAnchor(.bottom)
                     .accessibilityIdentifier("campaign.map.scroll")
                     .onAppear { focusCurrentLevel(proxy, animated: false) }
+                    .onChange(of: chosenJourney) { _, _ in
+                        showJourney()
+                        focusCurrentLevel(proxy, animated: false)
+                    }
                     .overlay(alignment: .bottom) {
                         VStack(spacing: 4) {
                             if let edge = currentLevelIs {
@@ -102,7 +108,7 @@ struct CampaignMapView: View {
                                     .padding(.trailing, 6)
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
                             }
-                            if beyondTheAtlas { beyondButton }
+                            journeyPicker
                             playButton
                             RealmDock(
                                 prefix: "atlas.dock",
@@ -172,15 +178,24 @@ struct CampaignMapView: View {
             GameAudioManager.shared.play(.restoration)
             GameHaptics.impact(.heavy)
         }
-        let unlocked = min(30, game.highestUnlockedLevel)
-        let isNew = unlocked > lastSeenUnlocked && unlocked == min(30, game.level)
-        scene.configure(AtlasProgress(currentLevel: min(30, game.level), highestUnlocked: unlocked, stars: game.levelStars),
-                        celebrating: isNew ? unlocked : nil)
-        lastSeenUnlocked = unlocked
+        let isNew = game.highestUnlockedLevel > lastSeenUnlocked && game.highestUnlockedLevel == game.level
+        showJourney(celebrating: isNew && Journey.place(of: game.level) > 1 ? Journey.place(of: game.level) : nil)
+        lastSeenUnlocked = max(lastSeenUnlocked, game.highestUnlockedLevel)
+    }
+
+    private var journey: Journey { chosenJourney ?? Journey(level: game.level) }
+    private var furthest: Journey { Journey(level: game.highestUnlockedLevel) }
+    /// The player's place on the walk on show, or its first level when they are elsewhere.
+    private var place: Int { journey == Journey(level: game.level) ? Journey.place(of: game.level) : 1 }
+
+    private func showJourney(celebrating place: Int? = nil) {
+        scene.configure(AtlasProgress(currentLevel: journey == Journey(level: game.level) ? self.place : 0, highestUnlocked: journey.reached(by: game.highestUnlockedLevel),
+                                      stars: journey.stars(in: game.levelStars), firstNumber: journey.levels.lowerBound),
+                        celebrating: place)
     }
 
     private func trackCurrentLevel(contentTop: CGFloat, scale: CGFloat, viewport: CGFloat) {
-        let y = contentTop + (AtlasWorld.height - AtlasWorld.position(of: min(30, game.level)).y) * scale
+        let y = contentTop + (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
         let edge: VerticalEdge? = y < 110 ? .top : (y > viewport - 150 ? .bottom : nil)
         guard edge != currentLevelIs else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.38, dampingFraction: 0.6)) { currentLevelIs = edge }
@@ -194,7 +209,7 @@ struct CampaignMapView: View {
         } label: {
             ZStack {
                 Image("NodeCurrent").resizable().scaledToFit().frame(width: 70)
-                Text("\(min(30, game.level))").storyLettering(20).offset(y: -5)
+                Text("\(journey.levels.lowerBound + place - 1)").storyLettering(20).offset(y: -5)
                 Image(systemName: edge == .top ? "chevron.up" : "chevron.down")
                     .font(.system(size: 15, weight: .black))
                     .foregroundStyle(StoryPalette.gold)
@@ -206,14 +221,13 @@ struct CampaignMapView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("Jump to current level \(min(30, game.level))")
+        .accessibilityLabel("Jump to level \(journey.levels.lowerBound + place - 1)")
         .accessibilityIdentifier("atlas.jumpToCurrent")
     }
 
     private func focusCurrentLevel(_ proxy: ScrollViewProxy, animated: Bool) {
-        let level = min(game.level, 30)
-        let target = "campaign.level.\(level)"
-        let anchor: UnitPoint = level <= 2 ? .bottom : .center
+        let target = "campaign.level.\(journey.levels.lowerBound + place - 1)"
+        let anchor: UnitPoint = place <= 2 ? .bottom : .center
         DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0 : 0.05)) {
             if animated {
                 withAnimation(.spring(response: 0.75, dampingFraction: 0.86)) { proxy.scrollTo(target, anchor: anchor) }
@@ -227,20 +241,20 @@ struct CampaignMapView: View {
 
     private func journeyControls(scale: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            ForEach(1...30, id: \.self) { level in
-                levelButton(level, scale: scale)
+            ForEach(1...Journey.length, id: \.self) { place in
+                levelButton(journey.levels.lowerBound + place - 1, at: place, scale: scale)
             }
             ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
                 if let geometry = AtlasWorld.realms[realm] {
                     RealmPlaque(realm: realm,
-                                restored: RealmLandmarkMilestone.milestones(for: realm).filter { $0.level <= game.completedCampaignLevels }.count,
-                                isUnlocked: game.highestUnlockedLevel >= realm.levels.lowerBound)
+                                restored: RealmLandmarkMilestone.milestones(for: realm).filter { $0.level < journey.reached(by: game.highestUnlockedLevel) || game.highestUnlockedLevel > journey.levels.upperBound }.count,
+                                isUnlocked: journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound, first: journey.levels.lowerBound)
                         .position(screenPoint(geometry.plaque, scale: scale))
                 }
             }
             ForEach([2, 3], id: \.self) { destination in
                 if let gate = AtlasWorld.gates[destination], let realm = AtlasRealm(rawValue: destination) {
-                    RealmGateBadge(realm: realm, isUnlocked: game.highestUnlockedLevel >= realm.levels.lowerBound)
+                    RealmGateBadge(realm: realm, isUnlocked: journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound)
                         .position(screenPoint(gate, scale: scale))
                 }
             }
@@ -252,17 +266,17 @@ struct CampaignMapView: View {
         CGPoint(x: point.x * scale, y: (AtlasWorld.height - point.y) * scale)
     }
 
-    private func levelButton(_ level: Int, scale: CGFloat) -> some View {
+    private func levelButton(_ level: Int, at place: Int, scale: CGFloat) -> some View {
         let definition = LevelDesign.definition(for: level)
         let unlocked = level <= game.highestUnlockedLevel
         let current = level == game.level
-        let side = max(46, AtlasWorld.nodeSize(of: level) * scale)
+        let side = max(46, AtlasWorld.nodeSize(of: place) * scale)
         let stars = game.stars(for: level)
         let details = (current ? ", current level" : "") + (stars > 0 ? ", \(stars) stars" : "")
         return Button {
             GameAudioManager.shared.play(.levelSelect)
             GameHaptics.impact(.medium)
-            scene.acknowledgeSelection(of: level)
+            scene.acknowledgeSelection(of: place)
             DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.22)) { onSelectLevel(level) }
         } label: {
             Color.clear.frame(width: side, height: side).contentShape(Circle())
@@ -272,7 +286,7 @@ struct CampaignMapView: View {
         .accessibilityLabel(unlocked ? "Level \(level), \(definition.name)\(details)" : "Level \(level), locked")
         .accessibilityIdentifier("campaign.level.\(level)")
         .id("campaign.level.\(level)")
-        .position(screenPoint(AtlasWorld.position(of: level), scale: scale))
+        .position(screenPoint(AtlasWorld.position(of: place), scale: scale))
     }
 
     // MARK: Heads-up display
@@ -287,8 +301,8 @@ struct CampaignMapView: View {
                 Button(action: onOpenShop) { StoryCurrencyPill(icon: "CurrencyCoin", value: "\(game.coins)", showsPlus: true) }
                     .buttonStyle(StoryPressStyle())
                     .accessibilityLabel("\(game.coins) coins. Open shop")
-                StoryCurrencyPill(icon: "NodeStar", value: "\(game.totalCampaignStars)/90")
-                    .accessibilityLabel("\(game.totalCampaignStars) of 90 stars")
+                StoryCurrencyPill(icon: "NodeStar", value: "\(journeyStars)/90")
+                    .accessibilityLabel("\(journeyStars) of 90 stars")
             }
             HStack(alignment: .top) {
                 Text("THE REALM ATLAS")
@@ -321,22 +335,34 @@ struct CampaignMapView: View {
         }
     }
 
-    /// The painted road ends at level 30, but the levels go on. Someone who came back to replay
-    /// an earlier one needs a way to return to the furthest they have reached.
-    private var beyondTheAtlas: Bool { game.highestUnlockedLevel > 30 && game.level != game.highestUnlockedLevel }
+    private var journeyStars: Int { journey.stars(in: game.levelStars).values.reduce(0, +) }
 
-    private var beyondButton: some View {
-        Button {
-            GameAudioManager.shared.play(.levelLaunch)
-            onSelectLevel(game.highestUnlockedLevel)
-        } label: {
-            Text("Return to level \(game.highestUnlockedLevel)").storyLettering(14)
-                .padding(.horizontal, 22).frame(height: 44)
-                .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
-                .contentShape(Capsule())
+    /// From the second walk on, the player can look back at the earlier ones.
+    @ViewBuilder private var journeyPicker: some View {
+        if furthest.index > 0 {
+            HStack(spacing: 4) {
+                step("chevron.left", to: journey.index - 1, label: "Earlier journey")
+                VStack(spacing: -1) {
+                    Text(journey.title).storyLettering(14).lineLimit(1)
+                    Text("Levels \(journey.levels.lowerBound)–\(journey.levels.upperBound)").font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(0.9))
+                }
+                .frame(width: 112)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("atlas.journey")
+                step("chevron.right", to: journey.index + 1, label: "Later journey")
+            }
+            .frame(height: 44)
+            .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
         }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityIdentifier("atlas.beyond")
+    }
+
+    private func step(_ symbol: String, to index: Int, label: String) -> some View {
+        let isOpen = (0...furthest.index).contains(index)
+        return Button { chosenJourney = Journey(index: index) } label: {
+            Image(systemName: symbol).font(.system(size: 16, weight: .black)).foregroundStyle(StoryPalette.gold).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle()).disabled(!isOpen).opacity(isOpen ? 1 : 0.25)
+        .accessibilityLabel(label)
     }
 
     private var playButton: some View {
@@ -374,6 +400,7 @@ private struct RealmPlaque: View {
     let realm: AtlasRealm
     let restored: Int
     let isUnlocked: Bool
+    var first = 1
 
     var body: some View {
         VStack(spacing: 2) {
@@ -381,7 +408,7 @@ private struct RealmPlaque: View {
                 .storyLettering(13)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Levels \(realm.levels.lowerBound)–\(realm.levels.upperBound)")
+            Text("Levels \(first + realm.levels.lowerBound - 1)–\(first + realm.levels.upperBound - 1)")
                 .font(.system(size: 10, weight: .heavy, design: .rounded))
                 .foregroundStyle(StoryPalette.accent(for: realm))
             HStack(spacing: 3) {

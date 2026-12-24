@@ -13,7 +13,7 @@ final class SoundDesignTests: XCTestCase {
         XCTAssertEqual(SoundDesign.track(forLevel: 10), "emerald_theme")
         XCTAssertEqual(SoundDesign.track(forLevel: 11), "crystal_theme")
         XCTAssertEqual(SoundDesign.track(forLevel: 21), "celestial_theme")
-        XCTAssertEqual(SoundDesign.track(forLevel: 400), "celestial_theme")
+        XCTAssertEqual(SoundDesign.track(forLevel: 31), "emerald_theme", "The second journey starts in the first realm.")
         XCTAssertEqual(SoundDesign.ambience(forTrack: "crystal_theme"), "crystal_ambience")
         XCTAssertEqual(SoundDesign.ambience(forTrack: SoundDesign.homeTrack), "atlas_ambience")
     }

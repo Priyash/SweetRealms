@@ -37,7 +37,7 @@ struct ContentView: View {
     @State private var showingTutorial = false
     @AppStorage(PowerSaving.key) private var savesPower = false
     @State private var showingHome = !ProcessInfo.processInfo.arguments.contains("--uitesting") ||
-        !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--uitesting-home", "--uitesting-campaign-progress"])
+        !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--uitesting-home", "--uitesting-campaign-progress", "--uitesting-second-journey"])
     @State private var settingsOpenedFromHome = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
     @State private var backdrop = EnchantedBackdropScene(size: CGSize(width: 393, height: 852))
@@ -253,6 +253,9 @@ struct ContentView: View {
                 let testArguments = ProcessInfo.processInfo.arguments
                 if testArguments.contains("--uitesting-campaign-progress") {
                     game.configureCampaignProgressForUITesting()
+                }
+                if testArguments.contains("--uitesting-second-journey") {
+                    game.absorb(PlayerBackup(highestLevel: 34, stars: Dictionary(uniqueKeysWithValues: (1...33).map { ($0, 2) })))
                 }
                 if testArguments.contains("--uitesting-trigger-turn") {
                     game.configurePlayableTurnForUITesting(levelNumber: 1)
@@ -590,7 +593,7 @@ struct ContentView: View {
         if game.status == .won {
             game.nextLevel()
             // The atlas lights the road and flies Spark to the new level.
-            if game.level <= 30, !ProcessInfo.processInfo.arguments.contains("--uitesting") { showingCampaignMap = true } else { showingLevelStart = true }
+            if !ProcessInfo.processInfo.arguments.contains("--uitesting") { showingCampaignMap = true } else { showingLevelStart = true }
         } else if game.lives > 0 {
             game.retry()
             game.coachLevelStart()

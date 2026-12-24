@@ -150,8 +150,15 @@ enum LevelNames {
     private static let campaign = [
         "Crystal Grove", "Frostspire", "Ember Peaks", "Moonberry Gardens", "Whispering Falls", "Glacier Gate", "Cinder Crossing", "Starlit Orchard", "Crystal Catacombs", "Aurora Bridge",
         "Dragon's Anvil", "Silvermoon Lake", "Thornwood Maze", "Frost King's Hall", "Magmaheart Forge", "Moonfall Observatory", "Sunken Reliquary", "Winterglass Keep", "Ashen Dragonpass", "Dreamweaver Glade",
-        "Prism Caverns", "Northstar Summit", "Phoenix Caldera", "Eclipse Sanctuary", "Royal Vault", "Glacial Crown", "Inferno Throne", "Celestial Conservatory", "Heart of the Kingdom", "The Enchanted Crown"
+        "Prism Caverns", "Northstar Summit", "Phoenix Caldera", "Eclipse Sanctuary", "Royal Vault", "Glacial Crown", "Inferno Throne", "Celestial Conservatory", "Heart of the Kingdom", "The Enchanted Crown",
+        "Moonlit Clover", "Lanternwood", "Dewdrop Hollow", "Firefly Ferry", "The Mossy Stair", "Nightbloom Gate", "Owlfeather Rest", "Willow Lantern", "Bramble Court", "Heartroot Hall",
+        "Opal Shallows", "Echoing Geode", "Silver Icefall", "Aurora Loom", "The Mirror Stair", "Snowglass Garden", "Comet Harbour", "Frozen Carillon", "Sapphire Vault", "Palace of Echoes",
+        "Cloud Orchard", "Sunbell Terrace", "Halo Crossing", "Featherlight Isles", "The Gilded Orrery", "Starwoven Bridge", "Evening Temple", "Skylark Steps", "Dawn Conservatory", "Crown of Moonlight",
+        "Starfall Meadow", "Petalwind Rise", "Golden Thicket", "Honeybee Hamlet", "The Singing Roots", "Foxglove Fair", "Rainleaf Pavilion", "Sunpatch Mill", "Amber Undergrowth", "The Elder Tree",
+        "Glimmer Quarry", "Prismatic Falls", "Frostlace Bridge", "The Blue Cathedral", "Shiver Lagoon", "Crystal Menagerie", "Polar Lantern", "Hall of Facets", "Diamond Drift", "The Aurora Throne",
+        "Meteor Garden", "Nimbus Market", "Skyglass Tower", "The Winged Library", "Sunrise Causeway", "Constellation Court", "Cloudpiercer", "The Star Foundry", "Gate of Seven Lights", "The Eternal Crown"
     ]
-    static func name(of level: Int) -> String { level <= campaign.count ? campaign[max(1, level) - 1] : "Endless Crown \(level)" }
-    static func region(of chapter: Int) -> String { chapter <= 3 ? ["EMERALD ENCHANTMENT", "CRYSTAL AURORA", "CELESTIAL KINGDOM"][max(1, chapter) - 1] : "THE CROWN LANDS" }
+    static func name(of level: Int) -> String { campaign[(max(1, level) - 1) % campaign.count] }
+/// The road leads through the three realms again and again.
+    static func region(of chapter: Int) -> String { ["EMERALD ENCHANTMENT", "CRYSTAL AURORA", "CELESTIAL KINGDOM"][(max(1, chapter) - 1) % 3] }
 }

@@ -31,6 +31,12 @@ final class GameSession: ObservableObject {
     /// One line for the win screen: a new best, or what one star more would have taken.
     @Published private(set) var victoryNote: String?
     private var movesUsed = 0
+    @Published private(set) var dailyTreasures = 0
+    /// Levels won in a row, first wins only.
+    @Published private(set) var winStreak = 0
+    /// Power-ups that the streak left on this board.
+    private(set) var streakGifts: [StartHelper] = []
+    @Published private var starChestsOpened = 0
     /// Extra moves granted on this attempt after repeated defeats.
     @Published private(set) var assistMoves = 0
     @Published private(set) var lastTurn: TurnResult?
@@ -68,6 +74,9 @@ final class GameSession: ObservableObject {
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
     private static let levelStarsKey = "sr.levelStars.v1"
     private static let levelBestsKey = "sr.levelBests.v1"
+    private static let dailyTreasuresKey = "sr.dailyTreasures.v1"
+    private static let winStreakKey = "sr.winStreak.v1"
+    private static let starChestsKey = "sr.starChests.v1"
     private static let lastRewardKey = "sr.lastReward.v1"
     private static let boosterStockKey = "sr.boosterStock.v1"
     private static let discoveriesKey = "sr.discoveries.v1"
@@ -75,7 +84,6 @@ final class GameSession: ObservableObject {
     private static let helpersKey = "sr.startHelpers.v1"
     static let continueMoves = 5
     static let crateMoves = 5
-    private static let chapterFinaleLevels: Set<Int> = [10, 20, 30]
     static let restorationMilestones: [Int: String] = [
         3: "Heartflowers bloom", 5: "Crystal bridge restored",
         7: "Village lanterns awaken", 10: "Heart-tree castle awakens",
@@ -130,6 +138,9 @@ final class GameSession: ObservableObject {
         locksRemaining = engine.locks.count
         assistMoves = max(0, moves - levelDefinition.moves)
         movesUsed = restored.map { max(0, $0.movesUsed ?? (levelDefinition.moves - $0.moves)) } ?? 0
+        dailyTreasures = max(0, defaults.integer(forKey: Self.dailyTreasuresKey))
+        winStreak = max(0, defaults.integer(forKey: Self.winStreakKey))
+        starChestsOpened = max(0, defaults.integer(forKey: Self.starChestsKey))
         levelBests = Self.readNumbers(Self.levelBestsKey, from: defaults)
         if let coins = defaults.object(forKey: Self.lastRewardKey) as? Int { victoryRewardCoins = coins }
         for (name, count) in defaults.dictionary(forKey: Self.boosterStockKey) ?? [:] {
@@ -190,7 +201,9 @@ final class GameSession: ObservableObject {
     }
     var maxLives: Int { isPremium ? 8 : 5 }
     /// The Royal Pass doubles the daily treasure.
-    var dailyRewardCoins: Int { isPremium ? 100 : 50 }
+    var dailyRewardCoins: Int { DailyTreasure.coins(collected: dailyTreasures, doubled: isPremium) }
+    /// 1 to 7. A missed day changes nothing.
+    var dailyTreasureDay: Int { DailyTreasure.day(collected: dailyTreasures) }
     /// True when a board is waiting mid-level.
     var hasLevelInProgress: Bool { status == .playing && (score > 0 || restartCostsLife) }
     var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey }
@@ -526,7 +539,7 @@ final class GameSession: ObservableObject {
             blockersRemaining = 0
             locksRemaining = 0
             lastVictoryStars = 3
-            victoryRewardCoins = VictoryReward.coins(earned: 3, before: 0, isFirstWin: true, isFinale: Self.chapterFinaleLevels.contains(level))
+            victoryRewardCoins = VictoryReward.coins(earned: 3, before: 0, isFirstWin: true, isFinale: level % DifficultyCurve.chapterLength == 0)
             status = .won
         case .lost:
             moves = 0
@@ -540,6 +553,7 @@ final class GameSession: ObservableObject {
     }
 
     func configureCampaignProgressForUITesting() {
+        addCoins(5_000)
         highestUnlockedLevel = 11
         defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
         for levelNumber in 1...10 { levelStars[levelNumber] = levelNumber == 1 ? 3 : 2 }
@@ -585,10 +599,16 @@ final class GameSession: ObservableObject {
 
     func claimDailyReward() {
         guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
-        let coins = dailyRewardCoins
+        let coins = dailyRewardCoins, day = dailyTreasureDay, extra = DailyTreasure.booster(collected: dailyTreasures)
         defaults.set(todayKey, forKey: "sr.dailyRewardDate")
+        dailyTreasures += 1
+        defaults.set(dailyTreasures, forKey: Self.dailyTreasuresKey)
+        if let extra {
+            boosterStock[extra] = min(99, stock(of: extra) + Booster.packSize)
+            persistBoosterStock()
+        }
         addCoins(coins)
-        toast = "Daily treasure claimed! +\(coins) coins"
+        toast = "Day \(day): +\(coins) coins" + (extra.map { " and \(Booster.packSize) \($0.title)" } ?? "")
     }
 
     private func apply(_ result: TurnResult) {
@@ -662,6 +682,7 @@ final class GameSession: ObservableObject {
             status = .lost
             lives = max(0, lives - 1)
             defaults.set([level, lossStreak(on: level) + 1], forKey: Self.lossStreakKey)
+            if (levelStars[level] ?? 0) == 0 { keepStreak(WinStreak.afterLoss(winStreak)) }
             recordAttempt()
             if lives == maxLives - 1 { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
             persistWalletState()
@@ -697,6 +718,7 @@ final class GameSession: ObservableObject {
         assistMoves = FairPlay.bonusMoves(afterLosses: losses)
         moves = definition.moves + assistMoves
         if FairPlay.startsWithHeartlight(afterLosses: losses) { engine.grantHeartlight() }
+        plantStreakGifts()
         collectedCount = 0
         blockersRemaining = definition.blockers.count
         locksRemaining = engine.locks.count
@@ -803,7 +825,7 @@ final class GameSession: ObservableObject {
 
     var claimableEventCount: Int { events.filter { $0.isComplete && !$0.claimed }.count }
     /// Everything waiting to be collected, for the badges on Home and Profile.
-    var waitingRewardCount: Int { claimableEventCount + claimableChallengeCount + (canClaimDailyReward ? 1 : 0) }
+    var waitingRewardCount: Int { claimableEventCount + claimableChallengeCount + starChestsWaiting + (canClaimDailyReward ? 1 : 0) }
 
     private func award(_ event: RealmEvent) {
         addCoins(event.kind.rewardCoins)
@@ -842,6 +864,8 @@ final class GameSession: ObservableObject {
         guard status == .playing else { return }
         if assistMoves > 0 {
             coachTip = CoachTip(id: "assist", text: "I found \(assistMoves) extra moves for you. Let's get it this time!")
+        } else if !streakGifts.isEmpty, movesUsed == 0 {
+            coachTip = CoachTip(id: "streak", text: "\(winStreak) wins in a row! I left you \(streakGifts.count == 1 ? "a gift" : "\(streakGifts.count) gifts") on the board.", art: streakGifts.last?.artName)
         } else if let kind = definition.featuredBlocker {
             offer(CoachTip(id: "blocker.\(kind.rawValue)", text: "\(kind.displayName): \(kind.rule)", art: kind.artName))
         } else if let lock = definition.featuredLock {
@@ -901,14 +925,55 @@ final class GameSession: ObservableObject {
         let earned = projectedStars, before = levelStars[level] ?? 0
         lastVictoryStars = earned
         victoryNote = Self.note(for: definition.config.starRule.missing(movesUsed: movesUsed, of: definition.moves, score: score), stars: earned, budget: definition.moves)
+        if before == 0 { keepStreak(winStreak + 1) }
         pay(for: earned, before: before)
         levelStars[level] = max(before, earned)
         persistLevelStars()
         recordBest()
+        if victoryNote == nil { victoryNote = nextJoy }
+    }
+
+    /// What is worth looking forward to, once this level has given all its stars.
+    private var nextJoy: String? {
+        if starChestsWaiting > 0 { return "A star chest is waiting in your Inbox!" }
+        for ahead in 1...4 {
+            if let idea = LevelDesign.definition(for: level + ahead).config.introduces?.teaser { return "Level \(level + ahead) brings \(idea)" }
+        }
+        let stars = StarChest.missing(stars: totalStars)
+        return stars == 1 ? "1 more star to the next chest" : "\(stars) more stars to the next chest"
+    }
+
+    // MARK: Star chests and streaks
+
+    var totalStars: Int { levelStars.values.reduce(0, +) }
+    var starChestsWaiting: Int { max(0, StarChest.earned(stars: totalStars) - starChestsOpened) }
+    var nextStarChest: (number: Int, coins: Int, booster: Booster) { let number = starChestsOpened + 1; return (number, StarChest.coins(number), StarChest.booster(number)) }
+
+    func openStarChest() {
+        guard starChestsWaiting > 0 else { return }
+        let chest = nextStarChest
+        starChestsOpened += 1
+        defaults.set(starChestsOpened, forKey: Self.starChestsKey)
+        boosterStock[chest.booster] = min(99, stock(of: chest.booster) + Booster.packSize)
+        persistBoosterStock()
+        addCoins(chest.coins)
+        GameAudioManager.shared.play(.reward)
+        toast = "+\(chest.coins) coins and \(Booster.packSize) \(chest.booster.title)"
+    }
+
+    private func keepStreak(_ wins: Int) {
+        winStreak = wins
+        defaults.set(wins, forKey: Self.winStreakKey)
+    }
+
+    /// Only levels that are still to be won get gifts, so an old level cannot be farmed.
+    private func plantStreakGifts() {
+        streakGifts = (levelStars[level] ?? 0) == 0 ? WinStreak.gifts(for: winStreak) : []
+        if !streakGifts.isEmpty, !engine.plantStart(streakGifts.map(\.power)).isValid { streakGifts = [] }
     }
 
     private func pay(for earned: Int, before: Int) {
-        victoryRewardCoins = VictoryReward.coins(earned: earned, before: before, isFirstWin: before == 0, isFinale: Self.chapterFinaleLevels.contains(level))
+        victoryRewardCoins = VictoryReward.coins(earned: earned, before: before, isFirstWin: before == 0, isFinale: level % DifficultyCurve.chapterLength == 0)
         defaults.set(victoryRewardCoins, forKey: Self.lastRewardKey)
         addCoins(victoryRewardCoins)
     }
@@ -934,7 +999,7 @@ final class GameSession: ObservableObject {
         }, uniquingKeysWith: max)
     }
 
-    var standing: Standing { Standing(stars: levelStars.values.reduce(0, +), score: totalBestScore, levels: highestUnlockedLevel - 1) }
+    var standing: Standing { Standing(stars: totalStars, score: totalBestScore, levels: highestUnlockedLevel - 1) }
 
     // MARK: A new phone
 

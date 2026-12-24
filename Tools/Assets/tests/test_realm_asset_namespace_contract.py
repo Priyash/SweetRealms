@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-ASSETS = ROOT / "SweetRealms/Assets.xcassets/Realms"
+ASSETS = ROOT / "Art/Retired/Realms"
 PLANES = ("Far", "Mid", "Foreground", "Atmosphere")
 REALMS = ("Emerald", "Crystal", "Celestial")
 

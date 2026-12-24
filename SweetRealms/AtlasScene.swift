@@ -7,6 +7,8 @@ struct AtlasProgress: Equatable {
     var currentLevel = 1
     var highestUnlocked = 1
     var stars: [Int: Int] = [:]
+    /// Added to the number on every medallion, for the second and later walks.
+    var firstNumber = 1
 }
 
 /// Renders the living world map behind a transparent SwiftUI scroll view.
@@ -448,7 +450,7 @@ final class AtlasScene: SKScene {
             for (offset, color, z) in [(CGPoint(x: 0, y: -1.8), rim, CGFloat(0.02)), (CGPoint(x: 1, y: -0.4), rim, 0.021),
                                        (CGPoint(x: -1, y: -0.4), rim, 0.022), (.zero, UIColor.white, 0.03)] {
                 let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-                label.text = "\(level)"
+                label.text = "\(level + progress.firstNumber - 1)"
                 label.fontSize = width * 0.42
                 label.fontColor = color
                 label.verticalAlignmentMode = .center

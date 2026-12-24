@@ -5,9 +5,9 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | Folder | Pictures |
 |---|---|
 | [Atlas](Atlas) | 10 |
-| [Blockers](Blockers) | 16 |
+| [Blockers](Blockers) | 13 |
 | [Boards](Boards) | 20 |
-| [Companions](Companions) | 9 |
+| [Companions](Companions) | 4 |
 | [Debris](Debris) | 22 |
 | [FX](FX) | 23 |
 | [Game](Game) | 24 |
@@ -16,14 +16,12 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Pages](Pages) | 5 |
 | [Play](Play) | 16 |
 | [PowerUps](PowerUps) | 14 |
-| [Realms](Realms) | 45 |
 | [Shop](Shop) | 10 |
-| [Specials](Specials) | 7 |
+| [Specials](Specials) | 4 |
 | [Storybook](Storybook) | 23 |
 | [StorybookKit](StorybookKit) | 7 |
 | [Treasure](Treasure) | 140 |
-| [UI](UI) | 16 |
-| [VFX](VFX) | 9 |
+| [UI](UI) | 3 |
 | [Volumetric](Volumetric) | 96 |
 | [World/Celestial](World/Celestial) | 6 |
 | [World/Crystal](World/Crystal) | 7 |

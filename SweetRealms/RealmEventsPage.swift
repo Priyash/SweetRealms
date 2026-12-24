@@ -128,7 +128,10 @@ struct RealmInboxPage: View {
                 ScrollView(.vertical) {
                     VStack(spacing: 10) {
                         if game.canClaimDailyReward {
-                            row("NavRewards", "Daily Treasure", coins: game.dailyRewardCoins, id: "daily") { game.claimDailyReward() }
+                            row("NavRewards", "Daily Treasure, day \(game.dailyTreasureDay) of 7", coins: game.dailyRewardCoins, id: "daily") { game.claimDailyReward() }
+                        }
+                        if game.starChestsWaiting > 0 {
+                            row("PageGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, id: "stars") { game.openStarChest() }
                         }
                         ForEach(game.dailyChallenges.filter { $0.isComplete && !$0.claimed }) { challenge in
                             row("NavQuests", "Quest finished", coins: challenge.rewardCoins, id: "quest") { game.claimChallenge(challenge.id) }

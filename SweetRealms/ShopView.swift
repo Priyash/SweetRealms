@@ -397,7 +397,7 @@ struct ShopView: View {
         }
         .frame(width: 1_704 * unit, height: 988 * unit).modifier(DealtIn(order: 0)).position(grid.point(924, 1_452))
         perk("CurrencyHeart", "8 lives", "instead of 5", unit: unit).modifier(DealtIn(order: 1)).position(grid.point(504, 2_130))
-        perk("CurrencyCoin", "100 coins", "daily, instead of 50", unit: unit).modifier(DealtIn(order: 2)).position(grid.point(1_344, 2_130))
+        perk("CurrencyCoin", "Double coins", "in every daily treasure", unit: unit).modifier(DealtIn(order: 2)).position(grid.point(1_344, 2_130))
         if store.isPremium, let link = LegalLinks.manageSubscription {
             Button { openURL(link) } label: {
                 pill(900, 210, unit: unit) { Text("Manage Pass").storyLettering(92 * unit, rim: Self.leaf) }.contentShape(Capsule())

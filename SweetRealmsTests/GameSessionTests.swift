@@ -106,6 +106,65 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(low.totalBestScore, best)
     }
 
+    func testStarsFillChestsThatCanBeOpenedOnce() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.absorb(PlayerBackup(highestLevel: 9, stars: Dictionary(uniqueKeysWithValues: (1...8).map { ($0, 3) })))
+        XCTAssertEqual(session.starChestsWaiting, 1)
+        let coins = session.coins, chest = session.nextStarChest
+        session.openStarChest()
+        session.openStarChest()
+        XCTAssertEqual(session.coins, coins + chest.coins)
+        XCTAssertEqual(session.stock(of: chest.booster), Booster.packSize)
+        XCTAssertEqual(session.starChestsWaiting, 0)
+    }
+
+    func testAWinningStreakLeavesGiftsAndALossCostsOnlyOneStep() {
+        XCTAssertEqual(WinStreak.gifts(for: 2), [])
+        XCTAssertEqual(WinStreak.gifts(for: 3), [.rocket])
+        XCTAssertEqual(WinStreak.gifts(for: 9).count, 3)
+        XCTAssertEqual(WinStreak.afterLoss(9), 6)
+        XCTAssertEqual(WinStreak.afterLoss(30), 6)
+        XCTAssertEqual(WinStreak.afterLoss(1), 0)
+
+        let defaults = isolatedDefaults()
+        defaults.set(3, forKey: "sr.winStreak.v1")
+        defaults.set(5, forKey: "sr.highestUnlockedLevel")
+        let session = makeSession(defaults: defaults)
+        session.selectLevel(5)
+        XCTAssertEqual(session.streakGifts, [.rocket])
+        XCTAssertTrue(session.engine.board.joined().contains { $0?.power == .column })
+        XCTAssertTrue(session.canPlantHelpers, "A gift does not use up the player's own choice.")
+    }
+
+    func testTheDailyTreasureGrowsAndWaitsForAMissedDay() {
+        let defaults = isolatedDefaults(), day: TimeInterval = 24 * 60 * 60, start = 2_000_000_000.0
+        var expected = 0
+        // Collected on every third day only.
+        for (index, coins) in DailyTreasure.coins.enumerated() {
+            let session = makeSession(defaults: defaults, now: Date(timeIntervalSince1970: start + Double(index) * day * 3))
+            XCTAssertEqual(session.dailyTreasureDay, index + 1)
+            session.claimDailyReward()
+            session.claimDailyReward()
+            expected += coins
+            XCTAssertEqual(session.coins, expected)
+        }
+        let after = makeSession(defaults: defaults, now: Date(timeIntervalSince1970: start + 40 * day))
+        XCTAssertEqual(after.dailyTreasureDay, 1)
+        XCTAssertEqual(after.boosterStock.values.reduce(0, +), Booster.packSize, "The seventh day adds a pack.")
+    }
+
+    func testEveryJourneyCoversItsThirtyLevels() {
+        XCTAssertEqual(Journey(level: 30).index, 0)
+        XCTAssertEqual(Journey(level: 31).index, 1)
+        XCTAssertEqual(Journey(level: 31).levels, 31...60)
+        XCTAssertEqual(Journey.place(of: 60), 30)
+        XCTAssertEqual(Journey(level: 31).reached(by: 30), 0)
+        XCTAssertEqual(Journey(level: 31).reached(by: 42), 12)
+        XCTAssertEqual(Journey(level: 1).reached(by: 42), 30)
+        XCTAssertEqual(Journey(level: 31).stars(in: [30: 3, 31: 2, 60: 1, 61: 3]), [1: 2, 30: 1])
+        XCTAssertEqual(AtlasRealm.containing(level: 41), .crystal)
+    }
+
     private final class PretendCloud: BackupStore {
         var kept: [String: Data] = [:]
         func data(forKey key: String) -> Data? { kept[key] }
@@ -159,10 +218,10 @@ final class GameSessionTests: XCTestCase {
 
         XCTAssertEqual(session.status, .won)
         XCTAssertEqual(session.victoryMilestoneTitle, "Heart-tree castle awakens")
-        XCTAssertEqual(session.coins, startingCoins + 280)
+        XCTAssertEqual(session.coins, startingCoins + 325)
 
         let restored = makeSession(defaults: defaults)
-        XCTAssertEqual(restored.coins, startingCoins + 280,
+        XCTAssertEqual(restored.coins, startingCoins + 325,
                        "Relaunching a completed chapter finale must not grant the bonus twice.")
     }
 

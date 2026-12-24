@@ -23,7 +23,7 @@ final class AssetQualityTests: XCTestCase {
         }
         print("QUALITY checked \(checked), worst \(worst)")
         XCTAssertGreaterThan(checked, 20)
-        XCTAssertGreaterThan(worst.value, 36, "\(worst.name) has lost visible detail")
+        XCTAssertGreaterThan(worst.value, 42, "\(worst.name) has lost visible detail")
     }
 
     /// Peak signal-to-noise ratio of two pictures as they appear on screen.

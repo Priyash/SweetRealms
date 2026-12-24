@@ -13,6 +13,9 @@ import struct
 
 CATALOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "SweetRealms", "Assets.xcassets")
 PAINTED = {"Board", "World", "Menu", "Game", "Shop", "Play", "Pages", "Storybook"}
+# Fine gold edges and lettering plates: measured below 42 dB when compressed, so they stay as painted.
+CRISP = {"PageRibbon", "StoryButtonPurple", "ButtonLeaf", "StoryDock", "RibbonBand", "ShopBanner", "ScorePlaque", "ShopHeroCard", "LevelCard",
+         "BoosterTray", "MagicHeader", "PageParchment", "ShopStall", "WorldCelestialLand", "BoosterShelf", "WinNext", "WorldCrystalLand"}
 SMALLEST = 250_000  # pixels; anything smaller saves too little to matter
 
 
@@ -32,7 +35,8 @@ def main() -> None:
             contents = json.load(file)
         before = json.dumps(contents, sort_keys=True)
         properties = contents.get("properties", {})
-        if family in PAINTED and largest >= SMALLEST:
+        name = os.path.basename(folder)[: -len(".imageset")]
+        if family in PAINTED and name not in CRISP and largest >= SMALLEST:
             properties["compression-type"] = "lossy"
             marked += 1
         else:

@@ -1,0 +1,149 @@
+import XCTest
+
+/// Opens every screen that Home and the Game Menu lead to, presses what is on it, and comes back.
+final class ScreenTourTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws { continueAfterFailure = true }
+
+    private func launch(_ scenario: String) {
+        app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--uitesting-reset-state", "--uitesting-complete-tutorial", scenario]
+        app.launch()
+    }
+
+    private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private func press(_ id: String, line: UInt = #line) {
+        let button = app.buttons[id].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 8), "\(id) is missing", line: line)
+        guard button.exists else { return }
+        if !button.isHittable { print("NOT REACHABLE \(id)\n\(app.debugDescription)") }
+        XCTAssertTrue(button.isHittable, "\(id) cannot be reached", line: line)
+        button.tap()
+    }
+
+    private func expect(_ id: String, line: UInt = #line) { XCTAssertTrue(any(id).waitForExistence(timeout: 8), "\(id) did not appear", line: line) }
+
+    private func keep(_ name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    func testShopSellsForCoinsOnEveryShelf() {
+        launch("--uitesting-campaign-progress")
+        press("home.shop")
+        expect("shop.sheet")
+        let before = any("shop.balance").label
+        press("shop.bundle")
+        XCTAssertNotEqual(any("shop.balance").label, before, "The bundle must cost coins.")
+        keep("20-shop-featured")
+        press("shop.tab.boosters")
+        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] { XCTAssertTrue(app.buttons["shop.booster.\(booster)"].waitForExistence(timeout: 5), booster) }
+        press("shop.booster.hammer")
+        keep("21-shop-boosters")
+        press("shop.tab.lives")
+        keep("22-shop-lives")
+        press("shop.tab.bundles")
+        XCTAssertTrue(app.buttons["shop.page.terms"].exists && app.buttons["shop.page.privacy"].exists, "A subscription needs its terms and the privacy policy next to it.")
+        keep("23-shop-pass")
+        press("shop.done")
+        expect("home.play")
+    }
+
+    func testInboxChestAndDailyTreasurePayOut() {
+        launch("--uitesting-campaign-progress")
+        press("home.inbox")
+        expect("inbox.sheet")
+        keep("24-inbox")
+        press("inbox.claim.daily")
+        press("inbox.claim.stars")
+        XCTAssertTrue(app.staticTexts["Nothing waiting"].waitForExistence(timeout: 6), "Everything collected leaves an empty inbox.")
+        press("inbox.close")
+        expect("home.play")
+    }
+
+    func testProfileQuestsPowersAndEventsOpenAndClose() {
+        launch("--uitesting-campaign-progress")
+        press("home.profile")
+        expect("profile.name")
+        keep("25-profile")
+        press("profile.close")
+        press("home.quests")
+        expect("atlas.quests.sheet")
+        keep("26-quests")
+        press("atlas.dock.sheet.close")
+        press("home.powerUps")
+        press("powers.tab.boosters")
+        press("powers.tab.board")
+        press("atlas.dock.sheet.close")
+        press("home.events")
+        expect("events.sheet")
+        press("events.close")
+        press("home.lives")
+        expect("shop.sheet")
+        press("shop.done")
+        press("home.companion")
+        expect("home.play")
+    }
+
+    func testEverySettingAnswers() {
+        launch("--uitesting-home")
+        press("home.settings")
+        expect("settings.screen")
+        for id in ["settings.audio.music", "settings.audio.effects", "settings.audio.ambience", "settings.audio.haptics", "settings.powerSaving"] {
+            let row = app.buttons[id], before = row.value as? String
+            press(id)
+            let changed = expectation(for: NSPredicate(format: "value != %@", before ?? ""), evaluatedWith: row)
+            wait(for: [changed], timeout: 5)
+            press(id)
+        }
+        press("settings.tile.language")
+        expect("settings.openSystem")
+        press("settings.page.close")
+        press("settings.tile.accessibility")
+        for id in ["settings.volume.music", "settings.volume.effects", "settings.volume.ambience"] { expect(id) }
+        keep("27-settings-sound-levels")
+        press("settings.page.close")
+        press("settings.tile.help")
+        for id in ["settings.restorePurchases", "settings.support", "settings.privacy", "settings.terms"] { XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), id) }
+        press("settings.page.close")
+        press("settings.done")
+        expect("home.play")
+    }
+
+    func testTheGameMenuLeadsEverywhereAndBack() {
+        launch("--uitesting-plain")
+        press("game.menu.open")
+        expect("game.menu")
+        press("game.menu.goals")
+        press("level.goals.done")
+        press("game.menu.settings")
+        press("settings.done")
+        press("game.menu.restart")
+        XCTAssertTrue(app.buttons["game.menu.open"].waitForExistence(timeout: 8), "Restarting an untouched level goes straight back to it.")
+        press("game.menu.open")
+        press("game.menu.atlas")
+        expect("campaign.map")
+        press("campaign.map.close")
+    }
+
+    func testTheSecondJourneyIsOnTheMap() {
+        launch("--uitesting-second-journey")
+        press("home.map")
+        expect("atlas.journey")
+        XCTAssertTrue(app.buttons["campaign.level.34"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["campaign.level.3"].exists)
+        keep("28-second-journey")
+        press("Earlier journey")
+        XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 8))
+        press("Later journey")
+        press("campaign.level.34")
+        expect("level.start")
+        keep("29-level-34")
+        press("levelStart.play")
+        expect("game.board")
+    }
+}

@@ -90,7 +90,7 @@ enum SoundDesign {
     static func key(ofTrack track: String) -> Float { track == "crystal_theme" ? 2 : 0 }
 
     static func track(forLevel level: Int) -> String {
-        switch level {
+        switch max(0, level - 1) % 30 + 1 {
         case ...10: return "emerald_theme"
         case 11...20: return "crystal_theme"
         default: return "celestial_theme"

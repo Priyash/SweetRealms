@@ -172,24 +172,30 @@ struct ShopView: View {
 
     /// A balance with a plus that leads to the pack which fills it.
     private func counter(_ amount: Int, art: String, from: CGFloat, to: CGFloat, jewel: CGFloat, id: String, name: String, unit: CGFloat, more: @escaping () -> Void) -> some View {
-        let width = to - from
+        let width: CGFloat = to - from, middle: CGFloat = 92 * unit
+        let bar = CGSize(width: (width - jewel * 0.5) * unit, height: 144 * unit), barX: CGFloat = (width + jewel * 0.5) / 2 * unit
+        let textWidth: CGFloat = (width - jewel - 160) * unit, textX: CGFloat = (jewel + (width - jewel - 150) / 2) * unit
+        let jewelSide: CGFloat = jewel * unit, plusX: CGFloat = (width - 74) * unit
         return ZStack(alignment: .topLeading) {
-            Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.62), Color(red: 0.96, green: 0.70, blue: 0.34)], startPoint: .top, endPoint: .bottom))
-                .overlay { Capsule().inset(by: 11 * unit).fill(LinearGradient(colors: [Color(red: 0.36, green: 0.09, blue: 0.38), Color(red: 0.25, green: 0.05, blue: 0.29)], startPoint: .top, endPoint: .bottom)) }
-                .frame(width: (width - jewel * 0.5) * unit, height: 144 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-                .position(x: (width + jewel * 0.5) / 2 * unit, y: 92 * unit)
+            counterBar(unit).frame(width: bar.width, height: bar.height).position(x: barX, y: middle)
             Text(amount.brief).font(StoryFont.price(86 * unit)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
                 .shadow(color: .black.opacity(0.5), radius: 1, y: 1).contentTransition(.numericText(countsDown: false)).animation(.easeOut(duration: 0.4), value: amount)
-                .frame(width: (width - jewel - 160) * unit).position(x: (jewel + (width - jewel - 150) / 2) * unit, y: 92 * unit)
+                .frame(width: textWidth).position(x: textX, y: middle)
                 .accessibilityLabel("\(amount) \(name)").accessibilityIdentifier(id)
-            Image(art).resizable().scaledToFit().frame(width: jewel * unit, height: jewel * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-                .scaleEffect(breathing ? 1.04 : 0.98).position(x: jewel / 2 * unit, y: 92 * unit).accessibilityHidden(true)
+            Image(art).resizable().scaledToFit().frame(width: jewelSide, height: jewelSide).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                .scaleEffect(breathing ? 1.04 : 0.98).position(x: jewelSide / 2, y: middle).accessibilityHidden(true)
             Button(action: more) {
                 Image("ShopPlus").resizable().scaledToFit().frame(width: 128 * unit, height: 128 * unit).frame(width: 190 * unit, height: 200 * unit).contentShape(Rectangle())
             }
-            .buttonStyle(StoryPressStyle()).accessibilityLabel("Get more \(name)").accessibilityIdentifier("\(id).more").position(x: (width - 74) * unit, y: 92 * unit)
+            .buttonStyle(StoryPressStyle()).accessibilityLabel("Get more \(name)").accessibilityIdentifier("\(id).more").position(x: plusX, y: middle)
         }
         .frame(width: width * unit, height: 184 * unit)
+    }
+
+    private func counterBar(_ unit: CGFloat) -> some View {
+        let gold = LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.62), Color(red: 0.96, green: 0.70, blue: 0.34)], startPoint: .top, endPoint: .bottom)
+        let plum = LinearGradient(colors: [Color(red: 0.36, green: 0.09, blue: 0.38), Color(red: 0.25, green: 0.05, blue: 0.29)], startPoint: .top, endPoint: .bottom)
+        return Capsule().fill(gold).overlay { Capsule().inset(by: 11 * unit).fill(plum) }.shadow(color: .black.opacity(0.4), radius: 3, y: 2)
     }
 
     private func point(at pack: String) {
@@ -238,18 +244,27 @@ struct ShopView: View {
     }
     /// Leaning white lettering inside a firm dark outline that drops a little, like the painted headlines.
     private func headline(_ text: String, _ size: CGFloat, rim: Color, unit: CGFloat) -> some View {
-        let line = Text(text).font(StoryFont.headline(size * unit)).lineLimit(1).fixedSize(), width = max(1, size * 0.045 * unit)
-        return line.foregroundStyle(.white)
+        let points: CGFloat = size * unit
+        let edges: [CGSize] = Self.outline(width: max(1, points * 0.045), drop: points * 0.03)
+        let line: some View = Text(text).font(StoryFont.headline(points)).lineLimit(1).fixedSize()
+        return line
+            .foregroundStyle(Color.white)
             .background {
                 ZStack {
-                    ForEach(0..<12, id: \.self) { step in
-                        let angle = Double(step) / 12 * 2 * Double.pi
-                        line.foregroundStyle(rim).offset(x: width * CGFloat(cos(angle)), y: width * CGFloat(sin(angle)) + size * 0.03 * unit)
-                    }
+                    ForEach(edges.indices, id: \.self) { step in line.foregroundStyle(rim).offset(x: edges[step].width, y: edges[step].height) }
                 }
-                .shadow(color: rim.opacity(0.55), radius: size * 0.05 * unit, y: size * 0.05 * unit)
+                .shadow(color: rim.opacity(0.55), radius: points * 0.05, y: points * 0.05)
                 .accessibilityHidden(true)
             }
+    }
+    /// Twelve steps around a letter; together they draw its outline.
+    private static func outline(width: CGFloat, drop: CGFloat) -> [CGSize] {
+        (0..<12).map { step -> CGSize in
+            let angle: Double = Double(step) * Double.pi / 6
+            let across: CGFloat = width * CGFloat(cos(angle))
+            let down: CGFloat = width * CGFloat(sin(angle)) + drop
+            return CGSize(width: across, height: down)
+        }
     }
     private func inked(_ text: String, _ size: CGFloat, color: Color = ink, unit: CGFloat) -> some View {
         Text(text).font(StoryFont.price(size * unit)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6).shadow(color: .white.opacity(0.5), radius: 2 * unit)

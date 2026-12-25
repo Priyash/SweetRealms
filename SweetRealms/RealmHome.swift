@@ -1,4 +1,5 @@
 import GameCore
+import SpriteKit
 import SwiftUI
 
 /// The front door, as the owner painted it: the castle over the waterfalls, the fox on his rock, one great button,

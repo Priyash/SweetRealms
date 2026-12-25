@@ -11,10 +11,10 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Debris](Debris) | 22 |
 | [FX](FX) | 23 |
 | [Game](Game) | 21 |
+| [Garden](Garden) | 38 |
 | [Gems](Gems) | 6 |
 | [HomeMenu](HomeMenu) | 4 |
 | [Menu](Menu) | 30 |
-| [Pages](Pages) | 15 |
 | [Play](Play) | 16 |
 | [PowerUps](PowerUps) | 14 |
 | [Rules](Rules) | 19 |

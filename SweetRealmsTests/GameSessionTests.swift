@@ -28,6 +28,24 @@ final class GameSessionTests: XCTestCase {
         defaults.set(try JSONSerialization.data(withJSONObject: save), forKey: "sr.activeLevel.v1")
     }
 
+    func testMotesStayWithTheirFlowersAndComeBackAfterABurst() {
+        let beds = [MoteField.Bed(middle: CGPoint(x: 80, y: 700), reach: 36), MoteField.Bed(middle: CGPoint(x: 300, y: 120), reach: 30)]
+        var field = MoteField(beds: beds, each: 11)
+        XCTAssertEqual(field.motes.count, 22)
+        func farthest() -> CGFloat { field.motes.map { hypot($0.position.x - beds[$0.bed].middle.x, $0.position.y - beds[$0.bed].middle.y) / beds[$0.bed].reach }.max() ?? 0 }
+        for _ in 0..<3_600 { field.advance(1.0 / 60) }
+        XCTAssertLessThan(farthest(), 2.2, "After a minute every mote is still around its flowers.")
+        XCTAssertGreaterThan(field.motes.map { hypot($0.velocity.dx, $0.velocity.dy) }.max() ?? 0, 3, "They keep moving.")
+        field.blow(from: CGPoint(x: 80, y: 690), power: 1)
+        for _ in 0..<20 { field.advance(1.0 / 60) }
+        XCTAssertGreaterThan(farthest(), 1.6, "A burst scatters them.")
+        for _ in 0..<480 { field.advance(1.0 / 60) }
+        XCTAssertLessThan(farthest(), 2.2, "And the bed gathers them again.")
+        var empty = MoteField(beds: [], each: 11)
+        empty.advance(1)
+        XCTAssertTrue(empty.motes.isEmpty)
+    }
+
     func testNarrowCountersShortenNumbersAndNeverRoundUp() {
         XCTAssertEqual(750.short, "750")
         XCTAssertEqual(12_490.short, "12.4K")
@@ -899,7 +917,31 @@ final class GameSessionTests: XCTestCase {
     }
 
     func testCollectionCountsOnlyRealDiscoveries() {
-        XCTAssertEqual(CollectionFamily.allCases.count, 6)
-        XCTAssertEqual(Set(CollectionFamily.allCases.map(\.title)).count, 6)
+        XCTAssertEqual(CollectionFamily.allCases.map(\.title), ["Realms", "Friends", "Gems", "Blockers"])
+        XCTAssertEqual(Set(Landmark.all.map(\.level)), Set(GameSession.restorationMilestones.keys), "Every restored landmark has its picture, and none is invented.")
+    }
+
+    func testPowerGemsAreCountedOncePerGemMade() {
+        let defaults = UserDefaults(suiteName: "made.counts")!
+        defaults.removePersistentDomain(forName: "made.counts")
+        let session = GameSession(defaults: defaults)
+        XCTAssertEqual(session.timesMade("power.prism"), 0)
+        var copy = PlayerBackup(highestLevel: 4, discoveries: ["power.bomb"])
+        copy.made = ["power.prism": 7]
+        session.absorb(copy)
+        XCTAssertEqual(session.timesMade("power.prism"), 7)
+        XCTAssertEqual(session.timesMade("power.bomb"), 1, "Found before the counter existed: at least one was made.")
+        XCTAssertEqual(GameSession(defaults: defaults).timesMade("power.prism"), 7, "The count survives a restart.")
+        XCTAssertEqual(copy.merged(with: PlayerBackup()).made, ["power.prism": 7])
+    }
+
+    func testGardenPagesFitEveryPhone() {
+        for (width, height, top, bottom) in [(375.0, 667.0, 20.0, 0.0), (393, 852, 59, 34), (402, 874, 62, 34), (440, 956, 62, 34), (820, 1_180, 24, 20)] {
+            let frame = GardenFrame(size: CGSize(width: width, height: height), top: top, bottom: bottom), unit = frame.unit
+            let row = frame.menu - 142 * unit, head = frame.down(194), dots = frame.menu - 137 * unit, tabs = frame.down(183)
+            XCTAssertGreaterThan((row - 24 * unit - head) / 2, 100 * unit, "Two rows of stones fit at \(width) × \(height).")
+            XCTAssertGreaterThan((dots - 10 * unit - tabs) / 2, 100 * unit, "Two rows of frames fit at \(width) × \(height).")
+            XCTAssertLessThan(frame.menu + 38 * unit, height + 1)
+        }
     }
 }

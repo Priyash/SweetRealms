@@ -173,19 +173,13 @@ struct ContentView: View {
                     .environmentObject(game)
                     .environmentObject(consentManager)
             }
-            .sheet(isPresented: $showingCollection, onDismiss: {
+            .fullScreenCover(isPresented: $showingCollection, onDismiss: {
                 GameAudioManager.shared.resumeCurrentMusic()
             }) {
-                CollectionPage { showingCollection = false }
-                    .environmentObject(game)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
+                CollectionPage { go(to: $0) }.environmentObject(game)
             }
-            .sheet(isPresented: $showingPowers) {
-                PowersPage { showingPowers = false }
-                    .environmentObject(game)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
+            .fullScreenCover(isPresented: $showingPowers) {
+                PowersPage { go(to: $0) }.environmentObject(game)
             }
             .sheet(isPresented: $showingQuests) {
                 AtlasDockInfoSheet().environmentObject(game)
@@ -220,7 +214,8 @@ struct ContentView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                             showingCollection = true
                         }
-                    }
+                    },
+                    onGo: { go(to: $0) }
                 )
                 .environmentObject(game)
             }
@@ -634,6 +629,30 @@ struct ContentView: View {
         let isNew = !game.hasLevelInProgress && game.status == .playing
         leaveHome()
         if isNew && tutorialCompleted { withAnimation(.easeOut(duration: 0.25)) { showingLevelStart = true } }
+    }
+
+    /// From a garden page, or from the map, to another place. What is open leaves first.
+    private func go(to place: GardenPlace) {
+        if place == .collection && showingCollection { return }
+        showingCollection = false
+        showingPowers = false
+        showingCampaignMap = false
+        guard place != .home else {
+            if !showingHome { returnHome() }
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            switch place {
+            case .home: break
+            case .atlas: showingCampaignMap = true
+            case .play: playFromHome()
+            case .events: showingEvents = true
+            case .collection: showingCollection = true
+            case .shop: showingShop = true
+            case .lives: shopTab = .lives; showingShop = true
+            case .settings: settingsOpenedFromHome = showingHome; showingSettings = true
+            }
+        }
     }
 
     private func startFreshFromHome() {

@@ -48,6 +48,7 @@ struct CampaignMapView: View {
     @AppStorage(PowerSaving.key) private var savesPower = false
     @AppStorage("sr.atlas.lastSeenUnlocked") private var lastSeenUnlocked = 1
     @State private var activeDockSheet: AtlasDockDestination?
+    @State private var showingPowers = false
     /// The walk on show; nil follows the player.
     @State private var chosenJourney: Journey?
     @State private var scrollSpot = ScrollPosition(edge: .bottom)
@@ -59,6 +60,8 @@ struct CampaignMapView: View {
     let onSelectLevel: (Int) -> Void
     var onOpenShop: () -> Void = {}
     var onOpenCollection: () -> Void = {}
+    /// Leaves the map for another place.
+    var onGo: (GardenPlace) -> Void = { _ in }
 
     private let bottomInset: CGFloat = 34
 
@@ -116,7 +119,7 @@ struct CampaignMapView: View {
                                 prefix: "atlas.dock",
                                 questsReady: game.claimableChallengeCount,
                                 onShop: onOpenShop,
-                                onPowerUps: { activeDockSheet = .powerUps },
+                                onPowerUps: { showingPowers = true },
                                 onMap: { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion) },
                                 onQuests: { activeDockSheet = .quests },
                                 onCollection: onOpenCollection
@@ -140,13 +143,19 @@ struct CampaignMapView: View {
             }
             .ignoresSafeArea()
         }
-        .sheet(item: $activeDockSheet) { destination in
-            Group {
-                if destination == .powerUps { PowersPage { activeDockSheet = nil } } else { AtlasDockInfoSheet() }
-            }
+        .sheet(item: $activeDockSheet) { _ in
+            AtlasDockInfoSheet()
                 .environmentObject(game)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $showingPowers) {
+            PowersPage { place in
+                showingPowers = false
+                guard place != .atlas else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onGo(place) }
+            }
+            .environmentObject(game)
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
@@ -477,7 +486,6 @@ private struct RealmGateBadge: View {
 }
 
 private enum AtlasDockDestination: String, Identifiable, Equatable {
-    case powerUps
     case quests
     var id: String { rawValue }
 }

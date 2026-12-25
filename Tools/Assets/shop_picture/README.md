@@ -15,3 +15,5 @@ Its card and buttons are modelled in 3D by `../blender_kit/gallery_set.py`: beve
 The restored pictures are enlargements, not new 4K masters. `Art/Masters/Shop/ShopPictureRestored.png` comes from a 462 x 778 picture.
 `Art/Masters/Shop/CollectionsPictureRestored.png` comes from `Art/References/collections-page.jpg` (405 x 608, itself enlarged from about 202 wide);
 its lowest strip, cut off there, comes from the same painting in `Art/References/shop-collections-events-board.webp`.
+
+**25 December 2026:** Collection, Power Gems and Power-Ups moved to `../garden_kit`. Everything above about the gallery page is history; its pictures and scripts are in `Art/Retired`.

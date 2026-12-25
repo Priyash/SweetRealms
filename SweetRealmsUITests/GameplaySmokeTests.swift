@@ -176,20 +176,23 @@ final class GameplaySmokeTests: XCTestCase {
 
         app.buttons["atlas.dock.powerUps"].tap()
         XCTAssertTrue(app.staticTexts["Power-Ups"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Row Rocket")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.exists)
+        app.buttons["powers.tab.board"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Row Rocket")).firstMatch.waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "09c-power-gems")
         app.buttons["powers.tab.boosters"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.waitForExistence(timeout: 5))
         app.buttons["powers.booster.hammer"].tap()
         let close = app.buttons["gallery.spotlight"]
         XCTAssertTrue(close.waitForExistence(timeout: 5), "A tap on a card shows how the booster works.")
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         let hammer = app.buttons["powers.buy.hammer"]
         XCTAssertTrue(hammer.waitForExistence(timeout: 5))
         let before = hammer.label
         hammer.tap()
         XCTAssertTrue(app.descendants(matching: .any)["powers.note"].waitForExistence(timeout: 3) || hammer.label != before,
                       "Buying must either fill the bag or say what is missing.")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         attachVisualPreview(of: app, named: "09b-boosters")
         app.buttons["atlas.dock.sheet.close"].tap()
     }
@@ -205,10 +208,12 @@ final class GameplaySmokeTests: XCTestCase {
         let gems = app.buttons["collection.family.gems"]
         XCTAssertTrue(gems.waitForExistence(timeout: 8))
         XCTAssertTrue(gems.label.contains(" of ") && gems.label.contains(" found"))
-        for family in ["powers", "locks", "obstacles", "artifacts", "companions"] {
-            XCTAssertTrue(app.buttons["collection.family.\(family)"].exists)
-        }
-        attachVisualPreview(of: app, named: "05-collections")
+        for family in ["realms", "friends", "blockers"] { XCTAssertTrue(app.buttons["collection.family.\(family)"].exists) }
+        XCTAssertTrue(app.descendants(matching: .any)["collection.progress"].exists)
+        let castle = app.buttons["collection.artifact.10"]
+        XCTAssertTrue(castle.waitForExistence(timeout: 5))
+        XCTAssertTrue(castle.value as? String == "Found" || castle.value as? String == "Locked")
+        attachVisualPreview(of: app, named: "05-collection")
 
         gems.tap()
         let ruby = app.buttons["collection.jewel.ruby"], close = app.buttons["gallery.spotlight"]
@@ -217,17 +222,9 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 5), "A tap brings the piece close.")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        app.buttons["collection.back"].tap()
-
-        app.buttons["collection.family.powers"].tap()
-        XCTAssertTrue(app.buttons["collection.power.heartlight"].waitForExistence(timeout: 5))
-        attachVisualPreview(of: app, named: "06-collection-power-gems")
-        app.buttons["collection.back"].tap()
-
-        app.buttons["collection.family.artifacts"].tap()
-        let castle = app.buttons["collection.artifact.10"]
-        XCTAssertTrue(castle.waitForExistence(timeout: 5))
-        XCTAssertTrue(castle.value as? String == "Found" || castle.value as? String == "Locked")
+        app.buttons["Next page"].tap()
+        XCTAssertTrue(app.buttons["collection.power.bomb"].waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "06-collection-gems")
 
         app.buttons["collection.close"].tap()
         XCTAssertTrue(openCollection.waitForExistence(timeout: 5))

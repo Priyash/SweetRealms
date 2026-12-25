@@ -50,6 +50,8 @@ final class GameSession: ObservableObject {
     @Published private(set) var boosterStock: [Booster: Int] = [:]
     /// Everything the player has met so far; the Collection is drawn from it.
     @Published private(set) var discoveries: Set<String> = []
+    /// How often each power gem has been made, by its Collection id.
+    @Published private(set) var madeCounts: [String: Int] = [:]
     /// Times this attempt was continued after running out of moves.
     @Published private(set) var continuesUsed = 0
     @Published var selectedBooster: Booster?
@@ -88,6 +90,7 @@ final class GameSession: ObservableObject {
     private static let lastRewardKey = "sr.lastReward.v1"
     private static let boosterStockKey = "sr.boosterStock.v1"
     private static let discoveriesKey = "sr.discoveries.v1"
+    private static let madeCountsKey = "sr.madeCounts.v1"
     private static let continuesKey = "sr.continuesUsed.v1"
     private static let helpersKey = "sr.startHelpers.v1"
     static let continueMoves = 5
@@ -157,6 +160,7 @@ final class GameSession: ObservableObject {
             if let booster = Booster(rawValue: name), let count = count as? Int, count > 0 { boosterStock[booster] = min(99, count) }
         }
         discoveries = Set(defaults.stringArray(forKey: Self.discoveriesKey) ?? [])
+        for (id, count) in defaults.dictionary(forKey: Self.madeCountsKey) ?? [:] { if let count = count as? Int, count > 0 { madeCounts[id] = count } }
         continuesUsed = restored == nil ? 0 : max(0, defaults.integer(forKey: Self.continuesKey))
         rememberPastLevels()
         persistProgress()
@@ -451,6 +455,17 @@ final class GameSession: ObservableObject {
 
     func hasDiscovered(_ id: String) -> Bool { discoveries.contains(id) }
 
+    /// Counted since this counter exists; a piece found earlier counts as one.
+    func timesMade(_ id: String) -> Int { max(madeCounts[id] ?? 0, hasDiscovered(id) ? 1 : 0) }
+
+    private func countMade(_ result: TurnResult) {
+        var made = result.rareRewards.map { "reward.\($0.kind.rawValue)" }
+        if result.createdPower != GemPower.none { made.append("power.\(result.createdPower)") }
+        guard !made.isEmpty else { return }
+        for id in made { madeCounts[id] = min(99_999, (madeCounts[id] ?? 0) + 1) }
+        defaults.set(madeCounts, forKey: Self.madeCountsKey)
+    }
+
     private func discover(_ ids: Set<String>) {
         guard !ids.isSubset(of: discoveries) else { return }
         discoveries.formUnion(ids)
@@ -462,6 +477,7 @@ final class GameSession: ObservableObject {
         for point in engine.blockers.keys { found.insert("blocker.\((engine.blockerKinds[point] ?? .ice).rawValue)") }
         for gem in engine.board.joined() { if let gem, gem.power != GemPower.none { found.insert("power.\(gem.power)") } }
         if let result {
+            countMade(result)
             if result.createdPower != GemPower.none { found.insert("power.\(result.createdPower)") }
             for reward in result.rareRewards { found.insert("reward.\(reward.kind.rawValue)") }
             for (kind, count) in result.collected where count > 0 { found.insert("jewel.\(kind)") }
@@ -1083,7 +1099,7 @@ final class GameSession: ObservableObject {
     var backup: PlayerBackup {
         PlayerBackup(highestLevel: highestUnlockedLevel, stars: levelStars, bests: levelBests, discoveries: discoveries,
                      name: defaults.string(forKey: "sr.profile.name") ?? "", coins: coins, diamonds: diamonds,
-                     boosters: Dictionary(uniqueKeysWithValues: boosterStock.map { ($0.key.rawValue, $0.value) }), installs: [installID])
+                     boosters: Dictionary(uniqueKeysWithValues: boosterStock.map { ($0.key.rawValue, $0.value) }), installs: [installID], made: madeCounts)
     }
 
     private var installID: String {
@@ -1100,12 +1116,14 @@ final class GameSession: ObservableObject {
     /// phone also receives the coins and boosters, once.
     func absorb(_ other: PlayerBackup) {
         let isNewPhone = !other.installs.contains(installID), wasUntouched = isUntouched, all = backup.merged(with: other)
-        guard isNewPhone || all.highestLevel > highestUnlockedLevel || all.stars != levelStars || all.bests != levelBests || all.discoveries != discoveries else { return }
+        guard isNewPhone || all.highestLevel > highestUnlockedLevel || all.stars != levelStars || all.bests != levelBests || all.discoveries != discoveries || all.made != madeCounts else { return }
         levelStars = all.stars.filter { $0.key > 0 && (1...3).contains($0.value) }
         levelBests = all.bests.filter { $0.key > 0 && $0.value > 0 }
         highestUnlockedLevel = max(1, all.highestLevel)
         for find in all.discoveries.subtracting(discoveries).sorted() { discoveries.insert(find) }
         defaults.set(Array(discoveries).sorted(), forKey: Self.discoveriesKey)
+        madeCounts = all.made ?? madeCounts
+        defaults.set(madeCounts, forKey: Self.madeCountsKey)
         defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
         defaults.set(Dictionary(uniqueKeysWithValues: levelBests.map { (String($0.key), $0.value) }), forKey: Self.levelBestsKey)
         if !all.name.isEmpty { defaults.set(all.name, forKey: "sr.profile.name") }

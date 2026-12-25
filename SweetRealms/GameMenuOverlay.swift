@@ -36,6 +36,7 @@ struct GameMenuOverlay: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("game.menu")
         .confirmationDialog("Restart this level?", isPresented: $confirmsRestart, titleVisibility: .visible) {
             Button("Restart and lose 1 life", role: .destructive, action: onRestart)
@@ -116,6 +117,7 @@ struct GameSettingsOverlay: View {
         } message: { Text(store.message ?? "") }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("settings.screen")
     }
 

@@ -60,12 +60,12 @@ struct ContentView: View {
                             .offset(y: -(layout.board + layout.gap) / 2 + layout.board * 0.012)
                     }
                     .frame(width: layout.width, height: layout.stage)
+                    // The board must not answer for a page that covers it.
+                    .accessibilityHidden(isPlayCovered)
                     BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu)
                         .zIndex(1)
                 }
                 .frame(width: viewport.size.width, height: viewport.size.height)
-                // VoiceOver must not wander onto a board that a page is covering.
-                .accessibilityHidden(isPlayCovered)
                 if isShowingResult {
                     ResultPage(game: game, onContinue: continueFromResult, onKeepPlaying: keepPlaying, onReplay: replayFromResult, onMap: openMapFromResult)
                         .id(game.status.rawValue)

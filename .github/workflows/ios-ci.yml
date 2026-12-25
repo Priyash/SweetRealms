@@ -12,6 +12,10 @@ on:
         type: choice
         default: iPhone 18 Pro Max
         options: [iPhone 18 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four]
+      only:
+        description: Run only these tests, for example SweetRealmsUITests/ScreenTourTests (empty for all)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -138,9 +142,12 @@ jobs:
 
       - name: Run full gameplay UI regression suite
         id: gameplay-ui-tests
+        env:
+          ONLY_TESTS: ${{ inputs.only }}
         if: matrix.device == 'iPhone 18 Pro Max'
         run: |
-          xcodebuild test \
+          ONLY=(); for name in $ONLY_TESTS; do ONLY+=("-only-testing:$name"); done
+          xcodebuild test "${ONLY[@]}" \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
             -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \

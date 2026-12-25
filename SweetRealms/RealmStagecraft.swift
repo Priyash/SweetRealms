@@ -177,8 +177,8 @@ struct GalleryPage<Content: View>: View {
             PageHalo(lights: [(point: CGPoint(x: 556, y: 140), reach: 330, tint: Color(red: 0.86, green: 0.50, blue: 1))], unit: unit * 0.926).opacity(0.85).accessibilityHidden(true)
             painting(unit: unit, extra: extra).shadow(color: .black.opacity(0.5), radius: 16, y: 10)
             content(grid, extra)
-            Image(emblem).resizable().scaledToFit().frame(width: 122 * unit, height: 116 * unit).shadow(color: Color(red: 0.24, green: 0, blue: 0.34).opacity(0.9), radius: 4, y: 3)
-                .rotationEffect(.degrees(turn)).scaleEffect(shown ? 1 : 0.2).position(grid.point(479, 134)).accessibilityHidden(true)
+            Image(emblem).resizable().scaledToFit().frame(width: 112 * unit, height: 108 * unit).shadow(color: Color(red: 0.24, green: 0, blue: 0.34).opacity(0.9), radius: 4, y: 3)
+                .rotationEffect(.degrees(turn)).scaleEffect(shown ? 1 : 0.2).position(grid.point(492, 146)).accessibilityHidden(true)
             ArcLettering(text: title, size: 90 * unit, rise: rise, isShown: shown, isCalm: isCalm, font: StoryFont.price(90 * unit))
                 .accessibilityLabel(title).accessibilityAddTraits([.isHeader, .isStaticText]).position(grid.point(505, 286))
             // The painted button is the button: only its touch area lies over it.
@@ -251,7 +251,7 @@ struct GalleryCard<Foot: View>: View {
             } else {
                 Image(art).renderingMode(.template).resizable().scaledToFit().frame(width: side * 0.86, height: side * 0.86).foregroundStyle(Color(red: 0.45, green: 0.24, blue: 0.14).opacity(0.42)).position(x: width / 2, y: middle)
             }
-            Text(title).cardLabel(letters, lines: isLong ? 2 : 1).multilineTextAlignment(.center).frame(width: 238 * unit, height: 78 * unit).position(x: width / 2, y: nameY)
+            Text(title).cardLabel(letters, lines: isLong ? 2 : 1).multilineTextAlignment(.center).frame(width: 218 * unit, height: 78 * unit).position(x: width / 2, y: nameY)
             foot().position(x: width / 2, y: height - (footing / 2 + 10) * unit)
         }
         .frame(width: width, height: height)

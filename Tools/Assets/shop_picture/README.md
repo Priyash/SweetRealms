@@ -8,6 +8,7 @@ The shop and the Collections, Power Gems and Power-Ups pages are made the same w
 4. SwiftUI draws the layers on the picture's own grid, with live text, prices, counts and buttons on top. No label or number is ever part of an image.
 
 Collections, Power Gems and Power-Ups share the Collections painting (`GalleryPage` in `RealmStagecraft.swift`). On tall phones only its plain paper stretches.
+The picture is too small to hold its flowers, books, ribbon, rails and gems: `garland.py` paints those anew at full resolution, on the picture's own outlines.
 Its card and buttons are modelled in 3D by `../blender_kit/gallery_set.py`: bevels, gold rims and enamel.
 `rules.py` composes the pictures that show how each power gem and booster works, from the board's own jewels and effects. The shapes follow `GameEngine`; change both together.
 

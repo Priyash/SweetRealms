@@ -48,8 +48,13 @@ def back():
     disc(); p = ccw([(-.34, 0), (-.02, .33), (-.02, .145), (.33, .145), (.33, -.145), (-.02, -.145), (-.02, -.33)]); prism(ccw(grow(p, .035)), .08, .13, DEEP(), .03, 4); prism(p, .10, .19, mat('white', (1, .97, .90), rough=.25, coat=.8, emit=.55, emit_color=(1, .97, .92)), .04, 6)
 def check():
     disc(1.30, G); tube([(-.27, .0, .26), (-.07, -.21, .27), (.30, .23, .26)], .088, mat('white', (1, .97, .90), rough=.25, coat=.8, emit=.55, emit_color=(1, .97, .92)), smooth=False)
+RED = dict(deep=(.30, .0, .008), body=(.80, .012, .018), top=(1, .26, .16))
+def close():
+    disc(1.30, RED); white = mat('white', (1, .97, .90), rough=.25, coat=.8, emit=.55, emit_color=(1, .97, .92))
+    for a in (.785, -.785):
+        for g, z, m in ((.035, .13, DEEP()), (0, .20, white)): o = prism(ccw(rrect(.76 + 2 * g, .215 + 2 * g, .07, 6)), .09, z, m, .035, 4); o.rotation_euler = (0, 0, a)
 def badge(): disc(1.30, V)
-SET = dict(GalleryCard=(card, 660, 2.78, 4.58), GalleryPlate=(plate, 1300, 8.46, 7.78), GalleryPill=(pill, 700, 2.06, .78), GalleryPillOff=(pill_off, 700, 2.06, .78), GalleryTabOn=(tab_on, 1040, 3.86, 1.12), GalleryTab=(tab_off, 1040, 3.86, 1.12), GalleryBack=(back, 460, 1.46, 1.46), GalleryCheck=(check, 330, 1.46, 1.46), GalleryBadge=(badge, 330, 1.46, 1.46))
+SET = dict(GalleryCard=(card, 660, 2.78, 4.58), GalleryPlate=(plate, 1300, 8.46, 7.78), GalleryPill=(pill, 700, 2.06, .78), GalleryPillOff=(pill_off, 700, 2.06, .78), GalleryTabOn=(tab_on, 1040, 3.86, 1.12), GalleryTab=(tab_off, 1040, 3.86, 1.12), GalleryBack=(back, 460, 1.46, 1.46), GalleryClose=(close, 460, 1.46, 1.46), GalleryCheck=(check, 330, 1.46, 1.46), GalleryBadge=(badge, 330, 1.46, 1.46))
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     for n in sys.argv[2:] or SET: f, px, w, h = SET[n]; reset(px, round(px * h / w), max(w, h), int(os.environ.get('SPP', 40))); f(); render(f'{out}/{n}.png'); n in GLOSS and gloss(f'{out}/{n}.png', *GLOSS[n]); print('rendered', n, flush=True)

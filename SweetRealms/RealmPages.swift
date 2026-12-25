@@ -333,12 +333,12 @@ struct CollectionPage: View {
             GalleryPages(items: all, grid: grid, shelf: shelf, page: $page) { entry, order in tile(entry, order: order, shelf: shelf, unit: unit) }
             if count > 1 { GalleryDots(count: count, current: page ?? 0, unit: unit).position(grid.point(509, shelf.foot + 10)) }
             Button { withAnimation(.easeOut(duration: 0.2)) { self.family = nil; close = nil } } label: {
-                Image("GalleryBack").resizable().scaledToFit().frame(width: 146 * unit, height: 146 * unit).shadow(color: .black.opacity(0.4), radius: 4, y: 3).frame(width: touch, height: touch).contentShape(Circle())
+                Image("GalleryBack").resizable().scaledToFit().frame(width: 164 * unit, height: 164 * unit).shadow(color: .black.opacity(0.4), radius: 4, y: 3).frame(width: touch, height: touch).contentShape(Circle())
             }
             .buttonStyle(StoryPressStyle())
             .accessibilityLabel("All collections")
             .accessibilityIdentifier("collection.back")
-            .position(grid.point(112, 296))
+            .position(grid.point(110, 292))
             if let close {
                 GallerySpotlight(art: close.art, title: close.isFound ? close.title : "Not found yet", detail: close.detail, rule: close.rule, isKnown: close.isFound, unit: unit) { bring(nil) }
                     .position(grid.point(509, shelf.middle))

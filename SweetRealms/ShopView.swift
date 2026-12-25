@@ -300,7 +300,7 @@ struct ShopView: View {
                 headline("Best Deal!", 94, rim: Color(red: 0.66, green: 0.16, blue: 0.16), unit: unit).position(x: 1_236 * unit, y: 316 * unit)
                 gift("ShopEndlessHeart", 191, at: CGPoint(x: 954, y: 546), "\(ValueBundle.endlessHours)h", CGPoint(x: 998, y: 640), order: 0, unit: unit)
                 gift("CurrencyDiamond", 196, at: CGPoint(x: 1_219, y: 540), "×\(ValueBundle.diamonds)", CGPoint(x: 1_232, y: 640), order: 1, unit: unit)
-                gift("ShopMallet", 209, at: CGPoint(x: 1_476, y: 552), "×\(ValueBundle.hammers)", CGPoint(x: 1_540, y: 640), order: 2, unit: unit)
+                gift("BoosterMallet", 209, at: CGPoint(x: 1_476, y: 552), "×\(ValueBundle.hammers)", CGPoint(x: 1_540, y: 640), order: 2, unit: unit)
                 pill(752, 208, unit: unit) { money(item?.displayPrice, size: 116, unit: unit) }.scaleEffect(breathing ? 1.03 : 1).position(x: 1_018 * unit, y: 830 * unit)
             }
             .frame(width: 1_744 * unit, height: 1_002 * unit)

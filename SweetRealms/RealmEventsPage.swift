@@ -185,7 +185,7 @@ struct RealmInboxPage: View {
                 ScrollView(.vertical) {
                     VStack(spacing: 10) {
                         if game.canClaimDailyReward {
-                            row("NavRewards", "Daily Treasure, day \(game.dailyTreasureDay) of 7", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
+                            row("NavRewards", "Daily Treasure", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
                         }
                         if game.starChestsWaiting > 0 {
                             row("HomeGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, id: "stars") { game.openStarChest() }
@@ -218,22 +218,23 @@ struct RealmInboxPage: View {
     }
 
     private func row(_ art: String, _ title: String, coins: Int, diamonds: Int = 0, id: String, claim: @escaping () -> Void) -> some View {
-        HStack(spacing: 10) {
-            Image(art).resizable().scaledToFit().frame(width: 54, height: 54)
+        HStack(spacing: 8) {
+            Image(art).resizable().scaledToFit().frame(width: 46, height: 52)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).pageLabel(18).minimumScaleFactor(0.7)
                 HStack(spacing: 3) {
                     Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18)
                     Text("+\(coins.formatted())").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
                     if diamonds > 0 {
-                        Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 20, height: 20).padding(.leading, 5)
+                        Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 20, height: 20).padding(.leading, 3)
                         Text("+\(diamonds)").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
                     }
                 }
+                .fixedSize()
             }
             Spacer(minLength: 0)
             Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { claim() } } label: {
-                Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 92, height: 44).background { PaintedPill(art: "MenuPillGreen") }
+                Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 78, height: 44).background { PaintedPill(art: "MenuPillGreen") }
             }
             .buttonStyle(StoryPressStyle())
             .accessibilityLabel("Collect \(coins) coins\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")

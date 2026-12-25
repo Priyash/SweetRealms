@@ -19,7 +19,7 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Realm](Realm) | 27 |
 | [Result](Result) | 10 |
 | [Rules](Rules) | 19 |
-| [Shop](Shop) | 20 |
+| [Shop](Shop) | 19 |
 | [Specials](Specials) | 2 |
 | [Storybook](Storybook) | 24 |
 | [StorybookKit](StorybookKit) | 7 |

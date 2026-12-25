@@ -157,7 +157,7 @@ struct HomeScreen: View {
             Image("HomeAvatar").resizable().frame(width: side, height: side * 423 / 398)
                 .overlay { StallWords(text: "\(game.level)", points: 15 * unit).frame(width: 25 * unit).position(x: side * 0.795, y: side * 423 / 398 * 0.792) }
                 .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
-                .contentShape(Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel("Profile, level \(game.level)")

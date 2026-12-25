@@ -77,6 +77,15 @@ final class ScreenTourTests: XCTestCase {
             press(button)
             let opened = any(place).waitForExistence(timeout: 8)
             if !opened { print("WRONG PLACE after \(button): " + ["profile.name", "shop.sheet", "atlas.quests.sheet", "achievements.page", "atlas.powerUps.sheet", "collection.gallery", "settings.screen"].filter { any($0).exists }.joined(separator: ", ")) }
+            if !opened, button == "home.profile" {
+                // Which part of the avatar answers, and with what?
+                for (x, y) in [(0.5, 0.2), (0.5, 0.8), (0.2, 0.5), (0.8, 0.5)] {
+                    launch("--uitesting-campaign-progress")
+                    guard app.buttons[button].waitForExistence(timeout: 8) else { continue }
+                    app.buttons[button].coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+                    print("WRONG PLACE part \(x) \(y): profile \(any("profile.name").waitForExistence(timeout: 4)) shop \(any("shop.sheet").exists)")
+                }
+            }
             XCTAssertTrue(opened, "\(button) must open \(place)")
             if let tab = ["home.pass": "bundles", "home.lives": "lives"][button] { XCTAssertTrue(app.buttons["shop.tab.\(tab)"].isSelected, "\(button) must open the shop at \(tab)") }
         }

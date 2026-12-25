@@ -246,12 +246,11 @@ struct RealmCounts: View {
 
     private func row(roomy: Bool) -> some View {
         HStack(spacing: 3) {
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                Button(action: onLives) { lives(showsPlus: roomy) }
-                    .buttonStyle(StoryPressStyle())
-                    .accessibilityLabel(game.hasEndlessLives ? "Endless lives for \((game.endlessSeconds + 59) / 60) minutes" : game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
-                    .accessibilityIdentifier(isHome ? "home.lives" : "garden.lives")
-            }
+            // The clock ticks inside the button, so that only the counter itself takes touches.
+            Button(action: onLives) { TimelineView(.periodic(from: .now, by: 1)) { _ in lives(showsPlus: roomy) }.fixedSize().contentShape(Rectangle()) }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel(game.hasEndlessLives ? "Endless lives for \((game.endlessSeconds + 59) / 60) minutes" : game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
+                .accessibilityIdentifier(isHome ? "home.lives" : "garden.lives")
             Spacer(minLength: 0)
             Button(action: onShop) { RealmCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
                 .buttonStyle(StoryPressStyle())

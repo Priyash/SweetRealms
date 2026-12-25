@@ -50,7 +50,7 @@ struct PowersPage: View {
         .id(showsBoosters)
         .task(id: refusals) {
             guard refusals > 0 else { return }
-            try? await Task.sleep(for: .seconds(2.2))
+            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("--uitesting") ? 20 : 2.2))
             withAnimation { note = nil }
         }
         .accessibilityElement(children: .contain)

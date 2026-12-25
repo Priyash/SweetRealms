@@ -55,8 +55,8 @@ def make(name, draw):
     im = np.zeros((H, W, 4), np.float32); draw(im); arrow(im); a = im[..., 3:]; o = np.dstack([im[..., :3] / np.maximum(a, 1e-4), a]).clip(0, 1); cv2.imwrite(f'{out}/{name}.png', (o * 255 + .5).astype(np.uint8))
 X = lambda s: [(r, c) for r, l in enumerate(s.split()) for c, ch in enumerate(l) if ch == '#']
 B1 = 'ecsap spcea rrrrc apesc csape'.split(); B2 = 'escap ccspe aepca pscse sacpr'.split(); row, col = X('..... ..... ##### ..... .....'), X('..#.. ..#.. ..#.. ..#.. ..#..')
-def f_row(im): board(im, 0, B1, X('..... ..... ####. ..... .....')); board(im, 1, B2, row, {(2, 2): 'RocketHorizontal'}); beam(im, 1, r=2); burst(im, 1, [(2, 0), (2, 4)]); gem(im, 1, 2, 2, 'RocketHorizontal', True, 1.12)
-def f_col(im): board(im, 0, 'ecsap spspe rcsrc aesec cpape'.split(), X('..#.. ..#.. ..#.. ..#.. .....')); im_fix(im); board(im, 1, B2, col, {(2, 2): 'RocketVertical'}); beam(im, 1, c=2); burst(im, 1, [(0, 2), (4, 2)]); gem(im, 1, 2, 2, 'RocketVertical', True, 1.12)
+def f_row(im): board(im, 0, B1, X('..... ..... ####. ..... .....')); board(im, 1, B2, row, {(2, 2): 'LightningRow'}); beam(im, 1, r=2); burst(im, 1, [(2, 0), (2, 4)]); gem(im, 1, 2, 2, 'LightningRow', True, 1.12)
+def f_col(im): board(im, 0, 'ecsap spspe rcsrc aesec cpape'.split(), X('..#.. ..#.. ..#.. ..#.. .....')); im_fix(im); board(im, 1, B2, col, {(2, 2): 'LightningColumn'}); beam(im, 1, c=2); burst(im, 1, [(0, 2), (4, 2)]); gem(im, 1, 2, 2, 'LightningColumn', True, 1.12)
 def im_fix(im): gem(im, 0, 1, 2, 'Sapphire')
 def f_bomb(im): board(im, 0, 'ecsap seaec rescp aeees cpaca'.split(), X('..... .#... .#... .###. .....')); board(im, 1, B2, X('..... .###. .###. .###. .....'), {(2, 2): 'BoosterBomb'}); ring(im, 1, 2, 2, 3.5); burst(im, 1, X('..... .#.#. ..... .#.#. .....'), 1.3); gem(im, 1, 2, 2, 'BoosterBomb', True, 1.15)
 def f_star(im): board(im, 0, 'ecsap scccs recrp ascae cpape'.split(), X('..... .###. ..#.. ..#.. .....')); board(im, 1, B2, set(row) | set(col), {(2, 2): 'StarCrystal'}); beam(im, 1, r=2); beam(im, 1, c=2); burst(im, 1, [(2, 0), (2, 4), (0, 2), (4, 2)], 1.1); gem(im, 1, 2, 2, 'StarCrystal', True, 1.35)
@@ -71,9 +71,9 @@ def f_butter(im):
     t = [(0, 3), (3, 1), (4, 4)]; board(im, 1, B2, t, {(2, 2): 'ButterflyJewel'}); [ring(im, 1, *q, 1.35) for q in t]; [put(im, get('VFXButterfly'), *mid(1, *q), C * 1.25) for q in t]
 def f_surge(im):
     tray(im, 0); x, y = mid(0, 2, 2); w = 4.5 * C; put(im, get('FXRays'), x, y, 5 * C, op=.6, add=True); round_rect(im, x - w / 2, y - 48, w, 96, 48, (1, .90, .52), (.75, .40, .07)); q = np.zeros((72, round(w) - 24, 4), np.float32); hue = np.linspace(0, 150, q.shape[1]).astype(np.uint8); q[..., :3] = cv2.cvtColor(np.dstack([np.tile(hue, (72, 1)), np.full((72, len(hue)), 205, np.uint8), np.full((72, len(hue)), 255, np.uint8)]), cv2.COLOR_HSV2BGR) / 255.; q[8:26, 24:-24, :3] += .35; q[..., 3] = 1; m = np.zeros((*im.shape[:2], 4), np.float32); round_rect(m, x - w / 2 + 12, y - 36, q.shape[1], 72, 36, (1, 1, 1), (1, 1, 1)); full = np.zeros_like(im); full[round(y - 36):round(y - 36) + 72, round(x - w / 2 + 12):round(x - w / 2 + 12) + q.shape[1]] = q.clip(0, 1); a = m[..., 3:]; im[:] = full * a + im * (1 - a); put(im, get('FXSpark'), x + w / 2 - 40, y, 170, op=1)
-    p = {(1, 1): 'RocketVertical', (1, 3): 'StarCrystal', (3, 2): 'BoosterBomb', (3, 4): 'RocketHorizontal'}; board(im, 1, B2, (), p); [put(im, get('FXSpark'), *mid(1, *q), C * 1.1, op=.8) for q in p]; [gem(im, 1, *q, n, True, 1.05) for q, n in p.items()]
+    p = {(1, 1): 'LightningColumn', (1, 3): 'StarCrystal', (3, 2): 'BoosterBomb', (3, 4): 'LightningRow'}; board(im, 1, B2, (), p); [put(im, get('FXSpark'), *mid(1, *q), C * 1.1, op=.8) for q in p]; [gem(im, 1, *q, n, True, 1.05) for q, n in p.items()]
 def f_over(im):
-    tray(im, 0); [(halo(im, *mid(0, r, c), C * 3), put(im, get(n), *mid(0, r, c), C * 1.9)) for r, c, n in ((1, 1, 'RocketVertical'), (1, 3, 'BoosterBomb'), (3.1, 2, 'StarCrystal'))]
+    tray(im, 0); [(halo(im, *mid(0, r, c), C * 3), put(im, get(n), *mid(0, r, c), C * 1.9)) for r, c, n in ((1, 1, 'LightningColumn'), (1, 3, 'BoosterBomb'), (3.1, 2, 'StarCrystal'))]
     tray(im, 1); x, y = mid(1, 2, 2); put(im, get('FXRays'), x, y, 5 * C, op=.75, add=True); [put(im, get('HomeStar'), *mid(1, r, c), C * s) for r, c, s in ((3.7, .4, 1.0), (3.7, 3.6, 1.0), (2.5, 0, .8), (2.5, 4, .8), (1.7, 2, 3.0))]
 def plain(im): board(im, 0, B2, [(r, c) for r in range(5) for c in range(5)])
 FULL = [(r, c) for r in range(5) for c in range(5)]

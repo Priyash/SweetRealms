@@ -41,9 +41,9 @@ extension Booster {
     @MainActor var shortTitle: String {
         switch self {
         case .hammer: return "Hammer"
-        case .rockets: return "Rockets"
+        case .rockets: return "Blaster"
         case .blast: return "Bomb"
-        case .prism: return "Prism"
+        case .prism: return "Color"
         case .swarm: return "Butterflies"
         case .wand: return "Wand"
         case .gift: return "Gift"

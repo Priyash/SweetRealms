@@ -1,92 +1,33 @@
 import GameCore
 import SwiftUI
 
-/// The front door: the living realm, its friend, and everything the player can do next.
+/// The front door, as the owner painted it: the castle over the waterfalls, the fox on his rock, one great button,
+/// four places on the right and the menu. Every layer is a picture of its own; every number is the player's.
 struct HomeScreen: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(PowerSaving.key) private var saving = false
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 844))
     let onPlay: () -> Void
     /// Begins the level in progress again from its first move.
     let onStartFresh: () -> Void
-    let onAtlas: () -> Void
-    let onCollection: () -> Void
-    let onShop: () -> Void
-    let onLives: () -> Void
-    let onSettings: () -> Void
-    let onPowers: () -> Void
-    let onQuests: () -> Void
-    let onEvents: () -> Void
-    let onInbox: () -> Void
+    let onAchievements: () -> Void
+    let onGo: (RealmPlace) -> Void
 
     @State private var arrived = false
-    @State private var hovering = false
+    @State private var sways = false
+    @State private var cheers = false
     @State private var showsProfile = false
-    @State private var greeting = 0
     @State private var asksToRestart = false
 
-    private var realm: AtlasRealm { .containing(level: game.level) }
+    private var isCalm: Bool { CalmPreference.isCalm(reduceMotion: reduceMotion, saving: saving) }
 
     var body: some View {
-        GeometryReader { geometry in
-            let compact = geometry.size.height < 700, safe = geometry.safeAreaInsets
-            let whole = CGSize(width: geometry.size.width + safe.leading + safe.trailing, height: geometry.size.height + safe.top + safe.bottom)
-            let frame = GardenFrame(size: whole, top: safe.top, bottom: safe.bottom), unit = frame.unit
-            ZStack {
-                RealmStage(realm: realm)
-                LinearGradient(stops: [.init(color: StoryPalette.night.opacity(0.42), location: 0), .init(color: .clear, location: 0.22),
-                                       .init(color: .clear, location: 0.55), .init(color: StoryPalette.night.opacity(0.66), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
-                Color.clear
-                    .overlay {
-                        ZStack(alignment: .topLeading) {
-                            GardenBlossoms(frame: frame, sways: hovering)
-                            GardenCrystals(frame: frame, foot: frame.menu - 76 * unit, sways: hovering, left: "GardenPetalsLeft")
-                        }
-                        .frame(width: whole.width, height: whole.height)
-                    }
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                VStack(spacing: 0) {
-                    RealmCounts(isHome: true, onLives: onLives, onShop: onShop, onSettings: onSettings)
-                    logo(width: (compact ? 200 : 262) * unit)
-                        .padding(.top, compact ? -6 : -2)
-                    Spacer(minLength: 0)
-                    HStack(alignment: .bottom, spacing: 0) {
-                        VStack(spacing: compact ? 4 : 10) {
-                            side("Events", art: "GardenChest", id: "home.events", badge: game.claimableEventCount, small: compact, unit: unit, action: onEvents)
-                            side("Inbox", art: "NavInbox", id: "home.inbox", badge: game.waitingRewardCount, small: compact, unit: unit, action: onInbox)
-                        }
-                        Button { greeting += 1 } label: {
-                            CompanionView(character: .forRealm(realm), mood: .happy, moment: greeting)
-                                .frame(maxWidth: .infinity).frame(height: compact ? 150 : 226)
-                                .shadow(color: Color.purple.opacity(0.5), radius: 18, y: 10)
-                        }
-                        .buttonStyle(.plain)
-                        .offset(x: arrived || reduceMotion ? 0 : -320)
-                        .accessibilityLabel("Say hello to \(CompanionCharacter.forRealm(realm).name)")
-                        .accessibilityIdentifier("home.companion")
-                        VStack(spacing: compact ? 4 : 10) {
-                            side(game.canClaimDailyReward ? "+\(game.dailyRewardCoins.formatted())" : "Tomorrow", art: "NavRewards", id: "home.daily", badge: game.canClaimDailyReward ? 1 : 0, small: compact, unit: unit,
-                                 label: game.canClaimDailyReward ? "Claim daily treasure, \(game.dailyRewardCoins) coins" : "Daily treasure, back tomorrow") { if game.canClaimDailyReward { game.claimDailyReward() } }
-                                .saturation(game.canClaimDailyReward ? 1 : 0.35)
-                            side("Profile", art: "NavFriends", id: "home.profile", badge: 0, small: compact, unit: unit) { showsProfile = true }
-                        }
-                    }
-                    if let event = leadingEvent { eventStrip(event, unit: unit).padding(.top, 6 * unit) }
-                    playButtons(unit: unit, compact: compact)
-                    HomeDock(questsReady: game.claimableChallengeCount, onShop: onShop, onPowerUps: onPowers, onMap: onAtlas, onQuests: onQuests, onCollection: onCollection)
-                        .padding(.horizontal, -5)
-                        .padding(.top, compact ? 2 : 8)
-                }
-                .frame(maxWidth: 560)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .opacity(arrived ? 1 : 0)
-                if showsProfile {
-                    StoryPalette.night.opacity(0.6).ignoresSafeArea().onTapGesture { showsProfile = false }.accessibilityHidden(true)
-                    ProfilePanel(game: game) { showsProfile = false }.transition(.opacity)
-                }
+        ZStack {
+            FullScreenCanvas { frame in layers(frame) }
+            if showsProfile {
+                StoryPalette.night.opacity(0.6).ignoresSafeArea().onTapGesture { showsProfile = false }.accessibilityHidden(true)
+                ProfilePanel(game: game) { showsProfile = false }.transition(.opacity)
             }
         }
         .accessibilityElement(children: .contain)
@@ -101,96 +42,145 @@ struct HomeScreen: View {
             game.refreshDailyChallenges()
             game.refreshEvents()
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.72, dampingFraction: 0.62)) { arrived = true }
-            guard !reduceMotion, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
-            withAnimation(.easeInOut(duration: 1.7).repeatForever(autoreverses: true)) { hovering = true }
+            guard !isCalm else { return }
+            withAnimation(.easeInOut(duration: 2.1).repeatForever(autoreverses: true)) { sways = true }
         }
     }
 
-    /// The owner's crest and ribbon. The ribbon carries the stars really won.
-    private func logo(width: CGFloat) -> some View {
-        let height: CGFloat = width * 629 / 906, points: CGFloat = width * 0.082
-        return Image("GardenLogoRibbon").resizable().frame(width: width, height: height)
-            .accessibilityLabel("Sweet Realms")
-            .overlay {
-                HStack(spacing: points * 0.2) {
-                    Image("HomeStar").resizable().scaledToFit().frame(width: points * 1.35, height: points * 1.35)
-                    StallWords(text: "\(game.totalCampaignStars) / \(GameSession.campaignStars)", points: points, rim: Color(red: 0.29, green: 0.02, blue: 0.38))
+    private func layers(_ frame: GardenFrame) -> some View {
+        let unit = frame.unit, isShort = frame.size.height / frame.size.width < 1.95
+        let resumes = game.hasLevelInProgress, wide: CGFloat = (isShort ? 250 : 300) * unit, tall: CGFloat = wide * 443 / 1_481
+        let fresh: CGFloat = resumes ? (isShort ? 48 : 56) * unit : 0, play: CGFloat = frame.menuTop - 4 * unit - fresh - tall / 2
+        let fox: CGFloat = (isShort ? 206 : 252) * unit, ground: CGFloat = play - tall / 2 + 16 * unit
+        return ZStack(alignment: .topLeading) {
+            Image("HomeScene").resizable().scaledToFill().frame(width: frame.size.width, height: frame.size.height).clipped().accessibilityHidden(true)
+            GardenBlossoms(frame: frame, sways: sways)
+            friend(width: fox, ground: ground, unit: unit)
+            GardenCrystals(frame: frame, foot: frame.menuTop + 14 * unit, sways: sways, left: "GardenPetalsLeft")
+            SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
+                .frame(width: frame.size.width, height: frame.size.height).allowsHitTesting(false).accessibilityHidden(true)
+            logo(width: (isShort ? 200 : 244) * unit).position(x: frame.middle + 8 * unit, y: frame.top + 46 + (isShort ? 44 : 56) * unit)
+            places(frame, isShort: isShort)
+            RealmButton(title: resumes ? "Resume" : "Play", subtitle: resumes ? "Level \(game.level) · \(game.moves) moves" : "Level \(game.level)", width: wide, identifier: "home.play",
+                        label: resumes ? "Resume level \(game.level), \(game.moves) moves left" : "Play level \(game.level)", action: onPlay)
+                .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.75 : 0.25), radius: sways ? 16 : 8)
+                .scaleEffect(arrived || reduceMotion ? 1 : 0.6)
+                .position(x: frame.middle, y: play)
+            if resumes {
+                OrnateButton(title: "Start Fresh", icon: "MenuRestart", width: (isShort ? 158 : 182) * unit, identifier: "home.startFresh",
+                             label: game.restartCostsLife ? "Start level \(game.level) again. Uses one life." : "Start level \(game.level) again") {
+                    if game.restartCostsLife { asksToRestart = true } else { onStartFresh() }
                 }
-                .frame(width: width * 0.60)
-                .offset(y: height * 0.243)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(game.totalCampaignStars) of \(GameSession.campaignStars) stars")
-                .accessibilityIdentifier("home.stars")
+                .position(x: frame.middle, y: frame.menuTop - fresh / 2 - 1)
             }
+            RealmCounts(isHome: true, onLives: { onGo(.lives) }, onShop: { onGo(.shop) }, onSettings: { onGo(.settings) })
+                .frame(width: min(frame.size.width - 24, 536)).position(x: frame.middle, y: frame.top + 22)
+            avatar(unit: unit).position(x: 44 * unit, y: frame.top + 48 + 38 * unit)
+            RealmMenu(prefix: "home", questsReady: game.claimableChallengeCount, onGo: onGo).frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
+        }
+        .onAppear { fit(frame, ground: ground) }
+        .onChange(of: frame.size) { _, _ in fit(frame, ground: ground) }
+    }
+
+    /// Light gathers round the blossoms, the crystals and the fox.
+    private func fit(_ frame: GardenFrame, ground: CGFloat) {
+        let unit = frame.unit, wide = frame.size.width
+        stage.scaleMode = .resizeFill
+        stage.isCalm = isCalm
+        let beds: [(CGFloat, CGFloat, CGFloat)] = [(44 * unit, frame.down(150), 36), (wide - 34 * unit, frame.down(40), 32), (44 * unit, frame.menuTop - 60 * unit, 40), (wide - 40 * unit, frame.menuTop - 46 * unit, 36), (150 * unit, ground - 70 * unit, 80)]
+        stage.bushes = beds.map { MoteField.Bed(middle: frame.stage($0.0, $0.1), reach: $0.2) }
+        stage.glints = [CGPoint(x: 212, y: 62), CGPoint(x: 212, y: 146), CGPoint(x: 250, y: 290), CGPoint(x: 270, y: 330)]
+        stage.fit(frame.size, unit: unit, width: GardenFrame.width, height: (frame.size.height - frame.top) / unit, shelf: (frame.menuTop - frame.top) / unit, origin: CGPoint(x: frame.left, y: frame.top))
+    }
+
+    private func logo(width: CGFloat) -> some View {
+        Image("HomeLogo").resizable().frame(width: width, height: width * 531 / 1_246)
             .shadow(color: .black.opacity(0.38), radius: 8, y: 6)
             .scaleEffect(arrived || reduceMotion ? 1 : 0.4)
             .rotationEffect(.degrees(arrived || reduceMotion ? 0 : -8))
+            .accessibilityLabel("Sweet Realms")
     }
 
-    /// The running event that is closest to its prize.
-    private var leadingEvent: RealmEvent? {
-        game.events.filter { !$0.claimed }.max { Double($0.progress) / Double($0.target) < Double($1.progress) / Double($1.target) }
-    }
-
-    private func eventStrip(_ event: RealmEvent, unit: CGFloat) -> some View {
-        Button(action: onEvents) {
-            VStack(spacing: 3 * unit) {
-                HStack(spacing: 6 * unit) {
-                    StallWords(text: event.kind.title, points: 14.5 * unit)
-                    Image("GardenClock").resizable().frame(width: 15 * unit, height: 15 * unit)
-                    TimelineView(.periodic(from: .now, by: 30)) { timeline in
-                        StallWords(text: event.timeLeft(at: timeline.date), points: 13.5 * unit)
-                    }
-                }
-                .padding(.horizontal, 10 * unit).frame(height: 20 * unit)
-                .background(Capsule().fill(Color(red: 0.11, green: 0.05, blue: 0.23).opacity(0.80)))
-                GardenProgress(value: min(event.progress, event.target), total: event.target, width: 212 * unit, height: 27 * unit)
-                    .overlay(alignment: .leading) { Image(event.kind.emblem).resizable().scaledToFit().frame(width: 42 * unit, height: 42 * unit).shadow(color: .black.opacity(0.4), radius: 2, y: 2).offset(x: -22 * unit) }
-                    .overlay(alignment: .trailing) { Image("GardenIconEvents").resizable().scaledToFit().frame(width: 41 * unit, height: 41 * unit).shadow(color: .black.opacity(0.4), radius: 2, y: 2).offset(x: 22 * unit, y: -2 * unit).scaleEffect(event.isComplete && hovering ? 1.08 : 1) }
+    /// The fox breathes, sways and hops when he is greeted. He sits on his rock, so both share one ground.
+    private func friend(width: CGFloat, ground: CGFloat, unit: CGFloat) -> some View {
+        let tall: CGFloat = width * 1_023 / 1_118, rock: CGFloat = width * 0.90
+        let stretch: CGFloat = cheers ? 1.05 : sways ? 1.018 : 0.992, squash: CGFloat = cheers ? 0.97 : sways ? 0.994 : 1.006
+        return ZStack(alignment: .topLeading) {
+            Image("HomeRock").resizable().frame(width: rock, height: rock * 380 / 876).position(x: width * 0.66, y: ground + 4 * unit).accessibilityHidden(true)
+            Button {
+                GameHaptics.impact(.light)
+                stage.sparkle(x: 150, y: (ground - 90 * unit) / unit, count: 20)
+                withAnimation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.45)) { cheers = true }
+                withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.4).delay(0.24)) { cheers = false }
+            } label: {
+                Image("HomeFox").resizable().frame(width: width, height: tall)
+                    .scaleEffect(x: squash, y: stretch, anchor: .bottom)
+                    .rotationEffect(.degrees(cheers ? -4 : sways ? 0.9 : -0.9), anchor: .bottom)
+                    .shadow(color: Color(red: 0.12, green: 0.02, blue: 0.24).opacity(0.5), radius: 10, y: 8)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .offset(y: cheers ? -14 * unit : 0)
+            .offset(x: arrived || reduceMotion ? 0 : -320)
+            .accessibilityLabel("Say hello to the fox")
+            .accessibilityIdentifier("home.companion")
+            .position(x: width / 2 + 4 * unit, y: ground - tall / 2 + 12 * unit)
+        }
+    }
+
+    private func avatar(unit: CGFloat) -> some View {
+        let side: CGFloat = 74 * unit
+        return Button { showsProfile = true } label: {
+            Image("HomeAvatar").resizable().frame(width: side, height: side * 423 / 398)
+                .overlay { StallWords(text: "\(game.level)", points: 15 * unit).frame(width: 25 * unit).position(x: side * 0.795, y: side * 423 / 398 * 0.792) }
+                .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
+                .contentShape(Circle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("Profile, level \(game.level)")
+        .accessibilityIdentifier("home.profile")
+    }
+
+    /// Events, the Royal Pass, the inbox and the achievements, down the right side.
+    private func places(_ frame: GardenFrame, isShort: Bool) -> some View {
+        let unit = frame.unit * (isShort ? 0.86 : 1), step: CGFloat = 74 * unit, first: CGFloat = frame.top + (isShort ? 128 : 196) * frame.unit, x: CGFloat = frame.size.width - 42 * unit
+        return ZStack(alignment: .topLeading) {
+            HomePlace(title: "Events", art: "HomeGift", identifier: "home.events", badge: game.claimableEventCount, unit: unit, isLively: sways) { onGo(.events) }.position(x: x, y: first)
+            HomePlace(title: "Royal Pass", art: "HomeCrown", identifier: "home.pass", badge: 0, unit: unit, isLively: sways) { onGo(.pass) }.position(x: x, y: first + step)
+            HomePlace(title: "Inbox", art: "NavInbox", identifier: "home.inbox", badge: game.waitingRewardCount, unit: unit, isLively: sways) { onGo(.inbox) }.position(x: x, y: first + step * 2)
+            HomePlace(title: "Achievements", art: "HomeTrophy", identifier: "home.achievements", badge: 0, unit: unit, isLively: sways, action: onAchievements).position(x: x, y: first + step * 3)
+        }
+    }
+}
+
+/// A picture standing on a plum plate with a gold rim.
+private struct HomePlace: View {
+    let title: String
+    let art: String
+    let identifier: String
+    let badge: Int
+    let unit: CGFloat
+    let isLively: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 19 * unit, style: .continuous)
+        let plum = LinearGradient(colors: [Color(red: 0.44, green: 0.12, blue: 0.42), Color(red: 0.27, green: 0.04, blue: 0.29)], startPoint: .top, endPoint: .bottom)
+        let gold = LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.48), Color(red: 0.91, green: 0.58, blue: 0.16), Color(red: 0.98, green: 0.76, blue: 0.32)], startPoint: .top, endPoint: .bottom)
+        Button { GameHaptics.impact(.light); action() } label: {
+            ZStack(alignment: .bottom) {
+                shape.fill(plum).overlay(shape.strokeBorder(gold, lineWidth: 3 * unit)).frame(width: 76 * unit, height: 40 * unit).shadow(color: .black.opacity(0.45), radius: 3, y: 3)
+                StallWords(text: title, points: 14 * unit).frame(width: 67 * unit, height: 18 * unit).padding(.bottom, 4 * unit)
+                Image(art).resizable().scaledToFit().frame(width: 54 * unit, height: 42 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                    .offset(y: (badge > 0 && isLively ? -24 : -21) * unit)
+            }
+            .frame(width: 78 * unit, height: 66 * unit, alignment: .bottom)
+            .overlay(alignment: .topTrailing) { if badge > 0 { CountBadge(text: "\(badge)", width: 32 * unit).accessibilityHidden(true) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("\(event.kind.title). \(event.detail). \(min(event.progress, event.target)) of \(event.target)")
-        .accessibilityIdentifier("home.eventProgress")
-    }
-
-    /// A board already begun offers both: carry on, or begin it again.
-    @ViewBuilder private func playButtons(unit: CGFloat, compact: Bool) -> some View {
-        let resumes = game.hasLevelInProgress
-        GardenButton(title: resumes ? "Resume" : "Play", subtitle: resumes ? "Level \(game.level) · \(game.moves) moves" : "Level \(game.level)", width: (compact ? 250 : 300) * unit,
-                     identifier: "home.play", label: resumes ? "Resume level \(game.level), \(game.moves) moves left" : "Play level \(game.level)", action: onPlay)
-            .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(hovering ? 0.75 : 0.25), radius: hovering ? 16 : 8)
-            .scaleEffect(arrived || reduceMotion ? 1 : 0.6)
-            .padding(.top, (compact ? 4 : 9) * unit)
-        if resumes {
-            OrnateButton(title: "Start Fresh", icon: "MenuRestart", width: (compact ? 172 : 196) * unit, identifier: "home.startFresh",
-                         label: game.restartCostsLife ? "Start level \(game.level) again. Uses one life." : "Start level \(game.level) again") {
-                if game.restartCostsLife { asksToRestart = true } else { onStartFresh() }
-            }
-            .padding(.top, 3)
-        }
-    }
-
-    private func side(_ title: String, art: String, id: String, badge: Int, small: Bool, unit: CGFloat, label: String? = nil, action: @escaping () -> Void) -> some View {
-        let shape = Capsule(), side: CGFloat = (small ? 46 : 60) * unit
-        let violet = LinearGradient(colors: [Color(red: 0.48, green: 0.19, blue: 0.75), Color(red: 0.29, green: 0.07, blue: 0.53)], startPoint: .top, endPoint: .bottom)
-        return Button(action: action) {
-            VStack(spacing: -4 * unit) {
-                Image(art).resizable().scaledToFit().frame(width: side, height: side * 0.95)
-                    .shadow(color: Color(red: 1, green: 0.85, blue: 0.54).opacity(0.5), radius: 5).shadow(color: .black.opacity(0.45), radius: 3, y: 3)
-                    .offset(y: badge > 0 && hovering ? -3 : 0)
-                StallWords(text: title, points: 12.5 * unit).padding(.horizontal, 5 * unit).frame(width: 76 * unit, height: 21 * unit)
-                    .background { shape.fill(violet).overlay(shape.strokeBorder(Color(red: 0.94, green: 0.71, blue: 0.35), lineWidth: 1.8 * unit)).shadow(color: .black.opacity(0.4), radius: 2, y: 2) }
-            }
-            .overlay(alignment: .topTrailing) { if badge > 0 { CountBadge(text: "\(badge)", width: 31 * unit).offset(x: -4 * unit, y: -5 * unit).accessibilityHidden(true) } }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityLabel((label ?? title) + (badge > 0 && label == nil ? ", \(badge) waiting" : ""))
-        .accessibilityIdentifier(id)
+        .accessibilityLabel(title + (badge > 0 ? ", \(badge) waiting" : ""))
+        .accessibilityIdentifier(identifier)
     }
 }
 

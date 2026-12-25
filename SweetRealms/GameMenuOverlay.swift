@@ -170,10 +170,10 @@ struct GameSettingsOverlay: View {
     }
 
     @ViewBuilder private var helpPage: some View {
-        SettingsFactRow(title: "Rocket", value: "Match 4", icon: "RocketVertical", detail: "Four in a line. It clears the whole row or column.")
-        SettingsFactRow(title: "Bomb", value: "L or T", icon: "BoosterBomb", detail: "Lines that cross. It clears everything around it.")
-        SettingsFactRow(title: "Heartlight Jewel", value: "Square", icon: "HeartlightWrappedJewel", detail: "Four in a square. It shatters a wide circle and cracks obstacles twice.")
-        SettingsFactRow(title: "Prism", value: "Match 5", icon: "PrismaticSurge", detail: "Five in a line. Swap it to clear one colour, or to give that colour another power-up's magic.")
+        SettingsFactRow(title: "Lightning Gem", value: "Match 4", icon: "LightningGem", detail: "Four in a line. It clears the whole row or column.")
+        SettingsFactRow(title: "Blast Gem", value: "L", icon: "BoosterBomb", detail: "Lines that cross. It clears everything around it.")
+        SettingsFactRow(title: "Wrapped Gem", value: "Square", icon: "HeartlightWrappedJewel", detail: "Four in a square. It shatters a wide circle and cracks obstacles twice.")
+        SettingsFactRow(title: "Color Bomb", value: "Match 5", icon: "PrismaticSurge", detail: "Five in a line. Swap it to clear one colour, or to give that colour another power-up's magic.")
         StoryButton(title: "Restore Purchases", icon: "NavShop", identifier: "settings.restorePurchases", style: .amber, height: 50) {
             Task { await store.restore() }
         }
@@ -404,7 +404,7 @@ struct ProfilePanel: View {
                 SettingsFactRow(title: "Levels restored", value: "\(game.completedCampaignLevels) of \(GameSession.campaignLength)", icon: "NavCastle")
                 SettingsFactRow(title: "Star chest", value: "\(StarChest.every - StarChest.missing(stars: game.totalStars))/\(StarChest.every)", icon: "ShopTabGift",
                                 detail: "Every \(StarChest.every) stars fill a chest with coins and boosters.")
-                SettingsFactRow(title: "Wins in a row", value: "\(game.winStreak)", icon: "RocketVertical",
+                SettingsFactRow(title: "Wins in a row", value: "\(game.winStreak)", icon: "BoosterRockets",
                                 detail: "Three, six and nine in a row leave gifts on your next board.")
                 SettingsFactRow(title: "Best score", value: game.bestScore.formatted(), icon: "PrismaticSurge")
                 HStack(spacing: 6) {

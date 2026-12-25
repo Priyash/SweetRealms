@@ -1,0 +1,12 @@
+{
+ "images": [
+  {
+   "filename": "HomeAvatar.png",
+   "idiom": "universal"
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
+}

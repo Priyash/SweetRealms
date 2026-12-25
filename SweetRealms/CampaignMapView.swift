@@ -61,7 +61,7 @@ struct CampaignMapView: View {
     var onOpenShop: () -> Void = {}
     var onOpenCollection: () -> Void = {}
     /// Leaves the map for another place.
-    var onGo: (GardenPlace) -> Void = { _ in }
+    var onGo: (RealmPlace) -> Void = { _ in }
 
     private let bottomInset: CGFloat = 34
 
@@ -115,15 +115,16 @@ struct CampaignMapView: View {
                             }
                             journeyPicker
                             playButton
-                            RealmDock(
-                                prefix: "atlas.dock",
-                                questsReady: game.claimableChallengeCount,
-                                onShop: onOpenShop,
-                                onPowerUps: { showingPowers = true },
-                                onMap: { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion) },
-                                onQuests: { activeDockSheet = .quests },
-                                onCollection: onOpenCollection
-                            )
+                            RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.claimableChallengeCount) { place in
+                                switch place {
+                                case .map: focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion)
+                                case .shop: onOpenShop()
+                                case .collection: onOpenCollection()
+                                case .powers: showingPowers = true
+                                case .quests: activeDockSheet = .quests
+                                default: onGo(place)
+                                }
+                            }
                         }
                         .padding(.horizontal, 8)
                         .padding(.bottom, max(8, viewport.safeAreaInsets.bottom - 8))
@@ -144,7 +145,11 @@ struct CampaignMapView: View {
             .ignoresSafeArea()
         }
         .sheet(item: $activeDockSheet) { _ in
-            AtlasDockInfoSheet()
+            AtlasDockInfoSheet().realmMenu(chosen: .quests, questsReady: 0) { place in
+                activeDockSheet = nil
+                guard place != .map else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onGo(place) }
+            }
                 .environmentObject(game)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
@@ -152,7 +157,7 @@ struct CampaignMapView: View {
         .fullScreenCover(isPresented: $showingPowers) {
             PowersPage { place in
                 showingPowers = false
-                guard place != .atlas else { return }
+                guard place != .map else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onGo(place) }
             }
             .environmentObject(game)
@@ -581,7 +586,7 @@ private struct DailyChallengeList: View {
     private func art(for goal: DailyChallenge.Goal) -> String {
         switch goal {
         case .jewels: return "Ruby"
-        case .powers: return "RocketVertical"
+        case .powers: return "LightningGem"
         case .blockers: return "IceBlocker"
         case .cascades: return "StarCrystal"
         case .surges: return "PrismaticSurge"

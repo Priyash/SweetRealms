@@ -14,7 +14,7 @@ struct ShopView: View {
             switch self {
             case .featured: return "ShopTabStar"
             case .lives: return "ShopTabHeart"
-            case .boosters: return "ShopTabRockets"
+            case .boosters: return "BoosterRockets"
             case .bundles: return "ShopTabGift"
             }
         }
@@ -514,7 +514,7 @@ struct ShopView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("Booster Trio: three each of Hammer, Blast Bomb and Twin Rockets for \(game.price(Booster.bundleCost).amount) \(game.price(Booster.bundleCost).name)")
+        .accessibilityLabel("Booster Trio: three each of Hammer, Bomb and Line Blaster for \(game.price(Booster.bundleCost).amount) \(game.price(Booster.bundleCost).name)")
         .accessibilityIdentifier("shop.bundle")
     }
 

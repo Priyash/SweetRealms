@@ -294,6 +294,8 @@ struct RealmCounter: View {
     var note: String?
     var showsPlus = false
     var showsCount = true
+    /// Lives carry their number inside the heart, as the owner painted them.
+    var isInside = false
 
     @AppStorage(PowerSaving.key) private var savesPower = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -304,8 +306,8 @@ struct RealmCounter: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            if showsCount { number }
-            if let note { Text(note).font(StoryFont.price(13)).foregroundStyle(Color(red: 1, green: 0.86, blue: 0.62)).monospacedDigit() }
+            if showsCount && !isInside { number }
+            if let note { Text(note).font(StoryFont.price(isInside ? 16 : 13)).foregroundStyle(isInside ? .white : Color(red: 1, green: 0.86, blue: 0.62)).monospacedDigit() }
         }
         .lineLimit(1)
         .fixedSize()
@@ -351,6 +353,7 @@ struct RealmCounter: View {
                     .mask { Image(art).resizable().scaledToFit() }
                     .allowsHitTesting(false)
             }
+            .overlay { if isInside && showsCount { number.shadow(color: Color(red: 0.42, green: 0, blue: 0.04), radius: 1, y: 1).offset(y: -1) } }
             .scaleEffect(hops ? 1.24 : 1)
             .shadow(color: .black.opacity(0.42), radius: 3, y: 2)
     }

@@ -178,7 +178,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Power-Ups"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.exists)
         app.buttons["powers.tab.board"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Row Rocket")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Rainbow Gem")).firstMatch.waitForExistence(timeout: 5))
         attachVisualPreview(of: app, named: "09c-power-gems")
         app.buttons["powers.tab.boosters"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.waitForExistence(timeout: 5))
@@ -208,12 +208,9 @@ final class GameplaySmokeTests: XCTestCase {
         let gems = app.buttons["collection.family.gems"]
         XCTAssertTrue(gems.waitForExistence(timeout: 8))
         XCTAssertTrue(gems.label.contains(" of ") && gems.label.contains(" found"))
-        for family in ["realms", "friends", "blockers"] { XCTAssertTrue(app.buttons["collection.family.\(family)"].exists) }
-        XCTAssertTrue(app.descendants(matching: .any)["collection.progress"].exists)
-        let castle = app.buttons["collection.artifact.10"]
-        XCTAssertTrue(castle.waitForExistence(timeout: 5))
-        XCTAssertTrue(castle.value as? String == "Found" || castle.value as? String == "Locked")
-        attachVisualPreview(of: app, named: "05-collection")
+        for family in ["powers", "locks", "obstacles", "artifacts", "companions"] { XCTAssertTrue(app.buttons["collection.family.\(family)"].exists) }
+        XCTAssertTrue(app.buttons["menu.collection"].exists, "The menu stays under the page.")
+        attachVisualPreview(of: app, named: "05-collections")
 
         gems.tap()
         let ruby = app.buttons["collection.jewel.ruby"], close = app.buttons["gallery.spotlight"]
@@ -222,9 +219,14 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 5), "A tap brings the piece close.")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        app.buttons["Next page"].tap()
-        XCTAssertTrue(app.buttons["collection.power.bomb"].waitForExistence(timeout: 5))
-        attachVisualPreview(of: app, named: "06-collection-gems")
+        app.buttons["collection.back"].tap()
+
+        XCTAssertTrue(app.buttons["collection.family.artifacts"].waitForExistence(timeout: 5))
+        app.buttons["collection.family.artifacts"].tap()
+        let castle = app.buttons["collection.artifact.10"]
+        XCTAssertTrue(castle.waitForExistence(timeout: 5))
+        XCTAssertTrue(castle.value as? String == "Found" || castle.value as? String == "Locked")
+        attachVisualPreview(of: app, named: "06-collection-artifacts")
 
         app.buttons["collection.close"].tap()
         XCTAssertTrue(openCollection.waitForExistence(timeout: 5))
@@ -238,7 +240,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 8))
         XCTAssertTrue(play.isHittable)
         for id in ["home.companion", "home.powerUps", "home.quests", "home.shop", "home.collection", "home.map", "home.profile", "home.settings",
-                   "home.lives", "currency.coins", "currency.diamonds", "home.events", "home.inbox", "home.daily"] {
+                   "home.lives", "currency.coins", "currency.diamonds", "home.events", "home.inbox", "home.pass", "home.achievements"] {
             assertReachable(app.buttons[id], id, in: app)
         }
         attachVisualPreview(of: app, named: "08-home")

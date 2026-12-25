@@ -306,7 +306,7 @@ final class GameScene: SKScene {
             beam.alpha = 0.72
             beam.zPosition = 2
             node.addChild(beam)
-            addBadge(gem.power == .row ? "RocketHorizontal" : "RocketVertical", to: node, side: cell * 0.66, at: .zero, sway: 0)
+            addBadge(gem.power == .row ? "LightningRow" : "LightningColumn", to: node, side: cell * 0.86, at: .zero, sway: 0)
         case .bomb:
             addBadge("BoosterBomb", to: node, side: cell * 0.54, at: CGPoint(x: cell * 0.17, y: -cell * 0.17), sway: 0.12)
         case .heartlight:

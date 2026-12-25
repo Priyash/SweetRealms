@@ -1,10 +1,25 @@
 import GameCore
 import SwiftUI
 
+/// Dims the page and brings one card close. Shared by every framed page.
+struct CloseUp<Card: View>: View {
+    let grid: PanelGrid
+    let onClose: () -> Void
+    @ViewBuilder let card: () -> Card
+    var body: some View {
+        ZStack {
+            Color(red: 0.06, green: 0.03, blue: 0.18).opacity(0.62).frame(width: grid.size.width * 3, height: grid.size.height * 3).contentShape(Rectangle()).onTapGesture(perform: onClose).accessibilityHidden(true)
+            card()
+        }
+        .position(x: grid.origin.x + grid.size.width / 2, y: grid.origin.y + grid.size.height * 0.53)
+        .transition(.opacity)
+    }
+}
+
 // MARK: Power Gems and Power-Ups
 
-/// The gems made on the board and the boosters in the bag, on the owner's two paintings. Each stands on its own
-/// stone with its real number. A tap brings it close, with a picture of what it does; boosters can be bought there.
+/// The gems made on the board and the boosters in the bag, on the owner's panel. Each stands on its own stone with
+/// its real number. A tap brings it close, with a picture of what it does; boosters can be bought there.
 struct PowersPage: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,30 +30,24 @@ struct PowersPage: View {
     @State private var floating = false
     @State private var note: String?
     @State private var refusals = 0
-    let onGo: (GardenPlace) -> Void
+    let onGo: (RealmPlace) -> Void
 
     private var entries: [PowerEntry] { showsBoosters ? PowerEntry.bought : PowerEntry.made }
 
     var body: some View {
-        GardenPage(growth: .crystals, closeIdentifier: "atlas.dock.sheet.close", stage: stage, onGo: onGo) { frame in
-            let unit = frame.unit, start: CGFloat = frame.menu - 82 * unit, row: CGFloat = start - 60 * unit
-            let head: CGFloat = frame.down(194), pitch: CGFloat = min(192 * unit, (row - 24 * unit - head) / 2), middle: CGFloat = (head + row - 24 * unit) / 2
-            Group {
-                if showsBoosters { GardenTitle(text: "Power-Ups", plate: "GardenTitlePowers", width: 293, ratio: 407 / 1_172, drop: 5, unit: unit) } else { GardenTitle(text: "Power Gems", plate: "GardenTitleGems", width: 302, ratio: 440 / 1_206, drop: 9, unit: unit) }
-            }
-            .id(showsBoosters)
-            .position(x: frame.middle, y: frame.down(showsBoosters ? 95 : 99))
-            GardenBanner(text: showsBoosters ? "Boost Your Adventure!" : "Special Gems with Magical Powers!", unit: unit).position(x: frame.middle, y: frame.down(170))
-            GardenShelf(items: entries, width: frame.size.width, pitch: pitch, column: 127 * unit, page: $page) { entry, order in stone(entry, order: order, pitch: pitch, unit: unit) }
-                .id(showsBoosters)
-                .position(x: frame.middle, y: middle)
-            GardenTab(title: "Power-Ups", art: "BoosterRockets", isOn: showsBoosters, width: 124 * unit, unit: unit, identifier: "powers.tab.boosters") { show(boosters: true) }.position(x: frame.middle - 112 * unit, y: row)
-            GardenDots(count: GardenShelf<PowerEntry, EmptyView>.pages(entries.count), current: page ?? 0, unit: unit).position(x: frame.middle, y: row)
-            GardenTab(title: "Power Gems", art: "PrismaticSurge", isOn: !showsBoosters, width: 124 * unit, unit: unit, identifier: "powers.tab.board") { show(boosters: false) }.position(x: frame.middle + 112 * unit, y: row)
-            GardenButton(title: showsBoosters ? "Equip Power-Ups" : "Use in Levels", width: 266 * unit, identifier: "powers.play") { onGo(.play) }.position(x: frame.middle, y: start)
-            if let close { closeUp(close, frame: frame, middle: middle) }
-            if let note { StallNote(text: note).accessibilityIdentifier("powers.note").position(x: frame.middle, y: start) }
+        PanelPage(skin: .violet, title: showsBoosters ? "Power-Ups" : "Power Gems", chosen: .powers, footerRoom: 44, closeIdentifier: "atlas.dock.sheet.close", stage: stage, onGo: onGo) { grid in
+            banner(grid.unit).position(grid.point(566, 366))
+            shelf(grid).id(showsBoosters)
+            RealmButton(title: showsBoosters ? "Equip Power-Ups" : "Use in Levels", width: 740 * grid.unit, identifier: "powers.play") { onGo(.play) }.position(grid.point(566, 1_202 + grid.extra))
+            if let close { closeUp(close, grid) }
+            if let note { StallNote(text: note).accessibilityIdentifier("powers.note").position(grid.point(566, 1_202 + grid.extra)) }
+        } footer: { frame, y in
+            let unit = frame.unit
+            PanelTab(title: "Power-Ups", art: "BoosterStarWand", isOn: showsBoosters, width: 132 * unit, unit: unit, identifier: "powers.tab.boosters") { show(boosters: true) }.position(x: frame.middle - 112 * unit, y: y)
+            PanelDots(count: Paging.pages(entries.count), current: page ?? 0, unit: unit).position(x: frame.middle, y: y)
+            PanelTab(title: "Power Gems", art: "SwirlOrb", isOn: !showsBoosters, width: 132 * unit, unit: unit, identifier: "powers.tab.board") { show(boosters: false) }.position(x: frame.middle + 112 * unit, y: y)
         }
+        .id(showsBoosters)
         .task(id: refusals) {
             guard refusals > 0 else { return }
             try? await Task.sleep(for: .seconds(2.2))
@@ -53,7 +62,10 @@ struct PowersPage: View {
     }
 
     private func show(boosters: Bool) {
-        withAnimation(.easeOut(duration: 0.18)) { showsBoosters = boosters; page = 0; close = nil }
+        guard boosters != showsBoosters else { return }
+        showsBoosters = boosters
+        page = 0
+        close = nil
     }
 
     private func bring(_ entry: PowerEntry?) {
@@ -61,26 +73,41 @@ struct PowersPage: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.72)) { close = entry }
     }
 
+    private func banner(_ unit: CGFloat) -> some View {
+        StallWords(text: showsBoosters ? "Boost Your Adventure!" : "Special Gems with Magical Powers!", points: 47 * unit, rim: Color(red: 0.13, green: 0.02, blue: 0.24))
+            .frame(width: 590 * unit, height: 92 * unit)
+            .background { Image("PanelBanner").resizable().frame(width: 684 * unit, height: 92 * unit) }
+    }
+
+    /// Rows and columns of the painting. A stretched panel gives each row half of what it gained.
+    private func shelf(_ grid: PanelGrid) -> some View {
+        let unit = grid.unit, pitch: CGFloat = 318 + grid.extra / 2, scale: CGFloat = min(1.14, pitch / 318)
+        let size = CGSize(width: 976 * unit, height: pitch * 2 * unit)
+        return PanelShelf(items: entries, size: size, place: { index in
+            CGPoint(x: (172 + CGFloat(index % 3) * 321.5) * unit, y: (CGFloat(index / 3) + 0.5) * pitch * unit)
+        }, page: $page) { entry, order in
+            stone(entry, order: order, pitch: pitch, scale: scale, unit: unit)
+        }
+        .position(grid.point(566, 1_100 + grid.extra - pitch))
+    }
+
     /// A gem or booster over its stone.
-    private func stone(_ entry: PowerEntry, order: Int, pitch: CGFloat, unit: CGFloat) -> some View {
-        let scale: CGFloat = min(1.16, pitch / unit / 150), width: CGFloat = min(122, 118 * scale) * unit, height: CGFloat = width * 150 / 280, side: CGFloat = 88 * scale * unit
-        let count = entry.booster.map { game.stock(of: $0) } ?? game.timesMade(entry.id)
-        let lift: CGFloat = floating == order.isMultiple(of: 2) ? -3 * unit : 2 * unit
+    private func stone(_ entry: PowerEntry, order: Int, pitch: CGFloat, scale: CGFloat, unit: CGFloat) -> some View {
+        let count = entry.booster.map { game.stock(of: $0) } ?? game.timesMade(entry)
+        let foot: CGFloat = pitch / 2 - 44, lift: CGFloat = floating == order.isMultiple(of: 2) ? -7 : 5, side: CGFloat = 228 * scale
         return Button { bring(entry) } label: {
             ZStack {
-                Image("GardenPedestal").resizable().frame(width: width, height: height)
-                    .overlay {
-                        Text(entry.title).font(StoryFont.price(16.2 * scale * unit)).foregroundStyle(Color(red: 0.20, green: 0.06, blue: 0.10)).lineLimit(1).minimumScaleFactor(0.55)
-                            .frame(width: width * 0.82).offset(y: height * 0.195)
-                    }
-                    .offset(y: pitch / 2 - 4 * unit - height / 2)
-                Image(entry.art).resizable().scaledToFit().frame(width: side * 1.06, height: side)
-                    .saturation(count > 0 ? 1 : 0.55)
-                    .shadow(color: .white.opacity(0.9), radius: 1.5).shadow(color: Color(red: 0.69, green: 0.42, blue: 1), radius: 7)
-                    .offset(y: pitch / 2 - 4 * unit - height * 0.74 - side * 0.42 + lift)
-                CountBadge(text: "x\(count)", width: 42 * scale * unit).offset(x: width * 0.31, y: pitch / 2 - 4 * unit - height * 0.70)
+                Image("PanelPedestal").resizable().frame(width: 270 * unit, height: 70 * unit).shadow(color: Color(red: 0.62, green: 0.34, blue: 1).opacity(0.9), radius: 16 * unit).offset(y: (foot - 64) * unit)
+                Image(entry.art).resizable().scaledToFit().frame(width: side * unit, height: side * unit)
+                    .saturation(count > 0 ? 1 : 0.6)
+                    .shadow(color: Color(red: 0.86, green: 0.52, blue: 1).opacity(0.95), radius: 11 * unit)
+                    .offset(y: (foot - 68 - side * 0.44 + lift) * unit)
+                Image("PanelLabel").resizable().frame(width: 306 * unit, height: 74 * unit).shadow(color: .black.opacity(0.4), radius: 6 * unit, y: 5 * unit)
+                    .overlay { Text(entry.title).font(StoryFont.price(39 * unit)).foregroundStyle(Color(red: 0.20, green: 0.05, blue: 0.10)).lineLimit(1).minimumScaleFactor(0.6).frame(width: 232 * unit) }
+                    .offset(y: foot * unit)
+                CountBadge(text: "x\(count)", width: 122 * unit).offset(x: 74 * unit, y: (foot - 74) * unit)
             }
-            .frame(width: 124 * unit, height: pitch)
+            .frame(width: 318 * unit, height: pitch * unit)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
@@ -88,29 +115,26 @@ struct PowersPage: View {
         .accessibilityIdentifier("powers.\(entry.id)")
     }
 
-    private func closeUp(_ entry: PowerEntry, frame: GardenFrame, middle: CGFloat) -> some View {
-        ZStack {
-            Color(red: 0.06, green: 0.04, blue: 0.20).opacity(0.62).contentShape(Rectangle()).onTapGesture { bring(nil) }.accessibilityHidden(true)
-            GardenSpotlight(art: entry.art, title: entry.title, detail: entry.detail, rule: entry.rule, unit: frame.unit, onClose: { bring(nil) }) {
-                if let booster = entry.booster { buyButton(booster, unit: frame.unit) }
+    private func closeUp(_ entry: PowerEntry, _ grid: PanelGrid) -> some View {
+        CloseUp(grid: grid, onClose: { bring(nil) }) {
+            PanelSpotlight(art: entry.art, title: entry.title, detail: entry.detail, rule: entry.rule, unit: grid.size.width / 407, onClose: { bring(nil) }) {
+                if let booster = entry.booster { buyButton(booster, unit: grid.unit) }
             }
-            .position(x: frame.middle, y: middle)
         }
-        .frame(width: frame.size.width, height: frame.size.height)
-        .transition(.opacity)
     }
 
     private func buyButton(_ booster: Booster, unit: CGFloat) -> some View {
-        let cost = game.price(booster.packCost), rim = Color(red: 0.05, green: 0.28, blue: 0.04), width: CGFloat = 200 * unit, height: CGFloat = width * 276 / 1_073
+        let cost = game.price(booster.packCost), rim = Color(red: 0.05, green: 0.28, blue: 0.04), width: CGFloat = 600 * unit, height: CGFloat = width * 443 / 1_481
         return Button { buy(booster) } label: {
-            HStack(spacing: 5 * unit) {
-                StallWords(text: "+\(Booster.packSize)", points: 24 * unit, rim: rim)
-                Image(cost.art).resizable().scaledToFit().frame(width: 25 * unit, height: 25 * unit)
-                StallWords(text: cost.amount.formatted(), points: 22 * unit, rim: rim)
+            HStack(spacing: 14 * unit) {
+                StallWords(text: "+\(Booster.packSize)", points: 62 * unit, rim: rim)
+                Image(cost.art).resizable().scaledToFit().frame(width: 66 * unit, height: 66 * unit)
+                StallWords(text: cost.amount.formatted(), points: 58 * unit, rim: rim)
             }
+            .offset(y: height * 0.08)
             .frame(width: width * 0.72, height: max(44, height))
             .frame(width: width)
-            .background { Image("GardenButtonPlay").resizable().frame(width: width, height: height) }
+            .background { Image("PanelButton").resizable().frame(width: width, height: height) }
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
@@ -120,20 +144,16 @@ struct PowersPage: View {
     }
 
     private func buy(_ booster: Booster) {
-        guard game.buyPack(of: booster) else {
-            let short = booster.packCost - game.coins
-            withAnimation { note = short > 0 ? "You need \(short.formatted()) more coins" : "Your bag is full" }
-            refusals += 1
-            return
-        }
+        let bought = game.buyPack(of: booster), short = booster.packCost - game.coins
+        withAnimation { note = bought ? "+\(Booster.packSize) \(booster.title)" : short > 0 ? "You need \(short.formatted()) more coins" : "Your bag is full" }
+        refusals += 1
+        guard bought else { return }
         GameHaptics.impact(.medium)
         stage.burst(x: 203, y: 380, gems: 8, coins: 4, scale: 15, power: 0.8)
-        withAnimation { note = "+\(Booster.packSize) \(booster.title)" }
-        refusals += 1
     }
 }
 
-// MARK: Collection
+// MARK: Collections
 
 /// One keepsake in the Collection. `isFound` always reflects what the player has done.
 struct CollectionEntry: Identifiable {
@@ -144,35 +164,39 @@ struct CollectionEntry: Identifiable {
     let isFound: Bool
     /// Shows how the piece works, for those that do something.
     var rule: String?
-    /// The best stars of the landmark's own level. Only landmarks have them.
-    var stars: Int?
-    /// A landmark is a picture of its place on the map that fills the frame.
-    var isScene: Bool { stars != nil }
+    /// A landmark is a picture of its place on the map.
+    var isScene = false
+    /// How far a badge has come, for those that count.
+    var progress: String?
 }
 
-/// The four tabs of the Collection.
+/// A family of keepsakes on the Collections page, with the names and pictures of the owner's painting.
 enum CollectionFamily: String, CaseIterable, Identifiable {
-    case realms, friends, gems, blockers
+    case obstacles, gems, powers, artifacts, companions, locks
 
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
-    /// What is kept there, for VoiceOver.
+    var title: String {
+        switch self {
+        case .obstacles: return "Bloom"
+        case .gems: return "Crystals"
+        case .powers: return "Elixirs"
+        case .artifacts: return "Artifacts"
+        case .companions: return "Companions"
+        case .locks: return "Relics"
+        }
+    }
+    /// What is really kept there, for VoiceOver.
     var contents: String {
         switch self {
-        case .realms: return "The landmarks you have restored."
-        case .friends: return "The friends you have met."
-        case .gems: return "The jewels you have matched and the power gems you have made."
-        case .blockers: return "The obstacles and locks you have opened."
+        case .obstacles: return "The obstacles you have cleared."
+        case .gems: return "The jewels you have matched."
+        case .powers: return "The power gems you have made."
+        case .artifacts: return "The landmarks you have restored."
+        case .companions: return "The friends you have met."
+        case .locks: return "The locks you have opened."
         }
     }
-    var art: String {
-        switch self {
-        case .realms: return "RoyalCrown"
-        case .friends: return "NavFriends"
-        case .gems: return "PrismaticSurge"
-        case .blockers: return "NodeLock"
-        }
-    }
+    var art: String { "Family" + title }
 }
 
 /// The twelve landmarks along the road, each shown where it stands on the map.
@@ -183,206 +207,170 @@ enum Landmark {
     ]
 }
 
-/// The Collection on the owner's painting: four tabs, gold frames six to a page, and how much has been found.
-struct CollectionPage: View {
-    @EnvironmentObject private var game: GameSession
+/// Cards of any kind on the parchment panel: two rows of three, page by page, and one of them brought close.
+struct CardPanelPage: View {
+    let title: String
+    let cards: [CollectionEntry]
+    var chosen: RealmPlace?
+    let closeIdentifier: String
+    let stage: PageStageScene
+    /// Leads back to the page before, if there is one.
+    var onBack: (() -> Void)?
+    /// Opens a card in its own way. Without it, a tap brings the card close.
+    var onOpen: ((CollectionEntry) -> Void)?
+    let onGo: (RealmPlace) -> Void
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 844))
-    @State private var family = CollectionFamily.realms
     @State private var page: Int? = 0
     @State private var close: CollectionEntry?
     @State private var floating = false
-    let onGo: (GardenPlace) -> Void
 
     var body: some View {
-        GardenPage(growth: .vines, chosen: .collection, closeIdentifier: "collection.close", stage: stage, onGo: onGo) { frame in
-            let unit = frame.unit, all = entries(family), count = GardenShelf<CollectionEntry, EmptyView>.pages(all.count)
-            let boardTop: CGFloat = frame.down(112), boardFoot: CGFloat = frame.menu - 34 * unit, tabs: CGFloat = frame.down(161)
-            let panel: CGFloat = boardFoot - 49 * unit, dots: CGFloat = panel - 54 * unit, head: CGFloat = tabs + 22 * unit
-            let pitch: CGFloat = min(182 * unit, (dots - 10 * unit - head) / 2), middle: CGFloat = (head + dots - 10 * unit) / 2
-            CollectionBoard(unit: unit).frame(width: 389 * unit, height: boardFoot - boardTop).position(x: frame.middle, y: (boardTop + boardFoot) / 2)
-            GardenTitle(text: "Collection", plate: "GardenTitleCollection", width: 266, ratio: 389 / 1_053, drop: 7, unit: unit).position(x: frame.middle, y: frame.down(93))
-            ForEach(Array(CollectionFamily.allCases.enumerated()), id: \.element) { index, item in
-                tab(item, unit: unit).position(x: frame.middle + (CGFloat(index) - 1.5) * 91.5 * unit, y: tabs)
-            }
-            GardenShelf(items: all, width: 372 * unit, pitch: pitch, column: 117 * unit, page: $page) { entry, order in tile(entry, order: order, pitch: pitch, unit: unit) }
-                .id(family)
-                .position(x: frame.middle, y: middle)
+        PanelPage(skin: .parchment, title: title, chosen: chosen, closeIdentifier: closeIdentifier, stage: stage, onGo: onGo) { grid in
+            let count = Paging.pages(cards.count), current = page ?? 0
+            shelf(grid)
             if count > 1 {
-                GardenDots(count: count, current: page ?? 0, unit: unit).position(x: frame.middle, y: dots)
-                if (page ?? 0) > 0 { GardenArrow(isForward: false, unit: unit) { turn(-1, of: count) }.position(x: frame.middle - 191 * unit, y: middle) }
-                if (page ?? 0) < count - 1 { GardenArrow(isForward: true, unit: unit) { turn(1, of: count) }.position(x: frame.middle + 191 * unit, y: middle) }
+                PanelDots(count: count, current: current, unit: grid.unit * 2.6).position(grid.point(512, 1_336 + grid.extra))
+                if current > 0 { PanelArrow(isForward: false, unit: grid.unit * 2.5) { turn(to: current - 1) }.position(grid.point(26, 890 + grid.extra / 2)) }
+                if current < count - 1 { PanelArrow(isForward: true, unit: grid.unit * 2.5) { turn(to: current + 1) }.position(grid.point(998, 890 + grid.extra / 2)) }
             }
-            progress(unit: unit).position(x: frame.middle, y: panel)
-            if let close { closeUp(close, frame: frame, middle: middle) }
+            if let onBack {
+                Button(action: onBack) { Image("GardenPageArrow").resizable().scaledToFit().scaleEffect(x: -1).frame(width: 74 * grid.unit, height: 116 * grid.unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2).frame(width: 44, height: 48).contentShape(Rectangle()) }
+                    .buttonStyle(StoryPressStyle()).accessibilityLabel("All collections").accessibilityIdentifier("collection.back").position(grid.point(106, 296))
+            }
+            if let close { closeUp(close, grid) }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("collection.gallery")
         .onAppear {
             guard !CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) else { return }
             withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { floating = true }
         }
     }
 
-    private func turn(_ step: Int, of count: Int) {
-        withAnimation(.easeInOut(duration: 0.32)) { page = min(count - 1, max(0, (page ?? 0) + step)) }
-    }
+    private func turn(to number: Int) { withAnimation(.easeInOut(duration: 0.32)) { page = number } }
 
-    private func tab(_ item: CollectionFamily, unit: CGFloat) -> some View {
-        let all = entries(item), found = all.filter(\.isFound).count
-        return GardenTab(title: item.title, art: item.art, isOn: family == item, width: 88 * unit, unit: unit, identifier: "collection.family.\(item.rawValue)") {
-            withAnimation(.easeOut(duration: 0.18)) { family = item; page = 0; close = nil }
+    private func shelf(_ grid: PanelGrid) -> some View {
+        let unit = grid.unit, gap: CGFloat = grid.extra / 3, pitch: CGFloat = 422 + gap, tall: CGFloat = pitch + 420 + 20
+        return PanelShelf(items: cards, size: CGSize(width: 900 * unit, height: tall * unit), place: { index in
+            CGPoint(x: (152 + CGFloat(index % 3) * 298) * unit, y: (220 + CGFloat(index / 3) * pitch) * unit)
+        }, page: $page) { entry, order in
+            card(entry, order: order, unit: unit)
         }
-        .accessibilityLabel("\(item.title), \(found) of \(all.count) found")
-        .accessibilityHint(item.contents)
+        .position(grid.point(512, 678 + gap - 220 + tall / 2))
     }
 
-    /// Everything found, out of everything there is.
-    private func progress(unit: CGFloat) -> some View {
-        let all = CollectionFamily.allCases.flatMap { entries($0) }, found = all.filter(\.isFound).count
-        let shape = RoundedRectangle(cornerRadius: 10 * unit, style: .continuous)
-        let paper = LinearGradient(colors: [Color(red: 0.98, green: 0.86, blue: 0.72), Color(red: 0.95, green: 0.77, blue: 0.61)], startPoint: .top, endPoint: .bottom)
-        return ZStack {
-            shape.fill(paper).overlay(shape.inset(by: 2 * unit).strokeBorder(Color(red: 1, green: 0.95, blue: 0.85), lineWidth: 1.5 * unit)).overlay(shape.strokeBorder(Color(red: 0.84, green: 0.60, blue: 0.35), lineWidth: 2 * unit))
-                .shadow(color: Color(red: 0.48, green: 0.23, blue: 0.13).opacity(0.4), radius: 4, y: 3)
-            Text("Collection Progress").font(StoryFont.price(17 * unit)).foregroundStyle(Color(red: 0.29, green: 0.08, blue: 0.16)).offset(x: -28 * unit, y: -18 * unit)
-            GardenProgress(value: found, total: all.count, width: 188 * unit, height: 28 * unit).offset(x: -40 * unit, y: 12 * unit)
-            Image("GardenChest").resizable().scaledToFit().frame(width: 80 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 3)
-                .rotationEffect(.degrees(floating ? 2 : -2), anchor: .bottom).offset(x: 98 * unit, y: -3 * unit)
+    private func card(_ entry: CollectionEntry, order: Int, unit: CGFloat) -> some View {
+        Button {
+            if entry.isFound { stage.sparkle(x: 203, y: 300, count: 18) }
+            if let onOpen { onOpen(entry) } else { bring(entry) }
+        } label: {
+            PanelCard(art: entry.art, title: entry.isFound || entry.isScene ? entry.title : "???", pill: entry.progress ?? "", isDone: entry.isFound && (entry.progress.map(Self.isFull) ?? true), isKnown: entry.isFound || entry.progress != nil, isScene: entry.isScene, isFloating: floating == order.isMultiple(of: 2), unit: unit)
         }
-        .frame(width: 300 * unit, height: 78 * unit)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Collection progress, \(found) of \(all.count) found")
-        .accessibilityIdentifier("collection.progress")
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel(entry.progress.map { "\(entry.title), \($0.replacingOccurrences(of: "/", with: " of ")) found" } ?? (entry.isFound ? entry.title : "Not found yet"))
+        .accessibilityValue(entry.isFound ? "Found" : "Locked")
+        .accessibilityHint(entry.detail)
+        .accessibilityIdentifier("collection.\(entry.id)")
     }
 
-    // MARK: One frame
+    /// "12/12" is full.
+    static func isFull(_ progress: String) -> Bool {
+        let parts = progress.split(separator: "/")
+        return parts.count == 2 && parts[0] == parts[1]
+    }
 
     private func bring(_ entry: CollectionEntry?) {
         GameHaptics.impact(.light)
         withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.72)) { close = entry }
     }
 
-    private func tile(_ entry: CollectionEntry, order: Int, pitch: CGFloat, unit: CGFloat) -> some View {
-        let isNamed = pitch > 150 * unit, tall: CGFloat = min(134 * unit, pitch - (isNamed ? 26 : 6) * unit), wide: CGFloat = tall * 445 / 518
-        return Button {
-            bring(entry)
-            if entry.isFound { stage.burst(x: 203, y: 300, gems: 7, coins: 0, scale: 14, power: 0.8) }
-        } label: {
-            VStack(spacing: 2 * unit) {
-                CollectionFrame(entry: entry, wide: wide, tall: tall, isPink: order.isMultiple(of: 3), isFloating: floating == order.isMultiple(of: 2))
-                if isNamed { StallWords(text: entry.isFound || entry.isScene ? entry.title : "???", points: 14 * unit, rim: Color(red: 0.23, green: 0.08, blue: 0.31)).opacity(entry.isFound ? 1 : 0.8).frame(width: 114 * unit, height: 19 * unit) }
+    private func closeUp(_ entry: CollectionEntry, _ grid: PanelGrid) -> some View {
+        CloseUp(grid: grid, onClose: { bring(nil) }) {
+            PanelSpotlight(art: entry.art, title: entry.isFound || entry.isScene || entry.progress != nil ? entry.title : "Not found yet", detail: entry.detail, rule: entry.rule, isKnown: entry.isFound || entry.progress != nil, isScene: entry.isScene, unit: grid.size.width / 407, onClose: { bring(nil) }) { EmptyView() }
+        }
+    }
+}
+
+/// The Collections page: six families, each with what has really been found. A family opens into its pieces.
+struct CollectionPage: View {
+    @EnvironmentObject private var game: GameSession
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 844))
+    @State private var family: CollectionFamily?
+    let onGo: (RealmPlace) -> Void
+
+    var body: some View {
+        Group {
+            if let family {
+                CardPanelPage(title: family.title, cards: entries(family), chosen: .collection, closeIdentifier: "collection.close", stage: stage, onBack: { open(nil) }, onGo: onGo)
+            } else {
+                CardPanelPage(title: "Collections", cards: families, chosen: .collection, closeIdentifier: "collection.close", stage: stage, onOpen: { card in open(CollectionFamily.allCases.first { "family.\($0.rawValue)" == card.id }) }, onGo: onGo)
             }
-            .frame(width: 116 * unit, height: pitch)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityLabel(entry.isFound ? entry.title : "Not found yet")
-        .accessibilityValue(entry.isFound ? "Found" : "Locked")
-        .accessibilityHint(entry.detail)
-        .accessibilityIdentifier("collection.\(entry.id)")
+        .id(family)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("collection.gallery")
     }
 
-    private func closeUp(_ entry: CollectionEntry, frame: GardenFrame, middle: CGFloat) -> some View {
-        ZStack {
-            Color(red: 0.06, green: 0.04, blue: 0.20).opacity(0.62).contentShape(Rectangle()).onTapGesture { bring(nil) }.accessibilityHidden(true)
-            GardenSpotlight(art: entry.art, title: entry.isFound || entry.isScene ? entry.title : "Not found yet", detail: entry.detail, rule: entry.rule, isKnown: entry.isFound, isScene: entry.isScene, unit: frame.unit, onClose: { bring(nil) }) { EmptyView() }
-                .position(x: frame.middle, y: middle)
-        }
-        .frame(width: frame.size.width, height: frame.size.height)
-        .transition(.opacity)
+    private func open(_ next: CollectionFamily?) {
+        GameHaptics.impact(.light)
+        withAnimation(.easeOut(duration: 0.2)) { family = next }
     }
 
-    // MARK: What has been found
+    private var families: [CollectionEntry] {
+        CollectionFamily.allCases.map { item in
+            let all = entries(item), found = all.filter(\.isFound).count
+            return CollectionEntry(id: "family.\(item.rawValue)", art: item.art, title: item.title, detail: item.contents, isFound: true, progress: "\(found)/\(all.count)")
+        }
+    }
 
     private func entries(_ family: CollectionFamily) -> [CollectionEntry] {
         switch family {
-        case .realms:
+        case .gems:
+            return GemKind.allCases.map { CollectionEntry(id: "jewel.\($0)", art: $0.artName, title: "\($0)".capitalized, detail: "Clear a \($0) on any board.", isFound: game.hasDiscovered("jewel.\($0)")) }
+        case .locks:
+            return LockKind.allCases.map { CollectionEntry(id: "lock.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("lock.\($0.rawValue)")) }
+        case .obstacles:
+            return BlockerKind.allCases.map { CollectionEntry(id: "blocker.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("blocker.\($0.rawValue)")) }
+        case .powers:
+            return PowerEntry.made.map { CollectionEntry(id: $0.id, art: $0.art, title: $0.title, detail: $0.detail, isFound: game.timesMade($0) > 0, rule: $0.rule) }
+        case .artifacts:
             return Landmark.all.map { level, name in
                 let found = game.completedCampaignLevels >= level
-                return CollectionEntry(id: "artifact.\(level)", art: "Landmark\(level)", title: name, detail: found ? "Restored at level \(level)." : "Complete level \(level) to restore this landmark.", isFound: found, stars: game.stars(for: level))
+                return CollectionEntry(id: "artifact.\(level)", art: "Landmark\(level)", title: name, detail: found ? "Restored at level \(level)." : "Complete level \(level) to restore this landmark.", isFound: found, isScene: true)
             }
-        case .friends:
+        case .companions:
             return AtlasRealm.allCases.enumerated().map { index, realm in
                 let friend = CompanionCharacter.forRealm(realm), first = index * 10 + 1, found = game.highestUnlockedLevel >= first
                 return CollectionEntry(id: "companion.\(friend.rawValue)", art: friend.artName, title: friend.name, detail: found ? "Your friend in \(realm.title.capitalized)." : "Reach level \(first) to meet this friend.", isFound: found)
             }
-        case .gems:
-            let jewels = GemKind.allCases.map { CollectionEntry(id: "jewel.\($0)", art: $0.artName, title: "\($0)".capitalized, detail: "Clear a \($0) on any board.", isFound: game.hasDiscovered("jewel.\($0)")) }
-            return jewels + PowerEntry.made.map { CollectionEntry(id: $0.id, art: $0.art, title: $0.title, detail: $0.detail, isFound: game.hasDiscovered($0.id), rule: $0.rule) }
-        case .blockers:
-            let obstacles = BlockerKind.allCases.map { CollectionEntry(id: "blocker.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("blocker.\($0.rawValue)")) }
-            return obstacles + LockKind.allCases.map { CollectionEntry(id: "lock.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("lock.\($0.rawValue)")) }
         }
     }
 }
 
-/// The board behind the frames: plum fading to peach, inside a gold rail.
-private struct CollectionBoard: View {
-    let unit: CGFloat
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 26 * unit, style: .continuous)
-        let field = LinearGradient(stops: [.init(color: Color(red: 0.36, green: 0.25, blue: 0.55), location: 0), .init(color: Color(red: 0.54, green: 0.37, blue: 0.61), location: 0.22), .init(color: Color(red: 0.75, green: 0.54, blue: 0.64), location: 0.42), .init(color: Color(red: 0.91, green: 0.72, blue: 0.62), location: 0.72), .init(color: Color(red: 0.94, green: 0.76, blue: 0.63), location: 1)], startPoint: .top, endPoint: .bottom)
-        let gold = LinearGradient(colors: [Color(red: 1, green: 0.84, blue: 0.48), Color(red: 0.88, green: 0.62, blue: 0.27), Color(red: 0.96, green: 0.74, blue: 0.38)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        ZStack {
-            shape.fill(field)
-            shape.inset(by: 7 * unit).strokeBorder(Color(red: 0.23, green: 0.10, blue: 0.35).opacity(0.35), lineWidth: 9 * unit).blur(radius: 6 * unit)
-            shape.inset(by: 5 * unit).strokeBorder(Color(red: 1, green: 0.90, blue: 0.63), lineWidth: 1.6 * unit)
-            shape.strokeBorder(gold, lineWidth: 5 * unit)
-        }
-            .shadow(color: .black.opacity(0.45), radius: 12, y: 8)
-            .accessibilityHidden(true)
-    }
-}
+// MARK: Achievements
 
-/// A gold frame with its picture, stars for a landmark, a green mark for the rest, or a lock.
-private struct CollectionFrame: View {
-    let entry: CollectionEntry
-    let wide: CGFloat
-    let tall: CGFloat
-    let isPink: Bool
-    let isFloating: Bool
+/// The six achievements that Game Center knows, on the same panel, with how far each has come.
+struct AchievementsPage: View {
+    @EnvironmentObject private var game: GameSession
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 844))
+    let onGo: (RealmPlace) -> Void
 
     var body: some View {
-        let inside = CGSize(width: wide * 0.91, height: tall * 0.875), shape = RoundedRectangle(cornerRadius: wide * 0.2, style: .continuous)
-        let night = RadialGradient(colors: [Color(red: 0.32, green: 0.50, blue: 0.96), Color(red: 0.12, green: 0.19, blue: 0.56), Color(red: 0.07, green: 0.09, blue: 0.33)], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 0, endRadius: tall * 0.62)
-        let shade = LinearGradient(stops: [.init(color: Color(red: 0.04, green: 0.02, blue: 0.18).opacity(0.30), location: 0), .init(color: .clear, location: 0.2), .init(color: .clear, location: 0.62), .init(color: Color(red: 0.04, green: 0.02, blue: 0.18).opacity(0.66), location: 1)], startPoint: .top, endPoint: .bottom)
-        ZStack {
-            Group {
-                if entry.isScene { Image(entry.art).resizable().scaledToFill().frame(width: inside.width, height: inside.height).saturation(entry.isFound ? 1 : 0).brightness(entry.isFound ? 0 : -0.38) } else { night }
-            }
-            .frame(width: inside.width, height: inside.height)
-            .overlay { shade }
-            .clipShape(shape)
-            .offset(y: tall * 0.043)
-            if !entry.isScene { piece }
-            if !entry.isFound { Image("NodeLock").resizable().scaledToFit().frame(width: wide * 0.30, height: tall * 0.28).shadow(color: .black.opacity(0.5), radius: 3, y: 2).offset(y: tall * 0.02) }
-            Image(isPink ? "GardenFramePink" : "GardenFrameBlue").resizable().frame(width: wide, height: tall).shadow(color: .black.opacity(0.42), radius: 4, y: 4)
-            mark.offset(y: tall * 0.365)
-        }
-        .frame(width: wide, height: tall)
-        .accessibilityHidden(true)
+        CardPanelPage(title: "Achievements", cards: Self.cards(levels: game.completedCampaignLevels, stars: game.totalCampaignStars), closeIdentifier: "achievements.close", stage: stage, onGo: onGo)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("achievements.page")
     }
 
-    @ViewBuilder private var piece: some View {
-        let side: CGFloat = wide * 0.70
-        if entry.isFound {
-            Image(entry.art).resizable().scaledToFit().frame(width: side, height: side).shadow(color: Color(red: 0.72, green: 0.80, blue: 1).opacity(0.8), radius: 6).shadow(color: .black.opacity(0.5), radius: 3, y: 4).offset(y: isFloating ? -2 : 2)
-        } else {
-            Image(entry.art).renderingMode(.template).resizable().scaledToFit().frame(width: side, height: side).foregroundStyle(Color(red: 0.03, green: 0.05, blue: 0.20).opacity(0.65))
+    static func cards(levels: Int, stars: Int) -> [CollectionEntry] {
+        func card(_ id: String, _ title: String, _ art: String, _ value: Int, _ goal: Int, _ detail: String) -> CollectionEntry {
+            CollectionEntry(id: "badge.\(id)", art: art, title: title, detail: detail, isFound: value >= goal, progress: "\(min(value, goal))/\(goal)")
         }
-    }
-
-    @ViewBuilder private var mark: some View {
-        if let stars = entry.stars {
-            HStack(spacing: -wide * 0.012) {
-                ForEach(0..<3, id: \.self) { star in
-                    Image("HomeStar").resizable().scaledToFit().frame(width: wide * 0.20, height: wide * 0.20).saturation(star < stars ? 1 : 0).brightness(star < stars ? 0 : -0.18)
-                        .shadow(color: .black.opacity(0.5), radius: 1, y: 1).offset(y: star == 1 ? -wide * 0.018 : 0)
-                }
-            }
-        } else if entry.isFound {
-            Image("CollectCheck").resizable().scaledToFit().frame(width: wide * 0.25, height: wide * 0.25).shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-        }
+        return [
+            card("first", "First Win", "HomeTrophy", levels, 1, "Win your first level."),
+            card("emerald", "Emerald", "FamilyBloom", levels, 10, "Win ten levels and restore Emerald Enchantment."),
+            card("crystal", "Aurora", "FamilyCrystals", levels, 20, "Win twenty levels and restore Crystal Aurora."),
+            card("celestial", "Celestial", "FamilyRelics", levels, 30, "Win thirty levels and restore the Celestial Kingdom."),
+            card("stars30", "30 Stars", "HomeStar", stars, 30, "Win thirty stars."),
+            card("stars90", "90 Stars", "FamilyArtifacts", stars, 90, "Win ninety stars.")
+        ]
     }
 }

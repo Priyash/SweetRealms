@@ -917,7 +917,8 @@ final class GameSessionTests: XCTestCase {
     }
 
     func testCollectionCountsOnlyRealDiscoveries() {
-        XCTAssertEqual(CollectionFamily.allCases.map(\.title), ["Realms", "Friends", "Gems", "Blockers"])
+        XCTAssertEqual(CollectionFamily.allCases.map(\.title), ["Bloom", "Crystals", "Elixirs", "Artifacts", "Companions", "Relics"])
+        XCTAssertEqual(Set(PowerEntry.bought.compactMap(\.booster)), Set(Booster.allCases), "Every booster has its stone.")
         XCTAssertEqual(Set(Landmark.all.map(\.level)), Set(GameSession.restorationMilestones.keys), "Every restored landmark has its picture, and none is invented.")
     }
 
@@ -935,13 +936,34 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(copy.merged(with: PlayerBackup()).made, ["power.prism": 7])
     }
 
-    func testGardenPagesFitEveryPhone() {
-        for (width, height, top, bottom) in [(375.0, 667.0, 20.0, 0.0), (393, 852, 59, 34), (402, 874, 62, 34), (440, 956, 62, 34), (820, 1_180, 24, 20)] {
-            let frame = GardenFrame(size: CGSize(width: width, height: height), top: top, bottom: bottom), unit = frame.unit
-            let row = frame.menu - 142 * unit, head = frame.down(194), dots = frame.menu - 137 * unit, tabs = frame.down(183)
-            XCTAssertGreaterThan((row - 24 * unit - head) / 2, 100 * unit, "Two rows of stones fit at \(width) × \(height).")
-            XCTAssertGreaterThan((dots - 10 * unit - tabs) / 2, 100 * unit, "Two rows of frames fit at \(width) × \(height).")
-            XCTAssertLessThan(frame.menu + 38 * unit, height + 1)
+    func testPanelsFitBetweenTheCountersAndTheMenuOnEveryPhone() {
+        for (width, height, top, bottom) in [(375.0, 667.0, 20.0, 0.0), (375, 812, 50, 34), (393, 852, 59, 34), (402, 874, 62, 34), (440, 956, 62, 34), (820, 1_180, 24, 20)] {
+            let frame = GardenFrame(size: CGSize(width: width, height: height), top: top, bottom: bottom)
+            XCTAssertLessThanOrEqual(frame.menu + frame.menuWidth * RealmMenu.ratio / 2, height, "The menu stays on the screen at \(width) × \(height).")
+            for skin in [PanelSkin.violet, .parchment] {
+                let grid = PanelGrid(skin, in: frame, top: top + 48, foot: frame.menuTop)
+                XCTAssertGreaterThanOrEqual(grid.origin.x, 0)
+                XCTAssertGreaterThanOrEqual(grid.origin.y, top + 47)
+                XCTAssertLessThanOrEqual(grid.origin.y + grid.size.height, frame.menuTop + 1)
+                XCTAssertGreaterThan(grid.size.width, width * 0.60, "The panel stays large at \(width) × \(height).")
+            }
         }
+    }
+
+    func testAchievementCardsAgreeWithGameCenter() {
+        let cards = AchievementsPage.cards(levels: 12, stars: 40), known = Standing(stars: 40, score: 0, levels: 12).achievements
+        XCTAssertEqual(cards.count, Paging.perPage)
+        XCTAssertEqual(cards.filter(\.isFound).count, known.values.filter { $0 >= 100 }.count)
+        XCTAssertEqual(cards.first { $0.id == "badge.crystal" }?.progress, "12/20")
+    }
+
+    func testTheLightningGemCountsBothDirections() {
+        let defaults = UserDefaults(suiteName: "made.lightning")!
+        defaults.removePersistentDomain(forName: "made.lightning")
+        let session = GameSession(defaults: defaults)
+        var copy = PlayerBackup(highestLevel: 2)
+        copy.made = ["power.row": 2, "power.column": 3]
+        session.absorb(copy)
+        XCTAssertEqual(session.timesMade(PowerEntry.made.first { $0.id == "power.row" }!), 5)
     }
 }

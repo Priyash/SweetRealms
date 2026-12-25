@@ -17,14 +17,14 @@ enum Booster: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .hammer: return "Hammer"
-        case .blast: return "Blast Bomb"
-        case .rockets: return "Twin Rockets"
-        case .wand: return "Magic Wand"
+        case .blast: return "Bomb"
+        case .rockets: return "Line Blaster"
+        case .wand: return "Rainbow Wand"
         case .swarm: return "Butterfly Swarm"
         case .gift: return "Surprise Gift"
-        case .prism: return "Prism"
+        case .prism: return "Color Bomb"
         case .shuffle: return "Shuffle"
-        case .crate: return "Moves Crate"
+        case .crate: return "Extra Moves"
         }
     }
 
@@ -33,7 +33,7 @@ enum Booster: String, CaseIterable, Identifiable {
         case .hammer: return "Breaks any one jewel."
         case .blast: return "Explodes a 3 × 3 area."
         case .rockets: return "Clears a row and a column."
-        case .wand: return "Turns a jewel into a Prism."
+        case .wand: return "Turns a jewel into a Color Bomb."
         case .swarm: return "Seven butterflies help where it matters."
         case .gift: return "Hides three power-ups on the board."
         case .prism: return "Clears the most common colour."
@@ -83,8 +83,8 @@ enum StartHelper: String, CaseIterable, Identifiable {
     case rocket, prism, star
 
     var id: String { rawValue }
-    var title: String { self == .rocket ? "Rocket" : (self == .prism ? "Prism" : "Star") }
-    var artName: String { self == .rocket ? "RocketVertical" : (self == .prism ? "PrismaticSurge" : "StarCrystal") }
+    var title: String { self == .rocket ? "Lightning" : (self == .prism ? "Color Bomb" : "Star") }
+    var artName: String { self == .rocket ? "LightningColumn" : (self == .prism ? "PrismaticSurge" : "StarCrystal") }
     var power: GemPower { self == .rocket ? .column : (self == .prism ? .prism : .star) }
     var cost: Int { self == .rocket ? 1_200 : (self == .prism ? 3_200 : 2_000) }
 }

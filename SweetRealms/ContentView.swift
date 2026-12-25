@@ -611,7 +611,7 @@ struct ContentView: View {
         withAnimation(.easeOut(duration: 0.18)) {
             showingGameMenu = true
         }
-        GameAudioManager.shared.pauseMusic()
+        // The music plays on, so that a change in Settings is heard at once.
         scene.pauseForInterruption()
     }
 

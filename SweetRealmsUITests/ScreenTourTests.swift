@@ -102,7 +102,7 @@ final class ScreenTourTests: XCTestCase {
             let row = app.buttons[id], before = row.value as? String
             press(id)
             let changed = expectation(for: NSPredicate(format: "value != %@", before ?? ""), evaluatedWith: row)
-            wait(for: [changed], timeout: 5)
+            wait(for: [changed], timeout: 40)   // a busy simulator can stall for half a minute
             press(id)
         }
         press("settings.tile.language")

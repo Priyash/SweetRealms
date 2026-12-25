@@ -921,6 +921,15 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(calm.sprayCount + calm.fireCount, 0)
     }
 
+    /// SpriteKit turns this source into Metal, where these words are taken. A shader that uses one fails silently and the water stands still.
+    func testShadersKeepClearOfMetalsOwnWords() {
+        let taken = ["thread", "threadgroup", "device", "constant", "kernel", "vertex", "fragment", "sampler", "texture", "half", "using", "namespace", "template", "class", "stage_in", "buffer", "constexpr"]
+        for source in [HomeLifeScene.waterSource, RealmArt.motionSource] {
+            let words = Set(source.split { !($0.isLetter || $0.isNumber || $0 == "_") }.map(String.init))
+            XCTAssertTrue(words.isDisjoint(with: taken), "\(words.intersection(taken))")
+        }
+    }
+
     func testPageTreasureIsCappedAndClearsItself() {
         let stage = PageStageScene(size: CGSize(width: 390, height: 760))
         stage.fit(CGSize(width: 390, height: 760), unit: 0.31, width: 1_240, height: 1_900, shelf: 1_822, origin: CGPoint(x: 0, y: 80))

@@ -84,8 +84,8 @@ final class HomeLifeScene: SKScene {
         vec4 one = texture2D(u_texture, uv + vec2(sway, (a - 0.5) * 0.030) * mask.r);
         vec4 two = texture2D(u_texture, uv + vec2(-sway, (b - 0.5) * 0.030) * mask.r);
         vec3 falls = mix(one.rgb, two.rgb, abs(1.0 - 2.0 * a));
-        float thread = sin(uv.x * 900.0) * 0.5 + sin(uv.x * 383.0) * 0.5;
-        float run = sin((uv.y * 34.0 + t * 3.1 + thread * 2.6)) * 0.5 + 0.5;
+        float strand = sin(uv.x * 900.0) * 0.5 + sin(uv.x * 383.0) * 0.5;
+        float run = sin((uv.y * 34.0 + t * 3.1 + strand * 2.6)) * 0.5 + 0.5;
         falls += vec3(0.62, 0.86, 1.0) * run * run * run * run * run * run * 0.34;
         float wave = sin(uv.y * 330.0 + t * 2.1) + sin(uv.y * 171.0 - t * 1.3);
         vec4 pool = texture2D(u_texture, uv + vec2(wave * 0.0021, sin(uv.x * 95.0 + t * 1.7) * 0.0008) * mask.g);

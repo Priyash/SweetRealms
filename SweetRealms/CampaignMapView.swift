@@ -245,11 +245,16 @@ struct CampaignMapView: View {
     private func focusCurrentLevel(scale: CGFloat, viewport: CGFloat, animated: Bool) {
         let middle = (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
         let spot = min(max(0, middle - viewport / 2), max(0, AtlasWorld.height * scale + bottomInset - viewport))
-        DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0 : 0.05)) {
-            if animated {
-                withAnimation(.spring(response: 0.75, dampingFraction: 0.86)) { scrollSpot.scrollTo(y: spot) }
-            } else {
-                scrollSpot.scrollTo(y: spot)
+        guard !animated else {
+            withAnimation(.spring(response: 0.75, dampingFraction: 0.86)) { scrollSpot.scrollTo(y: spot) }
+            return
+        }
+        // On a busy phone the road is not laid out yet when the map opens, and an early request is lost. Ask again,
+        // each time for a hair's breadth elsewhere so that it counts as new, until the player takes over.
+        for (index, wait) in [0.05, 0.35, 0.9, 1.8].enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+                guard index == 0 || !scrollSpot.isPositionedByUser else { return }
+                scrollSpot.scrollTo(y: spot + CGFloat(index) * 0.5)
             }
         }
     }

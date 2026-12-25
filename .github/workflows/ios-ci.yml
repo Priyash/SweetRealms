@@ -92,7 +92,7 @@ jobs:
   build-and-test:
     name: iOS 27.2 / ${{ matrix.device }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -139,6 +139,16 @@ jobs:
             -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Start the simulator before the tests
+        if: matrix.device == 'iPhone 18 Pro Max'
+        timeout-minutes: 12
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk '/-- iOS 27.2 --/ {r=1; next} /^-- / {r=0} r && index($0, "iPhone 18 Pro Max") {if (match($0, /\([0-9A-F-]+\)/)) {print substr($0, RSTART + 1, RLENGTH - 2); exit}}')"
+          [ -n "$DEVICE_ID" ] || { echo "No iPhone 18 Pro Max on iOS 27.2"; xcrun simctl list devices available; exit 1; }
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          sleep 20
 
       - name: Run full gameplay UI regression suite
         id: gameplay-ui-tests

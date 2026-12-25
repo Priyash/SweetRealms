@@ -116,7 +116,7 @@ struct HomeScreen: View {
                 .accessibilityLabel("Coins, \(game.coins)")
                 .accessibilityIdentifier("currency.coins")
             Spacer(minLength: 0)
-            StoryCurrencyPill(icon: "NodeStar", value: "\(game.totalCampaignStars)").accessibilityLabel("\(game.totalCampaignStars) stars").accessibilityIdentifier("home.stars")
+            StoryCurrencyPill(icon: "NodeStar", value: "\(game.totalStars)").accessibilityLabel("\(game.totalStars) stars").accessibilityIdentifier("home.stars")
             Button(action: onSettings) { Image("ButtonGear").resizable().scaledToFit().frame(width: 42, height: 42).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel("Settings")

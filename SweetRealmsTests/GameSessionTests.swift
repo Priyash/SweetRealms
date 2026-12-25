@@ -235,6 +235,18 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(session.restoredLandmarkCount(in: 3), 0)
     }
 
+    /// Stars and levels of the second and third journey count as well as those of the first.
+    func testProgressCountsEveryJourney() {
+        let defaults = isolatedDefaults()
+        defaults.set(46, forKey: "sr.highestUnlockedLevel")
+        defaults.set(["1": 3, "30": 2, "31": 3, "45": 1], forKey: "sr.levelStars.v1")
+        let session = makeSession(defaults: defaults)
+        XCTAssertEqual(GameSession.campaignLength, 90)
+        XCTAssertEqual(session.completedCampaignLevels, 45)
+        XCTAssertEqual(session.totalCampaignStars, 9)
+        XCTAssertEqual(session.totalStars, 9)
+    }
+
     func testActiveLevelRoundTripsBoardCountersAndGemIdentities() throws {
         let defaults = isolatedDefaults()
         let session = makeSession(defaults: defaults)

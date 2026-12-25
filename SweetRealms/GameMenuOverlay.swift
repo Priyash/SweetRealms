@@ -396,12 +396,12 @@ struct ProfilePanel: View {
                 .frame(height: 36)
                 HStack(spacing: 8) {
                     Image("NodeStar").resizable().scaledToFit().frame(width: 34, height: 34)
-                    StoryProgressBar(value: Double(game.totalCampaignStars) / 90)
-                    Text("\(game.totalCampaignStars)/90").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
+                    StoryProgressBar(value: Double(game.totalCampaignStars) / Double(GameSession.campaignStars))
+                    Text("\(game.totalCampaignStars)/\(GameSession.campaignStars)").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(game.totalCampaignStars) of 90 stars")
-                SettingsFactRow(title: "Levels restored", value: "\(game.completedCampaignLevels) of 30", icon: "NavMap")
+                .accessibilityLabel("\(game.totalCampaignStars) of \(GameSession.campaignStars) stars")
+                SettingsFactRow(title: "Levels restored", value: "\(game.completedCampaignLevels) of \(GameSession.campaignLength)", icon: "NavMap")
                 SettingsFactRow(title: "Star chest", value: "\(StarChest.every - StarChest.missing(stars: game.totalStars))/\(StarChest.every)", icon: "PageGift",
                                 detail: "Every \(StarChest.every) stars fill a chest with coins and boosters.")
                 SettingsFactRow(title: "Wins in a row", value: "\(game.winStreak)", icon: "RocketVertical",

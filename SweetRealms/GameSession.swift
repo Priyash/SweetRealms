@@ -167,8 +167,11 @@ final class GameSession: ObservableObject {
 
     var targetScore: Int { definition.scoreTarget }
     var regionTitle: String { definition.region }
-    var completedCampaignLevels: Int { min(30, max(0, highestUnlockedLevel - 1)) }
-    var totalCampaignStars: Int { (1...30).reduce(0) { $0 + (levelStars[$1] ?? 0) } }
+    /// The levels made by hand, all journeys together; after them the levels go on for ever.
+    static let campaignLength = DifficultyCurve.tunedLength
+    static let campaignStars = campaignLength * 3
+    var completedCampaignLevels: Int { min(Self.campaignLength, max(0, highestUnlockedLevel - 1)) }
+    var totalCampaignStars: Int { (1...Self.campaignLength).reduce(0) { $0 + (levelStars[$1] ?? 0) } }
     var victoryMilestoneTitle: String? {
         guard status == .won else { return nil }
         return Self.restorationMilestones[level]

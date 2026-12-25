@@ -21,16 +21,19 @@ Follow [PLAY_ON_YOUR_IPHONE.md](../PLAY_ON_YOUR_IPHONE.md). A free Apple account
 ## 3. App Store Connect
 
 1. My Apps, the plus sign, New App: platform iOS, bundle ID `com.priyash.sweetrealms` (Xcode registers it the first time you archive with your team; or add it by hand under Identifiers with Game Center, iCloud and In-App Purchase). Any text works as SKU, for example `sweetrealms-1`. The name, subtitle, keywords, description and review notes are in [listing.json](listing.json). Check that the name is free.
-2. Create the six products with exactly these IDs. You choose the prices.
+2. Create the seven products with exactly these IDs. You choose the prices; the last column is what the shop picture shows and what the balance was worked out for.
 
-| Product ID | Type | Name | Gives |
-|---|---|---|---|
-| `com.priyash.sweetrealms.coins.small` | Consumable | Pile of Coins | 500 coins |
-| `com.priyash.sweetrealms.coins.medium` | Consumable | Gem Chest | 1,400 coins |
-| `com.priyash.sweetrealms.coins.large` | Consumable | Royal Chest | 3,500 coins |
-| `com.priyash.sweetrealms.lives.pack` | Consumable | Life Elixir | 5 lives |
-| `com.priyash.sweetrealms.premium.monthly` | Subscription, 1 month | Royal Pass Monthly | 8 lives, double daily coins |
-| `com.priyash.sweetrealms.premium.yearly` | Subscription, 1 year | Royal Pass Yearly | The same |
+| Product ID | Type | Name | Gives | Price in India |
+|---|---|---|---|---|
+| `com.priyash.sweetrealms.coins.small` | Consumable | Pile of Coins | 10,000 coins | ₹99 |
+| `com.priyash.sweetrealms.diamonds.chest` | Consumable | Gem Chest | 500 diamonds | ₹299 |
+| `com.priyash.sweetrealms.diamonds.royal` | Consumable | Royal Bundle | 1,500 diamonds | ₹799 |
+| `com.priyash.sweetrealms.bundle.value` | Consumable | Value Bundle | 3 hours of endless lives, 750 diamonds, 3 Hammers | ₹499 |
+| `com.priyash.sweetrealms.lives.pack` | Consumable | Life Elixir | 5 lives | ₹49 |
+| `com.priyash.sweetrealms.premium.monthly` | Subscription, 1 month | Royal Pass Monthly | 8 lives, double daily coins | your choice |
+| `com.priyash.sweetrealms.premium.yearly` | Subscription, 1 year | Royal Pass Yearly | The same | your choice |
+
+The card says "Best Deal!", so keep the Value Bundle cheaper than its parts: at these prices its 750 diamonds, 3 Hammers and 3 hours of endless lives cost about ₹640 apart.
 
 Put both subscriptions in one group called Royal Pass. Submit the products together with the first version of the app.
 

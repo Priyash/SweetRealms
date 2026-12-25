@@ -62,7 +62,7 @@ struct HomeScreen: View {
                         .accessibilityLabel("Say hello to \(CompanionCharacter.forRealm(realm).name)")
                         .accessibilityIdentifier("home.companion")
                         VStack(spacing: compact ? 6 : 14) {
-                            side(game.canClaimDailyReward ? "+\(game.dailyRewardCoins)" : "Tomorrow", art: "NavRewards", id: "home.daily", badge: game.canClaimDailyReward ? 1 : 0, small: compact,
+                            side(game.canClaimDailyReward ? "+\(game.dailyRewardCoins.formatted())" : "Tomorrow", art: "NavRewards", id: "home.daily", badge: game.canClaimDailyReward ? 1 : 0, small: compact,
                                  label: game.canClaimDailyReward ? "Claim daily treasure, \(game.dailyRewardCoins) coins" : "Daily treasure, back tomorrow") { if game.canClaimDailyReward { game.claimDailyReward() } }
                                 .saturation(game.canClaimDailyReward ? 1 : 0.35)
                             side("Profile", art: "NavFriends", id: "home.profile", badge: 0, small: compact) { showsProfile = true }
@@ -89,7 +89,7 @@ struct HomeScreen: View {
             Button("Start Fresh", role: .destructive, action: onStartFresh)
             Button("Keep my board", role: .cancel) {}
         } message: {
-            Text(game.lives > 1 ? "This board is cleared and one life is used." : "This is your last life. Finish this board, or wait for another life.")
+            Text(game.hasEndlessLives ? "This board is cleared. Your lives are endless right now, so none is used." : game.lives > 1 ? "This board is cleared and one life is used." : "This is your last life. Finish this board, or wait for another life.")
         }
         .onAppear {
             game.refreshDailyChallenges()
@@ -105,10 +105,10 @@ struct HomeScreen: View {
         HStack(spacing: 4) {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 Button(action: onLives) {
-                    HomeCounter(art: "CurrencyHeart", count: game.lives, note: game.lives >= game.maxLives ? "Full" : clock(game.nextLifeSeconds))
+                    HomeCounter(art: game.hasEndlessLives ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: game.hasEndlessLives ? game.endlessSeconds.countdown : game.lives >= game.maxLives ? "Full" : clock(game.nextLifeSeconds), showsCount: !game.hasEndlessLives)
                 }
                 .buttonStyle(StoryPressStyle())
-                .accessibilityLabel(game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
+                .accessibilityLabel(game.hasEndlessLives ? "Endless lives for \((game.endlessSeconds + 59) / 60) minutes" : game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
                 .accessibilityIdentifier("home.lives")
             }
             Spacer(minLength: 0)
@@ -168,6 +168,16 @@ struct HomeScreen: View {
     }
 }
 
+extension Int {
+    /// 124,350 in full; from a million on, 1.2M.
+    var brief: String { self < 1_000_000 ? formatted() : "\(self / 1_000_000).\(self / 100_000 % 10)M" }
+    /// 2:59:07 or 18:42.
+    var countdown: String {
+        func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
+        return self >= 3_600 ? "\(self / 3_600):\(two(self / 60 % 60)):\(two(self % 60))" : "\(self / 60):\(two(self % 60))"
+    }
+}
+
 /// A counter on Home: a gold-set jewel resting on an enamel plate. It hops when its number changes,
 /// and light runs over the jewel now and then.
 private struct HomeCounter: View {
@@ -176,6 +186,7 @@ private struct HomeCounter: View {
     /// Said more quietly beside the number: the wait for the next life.
     var note: String?
     var showsPlus = false
+    var showsCount = true
 
     @AppStorage(PowerSaving.key) private var savesPower = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -184,11 +195,11 @@ private struct HomeCounter: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text("\(count)")
+            if showsCount { Text(count.brief)
                 .font(.system(size: 15, weight: .black, design: .rounded).monospacedDigit())
                 .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.93, blue: 0.74)], startPoint: .top, endPoint: .bottom))
                 .contentTransition(.numericText(countsDown: false))
-                .animation(.easeOut(duration: 0.3), value: count)
+                .animation(.easeOut(duration: 0.3), value: count) }
             if let note {
                 Text(note)
                     .font(.system(size: 12, weight: .heavy, design: .rounded).monospacedDigit())
@@ -310,7 +321,7 @@ struct ResultPage: View {
     // MARK: Lose
 
     @ViewBuilder private func defeat(_ grid: PageGrid) -> some View {
-        let unit = grid.unit, top = Self.headroom, hasLives = game.lives > 0
+        let unit = grid.unit, top = Self.headroom, hasLives = game.canPlay, price = game.continuePrice
         Text("Still to go").pageTitle(66 * unit).position(grid.point(600, top + 382))
         HStack(spacing: 44 * unit) {
             if game.score < game.targetScore { missing("NodeStar", (game.targetScore - game.score).formatted(), unit: unit) }
@@ -324,8 +335,8 @@ struct ResultPage: View {
         Text(hasLives ? "Let's finish this together." : "You are out of lives.")
             .font(StoryFont.label(54 * unit)).foregroundStyle(.white)
             .position(grid.point(600, top + 746))
-        OrnateButton(title: "+\(GameSession.continueMoves) Moves", subtitle: "\(game.continueCost) coins", icon: "CurrencyCoin", style: .play, width: 800 * unit,
-                     identifier: "result.keepPlaying", label: "Keep playing with \(GameSession.continueMoves) more moves for \(game.continueCost) coins", action: onKeepPlaying)
+        OrnateButton(title: "+\(GameSession.continueMoves) Moves", subtitle: "\(price.amount.formatted()) \(price.name)", icon: price.art, style: .play, width: 800 * unit,
+                     identifier: "result.keepPlaying", label: "Keep playing with \(GameSession.continueMoves) more moves for \(price.amount) \(price.name)", action: onKeepPlaying)
             .saturation(game.canContinue ? 1 : 0.15)
             .disabled(!game.canContinue)
             .position(grid.point(600, top + 930))

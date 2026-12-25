@@ -8,7 +8,7 @@ Sweet Realms is a puzzle game for iPhone made by Priyash Sur. This page says wha
 
 We do not collect anything about you. The game has no account of its own, and we run no server that receives your data.
 
-Your progress, coins, lives, boosters and settings are saved on your iPhone. If iCloud is on, the game also keeps a copy of your progress in your own iCloud, so that it follows you to a new iPhone. Only you can read it; we cannot. Deleting the game deletes the copy on the phone, and you can delete the one in iCloud in your iPhone settings.
+Your progress, coins, diamonds, lives, boosters and settings are saved on your iPhone. If iCloud is on, the game also keeps a copy of your progress in your own iCloud, so that it follows you to a new iPhone. Only you can read it; we cannot. Deleting the game deletes the copy on the phone, and you can delete the one in iCloud in your iPhone settings.
 
 ## Game Center
 

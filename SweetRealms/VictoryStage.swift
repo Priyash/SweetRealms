@@ -689,7 +689,7 @@ struct VictoryPage: View {
             .animation(.easeOut(duration: 0.25), value: starsShown)
             HStack(spacing: 12 * unit) {
                 Image("CurrencyCoin").resizable().scaledToFit().frame(width: 76 * unit, height: 76 * unit).scaleEffect(coinsIn % 2 == 1 ? 1.18 : 1)
-                Text("+\(coinsShown)").storyLettering(62 * unit, color: StoryPalette.gold).monospacedDigit().contentTransition(.numericText())
+                Text("+\(coinsShown.formatted())").storyLettering(62 * unit, color: StoryPalette.gold).monospacedDigit().contentTransition(.numericText())
                     .frame(width: 190 * unit, alignment: .leading)
             }
             .accessibilityElement(children: .ignore)

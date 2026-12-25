@@ -275,7 +275,7 @@ struct BoosterButton: View {
                 if owned == 0 {
                     HStack(spacing: 2) {
                         GameArt.coin.image.resizable().scaledToFit().frame(width: 13, height: 13)
-                        Text("\(booster.cost)").font(GameTheme.figures(13)).monospacedDigit().foregroundStyle(.white)
+                        Text(booster.cost.formatted()).font(GameTheme.figures(13)).monospacedDigit().foregroundStyle(.white)
                     }
                     .padding(.horizontal, 6).frame(height: 19)
                     .background(Capsule().fill(GameTheme.plum.opacity(0.94)).overlay(Capsule().stroke(GameTheme.gold.opacity(0.8), lineWidth: 1)))

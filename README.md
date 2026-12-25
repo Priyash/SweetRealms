@@ -52,9 +52,10 @@ Select an iOS simulator or device and build the SweetRealms scheme. `SweetRealms
 
 ## App Store Connect products
 Create these identifiers exactly:
-- `com.priyash.sweetrealms.coins.small` — consumable, 500 coins
-- `com.priyash.sweetrealms.coins.medium` — consumable, 1,400 coins
-- `com.priyash.sweetrealms.coins.large` — consumable, 3,500 coins
+- `com.priyash.sweetrealms.coins.small` — consumable, 10,000 coins
+- `com.priyash.sweetrealms.diamonds.chest` — consumable, 500 diamonds
+- `com.priyash.sweetrealms.diamonds.royal` — consumable, 1,500 diamonds
+- `com.priyash.sweetrealms.bundle.value` — consumable, 3 hours of endless lives, 750 diamonds and 3 Hammers
 - `com.priyash.sweetrealms.lives.pack` — consumable, five lives
 - `com.priyash.sweetrealms.premium.monthly` — auto-renewable subscription
 - `com.priyash.sweetrealms.premium.yearly` — auto-renewable subscription

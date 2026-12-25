@@ -58,15 +58,15 @@ enum Booster: String, CaseIterable, Identifiable {
 
     var cost: Int {
         switch self {
-        case .shuffle: return 60
-        case .hammer: return 90
-        case .blast: return 130
-        case .rockets: return 150
-        case .prism: return 160
-        case .crate: return 140
-        case .swarm: return 180
-        case .gift: return 200
-        case .wand: return 240
+        case .shuffle: return 1_200
+        case .hammer: return 1_800
+        case .blast: return 2_600
+        case .rockets: return 3_000
+        case .prism: return 3_200
+        case .crate: return 2_800
+        case .swarm: return 3_600
+        case .gift: return 4_000
+        case .wand: return 4_800
         }
     }
 
@@ -75,7 +75,7 @@ enum Booster: String, CaseIterable, Identifiable {
 
     static let bundle: [Booster] = [.hammer, .blast, .rockets]
     /// A quarter less than the three packs together.
-    static var bundleCost: Int { bundle.reduce(0) { $0 + $1.packCost } * 3 / 4 / 5 * 5 }
+    static var bundleCost: Int { bundle.reduce(0) { $0 + $1.packCost } * 3 / 4 / 100 * 100 }
 }
 
 /// What can be placed on the board from the level card, before the first move.
@@ -86,8 +86,11 @@ enum StartHelper: String, CaseIterable, Identifiable {
     var title: String { self == .rocket ? "Rocket" : (self == .prism ? "Prism" : "Star") }
     var artName: String { self == .rocket ? "RocketVertical" : (self == .prism ? "PrismaticSurge" : "StarCrystal") }
     var power: GemPower { self == .rocket ? .column : (self == .prism ? .prism : .star) }
-    var cost: Int { self == .rocket ? 60 : (self == .prism ? 160 : 100) }
+    var cost: Int { self == .rocket ? 1_200 : (self == .prism ? 3_200 : 2_000) }
 }
+
+/// What the Value Bundle holds. The shop card and the delivery both read it, so they cannot differ.
+enum ValueBundle { static let diamonds = 750, hammers = 3, endlessHours = 3 }
 
 extension RealmEvent.Kind {
     /// The booster that comes with the coins.

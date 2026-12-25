@@ -11,6 +11,7 @@ struct PlayerBackup: Codable, Equatable {
     var discoveries: Set<String> = []
     var name = ""
     var coins = 0
+    var diamonds: Int?
     var boosters: [String: Int] = [:]
     /// Every installation that has already taken part. One that is missing here is new, and only a
     /// new one receives the coins and boosters, so the same coins never count twice.

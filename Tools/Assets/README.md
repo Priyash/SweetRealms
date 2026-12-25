@@ -17,8 +17,9 @@ Upscaled paintings are not 4K masters. The upscaler sharpens edges but cannot ad
 
 | Script | Makes |
 |---|---|
-| `blender_kit/counters.py`, then `install_counters.py` | Ruby heart, minted coin and golden star. The heart and coin are the same picture everywhere in the game (`CurrencyHeart`, `CurrencyCoin`) |
-| `blender_kit/home_dock.py`, then `install_dock.py` | Mahogany bar, map crest and name plates of the menu on Home. The icons on it are the owner's painted set (`NavShop`, `NavPowerUps`, `NavMap`, `NavQuests`, `NavCollection`) |
-| `blender_kit/shop_set.py`, `shop_front.py`, then `shop_paint.py` | Treasures, stall, sign, offer card and grove of the shop, modelled on the owner's shop picture |
+| `blender_kit/counters.py`, then `install_counters.py` | Ruby heart and golden star |
+| `blender_kit/home_dock.py`, then `install_dock.py` | Mahogany bar, map crest and name plates of the menu on Home. The icons on it are the owner's painted set |
+| `shop_picture/restore.py`, `layers.py`, `install.py` | The shop. The owner's picture is restored to four times its size, separated into layers and freed of its painted words. The coin and diamond used in the whole game come from it |
+| `blender_kit/shop_set.py` | The crown of the Royal Pass |
 
-All of these are original models; no picture is sampled. Full renders are kept in `Art/Masters`.
+`restore.py` runs Real-ESRGAN (BSD 3-Clause, github.com/xinntao/Real-ESRGAN, model `RealESRGAN_x4plus_anime_6B.pth` from its v0.2.2.4 release; the model is not kept here). The shop art is therefore an enlargement of a 496 x 810 picture, not an original at that size. `Art/Masters/Shop/ShopPictureRestored.png` is the whole restored picture.

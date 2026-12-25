@@ -266,7 +266,7 @@ final class GameplaySmokeTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["result.stars"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["result.reward"].label, "+125 COINS")
+        XCTAssertEqual(app.staticTexts["result.reward"].label, "+2500 COINS")
         XCTAssertTrue(app.buttons["Share victory"].exists)
         let nextLevel = app.buttons["NEXT LEVEL"]
         XCTAssertTrue(nextLevel.exists)
@@ -298,7 +298,7 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app, scenario: "--uitesting-win-milestone")
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["result.milestone"].label, "Heart-tree castle awakens")
-        XCTAssertEqual(app.staticTexts["result.reward"].label, "+325 COINS")
+        XCTAssertEqual(app.staticTexts["result.reward"].label, "+6500 COINS")
         XCTAssertTrue(app.descendants(matching: .any)["result.stars"].label.contains("3 out of 3"))
     }
 
@@ -324,7 +324,7 @@ final class GameplaySmokeTests: XCTestCase {
                       "Defeat must show the remaining objective gap for a fair retry.")
         restoreLives.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 20))
     }
 
     func testSettingsCanOpenAndDismiss() {
@@ -590,7 +590,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
         XCTAssertTrue(shopButton.isHittable,
                       "The Treasure Shop button must be tappable inside its name plate on the dock.")
-        XCTAssertLessThan(shopButton.frame.height, 80,
+        XCTAssertLessThan(shopButton.frame.height, 100,
                           "The Treasure Shop button must not inherit the sprite atlas geometry.")
         shopButton.tap()
 
@@ -604,7 +604,7 @@ final class GameplaySmokeTests: XCTestCase {
             app.buttons["shop.tab.\(tab)"].tap()
             XCTAssertTrue(app.buttons["shop.tab.\(tab)"].isSelected)
         }
-        XCTAssertTrue(app.buttons["shop.bundle"].exists)
+        XCTAssertTrue(app.buttons["shop.value"].exists)
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))
     }

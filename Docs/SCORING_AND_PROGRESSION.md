@@ -27,10 +27,22 @@ The card before a level says what three stars take. The win screen says what was
 
 | | Coins |
 |---|---|
-| First win | 80 |
-| Each star earned for the first time | 15 |
-| Last level of a realm, first win | 200 more |
-| Winning a level again | 10 |
+| First win | 1,600 |
+| Each star earned for the first time | 300 |
+| Last level of a realm, first win | 4,000 more |
+| Winning a level again | 200 |
+
+## Diamonds
+
+The rarer currency. They come from star chests and the seventh daily treasure, or from the shop.
+
+| Use | Diamonds |
+|---|---|
+| Full hearts | 120 |
+| Three hours of endless lives | 250 |
+| Anything priced in coins, when coins run short | 1 for every 60 coins |
+
+Coins always pay first. While lives are endless, losing or restarting costs none, and bought time is added to time still running. Every coin amount in the game was multiplied by 20 at once, prices and rewards alike, so the balance is what it was.
 
 ## Levels
 
@@ -41,13 +53,13 @@ Ninety designed levels: three journeys of thirty along the same road through the
 | | How it works |
 |---|---|
 | Something new | A new obstacle or idea about every five levels up to level 62; the win screen announces it |
-| Star chests | Every 20 stars: coins and a pack of boosters, waiting in the Inbox |
+| Star chests | Every 20 stars: coins, 15 diamonds and a pack of boosters, waiting in the Inbox |
 | Winning streak | Three, six and nine first wins in a row leave power-ups on the next board. A loss costs one step, not the whole run |
-| Daily treasure | Seven growing gifts. A missed day changes nothing: the next gift waits |
+| Daily treasure | Seven growing gifts; the seventh adds 20 diamonds. A missed day changes nothing: the next gift waits |
 | Quests, events, collections | As before |
 
 These reward playing. None of them punishes staying away, hides the odds or hurries the player with a countdown. That is deliberate: players who feel good about a session come back, and App Review and parents look at the rest.
 
 ## Signing in
 
-There is no account and no password. Game Center signs the player in with Apple and brings leaderboards (stars, score, levels) and achievements. iCloud carries progress to a new iPhone; coins and boosters arrive there once. Both are optional and both need the paid developer membership, so the Debug and Play versions run without them.
+There is no account and no password. Game Center signs the player in with Apple and brings leaderboards (stars, score, levels) and achievements. iCloud carries progress to a new iPhone; coins, diamonds and boosters arrive there once. Both are optional and both need the paid developer membership, so the Debug and Play versions run without them.

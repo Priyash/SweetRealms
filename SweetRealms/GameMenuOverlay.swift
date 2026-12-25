@@ -408,7 +408,7 @@ struct ProfilePanel: View {
                                 detail: "Three, six and nine in a row leave gifts on your next board.")
                 SettingsFactRow(title: "Best score", value: game.bestScore.formatted(), icon: "PrismaticSurge")
                 HStack(spacing: 6) {
-                    SettingsFactRow(title: "Lives", value: "\(game.lives)", icon: "CurrencyHeart")
+                    SettingsFactRow(title: "Diamonds", value: game.diamonds.formatted(), icon: "CurrencyDiamond")
                     SettingsFactRow(title: "Coins", value: game.coins.formatted(), icon: "CurrencyCoin")
                 }
                 if gameCenter.isSignedIn {

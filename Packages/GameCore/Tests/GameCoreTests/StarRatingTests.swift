@@ -24,9 +24,9 @@ final class StarRatingTests: XCTestCase {
     }
 
     func testRewardsPayForProgressAndNotForRepetition() {
-        XCTAssertEqual(VictoryReward.coins(earned: 3, before: 0, isFirstWin: true, isFinale: false), 125)
-        XCTAssertEqual(VictoryReward.coins(earned: 3, before: 1, isFirstWin: false, isFinale: true), 40)
-        XCTAssertEqual(VictoryReward.coins(earned: 2, before: 3, isFirstWin: false, isFinale: false), 10)
+        XCTAssertEqual(VictoryReward.coins(earned: 3, before: 0, isFirstWin: true, isFinale: false), 2_500)
+        XCTAssertEqual(VictoryReward.coins(earned: 3, before: 1, isFirstWin: false, isFinale: true), 800)
+        XCTAssertEqual(VictoryReward.coins(earned: 2, before: 3, isFirstWin: false, isFinale: false), 200)
     }
 
     func testEveryLevelIsMeasuredAndStarsAreFairlySpread() throws {

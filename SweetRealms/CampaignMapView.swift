@@ -550,7 +550,7 @@ private struct DailyChallengeList: View {
                     Button { game.claimChallenge(challenge.id) } label: {
                         HStack(spacing: 3) {
                             if challenge.claimed { Image(systemName: "checkmark") } else { Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18) }
-                            Text(challenge.claimed ? "Done" : "\(challenge.rewardCoins)").storyLettering(14)
+                            Text(challenge.claimed ? "Done" : challenge.rewardCoins.formatted()).storyLettering(14)
                         }
                         .frame(width: 82, height: 44)
                         .background { PaintedPill(art: "MenuPillGreen").saturation(challenge.isComplete && !challenge.claimed ? 1 : 0.15) }

@@ -339,7 +339,10 @@ struct ContentView: View {
                     game.applyPurchaseGrant(
                         transactionID: grant.transactionID,
                         coins: grant.coins,
-                        lives: grant.lives
+                        lives: grant.lives,
+                        diamonds: grant.diamonds,
+                        hammers: grant.hammers,
+                        endlessHours: grant.endlessHours
                     )
                     store.consumeGrant(transactionID: grant.transactionID)
                 }
@@ -579,7 +582,7 @@ struct ContentView: View {
 
     private func openMapFromResult() {
         isShowingResult = false
-        if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { returnHome(); return }
+        if game.status == .won { game.nextLevel() } else if game.canPlay { game.retry() } else { returnHome(); return }
         scene.drawBoard()
         showingCampaignMap = true
     }
@@ -595,7 +598,7 @@ struct ContentView: View {
             game.nextLevel()
             // The atlas lights the road and flies Spark to the new level.
             if !ProcessInfo.processInfo.arguments.contains("--uitesting") { showingCampaignMap = true } else { showingLevelStart = true }
-        } else if game.lives > 0 {
+        } else if game.canPlay {
             game.retry()
             game.coachLevelStart()
         } else {

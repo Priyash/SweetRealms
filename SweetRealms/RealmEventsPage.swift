@@ -116,7 +116,7 @@ struct RealmEventsPage: View {
                     }
                     HStack(spacing: 4 * unit) {
                         Image("CurrencyCoin").resizable().scaledToFit().frame(width: 44 * unit, height: 44 * unit)
-                        Text("\(event.kind.rewardCoins)").storyLettering(38 * unit, color: Color(red: 1, green: 0.92, blue: 0.62), rim: event.kind.plate.rim)
+                        Text(event.kind.rewardCoins.formatted()).storyLettering(38 * unit, color: Color(red: 1, green: 0.92, blue: 0.62), rim: event.kind.plate.rim)
                     }
                     if event.isComplete {
                         Text("Collect").storyLettering(37 * unit, rim: Color(red: 0.10, green: 0.34, blue: 0.05))
@@ -216,7 +216,7 @@ struct RealmInboxPage: View {
                 Text(title).pageLabel(18).minimumScaleFactor(0.7)
                 HStack(spacing: 3) {
                     Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18)
-                    Text("+\(coins)").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(StoryPalette.ink)
+                    Text("+\(coins.formatted())").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(StoryPalette.ink)
                 }
             }
             Spacer(minLength: 0)

@@ -41,14 +41,14 @@ public struct DailyChallenge: Codable, Equatable, Identifiable {
         func pick(_ values: [Int], _ shift: UInt64) -> Int { values[Int((hash >> shift) % UInt64(values.count))] }
         // Obstacles only appear once the player has met them.
         let skill: [DailyChallenge] = [
-            DailyChallenge(goal: .powers, target: pick([4, 5, 6], 8), rewardCoins: 40),
-            DailyChallenge(goal: .cascades, target: pick([6, 8, 10], 16), rewardCoins: 40)
-        ] + (highestLevel >= 7 ? [DailyChallenge(goal: .blockers, target: pick([6, 8, 10], 24), rewardCoins: 45)] : [])
+            DailyChallenge(goal: .powers, target: pick([4, 5, 6], 8), rewardCoins: 800),
+            DailyChallenge(goal: .cascades, target: pick([6, 8, 10], 16), rewardCoins: 800)
+        ] + (highestLevel >= 7 ? [DailyChallenge(goal: .blockers, target: pick([6, 8, 10], 24), rewardCoins: 900)] : [])
         let finale: [DailyChallenge] = [
-            DailyChallenge(goal: .surges, target: pick([1, 2], 32), rewardCoins: 60),
-            DailyChallenge(goal: .wins, target: pick([1, 2, 3], 40), rewardCoins: 60)
+            DailyChallenge(goal: .surges, target: pick([1, 2], 32), rewardCoins: 1_200),
+            DailyChallenge(goal: .wins, target: pick([1, 2, 3], 40), rewardCoins: 1_200)
         ]
-        return [DailyChallenge(goal: .jewels, target: pick([120, 150, 180], 0), rewardCoins: 30),
+        return [DailyChallenge(goal: .jewels, target: pick([120, 150, 180], 0), rewardCoins: 600),
                 skill[Int((hash >> 48) % UInt64(skill.count))], finale[Int((hash >> 56) % UInt64(finale.count))]]
     }
 

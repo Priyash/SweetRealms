@@ -21,6 +21,9 @@ enum StoryFont {
     static func display(_ size: CGFloat) -> Font { .custom(displayName, fixedSize: size) }
     static func title(_ size: CGFloat) -> Font { .custom("BreeSerif-Regular", fixedSize: size) }
     static func label(_ size: CGFloat) -> Font { .custom("AlegreyaSans-ExtraBold", fixedSize: size) }
+    /// The shop painting's own two letterings: a leaning one for headlines, a round one for labels and prices.
+    static func headline(_ size: CGFloat) -> Font { .custom("Amaranth-BoldItalic", fixedSize: size) }
+    static func price(_ size: CGFloat) -> Font { .custom("Overlock-Black", fixedSize: size) }
 }
 
 /// The approved Settings and Game Menu paintings, with live controls pinned to the

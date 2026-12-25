@@ -39,8 +39,9 @@ final class ScreenTourTests: XCTestCase {
         press("home.shop")
         expect("shop.sheet")
         let before = any("shop.balance").label
-        press("shop.bundle")
-        XCTAssertNotEqual(any("shop.balance").label, before, "The bundle must cost coins.")
+        for card in ["value", "coins.small", "diamonds.chest", "diamonds.royal"] { XCTAssertTrue(app.buttons["shop.\(card)"].waitForExistence(timeout: 5), card) }
+        XCTAssertTrue(any("shop.diamonds").exists)
+        press("shop.balance.more")
         keep("20-shop-featured")
         press("shop.tab.boosters")
         for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] { XCTAssertTrue(app.buttons["shop.booster.\(booster)"].waitForExistence(timeout: 5), booster) }
@@ -50,6 +51,8 @@ final class ScreenTourTests: XCTestCase {
         keep("22-shop-lives")
         press("shop.tab.bundles")
         XCTAssertTrue(app.buttons["shop.page.terms"].exists && app.buttons["shop.page.privacy"].exists, "A subscription needs its terms and the privacy policy next to it.")
+        press("shop.bundle")
+        XCTAssertNotEqual(any("shop.balance").label, before, "The trio must cost coins.")
         keep("23-shop-pass")
         press("shop.done")
         expect("home.play")

@@ -95,7 +95,7 @@ struct LevelStartCard: View {
                         HStack(spacing: 48 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }
                             .position(grid.point(710, top + 1_010))
                     }
-                    LeafButton(title: bill > 0 ? "Play · \(bill)" : "Play", icon: bill > 0 ? "CurrencyCoin" : nil, width: 860 * unit, identifier: "levelStart.play",
+                    LeafButton(title: bill > 0 ? "Play · \(bill.formatted())" : "Play", icon: bill > 0 ? "CurrencyCoin" : nil, width: 860 * unit, identifier: "levelStart.play",
                                label: bill > 0 ? "Play, boosters cost \(bill) coins" : "Play level") { onPlay(chosen) }
                         .position(grid.point(710, top + 1_356))
                     AssetCloseButton(label: "Close level card", identifier: "levelStart.close", action: onClose)
@@ -141,7 +141,7 @@ struct LevelStartCard: View {
                 .scaleEffect(isOn ? 1.06 : 1)
                 HStack(spacing: 6 * unit) {
                     Image("CurrencyCoin").resizable().scaledToFit().frame(width: 58 * unit, height: 58 * unit)
-                    Text("\(helper.cost)").storyLettering(58 * unit, color: StoryPalette.gold)
+                    Text(helper.cost.formatted()).storyLettering(58 * unit, color: StoryPalette.gold)
                 }
             }
             .saturation(affordable ? 1 : 0.2)

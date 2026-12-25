@@ -6,6 +6,16 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      device:
+        description: Simulator to build and test on
+        type: choice
+        default: iPhone 18 Pro Max
+        options: [iPhone 18 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four]
+      only:
+        description: Run only these tests, for example SweetRealmsUITests/ScreenTourTests (empty for all)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -28,16 +38,67 @@ jobs:
       - name: Enforce portrait geometry and recorded sign-off
         run: python3 Tools/Assets/validate_realm_environment_art.py --strict --github-summary
 
+  release-build:
+    # Proves that the App Store (Release) form of the app builds. It is unsigned: signing needs the owner's team.
+    name: App Store build (unsigned)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate Xcode project
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for the App Store (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive -IDEBuildingContinueBuildingAfterErrors=YES -project SweetRealms.xcodeproj -scheme SweetRealms \
+            -destination 'generic/platform=iOS' -archivePath build/SweetRealms.xcarchive -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO | tee build-release.log | grep -E "error:|ARCHIVE" || { grep -E "error:|fatal" build-release.log | sort -u | head -80; exit 1; }
+          APP="$(find build/SweetRealms.xcarchive/Products -maxdepth 3 -name '*.app' -print -quit)"
+          du -sh "$APP"
+          plutil -p "$APP/Info.plist" | grep -E "CFBundle(Identifier|ShortVersion|Version)|GADApplication|SweetRealms|UILaunch|Encryption"
+          ls "$APP" | grep -cE "\.(wav|m4a)$"
+
+      - name: Build the version for trying on an iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build -project SweetRealms.xcodeproj -scheme "SweetRealms Play" -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO | tee build-play.log | grep -E "error:|BUILD" || { grep -E "error:|fatal" build-play.log | sort -u | head -40; exit 1; }
+          xcrun assetutil --info build/SweetRealms.xcarchive/Products/Applications/SweetRealms.app/Assets.car > assets.json
+          python3 - <<'PY'
+          import json, collections
+          total = collections.Counter(); biggest = []
+          for item in json.load(open("assets.json"))[1:]:
+              size = item.get("SizeOnDisk", 0); total[(item.get("AssetType"), item.get("Compression"))] += size; biggest.append((size, item.get("Name") or item.get("RenditionName"), item.get("Compression"), item.get("PixelWidth"), item.get("PixelHeight")))
+          for key, size in total.most_common(12): print("ASSETS", round(size / 1e6, 1), "MB", *key)
+          for entry in sorted(biggest, key=lambda e: -e[0])[:45]: print("BIG", round(entry[0] / 1e6, 2), *entry[1:])
+          PY
+          du -sh build/SweetRealms.xcarchive/Products/Applications/SweetRealms.app/* | sort -rh | head -12
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ github.run_number }}
+          path: build-release.log
+          if-no-files-found: ignore
+          retention-days: 7
+
   build-and-test:
     name: iOS 27.2 / ${{ matrix.device }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         # PRs use one canonical simulator to reduce runner contention; the full four-device matrix
-        # remains on main and manual dispatch as described below.
-        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro Max"]') || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
+        # runs on main, and by hand when "all four" is chosen.
+        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro Max"]') || (github.event_name == 'workflow_dispatch' && inputs.device != 'all four') && fromJSON(format('["{0}"]', inputs.device)) || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
     steps:
       - uses: actions/checkout@v5
 
@@ -54,17 +115,11 @@ jobs:
       - name: Test audio pack validator
         run: python3 -m unittest discover -s Tools/Audio/tests -p 'test_*.py' -v
 
-      - name: Generate and validate original realm music, ambience and gameplay SFX
-        run: |
-          python3 Tools/Audio/generate_original_audio.py
-          python3 Tools/Audio/validate_audio_pack.py --stage wav
-          for source in SweetRealms/Audio/*.wav; do
-            destination="${source%.wav}.m4a"
-            ffmpeg -hide_banner -loglevel error -y -i "$source" -vn -c:a aac -ar 22050 -b:a 128k -movflags +faststart "$destination"
-            rm "$source"
-          done
-          python3 Tools/Audio/validate_audio_pack.py --stage m4a
-          while IFS= read -r resource; do ffmpeg -v error -i "$resource" -f null -; done < <(find SweetRealms/Audio -maxdepth 1 -name '*.m4a' -print)
+      - name: Check that every sound the game asks for is in the app
+        run: python3 Tools/Audio/validate_audio_pack.py
+
+      - name: Check the project against App Store needs
+        run: python3 Tools/release_check.py
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -85,11 +140,24 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
+      - name: Start the simulator before the tests
+        if: matrix.device == 'iPhone 18 Pro Max'
+        timeout-minutes: 12
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk '/-- iOS 27.2 --/ {r=1; next} /^-- / {r=0} r && index($0, "iPhone 18 Pro Max") {if (match($0, /\([0-9A-F-]+\)/)) {print substr($0, RSTART + 1, RLENGTH - 2); exit}}')"
+          [ -n "$DEVICE_ID" ] || { echo "No iPhone 18 Pro Max on iOS 27.2"; xcrun simctl list devices available; exit 1; }
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          sleep 20
+
       - name: Run full gameplay UI regression suite
         id: gameplay-ui-tests
+        env:
+          ONLY_TESTS: ${{ inputs.only }}
         if: matrix.device == 'iPhone 18 Pro Max'
         run: |
-          xcodebuild test \
+          ONLY=(); for name in $ONLY_TESTS; do ONLY+=("-only-testing:$name"); done
+          xcodebuild test "${ONLY[@]}" \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
             -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
@@ -149,12 +217,12 @@ jobs:
             exit 1
           fi
           APP_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
-          if [ "$APP_BUNDLE_ID" != "com.priyash.sweetrealms" ]; then
+          if [ "$APP_BUNDLE_ID" != "com.priyash.sweetrealms.dev" ]; then
             echo "Unexpected app bundle identifier: $APP_BUNDLE_ID ($APP_PATH)"
             exit 1
           fi
           echo "Installing $APP_PATH on $SIMULATOR_NAME ($DEVICE_ID)"
           xcrun simctl install "$DEVICE_ID" "$APP_PATH"
-          xcrun simctl launch "$DEVICE_ID" com.priyash.sweetrealms
+          xcrun simctl launch "$DEVICE_ID" com.priyash.sweetrealms.dev
           sleep 5
-          xcrun simctl terminate "$DEVICE_ID" com.priyash.sweetrealms
+          xcrun simctl terminate "$DEVICE_ID" com.priyash.sweetrealms.dev

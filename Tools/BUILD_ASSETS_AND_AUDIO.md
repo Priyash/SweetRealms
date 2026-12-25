@@ -4,18 +4,16 @@ The iOS target includes `SweetRealms/Assets.xcassets` and `SweetRealms/Audio` as
 
 ## Original audio
 
-On macOS with Python 3 and the Xcode command-line tools installed:
+The finished sounds are checked in, so a plain Xcode build has sound. To compose them again:
 
 ```bash
-python3 Tools/Audio/generate_original_audio.py
-for source in SweetRealms/Audio/*.wav; do
-  afconvert -f m4af -d aac -b 112000 "$source" "${source%.wav}.m4a"
-done
+python3 -m pip install numpy scipy      # and ffmpeg
+python3 Tools/Audio/compose_audio.py            # everything, about two minutes
+python3 Tools/Audio/compose_audio.py tap bomb   # only these
+python3 Tools/Audio/validate_audio_pack.py
 ```
 
-This generates 26 original audio resources: three realm themes (2:48, 2:52 and 3:06), four ambience beds, and 19 gameplay/atlas cues. The iOS CI workflow runs the same generation and AAC packaging before XcodeGen discovers the resource group. For a local build, run this step before `xcodegen generate`; the app intentionally fails silently when an optional audio file is absent.
-
-The Python composer is deterministic and uses no third-party samples. It is a reproducible original synthesis source, not a replacement for final human mix/master, physical-device listening and loop-boundary sign-off.
+See [Docs/SOUND.md](../Docs/SOUND.md) for how the sound is built and mixed.
 
 ## Sprite catalog
 
@@ -31,3 +29,8 @@ The script requires a source sheet at least 1024×1024. It will rewrite the matc
 ## Environment artwork
 
 The Realms imagesets contain separate far, midground, foreground, atmosphere and restoration overlay SVGs. They use scalable vector source and are rendered by the atlas at view scale. Source art uses a 1536×1024 design viewBox and 3840×2560 export canvas. Dedicated raster export, iPhone memory profiling and physical-device parallax review remain required release gates.
+
+## Power-up audio cues
+
+The deterministic audio composer also generates `wrapped_jewel` and `overdrive` event cues. CI validates their WAV source duration and encoded AAC/M4A metadata using the same audio-pack validator as the core game cues.
+

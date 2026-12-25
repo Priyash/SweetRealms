@@ -2,7 +2,13 @@ name: SweetRealms
 options:
   bundleIdPrefix: com.priyash
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
+# Debug: development and tests. Play: full speed, for trying the game on your own iPhone with any
+# Apple account. Release: the App Store.
+configs:
+  Debug: debug
+  Play: release
+  Release: release
 packages:
   GameCore:
     path: Packages/GameCore
@@ -19,11 +25,23 @@ settings:
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
+    SWEETREALMS_PRIVACY_POLICY_URL: "https://github.com/Priyash/SweetRealms/blob/main/Docs/AppStore/PRIVACY_POLICY.md"
+    SWEETREALMS_SUPPORT_URL: "https://github.com/Priyash/SweetRealms/issues"
+    SWEETREALMS_REWARDED_AD_UNIT_ID: ""
+    # Your Apple Developer team. Leave it empty to choose the team in Xcode instead.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
   configs:
     debug:
       GAD_APPLICATION_IDENTIFIER: "ca-app-pub-3940256099942544~1458002511"
+    play:
+      GAD_APPLICATION_IDENTIFIER: "ca-app-pub-3940256099942544~1458002511"
     release:
-      GAD_APPLICATION_IDENTIFIER: ""
+      # Google's sample id. The ads library stops an app that has no id at all, and ConsentManager
+      # treats this one as "not set up", so a release build runs without ads until it is replaced.
+      GAD_APPLICATION_IDENTIFIER: "ca-app-pub-3940256099942544~1458002511"
+fileGroups:
+  - SweetRealms.storekit
 targets:
   SweetRealms:
     type: application
@@ -32,6 +50,7 @@ targets:
       - path: SweetRealms
         excludes:
           - Info.plist
+          - SweetRealms.entitlements
           - GameEngine.swift
           - LevelDesign.swift
     resources:
@@ -54,6 +73,15 @@ targets:
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        # An identifier of its own, so trying the game never gets in the way of the one in the App Store.
+        debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.dev
+        play:
+          PRODUCT_BUNDLE_IDENTIFIER: com.priyash.sweetrealms.dev
+        # Game Center and iCloud need the paid membership, so only the App Store version asks for them.
+        release:
+          CODE_SIGN_ENTITLEMENTS: SweetRealms/SweetRealms.entitlements
   SweetRealmsTests:
     type: bundle.unit-test
     platform: iOS
@@ -86,7 +114,22 @@ schemes:
         SweetRealms: all
         SweetRealmsTests: [test]
         SweetRealmsUITests: [test]
+    run:
+      config: Debug
+      # Lets the shop be tried in the simulator before the products exist in App Store Connect.
+      storeKitConfiguration: SweetRealms.storekit
+    archive:
+      config: Release
     test:
+      config: Debug
       targets:
         - SweetRealmsTests
         - SweetRealmsUITests
+  SweetRealms Play:
+    build:
+      targets:
+        SweetRealms: [run]
+    run:
+      config: Play
+      debugEnabled: false
+      storeKitConfiguration: SweetRealms.storekit

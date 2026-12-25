@@ -1,0 +1,327 @@
+{
+  "title": "SweetRealms Approved SpriteRealm Master",
+  "version": "1.0.0",
+  "sourcePolicy": "Use the supplied artwork without redraw, recolour, filters, or resampling. Crops preserve their original RGBA pixels and transparency. Composite screenboards remain reference boards, not interactive sprites.",
+  "masterCanvas": {
+    "width": 4096,
+    "height": 4096,
+    "format": "RGBA PNG",
+    "spriteScale": "native 1x crops; canvas size does not create additional source detail"
+  },
+  "sources": [
+    {
+      "file": "07_UI_Components_Source_Sheet.webp",
+      "width": 724,
+      "height": 543,
+      "components": 20
+    },
+    {
+      "file": "08_Six_Gem_Source_Sheet.webp",
+      "width": 1536,
+      "height": 1024,
+      "components": 6
+    }
+  ],
+  "ui": [
+    {
+      "name": "OrnatePanelFrame",
+      "width": 164,
+      "height": 126,
+      "sourceCrop": [
+        9,
+        0,
+        164,
+        126
+      ]
+    },
+    {
+      "name": "PlumHeaderRibbon",
+      "width": 196,
+      "height": 106,
+      "sourceCrop": [
+        174,
+        9,
+        196,
+        106
+      ]
+    },
+    {
+      "name": "GreenPrimaryButton",
+      "width": 193,
+      "height": 119,
+      "sourceCrop": [
+        356,
+        0,
+        193,
+        119
+      ]
+    },
+    {
+      "name": "BluePrimaryButton",
+      "width": 186,
+      "height": 109,
+      "sourceCrop": [
+        538,
+        8,
+        186,
+        109
+      ]
+    },
+    {
+      "name": "RedActionButton",
+      "width": 188,
+      "height": 112,
+      "sourceCrop": [
+        0,
+        112,
+        188,
+        112
+      ]
+    },
+    {
+      "name": "RubyRoundButton",
+      "width": 111,
+      "height": 123,
+      "sourceCrop": [
+        216,
+        106,
+        111,
+        123
+      ]
+    },
+    {
+      "name": "PurpleActionButton",
+      "width": 195,
+      "height": 90,
+      "sourceCrop": [
+        355,
+        118,
+        195,
+        90
+      ]
+    },
+    {
+      "name": "ParchmentActionButton",
+      "width": 188,
+      "height": 90,
+      "sourceCrop": [
+        536,
+        119,
+        188,
+        90
+      ]
+    },
+    {
+      "name": "ParchmentPanel",
+      "width": 188,
+      "height": 124,
+      "sourceCrop": [
+        0,
+        207,
+        188,
+        124
+      ]
+    },
+    {
+      "name": "PlumToggleOff",
+      "width": 162,
+      "height": 88,
+      "sourceCrop": [
+        190,
+        227,
+        162,
+        88
+      ]
+    },
+    {
+      "name": "EmeraldToggleOn",
+      "width": 161,
+      "height": 88,
+      "sourceCrop": [
+        372,
+        227,
+        161,
+        88
+      ]
+    },
+    {
+      "name": "GoldSliderTrack",
+      "width": 188,
+      "height": 52,
+      "sourceCrop": [
+        536,
+        244,
+        188,
+        52
+      ]
+    },
+    {
+      "name": "SapphireMedallion",
+      "width": 134,
+      "height": 127,
+      "sourceCrop": [
+        23,
+        310,
+        134,
+        127
+      ]
+    },
+    {
+      "name": "MusicMedallion",
+      "width": 143,
+      "height": 131,
+      "sourceCrop": [
+        200,
+        306,
+        143,
+        131
+      ]
+    },
+    {
+      "name": "SoundMedallion",
+      "width": 144,
+      "height": 131,
+      "sourceCrop": [
+        380,
+        306,
+        144,
+        131
+      ]
+    },
+    {
+      "name": "EmeraldLeafMedallion",
+      "width": 144,
+      "height": 131,
+      "sourceCrop": [
+        562,
+        306,
+        144,
+        131
+      ]
+    },
+    {
+      "name": "BellMedallion",
+      "width": 146,
+      "height": 128,
+      "sourceCrop": [
+        17,
+        415,
+        146,
+        128
+      ]
+    },
+    {
+      "name": "HelpMedallion",
+      "width": 146,
+      "height": 128,
+      "sourceCrop": [
+        198,
+        415,
+        146,
+        128
+      ]
+    },
+    {
+      "name": "TreasureChest",
+      "width": 178,
+      "height": 120,
+      "sourceCrop": [
+        365,
+        423,
+        178,
+        120
+      ]
+    },
+    {
+      "name": "RealmMapMedallion",
+      "width": 137,
+      "height": 128,
+      "sourceCrop": [
+        564,
+        415,
+        137,
+        128
+      ]
+    }
+  ],
+  "gems": [
+    {
+      "name": "Ruby",
+      "width": 458,
+      "height": 490,
+      "sourceCrop": [
+        36,
+        8,
+        458,
+        490
+      ]
+    },
+    {
+      "name": "Sapphire",
+      "width": 486,
+      "height": 459,
+      "sourceCrop": [
+        527,
+        16,
+        486,
+        459
+      ]
+    },
+    {
+      "name": "Emerald",
+      "width": 434,
+      "height": 481,
+      "sourceCrop": [
+        1069,
+        14,
+        434,
+        481
+      ]
+    },
+    {
+      "name": "Citrine",
+      "width": 471,
+      "height": 472,
+      "sourceCrop": [
+        26,
+        524,
+        471,
+        472
+      ]
+    },
+    {
+      "name": "Amethyst",
+      "width": 496,
+      "height": 459,
+      "sourceCrop": [
+        519,
+        517,
+        496,
+        459
+      ]
+    },
+    {
+      "name": "Pearl",
+      "width": 444,
+      "height": 459,
+      "sourceCrop": [
+        1057,
+        525,
+        444,
+        459
+      ]
+    }
+  ],
+  "outputs": {
+    "fullArchive": "SweetRealms_SpriteRealm_Master_4K_AssetPack.zip",
+    "xcodeAssets": "SweetRealms_ApprovedArtwork_XcodeAssetSets.zip",
+    "combinedMaster": "Masters/SpriteRealmMaster_4K.png",
+    "uiMaster": "Masters/UIComponents_Master_4K.png",
+    "gemMaster": "Masters/Gems_Master_4K.png"
+  },
+  "integration": {
+    "gemAssetNames": "The six Xcode imagesets retain the existing Ruby/Sapphire/Emerald/Citrine/Amethyst/Pearl names used by GameScene.swift.",
+    "uiAssetSets": "Twenty named UI imagesets are provided under XcodeAssetSets/UI and are intended to be copied into Assets.xcassets/UI.",
+    "noFlattening": "Full-screen reference collages are preserved as visual references only; they are not used as flattened interactive screens."
+  }
+}

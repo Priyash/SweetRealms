@@ -18,6 +18,7 @@ final class StoreManager: ObservableObject {
     @Published private(set) var purchasedProductIDs = Set<String>()
     @Published var message: String?
     @Published private(set) var pendingGrants: [PendingPurchaseGrant] = []
+    @Published private(set) var isPurchasing = false
 
     static let productIDs: [String] = [
         "com.priyash.sweetrealms.coins.small",
@@ -51,7 +52,11 @@ final class StoreManager: ObservableObject {
         }
         refreshPendingGrants()
         updatesTask = Task { await observeTransactions() }
-        Task { await refreshEntitlements(); await loadProducts() }
+        Task {
+            await deliverUnfinishedTransactions()
+            await refreshEntitlements()
+            await loadProducts()
+        }
     }
 
     deinit { updatesTask?.cancel() }
@@ -62,6 +67,9 @@ final class StoreManager: ObservableObject {
     }
 
     func purchase(_ product: Product) async {
+        guard !isPurchasing else { return }
+        isPurchasing = true
+        defer { isPurchasing = false }
         do {
             let result = try await product.purchase()
             switch result {
@@ -79,8 +87,15 @@ final class StoreManager: ObservableObject {
     }
 
     func restore() async {
-        do { try await AppStore.sync(); await refreshEntitlements(); message = "Your purchases have been restored." }
-        catch { message = "We couldn't restore purchases right now." }
+        do {
+            try await AppStore.sync()
+            await deliverUnfinishedTransactions()
+            await refreshEntitlements()
+            message = isPremium
+                ? "Your Royal Pass is active."
+                : "No active Royal Pass was found for this Apple Account. Coins and lives are delivered when you buy them, so there is nothing to restore."
+        } catch StoreKitError.userCancelled {
+        } catch { message = "We couldn't restore purchases right now." }
     }
 
     var isPremium: Bool {
@@ -101,6 +116,7 @@ final class StoreManager: ObservableObject {
     /// can replay a verified purchase that has not yet been delivered to the game session.
     private func process(_ transaction: Transaction) {
         let key = String(transaction.id)
+        guard transaction.revocationDate == nil else { withdraw(key); return }
         guard grantLedger.grantsByTransaction[key] == nil else { return }
 
         let grant: PurchaseGrant
@@ -115,6 +131,25 @@ final class StoreManager: ObservableObject {
         grantLedger.grantsByTransaction[key] = grant
         persistGrantLedger()
         refreshPendingGrants()
+    }
+
+    /// Apple refunded this purchase. Anything not handed over yet is cancelled; what the player
+    /// has already received stays, because spent coins cannot be taken back fairly on a device.
+    private func withdraw(_ key: String) {
+        guard !grantLedger.consumedTransactionIDs.contains(key) else { return }
+        grantLedger.grantsByTransaction[key] = PurchaseGrant(coins: 0, lives: 0)
+        grantLedger.consumedTransactionIDs.insert(key)
+        persistGrantLedger()
+        refreshPendingGrants()
+    }
+
+    /// Purchases that were paid for but interrupted before they were finished, for example by a crash.
+    private func deliverUnfinishedTransactions() async {
+        for await result in Transaction.unfinished {
+            guard let transaction = try? verified(result) else { continue }
+            process(transaction)
+            await transaction.finish()
+        }
     }
 
     private func refreshPendingGrants() {
@@ -198,6 +233,9 @@ final class RewardedAdAdapter: NSObject, ObservableObject, RewardedAdProviding, 
     }
 
     func isReady() -> Bool { isLoaded }
+
+    /// False when this build has no ad unit of its own, so no offer is shown that could never be kept.
+    static var isConfigured: Bool { configuredAdUnitID != nil }
 
     func startIfConsentAllowsAds() async {
         guard !Self.isRunningUITests,

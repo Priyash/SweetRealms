@@ -56,17 +56,19 @@ final class BoosterAndBlockerRegressionTests: XCTestCase {
         XCTAssertTrue(engine.matches(in: engine.board).isEmpty)
     }
 
-    func testHammerRejectsBlockedAndOutOfBoundsTargetsWithoutMutation() {
+    func testHammerRejectsOutOfBoundsAndChipsAnObstacle() {
         let blocked = GridPoint(row: 3, column: 3)
         var engine = GameEngine(seedBoard: cleanBoard(), blockers: [blocked: 2], seed: 702)
         let originalBoard = engine.board
         let originalBlockers = engine.blockers
         let outside = engine.activateHammer(at: GridPoint(row: -1, column: 0))
-        let onBlocker = engine.activateHammer(at: blocked)
         XCTAssertFalse(outside.isValid)
-        XCTAssertFalse(onBlocker.isValid)
         XCTAssertEqual(engine.board, originalBoard)
         XCTAssertEqual(engine.blockers, originalBlockers)
+        let onBlocker = engine.activateHammer(at: blocked)
+        XCTAssertTrue(onBlocker.isValid)
+        XCTAssertTrue(onBlocker.collected.isEmpty, "Only the obstacle takes the blow.")
+        XCTAssertEqual(engine.blockers, [blocked: 1])
     }
 
     func testPrismActivationCollectsItsTargetKindAndLeavesPlayableBoard() {

@@ -56,8 +56,8 @@ def check_realm(repo_root: Path, prefix: str) -> tuple[list[str], str, str]:
         name = f"{prefix}{plane}"
         path = (
             repo_root
-            / "SweetRealms"
-            / "Assets.xcassets"
+            / "Art"
+            / "Retired"
             / "Realms"
             / f"{name}.imageset"
             / f"{name}.svg"

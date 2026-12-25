@@ -189,7 +189,6 @@ Do not approve Emerald from a generic green forest placeholder. The approved sty
 - SpriteKit now prefers named asset-catalog exports for the six gem families and special-piece overlays, with its existing procedural renderer retained as a safe fallback until the catalog PNGs are added.
 - Blocker rendering now prefers a dedicated `IceBlocker` catalog sprite and retains the shape fallback.
 - `Tools/Assets/build_sprite_catalog.py` exports the approved 4×4 source sheet into sixteen individually named, alpha-clean imagesets and rejects low-resolution inputs. The source sheet itself and final integrated imagesets remain outstanding in the repository.
-- Original music, ambience and event-cue synthesis is reproducible from `Tools/Audio/generate_original_audio.py`; the iOS workflow now generates the WAV resources before XcodeGen. Device listening and final mix validation remain outstanding.
 - The actual three 4K layered realm masters, Spark animation pack, complete UI/VFX artwork and final visual acceptance captures remain release gates. Do not treat the reference collage or its cropped panels as shipped assets.
 
 
@@ -229,7 +228,6 @@ Scroll coefficients are intentionally staggered: far plane ~0.10, midground ~0.2
 - Three realm environments have far/mid/foreground/atmosphere SVG planes. The atlas composes those planes at different parallax rates and layers the route, node animation, landmark states, travelling Heartlight glint and butterfly ambience above them.
 - Spark hero and expression assets are used by the HUD, Codex and win/defeat presentation. Idle motion is available; a fully bone-rigged character animation system is not included.
 - UI controls, currency, reward icons and gameplay VFX are cataloged and integrated in their intended screens/effects.
-- Original realm themes, realm/atlas ambience and gameplay/progression event cues are generated deterministically by `Tools/Audio/generate_original_audio.py`; iOS CI converts the source WAV files to bundled AAC resources before XcodeGen.
 - Audio settings expose independent music, effects and ambience controls, with lifecycle/interruption pause and resume.
 - The consolidated PR CI workflow is configured to run the complete GameplaySmokeTests UI suite plus GameCore unit tests and simulator build.
 

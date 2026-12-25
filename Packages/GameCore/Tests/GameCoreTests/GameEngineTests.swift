@@ -714,15 +714,17 @@ final class GameEngineTests: XCTestCase {
     func testCampaignProgressionRemainsDefinedBeyondAuthoredStages() {
         let level31 = LevelDesign.definition(for: 31)
         let level60 = LevelDesign.definition(for: 60)
-        XCTAssertTrue(level31.name.contains("31"))
-        XCTAssertTrue(level60.name.contains("60"))
-        XCTAssertGreaterThan(level60.scoreTarget, level31.scoreTarget)
+        let names = (1...90).map { LevelDesign.definition(for: $0).name }
+        XCTAssertEqual(Set(names).count, 90, "Every designed level has a name of its own.")
+        XCTAssertEqual(level31.region, LevelDesign.definition(for: 1).region, "The second journey starts in the first realm.")
+        XCTAssertGreaterThan(level60.config.targetDifficulty, level31.config.targetDifficulty)
+        XCTAssertEqual(LevelDesign.definition(for: 60).config, level60.config, "Endless levels are the same every time")
     }
     func testCampaignLayoutsRemainPlayableAcrossDeterministicSeedsAndTurns() {
         for levelNumber in 1...30 {
             let definition = LevelDesign.definition(for: levelNumber)
             for seed in 1...8 {
-                var engine = GameEngine(blockers: definition.blockers, seed: UInt64(seed))
+                var engine = definition.makeEngine(seed: UInt64(seed))
                 XCTAssertTrue(engine.isPlayable, "Level \(levelNumber), seed \(seed) must start playable")
                 for turn in 0..<12 {
                     guard let move = engine.hint() else {

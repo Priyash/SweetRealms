@@ -29,11 +29,11 @@ final class GameSessionTests: XCTestCase {
     }
 
     func testVictoryAwardsMoveBasedStarsAndPersistsThem() throws {
-        for (remainingMoves, expectedStars) in [(10, 3), (5, 2), (4, 1)] {
+        for (remainingMoves, expectedStars) in [(10, 3), (5, 2), (3, 1)] {
             let defaults = isolatedDefaults()
             let initial = makeSession(defaults: defaults)
             try overwriteActiveSave(defaults: defaults, fields: [
-                "score": initial.targetScore, "moves": remainingMoves + 1
+                "score": initial.targetScore, "moves": remainingMoves + 1, "movesUsed": initial.definition.moves - remainingMoves - 1
             ])
             let session = makeSession(defaults: defaults)
             let move = try XCTUnwrap(session.engine.hint())
@@ -48,19 +48,153 @@ final class GameSessionTests: XCTestCase {
     func testReplayingALevelKeepsTheBestStarRating() throws {
         let defaults = isolatedDefaults()
         let initial = makeSession(defaults: defaults)
-        try overwriteActiveSave(defaults: defaults, fields: ["score": initial.targetScore, "moves": 11])
+        try overwriteActiveSave(defaults: defaults, fields: ["score": initial.targetScore, "moves": 11, "movesUsed": initial.definition.moves - 11])
         let firstRun = makeSession(defaults: defaults)
         let firstMove = try XCTUnwrap(firstRun.engine.hint())
         XCTAssertTrue(firstRun.swap(firstMove.0, firstMove.1).isValid)
         XCTAssertEqual(firstRun.stars(for: 1), 3)
 
         firstRun.selectLevel(1)
-        try overwriteActiveSave(defaults: defaults, fields: ["score": firstRun.targetScore, "moves": 5])
+        try overwriteActiveSave(defaults: defaults, fields: ["score": firstRun.targetScore, "moves": 4, "movesUsed": firstRun.definition.moves - 4])
         let replay = makeSession(defaults: defaults)
         let replayMove = try XCTUnwrap(replay.engine.hint())
         XCTAssertTrue(replay.swap(replayMove.0, replayMove.1).isValid)
         XCTAssertEqual(replay.lastVictoryStars, 1)
         XCTAssertEqual(replay.stars(for: 1), 3)
+    }
+
+    /// Wins level 1 on the next swap, with so many of its own moves left and so many points.
+    private func win(_ defaults: UserDefaults, movesLeft: Int, extra: Int = 0, score: Int? = nil) throws -> GameSession {
+        let before = makeSession(defaults: defaults)
+        if before.status != .playing || before.level != 1 { before.selectLevel(1) }
+        try overwriteActiveSave(defaults: defaults, fields: ["score": score ?? before.targetScore, "moves": movesLeft + extra + 1, "movesUsed": before.definition.moves - movesLeft - 1])
+        let session = makeSession(defaults: defaults), move = try XCTUnwrap(session.engine.hint())
+        XCTAssertTrue(session.swap(move.0, move.1).isValid)
+        XCTAssertEqual(session.status, .won)
+        return session
+    }
+
+    func testABeautifulWinEarnsStarsWithoutSparingMoves() throws {
+        let rule = LevelDesign.definition(for: 1).config.starRule
+        XCTAssertEqual(try win(isolatedDefaults(), movesLeft: 0, score: try XCTUnwrap(rule.threeScore)).lastVictoryStars, 3)
+        XCTAssertEqual(try win(isolatedDefaults(), movesLeft: 0, score: try XCTUnwrap(rule.twoScore)).lastVictoryStars, 2)
+    }
+
+    func testExtraMovesWinTheLevelButNoStars() throws {
+        let session = try win(isolatedDefaults(), movesLeft: -4, extra: 9)
+        XCTAssertEqual(session.lastVictoryStars, 1)
+        XCTAssertEqual(session.victoryNote, "Win within \(session.definition.moves) moves for more stars")
+    }
+
+    func testEveryNewStarPaysOnceAndReplaysPayLittle() throws {
+        let defaults = isolatedDefaults(), first = try win(defaults, movesLeft: 0)
+        XCTAssertEqual(first.lastVictoryStars, 1)
+        XCTAssertEqual(first.victoryRewardCoins, 95)
+        XCTAssertNotNil(first.victoryNote)
+        let better = try win(defaults, movesLeft: 20)
+        XCTAssertEqual(better.victoryRewardCoins, 10 + 30)
+        let again = try win(defaults, movesLeft: 20)
+        XCTAssertEqual(again.victoryRewardCoins, 10)
+        XCTAssertEqual(again.coins, 95 + 40 + 10)
+    }
+
+    func testBestScoreOfALevelIsKept() throws {
+        let defaults = isolatedDefaults(), high = try win(defaults, movesLeft: 0, score: 60_000), best = try XCTUnwrap(high.best(for: 1))
+        XCTAssertGreaterThanOrEqual(best, 60_000)
+        let low = try win(defaults, movesLeft: 0)
+        XCTAssertEqual(low.best(for: 1), best)
+        XCTAssertEqual(low.totalBestScore, best)
+    }
+
+    func testStarsFillChestsThatCanBeOpenedOnce() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.absorb(PlayerBackup(highestLevel: 9, stars: Dictionary(uniqueKeysWithValues: (1...8).map { ($0, 3) })))
+        XCTAssertEqual(session.starChestsWaiting, 1)
+        let coins = session.coins, chest = session.nextStarChest
+        session.openStarChest()
+        session.openStarChest()
+        XCTAssertEqual(session.coins, coins + chest.coins)
+        XCTAssertEqual(session.stock(of: chest.booster), Booster.packSize)
+        XCTAssertEqual(session.starChestsWaiting, 0)
+    }
+
+    func testAWinningStreakLeavesGiftsAndALossCostsOnlyOneStep() {
+        XCTAssertEqual(WinStreak.gifts(for: 2), [])
+        XCTAssertEqual(WinStreak.gifts(for: 3), [.rocket])
+        XCTAssertEqual(WinStreak.gifts(for: 9).count, 3)
+        XCTAssertEqual(WinStreak.afterLoss(9), 6)
+        XCTAssertEqual(WinStreak.afterLoss(30), 6)
+        XCTAssertEqual(WinStreak.afterLoss(1), 0)
+
+        let defaults = isolatedDefaults()
+        defaults.set(3, forKey: "sr.winStreak.v1")
+        defaults.set(5, forKey: "sr.highestUnlockedLevel")
+        let session = makeSession(defaults: defaults)
+        session.selectLevel(5)
+        XCTAssertEqual(session.streakGifts, [.rocket])
+        XCTAssertTrue(session.engine.board.joined().contains { $0?.power == .column })
+        XCTAssertTrue(session.canPlantHelpers, "A gift does not use up the player's own choice.")
+    }
+
+    func testTheDailyTreasureGrowsAndWaitsForAMissedDay() {
+        let defaults = isolatedDefaults(), day: TimeInterval = 24 * 60 * 60, start = 2_000_000_000.0
+        var expected = 0
+        // Collected on every third day only.
+        for (index, coins) in DailyTreasure.coins.enumerated() {
+            let session = makeSession(defaults: defaults, now: Date(timeIntervalSince1970: start + Double(index) * day * 3))
+            XCTAssertEqual(session.dailyTreasureDay, index + 1)
+            session.claimDailyReward()
+            session.claimDailyReward()
+            expected += coins
+            XCTAssertEqual(session.coins, expected)
+        }
+        let after = makeSession(defaults: defaults, now: Date(timeIntervalSince1970: start + 40 * day))
+        XCTAssertEqual(after.dailyTreasureDay, 1)
+        XCTAssertEqual(after.boosterStock.values.reduce(0, +), Booster.packSize, "The seventh day adds a pack.")
+    }
+
+    func testEveryJourneyCoversItsThirtyLevels() {
+        XCTAssertEqual(Journey(level: 30).index, 0)
+        XCTAssertEqual(Journey(level: 31).index, 1)
+        XCTAssertEqual(Journey(level: 31).levels, 31...60)
+        XCTAssertEqual(Journey.place(of: 60), 30)
+        XCTAssertEqual(Journey(level: 31).reached(by: 30), 0)
+        XCTAssertEqual(Journey(level: 31).reached(by: 42), 12)
+        XCTAssertEqual(Journey(level: 1).reached(by: 42), 30)
+        XCTAssertEqual(Journey(level: 31).stars(in: [30: 3, 31: 2, 60: 1, 61: 3]), [1: 2, 30: 1])
+        XCTAssertEqual(AtlasRealm.containing(level: 41), .crystal)
+    }
+
+    private final class PretendCloud: BackupStore {
+        var kept: [String: Data] = [:]
+        func data(forKey key: String) -> Data? { kept[key] }
+        func set(_ data: Data?, forKey key: String) { kept[key] = data }
+        func synchronize() -> Bool { true }
+    }
+
+    func testANewPhoneReceivesProgressAndCoinsExactlyOnce() throws {
+        let cloud = PretendCloud(), old = try win(isolatedDefaults(), movesLeft: 20)
+        old.addCoins(400)
+        let coins = old.coins
+        CloudSave(store: cloud, isAvailable: true).save(old)
+
+        let defaults = isolatedDefaults(), new = makeSession(defaults: defaults)
+        CloudSave(store: cloud, isAvailable: true).start(with: new)
+        XCTAssertEqual(new.level, 2)
+        XCTAssertEqual(new.stars(for: 1), 3)
+        XCTAssertEqual(new.coins, coins)
+
+        let relaunched = makeSession(defaults: defaults)
+        CloudSave(store: cloud, isAvailable: true).start(with: relaunched)
+        XCTAssertEqual(relaunched.coins, coins, "The same coins must not arrive twice.")
+        CloudSave(store: cloud, isAvailable: true).start(with: old)
+        XCTAssertEqual(old.coins, coins, "The first phone must not be paid with its own coins.")
+    }
+
+    func testAnUntouchedPhoneNeverOverwritesTheBackup() throws {
+        let cloud = PretendCloud()
+        CloudSave(store: cloud, isAvailable: true).save(makeSession(defaults: isolatedDefaults()))
+        XCTAssertTrue(cloud.kept.isEmpty)
     }
 
     func testChapterFinalesExposeRestorationCelebrationAndBonus() {
@@ -69,7 +203,7 @@ final class GameSessionTests: XCTestCase {
         let session = makeSession(defaults: defaults)
         session.configureTerminalStateForUITesting(.won, levelNumber: 10)
         XCTAssertEqual(session.victoryMilestoneTitle, "Heart-tree castle awakens")
-        XCTAssertEqual(session.victoryRewardCoins, 280)
+        XCTAssertEqual(session.victoryRewardCoins, 325, "First win, three new stars and the realm bonus.")
         XCTAssertEqual(session.lastVictoryStars, 3)
     }
 
@@ -84,10 +218,10 @@ final class GameSessionTests: XCTestCase {
 
         XCTAssertEqual(session.status, .won)
         XCTAssertEqual(session.victoryMilestoneTitle, "Heart-tree castle awakens")
-        XCTAssertEqual(session.coins, startingCoins + 280)
+        XCTAssertEqual(session.coins, startingCoins + 325)
 
         let restored = makeSession(defaults: defaults)
-        XCTAssertEqual(restored.coins, startingCoins + 280,
+        XCTAssertEqual(restored.coins, startingCoins + 325,
                        "Relaunching a completed chapter finale must not grant the bonus twice.")
     }
 
@@ -282,11 +416,12 @@ final class GameSessionTests: XCTestCase {
         defaults.set(200, forKey: "sr.coins")
         defaults.set(6, forKey: "sr.level")
         let session = makeSession(defaults: defaults)
-        let blockedPoint = try XCTUnwrap(LevelDesign.definition(for: 6).blockers.keys.first)
+        // Obstacles can be hammered; a cell outside the board cannot.
+        let nowhere = GridPoint(row: GameEngine.size, column: 0)
         let originalBoard = session.engine.board
         let originalMoves = session.moves
 
-        let invalid = session.use(.hammer, at: blockedPoint)
+        let invalid = session.use(.hammer, at: nowhere)
         XCTAssertFalse(invalid.isValid)
         XCTAssertEqual(session.coins, 200)
         XCTAssertEqual(session.engine.board, originalBoard)
@@ -392,10 +527,36 @@ final class GameSessionTests: XCTestCase {
                        "A pending StoreManager replay after a crash must not duplicate wallet credit.")
 
         XCTAssertTrue(restored.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
-        XCTAssertEqual(restored.lives, 5)
+        XCTAssertEqual(restored.lives, 10, "Lives that were paid for arrive even when the hearts are already full.")
         let afterLifeGrant = makeSession(defaults: defaults)
         XCTAssertFalse(afterLifeGrant.applyPurchaseGrant(transactionID: "storekit-transaction-1002", coins: 0, lives: 5))
-        XCTAssertEqual(afterLifeGrant.lives, 5)
+        XCTAssertEqual(afterLifeGrant.lives, 10)
+    }
+
+    func testPassHeartsSurviveTheMomentBeforeTheStoreAnswers() {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+        session.setPremium(true)
+        session.addLives(3)
+        XCTAssertEqual(session.lives, 8)
+
+        // On every launch the pass is unknown until StoreKit replies.
+        let relaunched = makeSession(defaults: defaults)
+        relaunched.setPremium(false)
+        XCTAssertEqual(relaunched.lives, 8)
+        relaunched.setPremium(true)
+        XCTAssertEqual(relaunched.lives, 8)
+    }
+
+    func testLosingAgainDoesNotRestartTheHeartCountdown() {
+        let defaults = isolatedDefaults()
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        defaults.set(3, forKey: "sr.lives")
+        defaults.set(clock.timeIntervalSince1970, forKey: "sr.life.last")
+        let session = GameSession(defaults: defaults, now: { clock }, startsLifeTimer: false)
+        session.addLives(1)
+        clock.addTimeInterval(25 * 60)
+        XCTAssertEqual(session.nextLifeSeconds, 5 * 60)
     }
 
     func testWalletStateMigratesLegacyBalancesIntoAtomicWalletSnapshot() {
@@ -413,4 +574,263 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(restored.lives, 4)
     }
 
+
+    // MARK: Booster bag, keep playing and the Collection
+
+    func testBoostersFromTheBagAreUsedBeforeCoinsAndSurviveRelaunch() {
+        let defaults = isolatedDefaults(), session = makeSession(defaults: defaults)
+        session.addCoins(1_000)
+        XCTAssertTrue(session.buyPack(of: .hammer))
+        XCTAssertEqual(session.coins, 1_000 - Booster.hammer.packCost)
+        XCTAssertLessThan(Booster.hammer.packCost, Booster.hammer.cost * Booster.packSize)
+        let coins = session.coins
+        XCTAssertTrue(session.use(.hammer, at: GridPoint(row: 4, column: 4)).isValid)
+        XCTAssertEqual(session.coins, coins)
+        XCTAssertEqual(session.stock(of: .hammer), 2)
+        XCTAssertEqual(makeSession(defaults: defaults).stock(of: .hammer), 2)
+    }
+
+    func testAPackIsNeverSoldWithoutTheCoins() {
+        let session = makeSession(defaults: isolatedDefaults())
+        XCTAssertFalse(session.buyPack(of: .wand))
+        XCTAssertEqual(session.stock(of: .wand), 0)
+        XCTAssertEqual(session.coins, 0)
+    }
+
+    func testContinuingAddsMovesReturnsTheLifeAndCostsMoreEachTime() {
+        let defaults = isolatedDefaults(), session = makeSession(defaults: defaults)
+        session.addCoins(300)
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        XCTAssertEqual(session.continueCost, 120)
+        XCTAssertTrue(session.continueLevel())
+        XCTAssertEqual(session.status, .playing)
+        XCTAssertEqual(session.moves, GameSession.continueMoves)
+        XCTAssertEqual(session.lives, 1)
+        XCTAssertEqual(session.coins, 180)
+        XCTAssertEqual(makeSession(defaults: defaults).continuesUsed, 1, "Relaunching must not reset the price.")
+        XCTAssertFalse(session.continueLevel(), "Only a lost level can be continued.")
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        XCTAssertEqual(session.continueCost, 240)
+        XCTAssertFalse(session.continueLevel())
+        XCTAssertEqual(session.coins, 180)
+    }
+
+    func testEveryTryIsRepeatableAndTheFirstIsTheDesignedBoard() {
+        let first = makeSession(defaults: isolatedDefaults()), second = makeSession(defaults: isolatedDefaults())
+        XCTAssertEqual(first.engine.board, second.engine.board, "Two new players see the same first board")
+        XCTAssertEqual(first.engine.board, LevelDesign.definition(for: 1).makeEngine().board)
+    }
+
+    func testAShapedLevelSurvivesSavingWithItsGoals() throws {
+        let defaults = isolatedDefaults()
+        defaults.set(10, forKey: "sr.level")
+        let session = makeSession(defaults: defaults)
+        XCTAssertEqual(session.engine.voids, BoardShape.butterfly.voids)
+        let move = try XCTUnwrap(session.engine.hint())
+        XCTAssertTrue(session.swap(move.0, move.1).isValid)
+        let again = makeSession(defaults: defaults)
+        XCTAssertEqual(again.engine.board, session.engine.board)
+        XCTAssertEqual(again.engine.voids, session.engine.voids)
+        XCTAssertEqual(again.definition.config, session.definition.config)
+    }
+
+    /// Two defeats at a wall light up a booster. The board must not know about it.
+    func testBoosterHintAppearsOnlyAtWallsAndLeavesTheBoardAlone() {
+        let defaults = isolatedDefaults()
+        defaults.set(6, forKey: "sr.level")
+        let calm = makeSession(defaults: defaults)
+        XCTAssertNil(calm.suggestedBooster)
+        defaults.set([6, 2], forKey: "sr.lossStreak.v1")
+        let board = calm.engine.board
+        XCTAssertNotNil(calm.suggestedBooster)
+        XCTAssertTrue(calm.definition.config.boosterHints.contains(calm.suggestedBooster?.rawValue ?? ""))
+        XCTAssertEqual(calm.engine.board, board)
+        let easy = isolatedDefaults()
+        easy.set(5, forKey: "sr.level")
+        easy.set([5, 4], forKey: "sr.lossStreak.v1")
+        XCTAssertNil(makeSession(defaults: easy).suggestedBooster, "Only walls")
+    }
+
+    func testCollectionRecordsOnlyWhatThePlayerHasMet() {
+        let defaults = isolatedDefaults(), fresh = makeSession(defaults: defaults)
+        XCTAssertFalse(fresh.hasDiscovered("lock.chain"))
+        XCTAssertFalse(fresh.hasDiscovered("power.heartlight"))
+        defaults.set(24, forKey: "sr.highestUnlockedLevel")
+        let returning = makeSession(defaults: defaults)
+        XCTAssertTrue(returning.hasDiscovered("jewel.ruby"))
+        XCTAssertTrue(returning.discoveries.contains { $0.hasPrefix("lock.") }, "Levels already beaten must count.")
+    }
+
+    // MARK: Fair recovery, daily challenges and coaching
+
+    func testRepeatedDefeatsBringExtraMovesAndAWinResetsThem() {
+        let defaults = isolatedDefaults()
+        let session = makeSession(defaults: defaults)
+        let normal = session.moves
+        defaults.set([1, 2], forKey: "sr.lossStreak.v1")
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        session.addLives(3)
+        session.retry()
+        XCTAssertEqual(session.moves, normal + FairPlay.bonusMoves(afterLosses: 2))
+        XCTAssertFalse(session.restartCostsLife, "Unused extra moves must not look like a spent move.")
+    }
+
+    func testLossStreakBelongsToOneLevel() {
+        let defaults = isolatedDefaults()
+        defaults.set([4, 5], forKey: "sr.lossStreak.v1")
+        let session = makeSession(defaults: defaults)
+        session.configureTerminalStateForUITesting(.lost, levelNumber: 1)
+        session.addLives(3)
+        session.retry()
+        XCTAssertEqual(session.assistMoves, 0)
+    }
+
+    func testDailyChallengesPersistPayOnceAndRefreshNextDay() {
+        let defaults = isolatedDefaults()
+        let today = Date(timeIntervalSince1970: 2_000_000_000)
+        let session = makeSession(defaults: defaults, now: today)
+        XCTAssertEqual(session.dailyChallenges.count, 3)
+        let first = session.dailyChallenges[0]
+        session.claimChallenge(first.id)
+        XCTAssertFalse(session.dailyChallenges[0].claimed, "An unfinished challenge cannot be claimed.")
+        while !(session.dailyChallenges.first?.isComplete ?? true) {
+            guard let move = session.engine.legalMoves().first else { break }
+            if session.status != .playing { session.configurePlayableTurnForUITesting(levelNumber: 1); continue }
+            session.swap(move.0, move.1)
+        }
+        let before = session.coins
+        session.claimChallenge(first.id)
+        session.claimChallenge(first.id)
+        XCTAssertEqual(session.coins, before + first.rewardCoins)
+        XCTAssertTrue(makeSession(defaults: defaults, now: today).dailyChallenges[0].claimed)
+        XCTAssertFalse(makeSession(defaults: defaults, now: today.addingTimeInterval(86_400)).dailyChallenges.contains { $0.claimed })
+    }
+
+    func testACoachTipAppearsOnlyOnce() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.coachLevelStart()
+        XCTAssertEqual(session.coachTip?.id, "swap")
+        session.dismissCoachTip()
+        session.coachLevelStart()
+        XCTAssertNil(session.coachTip)
+    }
+
+    func testStartHelpersArePlantedOncePaidOnceAndNeverWithoutTheCoins() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.addCoins(1_000 - session.coins)
+        let before = session.coins
+        XCTAssertTrue(session.canPlantHelpers)
+        XCTAssertTrue(session.plantHelpers([.rocket, .star]).isValid)
+        XCTAssertEqual(session.coins, before - StartHelper.rocket.cost - StartHelper.star.cost)
+        let powers = session.engine.board.flatMap { $0 }.compactMap { $0?.power }
+        XCTAssertEqual(powers.filter { $0 == .column }.count, 1)
+        XCTAssertEqual(powers.filter { $0 == .star }.count, 1)
+        XCTAssertFalse(session.canPlantHelpers, "One choice for each board.")
+        XCTAssertFalse(session.plantHelpers([.prism]).isValid)
+        XCTAssertEqual(session.coins, before - 160)
+        let poor = makeSession(defaults: isolatedDefaults())
+        poor.addCoins(-poor.coins)
+        XCTAssertFalse(poor.plantHelpers([.prism]).isValid)
+        XCTAssertTrue(poor.engine.board.flatMap { $0 }.allSatisfy { $0?.power == GemPower.none })
+    }
+
+    func testMovesCrateAddsMovesWithoutTouchingTheBoard() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.addCoins(500)
+        let board = session.engine.board, moves = session.moves, coins = session.coins
+        XCTAssertTrue(session.use(.crate).isValid)
+        XCTAssertEqual(session.moves, moves + GameSession.crateMoves)
+        XCTAssertEqual(session.coins, coins - Booster.crate.cost)
+        XCTAssertEqual(session.engine.board, board)
+    }
+
+    func testValueBundleFillsTheBagForLessThanThePacks() {
+        let session = makeSession(defaults: isolatedDefaults())
+        session.addCoins(-session.coins)
+        XCTAssertFalse(session.buyValueBundle())
+        session.addCoins(1_000)
+        XCTAssertTrue(session.buyValueBundle())
+        XCTAssertEqual(session.coins, 1_000 - Booster.bundleCost)
+        XCTAssertLessThan(Booster.bundleCost, Booster.bundle.reduce(0) { $0 + $1.packCost })
+        for booster in Booster.bundle { XCTAssertEqual(session.stock(of: booster), Booster.packSize) }
+    }
+
+    func testStartingFreshCostsOneLifeOnlyAfterTheFirstMove() throws {
+        let session = makeSession(defaults: isolatedDefaults())
+        let lives = session.lives, moves = session.moves
+        session.restartLevel()
+        XCTAssertEqual(session.lives, lives, "Nothing was played, so nothing is owed.")
+        let move = try XCTUnwrap(session.engine.legalMoves().first)
+        session.swap(move.0, move.1)
+        XCTAssertTrue(session.hasLevelInProgress)
+        session.restartLevel()
+        XCTAssertEqual(session.lives, lives - 1)
+        XCTAssertEqual(session.moves, moves)
+        XCTAssertEqual(session.score, 0)
+        XCTAssertFalse(session.hasLevelInProgress)
+    }
+
+    func testAFinishedEventPaysOnceAndKeepsItsProgressAcrossRelaunch() {
+        let defaults = isolatedDefaults(), date = Date(timeIntervalSince1970: 2_000_000_000)
+        let session = makeSession(defaults: defaults, now: date)
+        XCTAssertEqual(session.events.count, 3)
+        XCTAssertFalse(session.claimEvent("treasure"), "Nothing to collect yet.")
+        for _ in 0..<6 {
+            session.configureReadyToWinForUITesting(levelNumber: 1)
+            guard let move = session.engine.legalMoves().first else { return XCTFail("The fixture must have a move") }
+            session.swap(move.0, move.1)
+        }
+        XCTAssertEqual(session.events.first { $0.id == "treasure" }?.progress, 6)
+        let again = makeSession(defaults: defaults, now: date), coins = again.coins, wands = again.stock(of: .wand)
+        XCTAssertTrue(again.claimEvent("treasure"))
+        XCTAssertFalse(again.claimEvent("treasure"))
+        XCTAssertEqual(again.coins, coins + 250)
+        XCTAssertEqual(again.stock(of: .wand), wands + 1)
+    }
+
+    private func victoryScene(stars: Int, calm: Bool) -> VictoryScene {
+        let scene = VictoryScene(size: CGSize(width: 393, height: 760))
+        scene.isCalm = calm
+        scene.present(.spark, stars: stars, layout: .init(origin: CGPoint(x: 0, y: 715), unit: 0.427))
+        return scene
+    }
+
+    func testLevelCompleteShowsTheFinishedPictureWithReduceMotion() {
+        for earned in 1...3 {
+            let scene = victoryScene(stars: earned, calm: true)
+            XCTAssertEqual(scene.starsLanded, earned)
+            XCTAssertTrue(scene.isSettled)
+            XCTAssertEqual(scene.treasure.count, 0)
+        }
+    }
+
+    func testLevelCompleteLandsEveryStarAndCountsEveryCoinOnce() {
+        for earned in 1...3 {
+            let scene = victoryScene(stars: earned, calm: false)
+            var landed: [Int] = [], coins: [Int] = [], ribbons = 0
+            scene.onStar = { landed.append($0) }
+            scene.onCoin = { coins.append($0) }
+            scene.onRibbon = { ribbons += 1 }
+            for frame in 0..<(60 * 14) { scene.update(1 + Double(frame) / 60) }
+            XCTAssertEqual(landed, Array(0..<earned))
+            XCTAssertEqual(ribbons, 1)
+            XCTAssertEqual(coins, Array(1...VictoryScene.coinCount), "Every coin thrown must reach the counter, once.")
+            XCTAssertTrue(scene.isSettled)
+            XCTAssertLessThan(scene.treasure.count, 12, "Loose treasure must leave the screen.")
+        }
+    }
+
+    func testPageTreasureIsCappedAndClearsItself() {
+        let stage = PageStageScene(size: CGSize(width: 390, height: 760))
+        stage.fit(CGSize(width: 390, height: 760), unit: 0.31, width: 1_240, height: 1_900, shelf: 1_822, origin: CGPoint(x: 0, y: 80))
+        for _ in 0..<20 { stage.burst(x: 620, y: 900, gems: 10, coins: 6) }
+        XCTAssertLessThanOrEqual(stage.treasureCount, TreasureField.capacity)
+        for frame in 0..<(60 * 14) { stage.update(1 + Double(frame) / 60) }
+        XCTAssertEqual(stage.treasureCount, 0)
+    }
+
+    func testCollectionCountsOnlyRealDiscoveries() {
+        XCTAssertEqual(CollectionFamily.allCases.count, 6)
+        XCTAssertEqual(Set(CollectionFamily.allCases.map(\.title)).count, 6)
+    }
 }

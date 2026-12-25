@@ -70,6 +70,17 @@ final class ScreenTourTests: XCTestCase {
         expect("home.play")
     }
 
+    /// Every button on Home opens its own place and nothing else.
+    func testEveryHomeButtonOpensItsOwnPlace() {
+        for (button, place) in [("home.profile", "profile.name"), ("home.pass", "shop.sheet"), ("home.quests", "atlas.quests.sheet"), ("home.achievements", "achievements.page"), ("home.lives", "shop.sheet")] {
+            launch("--uitesting-campaign-progress")
+            press(button)
+            let opened = any(place).waitForExistence(timeout: 8)
+            if !opened { print("WRONG PLACE after \(button): " + ["profile.name", "shop.sheet", "atlas.quests.sheet", "achievements.page", "atlas.powerUps.sheet", "collection.gallery", "settings.screen"].filter { any($0).exists }.joined(separator: ", ")) }
+            XCTAssertTrue(opened, "\(button) must open \(place)")
+        }
+    }
+
     func testProfileQuestsPowersAndEventsOpenAndClose() {
         launch("--uitesting-campaign-progress")
         press("home.profile")
@@ -147,7 +158,10 @@ final class ScreenTourTests: XCTestCase {
         expect("atlas.journey")
         XCTAssertTrue(app.buttons["campaign.level.34"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["campaign.level.3"].exists)
-        XCTAssertTrue(app.buttons["campaign.level.34"].isHittable, "The map must open at the player's own level.")
+        let own = app.buttons["campaign.level.34"]
+        for _ in 0..<8 where !own.isHittable { Thread.sleep(forTimeInterval: 0.5) }   // the map is still sliding in
+        if !own.isHittable { print("NOT REACHABLE campaign.level.34 at \(own.frame)\n\(app.debugDescription)") }
+        XCTAssertTrue(own.isHittable, "The map must open at the player's own level.")
         keep("28-second-journey")
         press("Earlier journey")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 8))

@@ -28,6 +28,14 @@ final class GameSessionTests: XCTestCase {
         defaults.set(try JSONSerialization.data(withJSONObject: save), forKey: "sr.activeLevel.v1")
     }
 
+    func testNarrowCountersShortenNumbersAndNeverRoundUp() {
+        XCTAssertEqual(750.short, "750")
+        XCTAssertEqual(12_490.short, "12.4K")
+        XCTAssertEqual(124_999.short, "124K")
+        XCTAssertEqual(999_999.short, "999K")
+        XCTAssertEqual(1_250_000.short, "1.2M")
+    }
+
     func testVictoryAwardsMoveBasedStarsAndPersistsThem() throws {
         for (remainingMoves, expectedStars) in [(10, 3), (5, 2), (3, 1)] {
             let defaults = isolatedDefaults()

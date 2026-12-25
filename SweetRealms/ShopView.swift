@@ -239,8 +239,14 @@ struct ShopView: View {
 
     /// White lettering with a dark edge, as on the painting's tabs and buttons.
     private func words(_ text: String, _ size: CGFloat, rim: Color = Color(red: 0.20, green: 0.03, blue: 0.27), unit: CGFloat) -> some View {
-        Text(text).font(StoryFont.price(size * unit)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-            .shadow(color: rim, radius: 0, y: size * 0.045 * unit).shadow(color: rim.opacity(0.85), radius: size * 0.05 * unit).shadow(color: rim.opacity(0.6), radius: size * 0.10 * unit, y: size * 0.06 * unit)
+        let points: CGFloat = size * unit
+        let edge: CGFloat = points * 0.045, near: CGFloat = points * 0.05, far: CGFloat = points * 0.10, drop: CGFloat = points * 0.06
+        let firm: Color = rim.opacity(0.85), soft: Color = rim.opacity(0.6)
+        let label: some View = Text(text).font(StoryFont.price(points)).foregroundStyle(Color.white).lineLimit(1).minimumScaleFactor(0.6)
+        return label
+            .shadow(color: rim, radius: 0, y: edge)
+            .shadow(color: firm, radius: near)
+            .shadow(color: soft, radius: far, y: drop)
     }
     /// Leaning white lettering inside a firm dark outline that drops a little, like the painted headlines.
     private func headline(_ text: String, _ size: CGFloat, rim: Color, unit: CGFloat) -> some View {

@@ -62,22 +62,23 @@ struct PowerEntry: Identifiable {
     static let made: [PowerEntry] = [
         PowerEntry(id: "power.row", art: "RocketHorizontal", title: "Row Rocket", detail: "Match 4 in a row. Clears the whole row."),
         PowerEntry(id: "power.column", art: "RocketVertical", title: "Column Rocket", detail: "Match 4 in a column. Clears the whole column."),
-        PowerEntry(id: "power.bomb", art: "BoosterBomb", title: "Jewel Bomb", detail: "Match in an L. Explodes a 3 × 3 area."),
+        PowerEntry(id: "power.bomb", art: "BoosterBomb", title: "Jewel Bomb", detail: "Match in an L. Explodes a 3×3 area."),
         PowerEntry(id: "power.star", art: "StarCrystal", title: "Star Crystal", detail: "Match in a T or plus. Clears a row and a column."),
-        PowerEntry(id: "power.prism", art: "RainbowPrism", title: "Rainbow Prism", detail: "Match 5 in a line. Clears one colour."),
+        PowerEntry(id: "power.prism", art: "PrismaticSurge", title: "Rainbow Prism", detail: "Match 5 in a line. Clears one colour."),
         PowerEntry(id: "power.swirl", art: "SwirlOrb", title: "Swirl Orb", detail: "Match 5 with a line crossing it. Clears two colours."),
-        PowerEntry(id: "power.heartlight", art: "HeartlightWrappedJewel", title: "Heartlight Jewel", detail: "Match a 2 × 2 square. A wide double blast."),
+        PowerEntry(id: "power.heartlight", art: "HeartlightWrappedJewel", title: "Heartlight Jewel", detail: "Match a 2×2 square. A wide double blast."),
         PowerEntry(id: "power.butterfly", art: "ButterflyJewel", title: "Butterfly", detail: "Chain 4 cascades. Flies to 3 jewels you need."),
-        PowerEntry(id: "reward.prismaticSurge", art: "PrismaticSurge", title: "Prismatic Surge", detail: "Fill the rainbow bar. Plants power-ups."),
+        PowerEntry(id: "reward.prismaticSurge", art: "OverdriveEmblem", title: "Prismatic Surge", detail: "Fill the rainbow bar. Plants power-ups."),
         PowerEntry(id: "reward.heartlightOverdrive", art: "HeartlightOverdrive", title: "Overdrive", detail: "Fire 3 power-ups in one turn. Multiplies score.")
     ]
     static let bought: [PowerEntry] = Booster.allCases.map { PowerEntry(id: "booster.\($0.rawValue)", art: $0.artName, title: $0.title, detail: $0.detail) }
 }
 
-/// The approved Power-Ups painting: glowing pieces, two across, with their real rules.
+/// Every power gem and booster with its real rule, on the page of the Collections painting.
 struct PowersPage: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 760))
     @State private var showsBoosters = false
     @State private var breathing = false
     let onClose: () -> Void
@@ -85,58 +86,63 @@ struct PowersPage: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            PaintedPage(painting: .powers, title: "Power-Ups", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: onClose) { grid in
-                HStack(spacing: 24 * grid.unit) {
-                    PaintedTab(title: "On the Board", on: "ShopTabOn", off: "ShopTabOff", isOn: !showsBoosters, size: CGSize(width: 410 * grid.unit, height: 118 * grid.unit),
-                               lettering: 50 * grid.unit, identifier: "powers.tab.board") { showsBoosters = false }
-                    PaintedTab(title: "Boosters", on: "ShopTabOn", off: "ShopTabOff", isOn: showsBoosters, size: CGSize(width: 410 * grid.unit, height: 118 * grid.unit),
-                               lettering: 50 * grid.unit, identifier: "powers.tab.boosters") { showsBoosters = true }
-                }
-                .position(grid.point(600, 372))
+            ParchmentPage(title: "Power-Ups", emblem: "StarCrystal", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", stage: stage, onClose: onClose) { grid in
+                tab("On the Board", isOn: !showsBoosters, id: "powers.tab.board", unit: grid.unit) { showsBoosters = false }.position(grid.point(292, 446))
+                tab("Boosters", isOn: showsBoosters, id: "powers.tab.boosters", unit: grid.unit) { showsBoosters = true }.position(grid.point(692, 446))
                 ScrollView(.vertical) {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10 * grid.unit), GridItem(.flexible())], spacing: 26 * grid.unit) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 16 * grid.unit), GridItem(.flexible())], spacing: 18 * grid.unit) {
                         ForEach(showsBoosters ? PowerEntry.bought : PowerEntry.made) { entry in card(entry, unit: grid.unit) }
                     }
-                    .padding(.vertical, 18 * grid.unit)
+                    .padding(.vertical, 8 * grid.unit)
                 }
-                .scrollIndicators(.hidden)
-                .frame(width: 980 * grid.unit, height: 1_040 * grid.unit)
-                .position(grid.point(600, 965))
+                .scrollIndicators(.visible)
+                .scrollIndicatorsFlash(onAppear: true)
+                .mask { ScrollFade(edge: 12 * grid.unit) }
+                .frame(width: 812 * grid.unit, height: 800 * grid.unit)
+                .position(grid.point(492, 916))
             }
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("atlas.powerUps.sheet")
         .onAppear {
+            stage.glints = [CGPoint(x: 290, y: 640), CGPoint(x: 700, y: 640), CGPoint(x: 290, y: 1_060), CGPoint(x: 700, y: 1_060)]
             guard !reduceMotion, !PowerSaving.enabled, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
             withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathing = true }
         }
     }
 
-    private func card(_ entry: PowerEntry, unit: CGFloat) -> some View {
-        let owned = Booster.allCases.first { "booster.\($0.rawValue)" == entry.id }.map { game.stock(of: $0) } ?? 0
-        return VStack(spacing: 6 * unit) {
-            ZStack {
-                Image("FXGlow").resizable().frame(width: 400 * unit, height: 400 * unit)
-                    .blendMode(.plusLighter).opacity(breathing ? 0.85 : 0.5).scaleEffect(breathing ? 1.06 : 0.92)
-                Image(entry.art).resizable().scaledToFit().frame(width: 268 * unit, height: 268 * unit)
-                    .shadow(color: Color(red: 0.78, green: 0.42, blue: 1), radius: 12 * unit)
-                    .offset(y: breathing ? -5 * unit : 5 * unit)
-                    .overlay(alignment: .bottomTrailing) {
-                        if owned > 0 { Text("×\(owned)").storyLettering(46 * unit, color: StoryPalette.gold) }
-                    }
-            }
-            .frame(width: 300 * unit, height: 292 * unit)
-            Text(entry.title).pageTitle(56 * unit).minimumScaleFactor(0.7)
-            Text(entry.detail)
-                .font(StoryFont.label(43 * unit))
-                .foregroundStyle(Color(red: 0.95, green: 0.92, blue: 1))
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
-                .minimumScaleFactor(0.8)
-                .frame(width: 440 * unit, height: 138 * unit, alignment: .top)
+    private func tab(_ title: String, isOn: Bool, id: String, unit: CGFloat, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.18)) { action() }
+            GameHaptics.impact(.light)
+        } label: {
+            CardPill(text: title, size: CGSize(width: 384 * unit, height: 92 * unit), lettering: 48 * unit, isLit: isOn).frame(minHeight: 44).contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
+    private func card(_ entry: PowerEntry, unit: CGFloat) -> some View {
+        let booster = Booster.allCases.first { "booster.\($0.rawValue)" == entry.id }
+        let owned = booster.map { game.stock(of: $0) } ?? 0
+        return ZStack(alignment: .topLeading) {
+            Image("CollectionTile").resizable().shadow(color: Color(red: 0.40, green: 0.16, blue: 0.08).opacity(0.45), radius: 5, y: 4)
+            Image("FXRays").resizable().frame(width: 330 * unit, height: 330 * unit).blendMode(.plusLighter).opacity(0.6).rotationEffect(.degrees(breathing ? 14 : -14)).position(x: 199 * unit, y: 114 * unit)
+            Image(entry.art).resizable().scaledToFit().frame(width: 200 * unit, height: 186 * unit)
+                .shadow(color: Color(red: 0.45, green: 0.14, blue: 0.40).opacity(0.6), radius: 6, y: 5)
+                .offset(y: (breathing ? -5 : 5) * unit).position(x: 199 * unit, y: 116 * unit)
+            Text(entry.title).cardLabel(45 * unit).frame(width: 350 * unit).position(x: 199 * unit, y: 234 * unit)
+            Text(entry.detail).font(StoryFont.label(32 * unit)).foregroundStyle(Color(red: 0.36, green: 0.16, blue: 0.20))
+                .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8)
+                .frame(width: 362 * unit, height: 104 * unit, alignment: .top).position(x: 199 * unit, y: 312 * unit)
+            if booster != nil {
+                CardPill(text: "×\(owned)", size: CGSize(width: 104 * unit, height: 56 * unit), lettering: 40 * unit, isLit: owned > 0).position(x: 322 * unit, y: 56 * unit)
+            }
+        }
+        .frame(width: 398 * unit, height: 384 * unit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(entry.title). \(entry.detail)" + (owned > 0 ? " You own \(owned)." : ""))
     }
@@ -159,11 +165,11 @@ enum CollectionFamily: String, CaseIterable, Identifiable {
     var title: String { self == .powers ? "Power Gems" : rawValue.capitalized }
     var art: String {
         switch self {
-        case .gems: return "TurnRuby00"
+        case .gems: return "CollectionCrystals"
         case .powers: return "PrismaticSurge"
         case .locks: return "LockIce"
         case .obstacles: return "StoneBlossom"
-        case .artifacts: return "AtlasLantern"
+        case .artifacts: return "CollectionStar"
         case .companions: return "NavFriends"
         }
     }
@@ -183,7 +189,7 @@ struct CollectionPage: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            ParchmentPage(title: family?.title ?? "Collections", emblem: "NavCollection", closeLabel: "Close collection", closeIdentifier: "collection.close", stage: stage, onClose: onClose) { grid in
+            ParchmentPage(title: family?.title ?? "Collections", emblem: family?.art, closeLabel: "Close collection", closeIdentifier: "collection.close", stage: stage, onClose: onClose) { grid in
                 if let family { pieces(of: family, grid: grid) } else { families(grid) }
             }
             .id(family)
@@ -192,7 +198,7 @@ struct CollectionPage: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("collection.gallery")
         .onAppear {
-            stage.glints = CollectionFamily.allCases.indices.map { CGPoint(x: 210 + CGFloat($0 % 3) * 348, y: 720 + CGFloat($0 / 3) * 590) }
+            stage.glints = CollectionFamily.allCases.indices.map { CGPoint(x: 180 + CGFloat($0 % 3) * 276, y: 560 + CGFloat($0 / 3) * 431) }
             guard !CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) else { return }
             withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathing = true }
         }
@@ -200,40 +206,38 @@ struct CollectionPage: View {
 
     // MARK: Families
 
+    /// Where the painting has its six cards.
+    private static func place(_ index: Int) -> CGPoint { CGPoint(x: 217 + CGFloat(index % 3) * 275, y: 654 + CGFloat(index / 3) * 431) }
+
     private func families(_ grid: PageGrid) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(CollectionFamily.allCases.enumerated()), id: \.element) { index, item in
                 familyCard(item, order: index, unit: grid.unit).modifier(DealtIn(order: index))
-                    .position(grid.point(272 + CGFloat(index % 3) * 348, 810 + CGFloat(index / 3) * 590))
+                    .position(grid.point(Self.place(index).x, Self.place(index).y))
             }
             let all = CollectionFamily.allCases.flatMap(entries)
-            Text("\(all.filter(\.isFound).count) of \(all.count) found").pageLabel(58 * grid.unit)
-                .accessibilityIdentifier("collection.count").position(grid.point(620, 1_752))
+            Text("\(all.filter(\.isFound).count) of \(all.count) found").cardLabel(46 * grid.unit)
+                .accessibilityIdentifier("collection.count").position(grid.point(492, 1_352))
         }
     }
 
     private func familyCard(_ item: CollectionFamily, order: Int, unit: CGFloat) -> some View {
-        let all = entries(item), found = all.filter(\.isFound).count, isWhole = found == all.count
+        let all = entries(item), found = all.filter(\.isFound).count
         return Button {
-            stage.burst(x: 272 + CGFloat(order % 3) * 348, y: 740 + CGFloat(order / 3) * 590, gems: 7, coins: 0, scale: 36, power: 0.8)
+            stage.burst(x: Self.place(order).x, y: Self.place(order).y - 60, gems: 7, coins: 0, scale: 29, power: 0.8)
             GameHaptics.impact(.light)
             withAnimation(.easeOut(duration: 0.2)) { family = item; chosen = nil }
         } label: {
             ZStack(alignment: .topLeading) {
-                Image("PageItemCard").resizable().shadow(color: Color(red: 0.35, green: 0.12, blue: 0.10).opacity(0.45), radius: 6, y: 5)
-                Image("FXRays").resizable().frame(width: 340 * unit, height: 340 * unit).blendMode(.plusLighter).opacity(0.5).rotationEffect(.degrees(breathing ? 16 : -16)).position(x: 164 * unit, y: 186 * unit)
-                Image(item.art).resizable().scaledToFit().frame(width: 238 * unit, height: 230 * unit)
-                    .shadow(color: Color(red: 0.45, green: 0.14, blue: 0.40).opacity(0.55), radius: 6, y: 5)
-                    .offset(y: (breathing == order.isMultiple(of: 2) ? -8 : 8) * unit).position(x: 164 * unit, y: 184 * unit)
-                Text(item.title).pageLabel(56 * unit).minimumScaleFactor(0.6).frame(width: 290 * unit).position(x: 164 * unit, y: 352 * unit)
-                HStack(spacing: 8 * unit) {
-                    Text("\(found)/\(all.count)").storyLettering(48 * unit, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).monospacedDigit()
-                    if isWhole { Image(systemName: "checkmark").font(.system(size: 34 * unit, weight: .black)).foregroundStyle(.white) }
-                }
-                .frame(width: 232 * unit, height: 80 * unit).background { PaintedPill(art: "MenuPillGreen") }
-                .position(x: 164 * unit, y: 450 * unit)
+                Image("CollectionCard").resizable().shadow(color: Color(red: 0.40, green: 0.16, blue: 0.08).opacity(0.45), radius: 5, y: 4)
+                Image("FXRays").resizable().frame(width: 290 * unit, height: 290 * unit).blendMode(.plusLighter).opacity(0.5).rotationEffect(.degrees(breathing ? 16 : -16)).position(x: 131 * unit, y: 142 * unit)
+                Image(item.art).resizable().scaledToFit().frame(width: 208 * unit, height: 208 * unit)
+                    .shadow(color: Color(red: 0.45, green: 0.14, blue: 0.40).opacity(0.5), radius: 5, y: 4)
+                    .offset(y: (breathing == order.isMultiple(of: 2) ? -6 : 6) * unit).position(x: 131 * unit, y: 142 * unit)
+                Text(item.title).cardLabel(45 * unit).frame(width: 236 * unit).position(x: 131 * unit, y: 288 * unit)
+                CardPill(text: "\(found)/\(all.count)", size: CGSize(width: 194 * unit, height: 66 * unit), lettering: 42 * unit, isWhole: found == all.count).position(x: 131 * unit, y: 356 * unit)
             }
-            .frame(width: 328 * unit, height: 532 * unit)
+            .frame(width: 262 * unit, height: 418 * unit)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
@@ -245,27 +249,30 @@ struct CollectionPage: View {
 
     private func pieces(of family: CollectionFamily, grid: PageGrid) -> some View {
         let all = entries(family), selected = all.first { $0.id == chosen } ?? all.first { $0.isFound } ?? all[0], unit = grid.unit
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 12 * unit), count: 3)
         return ZStack(alignment: .topLeading) {
             ScrollView(.vertical) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18 * unit), count: 3), spacing: 22 * unit) {
+                LazyVGrid(columns: columns, spacing: 14 * unit) {
                     ForEach(Array(all.enumerated()), id: \.element.id) { index, entry in tile(entry, order: index, isChosen: entry.id == selected.id, unit: unit).modifier(DealtIn(order: min(index, 8))) }
                 }
-                .padding(.vertical, 16 * unit).padding(.horizontal, 10 * unit)
+                .padding(.vertical, 14 * unit).padding(.horizontal, 8 * unit)
             }
-            .scrollIndicators(.hidden)
-            .frame(width: 1_030 * unit, height: 900 * unit)
-            .position(grid.point(620, 966))
-            VStack(spacing: 2 * unit) {
-                Text(selected.isFound ? selected.title : "Not found yet").pageLabel(66 * unit).minimumScaleFactor(0.7)
-                Text(selected.detail).font(StoryFont.label(46 * unit)).foregroundStyle(StoryPalette.inkSoft).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
+            .scrollIndicators(.visible)
+            .scrollIndicatorsFlash(onAppear: true)
+            .mask { ScrollFade(edge: 34 * unit) }
+            .frame(width: 826 * unit, height: 744 * unit)
+            .position(grid.point(492, 800))
+            VStack(spacing: 0) {
+                Text(selected.isFound ? selected.title : "Not found yet").cardLabel(50 * unit)
+                Text(selected.detail).font(StoryFont.label(36 * unit)).foregroundStyle(Color(red: 0.36, green: 0.16, blue: 0.20)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
             }
-            .frame(width: 960 * unit, height: 190 * unit).position(grid.point(620, 1_530))
+            .frame(width: 760 * unit, height: 132 * unit).position(grid.point(492, 1_244))
             Button { withAnimation(.easeOut(duration: 0.2)) { self.family = nil; chosen = nil } } label: {
-                Text("All collections").storyLettering(50 * unit).frame(width: 470 * unit, height: 112 * unit).background { Image("DockPlate").resizable() }.frame(minHeight: 44).contentShape(Capsule())
+                CardPill(text: "All collections", size: CGSize(width: 360 * unit, height: 88 * unit), lettering: 44 * unit).frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(StoryPressStyle())
             .accessibilityIdentifier("collection.back")
-            .position(grid.point(620, 1_700))
+            .position(grid.point(492, 1_364))
         }
     }
 
@@ -273,30 +280,36 @@ struct CollectionPage: View {
         Button {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { chosen = entry.id }
             GameHaptics.impact(.light)
-            if entry.isFound { stage.burst(x: 280 + CGFloat(order % 3) * 340, y: 660 + CGFloat(order / 3) * 318, gems: 6, coins: 0, scale: 34, power: 0.75) }
+            if entry.isFound { stage.burst(x: 217 + CGFloat(order % 3) * 275, y: 600 + CGFloat(min(order / 3, 1)) * 350, gems: 6, coins: 0, scale: 27, power: 0.75) }
         } label: {
-            ZStack {
-                Image("PageItemCard").resizable().saturation(entry.isFound ? 1 : 0.35).opacity(entry.isFound ? 1 : 0.8)
-                if entry.isFound {
-                    Image(entry.art).resizable().scaledToFit().padding(42 * unit).shadow(color: Color(red: 0.45, green: 0.20, blue: 0.02).opacity(0.55), radius: 5 * unit, y: 6 * unit)
-                        .offset(y: isChosen && breathing ? -8 * unit : 0)
-                    Image("CollectCheck").resizable().frame(width: 74 * unit, height: 74 * unit)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).offset(x: 4 * unit, y: 4 * unit)
-                } else {
-                    Image(entry.art).renderingMode(.template).resizable().scaledToFit().padding(56 * unit)
-                        .foregroundStyle(Color(red: 0.42, green: 0.24, blue: 0.14).opacity(0.55))
-                }
-            }
-            .frame(height: 296 * unit)
-            .scaleEffect(isChosen ? 1.05 : 1)
-            .shadow(color: isChosen ? Color(red: 0.72, green: 0.20, blue: 0.80).opacity(0.8) : .clear, radius: 16 * unit)
-            .contentShape(Rectangle())
+            tileFace(entry, isChosen: isChosen, unit: unit)
+                .frame(width: 256 * unit, height: 334 * unit)
+                .scaleEffect(isChosen ? 1.03 : 1)
+                .shadow(color: isChosen ? Color(red: 0.72, green: 0.20, blue: 0.80).opacity(0.85) : Color(red: 0.40, green: 0.16, blue: 0.08).opacity(0.4), radius: isChosen ? 7 : 4, y: isChosen ? 0 : 3)
+                .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel(entry.isFound ? entry.title : "Not found yet")
         .accessibilityValue(entry.isFound ? "Found" : "Locked")
         .accessibilityHint(entry.detail)
         .accessibilityIdentifier("collection.\(entry.id)")
+    }
+
+    /// A small version of the painting's card: the piece, its name and whether it has been found.
+    private func tileFace(_ entry: CollectionEntry, isChosen: Bool, unit: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Image("CollectionCard").resizable().saturation(entry.isFound ? 1 : 0.55)
+            if entry.isFound {
+                Image("FXRays").resizable().frame(width: 260 * unit, height: 260 * unit).blendMode(.plusLighter).opacity(0.5).rotationEffect(.degrees(breathing ? 14 : -14)).position(x: 128 * unit, y: 112 * unit)
+                Image(entry.art).resizable().scaledToFit().frame(width: 186 * unit, height: 168 * unit).shadow(color: Color(red: 0.45, green: 0.14, blue: 0.40).opacity(0.55), radius: 5, y: 4)
+                    .offset(y: isChosen && breathing ? -8 * unit : 0).position(x: 128 * unit, y: 112 * unit)
+            } else {
+                Image(entry.art).renderingMode(.template).resizable().scaledToFit().frame(width: 164 * unit, height: 164 * unit)
+                    .foregroundStyle(Color(red: 0.42, green: 0.24, blue: 0.14).opacity(0.5)).position(x: 128 * unit, y: 112 * unit)
+            }
+            Text(entry.isFound ? entry.title : "?").cardLabel(34 * unit, lines: 2).multilineTextAlignment(.center).frame(width: 226 * unit, height: 74 * unit).position(x: 128 * unit, y: 234 * unit)
+            CardPill(text: entry.isFound ? "Found" : "To find", size: CGSize(width: 170 * unit, height: 54 * unit), lettering: 34 * unit, isWhole: entry.isFound, isLit: entry.isFound).position(x: 128 * unit, y: 292 * unit)
+        }
     }
 
     private func entries(_ family: CollectionFamily) -> [CollectionEntry] {
@@ -332,8 +345,8 @@ struct CollectionPage: View {
 
     /// One keepsake for each of the twelve restored landmarks.
     private static let artifacts: [(Int, String)] = [
-        (3, "BlossomObjective"), (5, "AtlasRune1"), (7, "AtlasLantern"), (10, "KitMedallionRuby"),
-        (13, "FXCrystalA"), (15, "AtlasRune2"), (17, "StarReward"), (20, "KitMedallionSapphire"),
-        (23, "CurrencyGem"), (25, "AtlasRune3"), (27, "OverdriveEmblem"), (30, "ShopRoyal")
+        (3, "CollectionBloom"), (5, "CurrencyDiamond"), (7, "AtlasLantern"), (10, "KitMedallionRuby"),
+        (13, "CollectionCrystals"), (15, "NavMap"), (17, "CollectionStar"), (20, "NavCastle"),
+        (23, "CollectionButterfly"), (25, "HomeStar"), (27, "CollectionElixir"), (30, "RoyalCrown")
     ]
 }

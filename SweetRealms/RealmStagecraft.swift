@@ -102,32 +102,38 @@ final class PageStageScene: SKScene {
     }
 }
 
-/// The parchment page from the approved Collections and Events pictures: carved gold frame,
-/// flowers at the corners, a ribbon with its title and an emblem that swings above it.
+/// The page of the approved Collections picture, restored from the painting itself: gold vines,
+/// flowers, the book and the ribbon. Only the title, the counters and the content are live.
+/// Positions are on the painting's own grid of 984 x 1500.
 struct ParchmentPage<Content: View>: View {
     let title: String
-    let emblem: String
+    /// Stands in front of the painted book, for pages about something else.
+    var emblem: String?
     let closeLabel: String
     let closeIdentifier: String
     let stage: PageStageScene
     let onClose: () -> Void
     @ViewBuilder let content: (PageGrid) -> Content
 
+    @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(PowerSaving.key) private var saving = false
     @State private var isOpen = false
     @State private var swinging = false
 
-    static var art: CGSize { CGSize(width: 1_240, height: 1_900) }
+    static var art: CGSize { CGSize(width: 984, height: 1_500) }
+    private static var counterRoom: CGFloat { 48 }
     private var isCalm: Bool { CalmPreference.isCalm(reduceMotion: reduceMotion, saving: saving) }
 
     var body: some View {
         GeometryReader { geometry in
-            let width = min(600, geometry.size.width - 2, (geometry.size.height - 12) * Self.art.width / Self.art.height)
+            let room = geometry.size.height - Self.counterRoom - 8
+            let width = min(620, geometry.size.width - 2, room * Self.art.width / Self.art.height)
             let unit = width / Self.art.width, height = Self.art.height * unit
-            let origin = CGPoint(x: (geometry.size.width - width) / 2, y: (geometry.size.height - height) / 2)
+            let origin = CGPoint(x: (geometry.size.width - width) / 2, y: Self.counterRoom + (room - height) / 2)
             ZStack(alignment: .topLeading) {
                 page(PageGrid(unit: unit)).frame(width: width, height: height, alignment: .topLeading).modifier(PageArrival()).offset(x: origin.x, y: origin.y)
+                balances.frame(width: geometry.size.width, height: 44)
                 SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
@@ -141,27 +147,88 @@ struct ParchmentPage<Content: View>: View {
         }
     }
 
+    /// What the player owns, in the counters of the shop.
+    private var balances: some View {
+        HStack(spacing: 14) {
+            RealmCounter(art: "CurrencyCoin", count: game.coins).accessibilityLabel("\(game.coins) coins")
+            RealmCounter(art: "CurrencyDiamond", count: game.diamonds).accessibilityLabel("\(game.diamonds) diamonds")
+        }
+    }
+
     private func fit(_ size: CGSize, unit: CGFloat, origin: CGPoint) {
         stage.scaleMode = .resizeFill
         stage.isCalm = isCalm
-        stage.fit(size, unit: unit, width: Self.art.width, height: Self.art.height, shelf: 1_822, origin: origin)
+        stage.fit(size, unit: unit, width: Self.art.width, height: Self.art.height, shelf: 1_438, origin: origin)
     }
 
     private func page(_ grid: PageGrid) -> some View {
         let unit = grid.unit, shown = isOpen || isCalm
+        let length: CGFloat = CGFloat(title.count) / 11
+        let rise: CGFloat = 20 * length * length
+        let touch: CGFloat = max(44, 150 * unit), halo: CGFloat = unit * Self.art.width / 1_080
         return ZStack(alignment: .topLeading) {
-            PageHalo(lights: [(point: CGPoint(x: 540, y: 130), reach: 320, tint: Color(red: 0.80, green: 0.42, blue: 1))], unit: grid.unit * Self.art.width / 1_080).opacity(0.8)
-            Image("PageParchment").resizable().frame(width: Self.art.width * unit, height: Self.art.height * unit).shadow(color: .black.opacity(0.5), radius: 20, y: 12).accessibilityHidden(true)
+            PageHalo(lights: [(point: CGPoint(x: 540, y: 130), reach: 320, tint: Color(red: 0.80, green: 0.42, blue: 1))], unit: halo).opacity(0.8)
+            Image("FXRays").resizable().frame(width: 900 * unit, height: 900 * unit).blendMode(.plusLighter).opacity(0.45)
+                .rotationEffect(.degrees(swinging ? 12 : -12)).position(grid.point(496, 130)).accessibilityHidden(true)
+            Image("CollectionPage").resizable().frame(width: Self.art.width * unit, height: Self.art.height * unit).shadow(color: .black.opacity(0.5), radius: 18, y: 12).accessibilityHidden(true)
             content(grid)
-            Image(emblem).resizable().scaledToFit().frame(width: 330 * unit, height: 300 * unit).shadow(color: Color(red: 0.70, green: 0.30, blue: 1).opacity(0.8), radius: 14)
-                .rotationEffect(.degrees(swinging ? 3.5 : -3.5), anchor: .bottom).offset(y: swinging ? -7 * unit : 7 * unit)
-                .scaleEffect(shown ? 1 : 0.2).position(grid.point(620, 112)).accessibilityHidden(true)
-            Image("PageRibbon").resizable().scaledToFit().frame(width: 1_130 * unit).shadow(color: .black.opacity(0.4), radius: 7, y: 5)
-                .scaleEffect(x: shown ? 1 : 0.1, y: 1).position(grid.point(620, 372)).accessibilityHidden(true)
-            ArcLettering(text: title, size: 116 * unit, rise: 30 * pow(CGFloat(title.count) / 11, 2) * unit, isShown: shown, isCalm: isCalm)
-                .accessibilityLabel(title).accessibilityAddTraits(.isHeader).position(grid.point(620, 322))
-            AssetCloseButton(label: closeLabel, identifier: closeIdentifier, action: onClose).position(grid.point(1_142, 226))
+            if let emblem {
+                Image("FXGlow").resizable().frame(width: 400 * unit, height: 330 * unit).blendMode(.plusLighter).opacity(0.9).position(grid.point(494, 116)).accessibilityHidden(true)
+                Image(emblem).resizable().scaledToFit().frame(width: 252 * unit, height: 214 * unit).shadow(color: Color(red: 0.30, green: 0.05, blue: 0.42).opacity(0.9), radius: 9, y: 4)
+                    .rotationEffect(.degrees(swinging ? 3.5 : -3.5), anchor: .bottom)
+                    .scaleEffect(shown ? 1 : 0.2).position(grid.point(494, 112)).accessibilityHidden(true)
+            }
+            ArcLettering(text: title, size: 92 * unit, rise: rise * unit, isShown: shown, isCalm: isCalm)
+                .accessibilityLabel(title).accessibilityAddTraits(.isHeader).position(grid.point(491, 270))
+            // The painted button is the button: only its touch area is laid over it.
+            Button(action: onClose) { Circle().fill(Color.white.opacity(0.001)).frame(width: touch, height: touch).contentShape(Circle()) }
+                .buttonStyle(StoryPressStyle()).accessibilityLabel(closeLabel).accessibilityIdentifier(closeIdentifier)
+                .position(grid.point(869, 278))
         }
+    }
+}
+
+/// Lettering of the Collections painting: round, dark and firm on the cream cards.
+extension Text {
+    func cardLabel(_ size: CGFloat, lines: Int = 1) -> some View {
+        font(StoryFont.price(size)).foregroundStyle(Color(red: 0.17, green: 0.06, blue: 0.10)).lineLimit(lines).minimumScaleFactor(0.6).shadow(color: .white.opacity(0.45), radius: 1)
+    }
+}
+
+/// Lets a scrolling list fade out at both ends instead of being cut off.
+struct ScrollFade: View {
+    let edge: CGFloat
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: edge)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: edge)
+        }
+    }
+}
+
+/// The painting's green pill with white lettering. Without `isLit` it is the colour of clay.
+struct CardPill: View {
+    let text: String
+    let size: CGSize
+    var lettering: CGFloat
+    var isWhole = false
+    var isLit = true
+
+    var body: some View {
+        let rim: Color = isLit ? Color(red: 0.07, green: 0.29, blue: 0.04) : Color(red: 0.33, green: 0.17, blue: 0.14)
+        let clay: Color = isLit ? Color.white : Color(red: 1, green: 0.76, blue: 0.62)
+        let edge: CGFloat = lettering * 0.05, blur: CGFloat = lettering * 0.08, tick: CGFloat = lettering * 0.72, gap: CGFloat = lettering * 0.18
+        let plate = size.width > size.height * 3.3 ? "ShopPillWide" : "ShopPill"
+        return HStack(spacing: gap) {
+            Text(text).font(StoryFont.price(lettering)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            if isWhole { Image(systemName: "checkmark").font(.system(size: tick, weight: .black)) }
+        }
+        .foregroundStyle(Color.white)
+        .shadow(color: rim, radius: 0, y: edge)
+        .shadow(color: rim, radius: blur)
+        .frame(width: size.width, height: size.height)
+        .background { Image(plate).resizable().saturation(isLit ? 1 : 0).colorMultiply(clay).shadow(color: .black.opacity(0.3), radius: 2, y: 2) }
     }
 }
 

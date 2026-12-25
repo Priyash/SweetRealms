@@ -295,16 +295,17 @@ struct CampaignMapView: View {
 
     private var header: some View {
         VStack(spacing: 7) {
-            HStack(spacing: 8) {
+            HStack(spacing: 5) {
                 AssetCloseButton(label: "Close world map", identifier: "campaign.map.close") { dismiss() }
                 Spacer(minLength: 0)
-                StoryCurrencyPill(icon: "CurrencyHeart", value: "\(game.lives)")
+                RealmCounter(art: "CurrencyHeart", count: game.lives)
                     .accessibilityLabel("\(game.lives) lives")
-                Button(action: onOpenShop) { StoryCurrencyPill(icon: "CurrencyCoin", value: "\(game.coins)", showsPlus: true) }
+                Button(action: onOpenShop) { RealmCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
                     .buttonStyle(StoryPressStyle())
                     .accessibilityLabel("\(game.coins) coins. Open shop")
-                StoryCurrencyPill(icon: "NodeStar", value: "\(journeyStars)/90")
-                    .accessibilityLabel("\(journeyStars) of 90 stars")
+                Button(action: onOpenShop) { RealmCounter(art: "CurrencyDiamond", count: game.diamonds, showsPlus: true) }
+                    .buttonStyle(StoryPressStyle())
+                    .accessibilityLabel("\(game.diamonds) diamonds. Open shop")
             }
             HStack(alignment: .top) {
                 Text("THE REALM ATLAS")
@@ -315,6 +316,8 @@ struct CampaignMapView: View {
                     .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
                     .accessibilityIdentifier("campaign.map.title")
                 Spacer()
+                RealmCounter(art: "HomeStar", count: journeyStars, note: "of 90").padding(.top, -4)
+                    .accessibilityLabel("\(journeyStars) of 90 stars")
                 if game.canClaimDailyReward {
                     Button { game.claimDailyReward() } label: {
                         VStack(spacing: -3) {

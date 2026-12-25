@@ -224,14 +224,17 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 8))
         XCTAssertTrue(play.isHittable)
         for id in ["home.companion", "home.powerUps", "home.quests", "home.shop", "home.collection", "home.map", "home.profile", "home.settings",
-                   "home.lives", "currency.coins", "home.events", "home.inbox", "home.daily"] {
+                   "home.lives", "currency.coins", "currency.diamonds", "home.events", "home.inbox", "home.daily"] {
             assertReachable(app.buttons[id], id, in: app)
         }
         attachVisualPreview(of: app, named: "08-home")
         app.buttons["home.events"].tap()
         XCTAssertTrue(app.buttons["events.close"].waitForExistence(timeout: 5))
         for event in ["blossom", "crystals", "treasure"] {
-            XCTAssertTrue(app.descendants(matching: .any)["events.\(event)"].exists)
+            let plate = app.descendants(matching: .any)["events.\(event)"]
+            XCTAssertTrue(plate.exists)
+            let prize = app.buttons["events.\(event).claim"]
+            if prize.exists { XCTAssertTrue(plate.frame.insetBy(dx: -1, dy: -1).contains(prize.frame), "The prize and its button stay inside the plate.") }
         }
         attachVisualPreview(of: app, named: "10-events")
         app.buttons["events.close"].tap()

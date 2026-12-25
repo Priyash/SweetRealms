@@ -46,6 +46,10 @@ struct HomeScreen: View {
                         .rotationEffect(.degrees(arrived || reduceMotion ? 0 : -8))
                         .padding(.top, compact ? 0 : 8)
                         .accessibilityLabel("Sweet Realms")
+                    RealmCounter(art: "HomeStar", count: game.totalCampaignStars, note: "of \(GameSession.campaignStars)")
+                        .padding(.top, compact ? -12 : -6)
+                        .accessibilityLabel("\(game.totalCampaignStars) of \(GameSession.campaignStars) stars")
+                        .accessibilityIdentifier("home.stars")
                     Spacer(minLength: 0)
                     HStack(alignment: .bottom, spacing: 0) {
                         VStack(spacing: compact ? 6 : 14) {
@@ -100,29 +104,42 @@ struct HomeScreen: View {
         }
     }
 
-    /// Lives with the time to the next one, coins, stars and settings.
+    /// Lives with the time to the next one, coins, diamonds and settings, in the counters of the shop.
     private var counts: some View {
-        HStack(spacing: 4) {
+        ViewThatFits(in: .horizontal) {
+            countRow(roomy: true)
+            countRow(roomy: false)
+        }
+    }
+
+    private func countRow(roomy: Bool) -> some View {
+        HStack(spacing: 3) {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                Button(action: onLives) {
-                    HomeCounter(art: game.hasEndlessLives ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: game.hasEndlessLives ? game.endlessSeconds.countdown : game.lives >= game.maxLives ? "Full" : clock(game.nextLifeSeconds), showsCount: !game.hasEndlessLives)
-                }
-                .buttonStyle(StoryPressStyle())
-                .accessibilityLabel(game.hasEndlessLives ? "Endless lives for \((game.endlessSeconds + 59) / 60) minutes" : game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
-                .accessibilityIdentifier("home.lives")
+                Button(action: onLives) { livesCounter }
+                    .buttonStyle(StoryPressStyle())
+                    .accessibilityLabel(game.hasEndlessLives ? "Endless lives for \((game.endlessSeconds + 59) / 60) minutes" : game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
+                    .accessibilityIdentifier("home.lives")
             }
             Spacer(minLength: 0)
-            Button(action: onShop) { HomeCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
+            Button(action: onShop) { RealmCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel("Coins, \(game.coins)")
                 .accessibilityIdentifier("currency.coins")
             Spacer(minLength: 0)
-            HomeCounter(art: "HomeStar", count: game.totalStars).accessibilityLabel("\(game.totalStars) stars").accessibilityIdentifier("home.stars")
+            Button(action: onShop) { RealmCounter(art: "CurrencyDiamond", count: game.diamonds, showsPlus: roomy) }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel("Diamonds, \(game.diamonds)")
+                .accessibilityIdentifier("currency.diamonds")
             Button(action: onSettings) { Image("ButtonGear").resizable().scaledToFit().frame(width: 42, height: 42).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel("Settings")
                 .accessibilityIdentifier("home.settings")
         }
+    }
+
+    private var livesCounter: some View {
+        let endless = game.hasEndlessLives, full = game.lives >= game.maxLives
+        return RealmCounter(art: endless ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: endless ? game.endlessSeconds.countdown : full ? "Full" : clock(game.nextLifeSeconds), showsCount: !endless)
     }
 
     private func clock(_ seconds: Int) -> String { "\(seconds / 60):" + (seconds % 60 < 10 ? "0" : "") + "\(seconds % 60)" }
@@ -171,97 +188,16 @@ struct HomeScreen: View {
 extension Int {
     /// 124,350 in full; from a million on, 1.2M.
     var brief: String { self < 1_000_000 ? formatted() : "\(self / 1_000_000).\(self / 100_000 % 10)M" }
+    /// For narrow counters: 9,850 in full, then 12.4K, 124K and 1.2M. Always rounded down.
+    var short: String {
+        if self < 10_000 { return formatted() }
+        if self < 100_000 { return "\(self / 1_000).\(self / 100 % 10)K" }
+        return self < 1_000_000 ? "\(self / 1_000)K" : brief
+    }
     /// 2:59:07 or 18:42.
     var countdown: String {
         func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
         return self >= 3_600 ? "\(self / 3_600):\(two(self / 60 % 60)):\(two(self % 60))" : "\(self / 60):\(two(self % 60))"
-    }
-}
-
-/// A counter on Home: a gold-set jewel resting on an enamel plate. It hops when its number changes,
-/// and light runs over the jewel now and then.
-private struct HomeCounter: View {
-    let art: String
-    let count: Int
-    /// Said more quietly beside the number: the wait for the next life.
-    var note: String?
-    var showsPlus = false
-    var showsCount = true
-
-    @AppStorage(PowerSaving.key) private var savesPower = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hops = false
-    @State private var gleams = false
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-            if showsCount { Text(count.brief)
-                .font(.system(size: 15, weight: .black, design: .rounded).monospacedDigit())
-                .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.93, blue: 0.74)], startPoint: .top, endPoint: .bottom))
-                .contentTransition(.numericText(countsDown: false))
-                .animation(.easeOut(duration: 0.3), value: count) }
-            if let note {
-                Text(note)
-                    .font(.system(size: 12, weight: .heavy, design: .rounded).monospacedDigit())
-                    .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.62))
-            }
-        }
-        .lineLimit(1)
-        .fixedSize()
-        .shadow(color: .black.opacity(0.55), radius: 1, y: 1)
-        .padding(.leading, 33)
-        .padding(.trailing, showsPlus ? 29 : 12)
-        .frame(height: 31)
-        .background { plate }
-        .overlay(alignment: .trailing) {
-            if showsPlus { Image("ButtonPlus").resizable().scaledToFit().frame(width: 24, height: 24).padding(.trailing, 3.5) }
-        }
-        .overlay(alignment: .leading) { jewel.offset(x: -11) }
-        .padding(.leading, 11)
-        .frame(height: 44)
-        .accessibilityElement(children: .ignore)
-        .onChange(of: count) { _, _ in
-            guard !reduceMotion else { return }
-            withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { hops = true }
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.45).delay(0.16)) { hops = false }
-        }
-        .onAppear {
-            guard !reduceMotion, !savesPower, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
-            withAnimation(.easeInOut(duration: 0.9).delay(3.6).repeatForever(autoreverses: false)) { gleams = true }
-        }
-    }
-
-    private var jewel: some View {
-        Image(art).resizable().scaledToFit().frame(width: 42, height: 42)
-            .overlay {
-                LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 15, height: 66)
-                    .rotationEffect(.degrees(24))
-                    .offset(x: gleams ? 40 : -40)
-                    .frame(width: 42, height: 42)
-                    .mask { Image(art).resizable().scaledToFit() }
-                    .allowsHitTesting(false)
-            }
-            .scaleEffect(hops ? 1.24 : 1)
-            .shadow(color: .black.opacity(0.42), radius: 3, y: 2)
-    }
-
-    /// Two rims of gold around plum enamel with a lit upper half, like the name plates below.
-    private var plate: some View {
-        Capsule()
-            .fill(LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.52), Color(red: 0.90, green: 0.56, blue: 0.14), Color(red: 0.62, green: 0.30, blue: 0.06)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay {
-                Capsule().inset(by: 2)
-                    .fill(LinearGradient(colors: [Color(red: 0.42, green: 0.15, blue: 0.56), Color(red: 0.24, green: 0.07, blue: 0.38), Color(red: 0.15, green: 0.03, blue: 0.25)],
-                                         startPoint: .top, endPoint: .bottom))
-                Capsule().inset(by: 3.2)
-                    .stroke(Color(red: 1, green: 0.74, blue: 0.30).opacity(0.55), lineWidth: 0.8)
-                Capsule()
-                    .fill(LinearGradient(colors: [.white.opacity(0.34), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom))
-                    .frame(height: 10).padding(.horizontal, 9).offset(y: -6.5)
-            }
-            .shadow(color: .black.opacity(0.45), radius: 4, y: 3)
     }
 }
 

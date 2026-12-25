@@ -14,11 +14,11 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Gems](Gems) | 6 |
 | [HomeMenu](HomeMenu) | 4 |
 | [Menu](Menu) | 30 |
-| [Pages](Pages) | 3 |
+| [Pages](Pages) | 8 |
 | [Play](Play) | 16 |
 | [PowerUps](PowerUps) | 14 |
 | [Shop](Shop) | 21 |
-| [Specials](Specials) | 4 |
+| [Specials](Specials) | 3 |
 | [Storybook](Storybook) | 26 |
 | [StorybookKit](StorybookKit) | 7 |
 | [Treasure](Treasure) | 140 |

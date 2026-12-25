@@ -84,14 +84,24 @@ struct RealmEventsPage: View {
                 .padding(.horizontal, 18 * unit).frame(height: 50 * unit)
                 .background(Capsule().fill(Color(red: 0.16, green: 0.04, blue: 0.34).opacity(0.92)).overlay(Capsule().stroke(StoryPalette.gold.opacity(0.75), lineWidth: 1)))
             }
-            .frame(width: 372 * unit, alignment: .leading)
-            .position(x: 452 * unit, y: 142 * unit)
-            prize(event, row: row, unit: unit).frame(width: 180 * unit).position(x: 742 * unit, y: 142 * unit)
+            .frame(width: 360 * unit, alignment: .leading)
+            .position(x: 446 * unit, y: 142 * unit)
+            prize(event, row: row, unit: unit).position(x: 720 * unit, y: 142 * unit)
         }
         .frame(width: 846 * unit, height: 284 * unit)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(event.kind.title). \(event.detail) \(event.progress) of \(event.target). \(event.timeLeft(at: date)) left.")
         .accessibilityIdentifier("events.\(event.id)")
+    }
+
+    /// The gift with the booster it holds. A finished event needs room for its button, so its gift is smaller.
+    private func gift(_ event: RealmEvent, unit: CGFloat) -> some View {
+        let side: CGFloat = (event.isComplete ? 100 : 146) * unit, prize: CGFloat = (event.isComplete ? 56 : 78) * unit
+        return ZStack(alignment: .bottomTrailing) {
+            Image("ShopTabGift").resizable().scaledToFit().frame(width: side, height: side).shadow(color: .black.opacity(0.4), radius: 9 * unit, y: 7 * unit)
+                .rotationEffect(.degrees(event.isComplete ? (beckons ? 6 : -6) : 0), anchor: .bottom)
+            Image(event.kind.prize.artName).resizable().scaledToFit().frame(width: prize, height: prize).shadow(color: .black.opacity(0.4), radius: 4 * unit, y: 3 * unit).offset(x: 14 * unit, y: 6 * unit)
+        }
     }
 
     private func collect(_ event: RealmEvent, row: Int) {
@@ -108,21 +118,19 @@ struct RealmEventsPage: View {
             }
         } else {
             Button { collect(event, row: row) } label: {
-                VStack(spacing: 2 * unit) {
-                    ZStack(alignment: .bottomTrailing) {
-                        Image("ShopTabGift").resizable().scaledToFit().frame(width: 138 * unit, height: 132 * unit).shadow(color: .black.opacity(0.4), radius: 9 * unit, y: 7 * unit)
-                            .rotationEffect(.degrees(event.isComplete ? (beckons ? 7 : -7) : 0), anchor: .bottom).scaleEffect(event.isComplete && beckons ? 1.08 : 1)
-                        Image(event.kind.prize.artName).resizable().scaledToFit().frame(width: 74 * unit, height: 74 * unit).shadow(color: .black.opacity(0.4), radius: 4 * unit, y: 3 * unit).offset(x: 14 * unit, y: 8 * unit)
-                    }
+                VStack(spacing: 3 * unit) {
+                    gift(event, unit: unit)
                     HStack(spacing: 4 * unit) {
-                        Image("CurrencyCoin").resizable().scaledToFit().frame(width: 44 * unit, height: 44 * unit)
+                        Image("CurrencyCoin").resizable().scaledToFit().frame(width: 42 * unit, height: 42 * unit)
                         Text(event.kind.rewardCoins.formatted()).storyLettering(38 * unit, color: Color(red: 1, green: 0.92, blue: 0.62), rim: event.kind.plate.rim)
                     }
+                    .frame(height: 44 * unit)
                     if event.isComplete {
-                        Text("Collect").storyLettering(37 * unit, rim: Color(red: 0.10, green: 0.34, blue: 0.05))
-                            .frame(width: 176 * unit, height: 70 * unit).background { PaintedPill(art: "MenuPillGreen") }
+                        Text("Collect").storyLettering(38 * unit, rim: Color(red: 0.10, green: 0.34, blue: 0.05))
+                            .frame(width: 180 * unit, height: 66 * unit).background { Image("ShopPill").resizable().shadow(color: .black.opacity(0.35), radius: 3, y: 2) }
                     }
                 }
+                .frame(width: 190 * unit, height: 262 * unit)
                 .contentShape(Rectangle())
             }
             .buttonStyle(StoryPressStyle())
@@ -177,10 +185,10 @@ struct RealmInboxPage: View {
                 ScrollView(.vertical) {
                     VStack(spacing: 10) {
                         if game.canClaimDailyReward {
-                            row("NavRewards", "Daily Treasure, day \(game.dailyTreasureDay) of 7", coins: game.dailyRewardCoins, id: "daily") { game.claimDailyReward() }
+                            row("NavRewards", "Daily Treasure, day \(game.dailyTreasureDay) of 7", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
                         }
                         if game.starChestsWaiting > 0 {
-                            row("ShopTabGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, id: "stars") { game.openStarChest() }
+                            row("ShopTabGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, id: "stars") { game.openStarChest() }
                         }
                         ForEach(game.dailyChallenges.filter { $0.isComplete && !$0.claimed }) { challenge in
                             row("NavQuests", "Quest finished", coins: challenge.rewardCoins, id: "quest") { game.claimChallenge(challenge.id) }
@@ -209,14 +217,18 @@ struct RealmInboxPage: View {
         .onAppear { game.refreshDailyChallenges(); game.refreshEvents() }
     }
 
-    private func row(_ art: String, _ title: String, coins: Int, id: String, claim: @escaping () -> Void) -> some View {
+    private func row(_ art: String, _ title: String, coins: Int, diamonds: Int = 0, id: String, claim: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
             Image(art).resizable().scaledToFit().frame(width: 54, height: 54)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).pageLabel(18).minimumScaleFactor(0.7)
                 HStack(spacing: 3) {
                     Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18)
-                    Text("+\(coins.formatted())").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(StoryPalette.ink)
+                    Text("+\(coins.formatted())").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
+                    if diamonds > 0 {
+                        Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 20, height: 20).padding(.leading, 5)
+                        Text("+\(diamonds)").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
+                    }
                 }
             }
             Spacer(minLength: 0)
@@ -224,7 +236,7 @@ struct RealmInboxPage: View {
                 Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 92, height: 44).background { PaintedPill(art: "MenuPillGreen") }
             }
             .buttonStyle(StoryPressStyle())
-            .accessibilityLabel("Collect \(coins) coins for \(title)")
+            .accessibilityLabel("Collect \(coins) coins\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")
             .accessibilityIdentifier("inbox.claim.\(id)")
         }
         .padding(10)

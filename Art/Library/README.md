@@ -18,7 +18,7 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [PowerUps](PowerUps) | 14 |
 | [Shop](Shop) | 10 |
 | [Specials](Specials) | 4 |
-| [Storybook](Storybook) | 23 |
+| [Storybook](Storybook) | 26 |
 | [StorybookKit](StorybookKit) | 7 |
 | [Treasure](Treasure) | 140 |
 | [UI](UI) | 3 |

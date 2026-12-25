@@ -101,22 +101,22 @@ struct HomeScreen: View {
 
     /// Lives with the time to the next one, coins, stars and settings.
     private var counts: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 Button(action: onLives) {
-                    StoryCurrencyPill(icon: "CurrencyHeart", value: game.lives >= game.maxLives ? "\(game.lives)  Full" : "\(game.lives)  \(clock(game.nextLifeSeconds))")
+                    HomeCounter(art: "HomeHeart", count: game.lives, note: game.lives >= game.maxLives ? "Full" : clock(game.nextLifeSeconds))
                 }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel(game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
                 .accessibilityIdentifier("home.lives")
             }
             Spacer(minLength: 0)
-            Button(action: onShop) { StoryCurrencyPill(icon: "CurrencyCoin", value: "\(game.coins)", showsPlus: true) }
+            Button(action: onShop) { HomeCounter(art: "HomeCoin", count: game.coins, showsPlus: true) }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel("Coins, \(game.coins)")
                 .accessibilityIdentifier("currency.coins")
             Spacer(minLength: 0)
-            StoryCurrencyPill(icon: "NodeStar", value: "\(game.totalStars)").accessibilityLabel("\(game.totalStars) stars").accessibilityIdentifier("home.stars")
+            HomeCounter(art: "HomeStar", count: game.totalStars).accessibilityLabel("\(game.totalStars) stars").accessibilityIdentifier("home.stars")
             Button(action: onSettings) { Image("ButtonGear").resizable().scaledToFit().frame(width: 42, height: 42).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel("Settings")
@@ -164,6 +164,92 @@ struct HomeScreen: View {
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel((label ?? title) + (badge > 0 && label == nil ? ", \(badge) waiting" : ""))
         .accessibilityIdentifier(id)
+    }
+}
+
+/// A counter on Home: a gold-set jewel resting on an enamel plate. It hops when its number changes,
+/// and light runs over the jewel now and then.
+private struct HomeCounter: View {
+    let art: String
+    let count: Int
+    /// Said more quietly beside the number: the wait for the next life.
+    var note: String?
+    var showsPlus = false
+
+    @AppStorage(PowerSaving.key) private var savesPower = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hops = false
+    @State private var gleams = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text("\(count)")
+                .font(.system(size: 15, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.93, blue: 0.74)], startPoint: .top, endPoint: .bottom))
+                .contentTransition(.numericText(countsDown: false))
+                .animation(.easeOut(duration: 0.3), value: count)
+            if let note {
+                Text(note)
+                    .font(.system(size: 12, weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.62))
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .shadow(color: .black.opacity(0.55), radius: 1, y: 1)
+        .padding(.leading, 33)
+        .padding(.trailing, showsPlus ? 29 : 12)
+        .frame(height: 31)
+        .background { plate }
+        .overlay(alignment: .trailing) {
+            if showsPlus { Image("ButtonPlus").resizable().scaledToFit().frame(width: 24, height: 24).padding(.trailing, 3.5) }
+        }
+        .overlay(alignment: .leading) { jewel.offset(x: -11) }
+        .padding(.leading, 11)
+        .frame(height: 44)
+        .accessibilityElement(children: .ignore)
+        .onChange(of: count) { _, _ in
+            guard !reduceMotion else { return }
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { hops = true }
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.45).delay(0.16)) { hops = false }
+        }
+        .onAppear {
+            guard !reduceMotion, !savesPower, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+            withAnimation(.easeInOut(duration: 0.9).delay(3.6).repeatForever(autoreverses: false)) { gleams = true }
+        }
+    }
+
+    private var jewel: some View {
+        Image(art).resizable().scaledToFit().frame(width: 42, height: 42)
+            .overlay {
+                LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 15, height: 66)
+                    .rotationEffect(.degrees(24))
+                    .offset(x: gleams ? 40 : -40)
+                    .frame(width: 42, height: 42)
+                    .mask { Image(art).resizable().scaledToFit() }
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(hops ? 1.24 : 1)
+            .shadow(color: .black.opacity(0.42), radius: 3, y: 2)
+    }
+
+    /// Two rims of gold around plum enamel with a lit upper half, like the name plates below.
+    private var plate: some View {
+        Capsule()
+            .fill(LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.52), Color(red: 0.90, green: 0.56, blue: 0.14), Color(red: 0.62, green: 0.30, blue: 0.06)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay {
+                Capsule().inset(by: 2)
+                    .fill(LinearGradient(colors: [Color(red: 0.42, green: 0.15, blue: 0.56), Color(red: 0.24, green: 0.07, blue: 0.38), Color(red: 0.15, green: 0.03, blue: 0.25)],
+                                         startPoint: .top, endPoint: .bottom))
+                Capsule().inset(by: 3.2)
+                    .stroke(Color(red: 1, green: 0.74, blue: 0.30).opacity(0.55), lineWidth: 0.8)
+                Capsule()
+                    .fill(LinearGradient(colors: [.white.opacity(0.34), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+                    .frame(height: 10).padding(.horizontal, 9).offset(y: -6.5)
+            }
+            .shadow(color: .black.opacity(0.45), radius: 4, y: 3)
     }
 }
 

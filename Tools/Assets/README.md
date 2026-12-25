@@ -12,3 +12,7 @@ Render at any size, for example 4K: `SIZE=4096 python blender_kit/board.py OUT` 
 The `realm_plates` scripts are a record of the process. They use absolute working paths and need editing to run elsewhere.
 
 Upscaled paintings are not 4K masters. The upscaler sharpens edges but cannot add detail that was never painted.
+
+## Home counters
+
+`blender_kit/counters.py` models the ruby heart, minted coin and golden star shown on Home (`SPP=40 python counters.py OUT 1024`); `blender_kit/install_counters.py` puts them on one square size in the catalog and keeps the full renders in `Art/Masters/HomeCounters`. They are original models; no picture is sampled. Every other screen keeps its own icons.

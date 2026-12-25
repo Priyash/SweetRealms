@@ -69,8 +69,9 @@ struct HomeScreen: View {
                         }
                     }
                     playButtons(width: width, compact: compact)
-                    RealmDock(prefix: "home", questsReady: game.claimableChallengeCount, onShop: onShop, onPowerUps: onPowers, onMap: onAtlas, onQuests: onQuests, onCollection: onCollection)
-                        .padding(.top, compact ? 4 : 14)
+                    HomeDock(questsReady: game.claimableChallengeCount, onShop: onShop, onPowerUps: onPowers, onMap: onAtlas, onQuests: onQuests, onCollection: onCollection)
+                        .padding(.horizontal, -5)
+                        .padding(.top, compact ? 4 : 12)
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 12)
@@ -104,14 +105,14 @@ struct HomeScreen: View {
         HStack(spacing: 4) {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 Button(action: onLives) {
-                    HomeCounter(art: "HomeHeart", count: game.lives, note: game.lives >= game.maxLives ? "Full" : clock(game.nextLifeSeconds))
+                    HomeCounter(art: "CurrencyHeart", count: game.lives, note: game.lives >= game.maxLives ? "Full" : clock(game.nextLifeSeconds))
                 }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel(game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
                 .accessibilityIdentifier("home.lives")
             }
             Spacer(minLength: 0)
-            Button(action: onShop) { HomeCounter(art: "HomeCoin", count: game.coins, showsPlus: true) }
+            Button(action: onShop) { HomeCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel("Coins, \(game.coins)")
                 .accessibilityIdentifier("currency.coins")

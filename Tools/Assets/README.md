@@ -13,6 +13,12 @@ The `realm_plates` scripts are a record of the process. They use absolute workin
 
 Upscaled paintings are not 4K masters. The upscaler sharpens edges but cannot add detail that was never painted.
 
-## Home counters
+## Home counters, bottom menu and shop
 
-`blender_kit/counters.py` models the ruby heart, minted coin and golden star shown on Home (`SPP=40 python counters.py OUT 1024`); `blender_kit/install_counters.py` puts them on one square size in the catalog and keeps the full renders in `Art/Masters/HomeCounters`. They are original models; no picture is sampled. Every other screen keeps its own icons.
+| Script | Makes |
+|---|---|
+| `blender_kit/counters.py`, then `install_counters.py` | Ruby heart, minted coin and golden star. The heart and coin are the same picture everywhere in the game (`CurrencyHeart`, `CurrencyCoin`) |
+| `blender_kit/home_dock.py`, then `install_dock.py` | Mahogany bar, map crest and name plates of the menu on Home. The icons on it are the owner's painted set (`NavShop`, `NavPowerUps`, `NavMap`, `NavQuests`, `NavCollection`) |
+| `blender_kit/shop_set.py`, `shop_front.py`, then `shop_paint.py` | Treasures, stall, sign, offer card and grove of the shop, modelled on the owner's shop picture |
+
+All of these are original models; no picture is sampled. Full renders are kept in `Art/Masters`.

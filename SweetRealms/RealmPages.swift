@@ -183,7 +183,7 @@ struct CollectionPage: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            ParchmentPage(title: family?.title ?? "Collections", emblem: "PageBook", closeLabel: "Close collection", closeIdentifier: "collection.close", stage: stage, onClose: onClose) { grid in
+            ParchmentPage(title: family?.title ?? "Collections", emblem: "NavCollection", closeLabel: "Close collection", closeIdentifier: "collection.close", stage: stage, onClose: onClose) { grid in
                 if let family { pieces(of: family, grid: grid) } else { families(grid) }
             }
             .id(family)

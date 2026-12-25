@@ -401,8 +401,8 @@ struct ProfilePanel: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(game.totalCampaignStars) of \(GameSession.campaignStars) stars")
-                SettingsFactRow(title: "Levels restored", value: "\(game.completedCampaignLevels) of \(GameSession.campaignLength)", icon: "NavMap")
-                SettingsFactRow(title: "Star chest", value: "\(StarChest.every - StarChest.missing(stars: game.totalStars))/\(StarChest.every)", icon: "PageGift",
+                SettingsFactRow(title: "Levels restored", value: "\(game.completedCampaignLevels) of \(GameSession.campaignLength)", icon: "NavCastle")
+                SettingsFactRow(title: "Star chest", value: "\(StarChest.every - StarChest.missing(stars: game.totalStars))/\(StarChest.every)", icon: "ShopTabGift",
                                 detail: "Every \(StarChest.every) stars fill a chest with coins and boosters.")
                 SettingsFactRow(title: "Wins in a row", value: "\(game.winStreak)", icon: "RocketVertical",
                                 detail: "Three, six and nine in a row leave gifts on your next board.")

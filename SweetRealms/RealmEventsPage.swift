@@ -230,7 +230,8 @@ struct RealmInboxPage: View {
                         Text("+\(diamonds)").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
                     }
                 }
-                .fixedSize()
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
             }
             Spacer(minLength: 0)
             Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { claim() } } label: {

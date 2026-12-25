@@ -51,6 +51,7 @@ struct RealmMenu: View {
                 Image(art).resizable().scaledToFit().frame(width: side, height: side)
                     .shadow(color: .black.opacity(0.5), radius: 9 * unit, y: 8 * unit)
                     .overlay(alignment: .topTrailing) { if badge { alert(unit) } }
+                    .modifier(Bob(lift: 7 * unit, tilt: 2, pace: 1.5 + Double(x) / 2_118, isOn: prefix == "home" && !CalmPreference.isCalm(reduceMotion: reduceMotion, saving: savesPower)))
                     .offset(y: -52 * unit)
                 Image("MenuPlate").resizable().frame(width: 316 * unit, height: 116 * unit).shadow(color: .black.opacity(0.4), radius: 6 * unit, y: 5 * unit).offset(y: 88 * unit)
                 word(title, size: 58, color: isOn ? Color(red: 1, green: 0.88, blue: 0.50) : .white, unit).frame(width: 264 * unit).offset(y: 86 * unit)

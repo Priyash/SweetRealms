@@ -2,57 +2,88 @@ import GameCore
 import SpriteKit
 import SwiftUI
 
-/// The one result panel: a gold frame with bushes and crystals, a ribbon, a plate and a tray. Winning and losing fill
-/// it with their own fox, words and buttons. Light gathers in the bushes and obeys `MoteField`.
-struct ResultPanel<Top: View, Fox: View, Plate: View, Tray: View, Buttons: View, Below: View>: View {
+/// The one result panel: a gold frame with bushes and crystals and a ribbon. Winning and losing fill it with their own
+/// fox, words and buttons. Light gathers in the bushes and obeys `MoteField`.
+struct ResultPanel<Behind: View, Content: View, Below: View>: View {
+    /// The owner's three frames: a score plate and tray, a plain tray, and one open to the ground.
+    enum Frame: String { case plate = "ResultFrame", tray = "ResultFrameTray", open = "ResultFrameOpen" }
+
+    let frame: Frame
     let title: String
-    let spoken: String
+    var spoken: String?
     let isOpen: Bool
     let isCalm: Bool
     let stage: PageStageScene
-    @ViewBuilder let top: (PanelGrid) -> Top
-    @ViewBuilder let fox: (PanelGrid) -> Fox
-    @ViewBuilder let plate: (CGFloat) -> Plate
-    @ViewBuilder let tray: (CGFloat) -> Tray
-    @ViewBuilder let buttons: (PanelGrid) -> Buttons
     /// What stands under the panel, and the room it needs, in page units.
-    let belowRoom: CGFloat
+    var belowRoom: CGFloat = 20
+    /// Ornaments and the fox: over the wall, under the ribbon.
+    @ViewBuilder let behind: (PanelGrid) -> Behind
+    @ViewBuilder let content: (PanelGrid) -> Content
     @ViewBuilder let below: (CGFloat) -> Below
 
-    @EnvironmentObject private var game: GameSession
     @AppStorage(PowerSaving.key) private var saving = false
 
     var body: some View {
         GeometryReader { geometry in
-            let frame = GardenFrame(size: geometry.size, top: 0, bottom: 0), unit = frame.unit
-            let grid = PanelGrid(.result, in: frame, top: 48, foot: geometry.size.height - (belowRoom + 8) * unit)
+            let page = GardenFrame(size: geometry.size, top: 0, bottom: 0), unit = page.unit
+            let grid = PanelGrid(.result, in: page, top: 48, foot: geometry.size.height - (belowRoom + 8) * unit)
             ZStack(alignment: .topLeading) {
-                Image(PanelSkin.result.art).resizable().frame(width: grid.size.width, height: grid.size.height)
-                    .shadow(color: .black.opacity(0.5), radius: 16, y: 9).position(x: frame.middle, y: grid.origin.y + grid.size.height / 2).accessibilityHidden(true)
-                fox(grid)
-                plate(grid.unit).position(grid.point(214, 335))
-                tray(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(238, 409))
+                Image(frame.rawValue).resizable().frame(width: grid.size.width, height: grid.size.height)
+                    .shadow(color: .black.opacity(0.5), radius: 16, y: 9).position(x: page.middle, y: grid.origin.y + grid.size.height / 2).accessibilityHidden(true)
+                behind(grid)
+                if frame == .open {
+                    Image("ResultPlants").resizable().frame(width: 470 * grid.unit, height: 213.75 * grid.unit).position(grid.point(235, 433.9)).accessibilityHidden(true)
+                }
                 Image("ResultRibbon").resizable().frame(width: 386 * grid.unit, height: 116 * grid.unit).shadow(color: .black.opacity(0.35), radius: 5, y: 4)
                     .scaleEffect(x: isOpen || isCalm ? 1 : 0.15).position(grid.point(239, 164)).accessibilityHidden(true)
                 ArcLettering(text: title, size: 40 * grid.unit, rise: 17 * grid.unit, isShown: isOpen, isCalm: isCalm)
-                    .accessibilityLabel(spoken).accessibilityAddTraits([.isHeader, .isStaticText]).position(grid.point(239, 142))
-                top(grid)
-                buttons(grid)
-                below(unit).position(x: frame.middle, y: min(geometry.size.height - belowRoom * unit / 2, grid.origin.y + grid.size.height + (belowRoom / 2 + 10) * unit))
+                    .accessibilityLabel(spoken ?? title).accessibilityAddTraits([.isHeader, .isStaticText]).position(grid.point(239, 142))
+                content(grid)
+                below(unit).position(x: page.middle, y: min(geometry.size.height - belowRoom * unit / 2, grid.origin.y + grid.size.height + (belowRoom / 2 + 10) * unit))
                 SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                     .frame(width: geometry.size.width, height: geometry.size.height).allowsHitTesting(false).accessibilityHidden(true)
             }
-            .onAppear { fit(frame, grid) }
-            .onChange(of: geometry.size) { _, _ in fit(frame, grid) }
+            .onAppear { fit(page, grid) }
+            .onChange(of: geometry.size) { _, _ in fit(page, grid) }
         }
     }
 
-    private func fit(_ frame: GardenFrame, _ grid: PanelGrid) {
+    private func fit(_ page: GardenFrame, _ grid: PanelGrid) {
         stage.scaleMode = .resizeFill
         stage.isCalm = isCalm
         stage.bushes = PanelSkin.result.flowers.map { MoteField.Bed(middle: $0.0, reach: $0.1) }
         stage.glints = PanelSkin.result.glints
-        stage.fit(frame.size, unit: grid.unit, width: PanelSkin.result.size.width, height: (frame.size.height - grid.origin.y) / grid.unit, shelf: 540, origin: grid.origin)
+        stage.fit(page.size, unit: grid.unit, width: PanelSkin.result.size.width, height: (page.size.height - grid.origin.y) / grid.unit, shelf: 540, origin: grid.origin)
+    }
+}
+
+/// Golden light turning on the wall behind the fox.
+private struct ResultRays: View {
+    let grid: PanelGrid
+    let middle: CGPoint
+    let side: CGFloat
+    /// How far down the wall is open.
+    let foot: CGFloat
+    let isCalm: Bool
+    @State private var turns = false
+
+    var body: some View {
+        let top: CGFloat = 120, height: CGFloat = foot - top, unit = grid.unit
+        ZStack {
+            RadialGradient(colors: [Color(red: 1, green: 0.86, blue: 0.44).opacity(0.75), Color(red: 1, green: 0.62, blue: 0.70).opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: side * 0.42 * unit)
+                .frame(width: side * unit, height: side * unit)
+            Image("FXRays").resizable().frame(width: side * unit, height: side * unit).colorMultiply(Color(red: 1, green: 0.80, blue: 0.36)).blendMode(.plusLighter).opacity(0.85)
+                .rotationEffect(.degrees(turns ? 360 : 0))
+        }
+        .position(x: (middle.x - 60) * unit, y: (middle.y - top) * unit)
+        .frame(width: 358 * unit, height: height * unit)
+        .clipped()
+        .position(grid.point(239, top + height / 2))
+        .allowsHitTesting(false).accessibilityHidden(true)
+        .onAppear {
+            guard !isCalm else { return }
+            withAnimation(.linear(duration: 48).repeatForever(autoreverses: false)) { turns = true }
+        }
     }
 }
 
@@ -112,11 +143,11 @@ struct VictoryPage: View {
 
     private var isCalm: Bool { reduceMotion || ProcessInfo.processInfo.arguments.contains("--uitesting") }
     private var realm: AtlasRealm { .containing(level: game.level) }
-    /// One, two or three stars: thinking, laughing, cheering.
+    /// Three, two or one star: laughing with a raised fist, thumbs up, and dreaming of more.
     private var fox: (art: String, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
         switch game.lastVictoryStars {
-        case 3: return ("ResultFoxCheer", 238, 238, 250, 184)
-        case 2: return ("ResultFoxThree", 226, 232, 204, 158)
+        case 3: return ("ResultFoxThree", 226, 230, 210, 163)
+        case 2: return ("ResultFoxTwo", 214, 229, 236, 161)
         default: return ("ResultFoxOne", 222, 239, 202, 145)
         }
     }
@@ -124,7 +155,16 @@ struct VictoryPage: View {
     var body: some View {
         ZStack {
             backdrop
-            ResultPanel(title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, top: stars, fox: friend, plate: score, tray: rewards, buttons: buttons, belowRoom: 104, below: below)
+            ResultPanel(frame: .plate, title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, belowRoom: 104) { grid in
+                ResultRays(grid: grid, middle: CGPoint(x: 238, y: 262), side: 420, foot: 330, isCalm: isCalm)
+                friend(grid)
+                Image("ResultPlate").resizable().frame(width: 218 * grid.unit, height: 85.75 * grid.unit).position(grid.point(238.75, 332.1)).accessibilityHidden(true)
+            } content: { grid in
+                score(grid.unit).position(grid.point(214, 335))
+                rewards(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(238, 409))
+                stars(grid)
+                buttons(grid)
+            } below: { unit in below(unit) }
             VStack { counters.padding(.top, 2); Spacer(minLength: 0) }
         }
         .accessibilityElement(children: .contain)
@@ -175,8 +215,6 @@ struct VictoryPage: View {
             .rotationEffect(.degrees(sways ? 1.2 : -1.2), anchor: .bottom)
             .opacity(isUp || isCalm ? 1 : 0)
             .position(grid.point(pose.x, pose.y)).accessibilityHidden(true)
-            // Laughing or thinking he sits behind the plate; cheering he leaps over it.
-            .overlay { if game.lastVictoryStars < 3 { Image("ResultPlate").resizable().frame(width: 218 * unit, height: 85.75 * unit).position(grid.point(238.75, 332.1)).accessibilityHidden(true) } }
     }
 
     private func score(_ unit: CGFloat) -> some View {
@@ -276,8 +314,11 @@ struct VictoryPage: View {
     }
 }
 
-/// Out of Moves: what is still to go, five more moves for the shop's price, or the level again.
+/// Losing takes one to two panels: an offer of five more moves while the player can pay for it, then what was missed,
+/// or, when the level has beaten him more than once, what helps.
 struct DefeatPage: View {
+    enum Step { case moves, failed, again }
+
     @ObservedObject var game: GameSession
     let onContinue: () -> Void
     let onKeepPlaying: () -> Void
@@ -285,15 +326,17 @@ struct DefeatPage: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage = PageStageScene(size: CGSize(width: 393, height: 760))
+    @State private var declined = false
     @State private var isOpen = false
     @State private var sways = false
 
     private var isCalm: Bool { CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) }
+    private var step: Step { game.canContinue && !declined ? .moves : game.lossesHere > 1 ? .again : .failed }
 
     var body: some View {
         ZStack {
             StoryPalette.night.opacity(0.78).ignoresSafeArea()
-            ResultPanel(title: "Out of Moves!", spoken: "ONE MORE TRY", isOpen: isOpen, isCalm: isCalm, stage: stage, top: heart, fox: friend, plate: words, tray: goals, buttons: buttons, belowRoom: 100, below: keepPlaying)
+            panel.id(step).transition(isCalm ? .opacity : .asymmetric(insertion: .scale(scale: 0.86).combined(with: .opacity), removal: .opacity))
             VStack {
                 HStack(spacing: 14) {
                     RealmCounter(art: game.hasEndlessLives ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: game.hasEndlessLives ? game.endlessSeconds.countdown : game.lives >= game.maxLives ? "Full" : "left", showsCount: !game.hasEndlessLives, isInside: true).accessibilityLabel("\(game.lives) lives")
@@ -313,19 +356,55 @@ struct DefeatPage: View {
         }
     }
 
-    private func heart(_ grid: PanelGrid) -> some View {
-        Image("ResultHeart").resizable().frame(width: 128 * grid.unit, height: 90 * grid.unit).shadow(color: Color(red: 1, green: 0.20, blue: 0.40).opacity(sways ? 0.9 : 0.4), radius: sways ? 14 : 7)
-            .scaleEffect(sways ? 1.04 : 0.98).position(grid.point(238, 62)).accessibilityHidden(true)
+    @ViewBuilder private var panel: some View {
+        switch step {
+        case .moves: outOfMoves
+        case .failed: levelFailed
+        case .again: tryAgain
+        }
     }
 
-    private func friend(_ grid: PanelGrid) -> some View {
-        Image("ResultFoxSad").resizable().frame(width: 212 * grid.unit, height: 185 * grid.unit)
-            .rotationEffect(.degrees(sways ? 1 : -1), anchor: .bottom).position(grid.point(228, 231))
-            .accessibilityLabel("The fox believes in you")
+    // MARK: Out of Moves
+
+    private var outOfMoves: some View {
+        ResultPanel(frame: .open, title: "Out of Moves!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
+            ResultRays(grid: grid, middle: CGPoint(x: 312, y: 338), side: 460, foot: 512, isCalm: isCalm)
+            // The board's own jewels, in a garland over the ribbon.
+            ornament("Amethyst", 44, x: 146, y: 108, grid, lifts: true)
+            ornament("Citrine", 62, x: 238, y: 98, grid, lifts: false)
+            ornament("Ruby", 74, x: 196, y: 76, grid, lifts: false)
+            ornament("StarCrystal", 76, x: 280, y: 74, grid, lifts: true)
+            ornament("Emerald", 44, x: 332, y: 106, grid, lifts: false)
+            fox("ResultFoxCall", width: 262, height: 234, x: 128, y: 360, grid)
+        } content: { grid in
+            let unit = grid.unit, price = game.continuePrice
+            Text("Add \(GameSession.continueMoves) moves\nto keep playing!").font(StoryFont.price(23 * unit)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                .shadow(color: Color(red: 0.24, green: 0.02, blue: 0.36), radius: 1, y: 2 * unit).shadow(color: Color(red: 0.24, green: 0.02, blue: 0.36).opacity(0.8), radius: 5 * unit)
+                .frame(width: 190 * unit).position(grid.point(318, 243))
+            Image("ResultSeal").resizable().frame(width: 124 * unit, height: 118 * unit).shadow(color: Color(red: 0.6, green: 0, blue: 0.4).opacity(0.5), radius: 8, y: 5)
+                .scaleEffect(sways ? 1.06 : 0.97).rotationEffect(.degrees(sways ? 3 : -3)).position(grid.point(318, 343)).accessibilityHidden(true)
+            RealmButton(title: price.amount.formatted(), art: price.art, width: 284 * unit, identifier: "result.keepPlaying",
+                        label: "Keep playing with \(GameSession.continueMoves) more moves for \(price.amount) \(price.name)", action: onKeepPlaying)
+                .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.7 : 0.2), radius: sways ? 14 : 6).position(grid.point(239, 480))
+            close(grid) { withAnimation(isCalm ? nil : .spring(response: 0.42, dampingFraction: 0.72)) { declined = true } }
+        } below: { _ in EmptyView() }
     }
 
-    private func words(_ unit: CGFloat) -> some View {
-        Text(game.canPlay ? "Still to go" : "No lives left").font(StoryFont.price(23 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7).frame(width: 160 * unit).offset(x: 30 * unit, y: 10 * unit)
+    // MARK: Level Failed
+
+    private var levelFailed: some View {
+        ResultPanel(frame: .tray, title: "Level Failed!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
+            Image("ResultHeart").resizable().frame(width: 150 * grid.unit, height: 105 * grid.unit).shadow(color: Color(red: 1, green: 0.20, blue: 0.40).opacity(sways ? 0.9 : 0.4), radius: sways ? 14 : 7)
+                .scaleEffect(sways ? 1.04 : 0.98).position(grid.point(238, 68)).accessibilityHidden(true)
+            fox("ResultFoxSad", width: 212, height: 185, x: 230, y: 222, grid)
+        } content: { grid in
+            let unit = grid.unit
+            Text(game.canPlay ? "You couldn't reach\nthe level goals!" : "No lives left").font(StoryFont.price(22 * unit)).foregroundStyle(resultInk).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                .frame(width: 290 * unit).position(grid.point(239, 344))
+            goals(unit).frame(width: 310 * unit, height: 66 * unit).position(grid.point(239, 407))
+            retry(grid)
+            close(grid, action: onMap)
+        } below: { _ in EmptyView() }
     }
 
     /// The goals that were missed, with the board's own jewels and how many are left.
@@ -350,33 +429,62 @@ struct DefeatPage: View {
         .background(tile.fill(Color(red: 1, green: 0.95, blue: 0.88)).overlay(tile.strokeBorder(Color(red: 0.88, green: 0.66, blue: 0.40), lineWidth: 1.6 * unit)))
     }
 
-    private func buttons(_ grid: PanelGrid) -> some View {
-        let unit = grid.unit, hasLives = game.canPlay
+    // MARK: Try Again
+
+    private var tryAgain: some View {
+        ResultPanel(frame: .open, title: "Try Again!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
+            ResultRays(grid: grid, middle: CGPoint(x: 110, y: 320), side: 380, foot: 512, isCalm: isCalm)
+            ornament("BoosterChest", 128, x: 236, y: 74, grid, lifts: true)
+            fox("ResultFoxTip", width: 206, height: 232, x: 112, y: 362, grid)
+        } content: { grid in
+            VStack(spacing: 11 * grid.unit) {
+                hint(game.score < game.targetScore ? "NodeStar" : game.objectives.first { $0.remaining > 0 }?.art ?? "NodeStar", "Reach the level goals", grid.unit)
+                hint("IceBlocker", "Clear the blockers", grid.unit)
+                hint("LightningGem", "Make special gems", grid.unit)
+            }
+            .position(grid.point(312, 318))
+            .accessibilityElement(children: .combine).accessibilityIdentifier("result.hints")
+            retry(grid)
+            close(grid, action: onMap)
+        } below: { _ in EmptyView() }
+    }
+
+    private func hint(_ art: String, _ words: String, _ unit: CGFloat) -> some View {
+        let plate = RoundedRectangle(cornerRadius: 17 * unit, style: .continuous)
+        return HStack(spacing: 7 * unit) {
+            Image(art).resizable().scaledToFit().frame(width: 42 * unit, height: 42 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
+            Text(words).font(StoryFont.price(19 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.65)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 11 * unit)
+        .frame(width: 246 * unit, height: 56 * unit)
+        .background(plate.fill(LinearGradient(colors: [Color(red: 1, green: 0.96, blue: 0.90), Color(red: 0.98, green: 0.86, blue: 0.76)], startPoint: .top, endPoint: .bottom)).overlay(plate.strokeBorder(Color(red: 1, green: 0.80, blue: 0.60), lineWidth: 2 * unit)).shadow(color: .black.opacity(0.3), radius: 4, y: 3))
+    }
+
+    // MARK: What the panels share
+
+    private func ornament(_ art: String, _ side: CGFloat, x: CGFloat, y: CGFloat, _ grid: PanelGrid, lifts: Bool) -> some View {
+        Image(art).resizable().scaledToFit().frame(width: side * grid.unit, height: side * grid.unit).shadow(color: .black.opacity(0.45), radius: 5, y: 4)
+            .rotationEffect(.degrees(sways == lifts ? 4 : -4)).position(grid.point(x, y + (sways == lifts ? -3 : 2))).accessibilityHidden(true)
+    }
+
+    private func fox(_ art: String, width: CGFloat, height: CGFloat, x: CGFloat, y: CGFloat, _ grid: PanelGrid) -> some View {
+        Image(art).resizable().frame(width: width * grid.unit, height: height * grid.unit)
+            .shadow(color: Color(red: 0.16, green: 0.02, blue: 0.28).opacity(0.45), radius: 7, y: 5)
+            .scaleEffect(x: sways ? 0.995 : 1.005, y: sways ? 1.016 : 0.996, anchor: .bottom)
+            .rotationEffect(.degrees(sways ? 1 : -1), anchor: .bottom).position(grid.point(x, y))
+            .accessibilityLabel("The fox believes in you")
+    }
+
+    private func retry(_ grid: PanelGrid) -> some View {
+        let hasLives = game.canPlay
         return ZStack(alignment: .topLeading) {
-            ResultRound(art: "ResultHome", label: "Map", identifier: "result.map", side: 96 * unit, action: onMap).position(grid.point(112, 490))
-            RealmButton(title: hasLives ? "Try Again" : "Get Lives", width: 262 * unit, identifier: "result.continue", label: hasLives ? "PLAY AGAIN" : "RESTORE LIVES", action: onContinue).position(grid.point(290, 486))
+            ResultRound(art: "ResultHome", label: "Map", identifier: "result.map", side: 100 * grid.unit, action: onMap).position(grid.point(114, 487))
+            RealmButton(title: hasLives ? "Retry" : "Get Lives", symbol: hasLives ? "arrow.triangle.2.circlepath" : nil, width: 252 * grid.unit, identifier: "result.continue", label: hasLives ? "Retry level \(game.level)" : "Get lives", action: onContinue).position(grid.point(292, 484))
         }
     }
 
-    private func keepPlaying(_ unit: CGFloat) -> some View {
-        let price = game.continuePrice, rim = Color(red: 0.05, green: 0.28, blue: 0.04), width: CGFloat = 286 * unit, height: CGFloat = width * 443 / 1_481
-        return Button(action: onKeepPlaying) {
-            HStack(spacing: 7 * unit) {
-                Image("BoosterCrate").resizable().scaledToFit().frame(width: 34 * unit, height: 34 * unit).shadow(color: .black.opacity(0.35), radius: 2, y: 2)
-                StallWords(text: "+\(GameSession.continueMoves) Moves", points: 22 * unit, rim: rim)
-                Image(price.art).resizable().scaledToFit().frame(width: 25 * unit, height: 25 * unit)
-                StallWords(text: price.amount.formatted(), points: 21 * unit, rim: rim)
-            }
-            .offset(y: height * 0.08)
-            .frame(width: width * 0.76, height: height)
-            .frame(width: width)
-            .background { Image("PanelButton").resizable().frame(width: width, height: height) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .saturation(game.canContinue ? 1 : 0.15)
-        .disabled(!game.canContinue)
-        .accessibilityLabel("Keep playing with \(GameSession.continueMoves) more moves for \(price.amount) \(price.name)")
-        .accessibilityIdentifier("result.keepPlaying")
+    private func close(_ grid: PanelGrid, action: @escaping () -> Void) -> some View {
+        AssetCloseButton(label: "Close", identifier: "result.close", action: action).position(grid.point(425, 122))
     }
 }

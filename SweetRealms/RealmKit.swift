@@ -295,6 +295,9 @@ struct CountBadge: View {
 struct RealmButton: View {
     let title: String
     var subtitle: String?
+    /// A picture or a white sign before the title: a price's coin, or the arrows of Retry.
+    var art: String?
+    var symbol: String?
     let width: CGFloat
     let identifier: String
     var label: String?
@@ -304,7 +307,11 @@ struct RealmButton: View {
         let height: CGFloat = width * 443 / 1_481, rim = Color(red: 0.05, green: 0.28, blue: 0.04)
         Button(action: action) {
             VStack(spacing: -height * 0.03) {
-                Text(title).pageTitle(height * (subtitle == nil ? 0.38 : 0.275), rim: rim).lineLimit(1).minimumScaleFactor(0.5)
+                HStack(spacing: height * 0.09) {
+                    if let art { Image(art).resizable().scaledToFit().frame(width: height * 0.44, height: height * 0.44).shadow(color: .black.opacity(0.35), radius: 2, y: 2) }
+                    if let symbol { Image(systemName: symbol).font(.system(size: height * 0.27, weight: .black)).foregroundStyle(.white).shadow(color: rim, radius: 1, y: 2) }
+                    Text(title).pageTitle(height * (subtitle == nil ? 0.38 : 0.275), rim: rim).lineLimit(1).minimumScaleFactor(0.5)
+                }
                 if let subtitle { StallWords(text: subtitle, points: height * 0.165, rim: rim) }
             }
             .frame(width: width * 0.70, height: height * 0.62)

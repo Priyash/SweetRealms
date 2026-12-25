@@ -1,3 +1,4 @@
+import SpriteKit
 import XCTest
 import GameCore
 @testable import SweetRealms
@@ -873,6 +874,51 @@ final class GameSessionTests: XCTestCase {
         XCTAssertFalse(again.claimEvent("treasure"))
         XCTAssertEqual(again.coins, coins + 5_000)
         XCTAssertEqual(again.stock(of: .wand), wands + 1)
+    }
+
+    /// Drops fall, slow down in the air, end, and never need more room than they were given.
+    func testDropsObeyWeightAirAndTheirRoom() {
+        let tick: CGFloat = 0.0167
+        var field = DropField(room: 8)
+        for index in 0..<20 {
+            var drop = DropField.Drop()
+            drop.velocity = CGVector(dx: 100, dy: 60)
+            drop.age = 0
+            drop.life = 1 + CGFloat(index) * 0.01
+            drop.weight = 200
+            drop.drag = 1
+            field.add(drop)
+        }
+        XCTAssertEqual(field.drops.count, 8, "A full field reuses its oldest drops.")
+        XCTAssertEqual(field.alive, 8)
+        var top: CGFloat = 0
+        for _ in 0..<30 { field.advance(tick); top = max(top, field.drops[0].position.y) }
+        XCTAssertGreaterThan(top, field.drops[0].position.y, "It has passed its highest point and comes down.")
+        XCTAssertLessThan(field.drops[0].velocity.dx, 70, "The air slows it.")
+        for _ in 0..<60 { field.advance(tick) }
+        XCTAssertEqual(field.alive, 0)
+    }
+
+    /// Home's living picture works with a fixed number of lights, answers taps, and stays still when motion is reduced.
+    func testHomeIsAliveAndKeepsToItsRoom() {
+        let tick: CGFloat = 0.0167
+        let scene = HomeLifeScene(size: CGSize(width: 393, height: 852))
+        scene.didMove(to: SKView())
+        for _ in 0..<180 { scene.advance(tick) }
+        @MainActor func count(_ node: SKNode) -> Int { 1 + node.children.reduce(0) { $0 + count($1) } }
+        let nodes = count(scene)
+        XCTAssertGreaterThan(scene.sprayCount, 10, "The falls throw spray.")
+        for step in 0..<1_200 {
+            if step % 40 == 0 { scene.wake(at: CGPoint(x: 300, y: step % 80 == 0 ? 575 : 300)) }
+            scene.advance(tick)
+        }
+        XCTAssertGreaterThan(scene.fireCount, 0)
+        XCTAssertLessThanOrEqual(count(scene), nodes + 1, "Only one rocket may be in the air; everything else is reused.")
+        let calm = HomeLifeScene(size: CGSize(width: 393, height: 852))
+        calm.isCalm = true
+        calm.didMove(to: SKView())
+        calm.wake(at: CGPoint(x: 200, y: 300))
+        XCTAssertEqual(calm.sprayCount + calm.fireCount, 0)
     }
 
     func testPageTreasureIsCappedAndClearsItself() {

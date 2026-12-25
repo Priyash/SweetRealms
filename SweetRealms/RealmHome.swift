@@ -9,6 +9,7 @@ struct HomeScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(PowerSaving.key) private var saving = false
     @State private var stage = PageStageScene(size: CGSize(width: 390, height: 844))
+    @State private var life = HomeLifeScene(size: CGSize(width: 390, height: 844))
     let onPlay: () -> Void
     /// Begins the level in progress again from its first move.
     let onStartFresh: () -> Void
@@ -54,7 +55,14 @@ struct HomeScreen: View {
         let fresh: CGFloat = resumes ? (isShort ? 48 : 56) * unit : 0, play: CGFloat = frame.menuTop - 4 * unit - fresh - tall / 2
         let fox: CGFloat = (isShort ? 206 : 252) * unit, ground: CGFloat = play - tall / 2 + 16 * unit
         return ZStack(alignment: .topLeading) {
-            Image("HomeScene").resizable().scaledToFill().frame(width: frame.size.width, height: frame.size.height).clipped().accessibilityHidden(true)
+            SpriteView(scene: alive(), preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.ignoresSiblingOrder])
+                .frame(width: frame.size.width, height: frame.size.height)
+                .contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .local) { place in
+                    GameHaptics.impact(.light)
+                    life.wake(at: place)
+                }
+                .accessibilityHidden(true)
             GardenBlossoms(frame: frame, sways: sways)
             friend(width: fox, ground: ground, unit: unit)
             GardenCrystals(frame: frame, foot: frame.menuTop + 14 * unit, sways: sways, left: "GardenPetalsLeft")
@@ -64,8 +72,9 @@ struct HomeScreen: View {
             places(frame, isShort: isShort)
             RealmButton(title: resumes ? "Resume" : "Play", subtitle: resumes ? "Level \(game.level) · \(game.moves) moves" : "Level \(game.level)", width: wide, identifier: "home.play",
                         label: resumes ? "Resume level \(game.level), \(game.moves) moves left" : "Play level \(game.level)", action: onPlay)
+                .modifier(Gleam(rest: 2.8, delay: 1.0, isOn: !isCalm))
                 .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.75 : 0.25), radius: sways ? 16 : 8)
-                .scaleEffect(arrived || reduceMotion ? 1 : 0.6)
+                .scaleEffect(arrived || reduceMotion ? (sways ? 1.018 : 1) : 0.6)
                 .position(x: frame.middle, y: play)
             if resumes {
                 OrnateButton(title: "Start Fresh", icon: "MenuRestart", width: (isShort ? 158 : 182) * unit, identifier: "home.startFresh",
@@ -76,11 +85,22 @@ struct HomeScreen: View {
             }
             RealmCounts(isHome: true, onLives: { onGo(.lives) }, onShop: { onGo(.shop) }, onSettings: { onGo(.settings) })
                 .frame(width: min(frame.size.width - 24, 536)).position(x: frame.middle, y: frame.top + 22)
-            avatar(unit: unit).position(x: 44 * unit, y: frame.top + 48 + 38 * unit)
+            avatar(unit: unit)
+                .shadow(color: Color(red: 1, green: 0.78, blue: 0.34).opacity(sways ? 0.85 : 0), radius: 9)
+                .modifier(Bob(lift: 1.6, pace: 1.9, isOn: !isCalm))
+                .offset(x: arrived || reduceMotion ? 0 : -120)
+                .position(x: 44 * unit, y: frame.top + 48 + 38 * unit)
             RealmMenu(prefix: "home", questsReady: game.claimableChallengeCount, onGo: onGo).frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
         }
         .onAppear { fit(frame, ground: ground) }
         .onChange(of: frame.size) { _, _ in fit(frame, ground: ground) }
+    }
+
+    /// The scene is told before it is shown whether it may move.
+    private func alive() -> HomeLifeScene {
+        life.scaleMode = .resizeFill
+        life.isCalm = isCalm
+        return life
     }
 
     /// Light gathers round the blossoms, the crystals and the fox.
@@ -96,6 +116,8 @@ struct HomeScreen: View {
 
     private func logo(width: CGFloat) -> some View {
         Image("HomeLogo").resizable().frame(width: width, height: width * 531 / 1_246)
+            .modifier(Gleam(delay: 0.6, isOn: !isCalm))
+            .modifier(Bob(lift: 2.6, tilt: 0.7, pace: 2.6, isOn: !isCalm))
             .shadow(color: .black.opacity(0.38), radius: 8, y: 6)
             .scaleEffect(arrived || reduceMotion ? 1 : 0.4)
             .rotationEffect(.degrees(arrived || reduceMotion ? 0 : -8))
@@ -146,11 +168,26 @@ struct HomeScreen: View {
     private func places(_ frame: GardenFrame, isShort: Bool) -> some View {
         let unit = frame.unit * (isShort ? 0.86 : 1), step: CGFloat = 74 * unit, first: CGFloat = frame.top + (isShort ? 128 : 196) * frame.unit, x: CGFloat = frame.size.width - 42 * unit
         return ZStack(alignment: .topLeading) {
-            HomePlace(title: "Events", art: "HomeGift", identifier: "home.events", badge: game.claimableEventCount, unit: unit, isLively: sways) { onGo(.events) }.position(x: x, y: first)
-            HomePlace(title: "Royal Pass", art: "HomeCrown", identifier: "home.pass", badge: 0, unit: unit, isLively: sways) { onGo(.pass) }.position(x: x, y: first + step)
-            HomePlace(title: "Inbox", art: "NavInbox", identifier: "home.inbox", badge: game.waitingRewardCount, unit: unit, isLively: sways) { onGo(.inbox) }.position(x: x, y: first + step * 2)
-            HomePlace(title: "Achievements", art: "HomeTrophy", identifier: "home.achievements", badge: 0, unit: unit, isLively: sways, action: onAchievements).position(x: x, y: first + step * 3)
+            HomePlace(title: "Events", art: "HomeGift", identifier: "home.events", badge: game.claimableEventCount, unit: unit, isLively: sways) { onGo(.events) }.modifier(HomeArrival(order: 0, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first)
+            HomePlace(title: "Royal Pass", art: "HomeCrown", identifier: "home.pass", badge: 0, unit: unit, isLively: sways) { onGo(.pass) }.modifier(HomeArrival(order: 1, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first + step)
+            HomePlace(title: "Inbox", art: "NavInbox", identifier: "home.inbox", badge: game.waitingRewardCount, unit: unit, isLively: sways) { onGo(.inbox) }.modifier(HomeArrival(order: 2, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first + step * 2)
+            HomePlace(title: "Achievements", art: "HomeTrophy", identifier: "home.achievements", badge: 0, unit: unit, isLively: sways, action: onAchievements).modifier(HomeArrival(order: 3, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first + step * 3)
         }
+    }
+}
+
+/// The places come in one after another from the right, and then float, each in its own time.
+private struct HomeArrival: ViewModifier {
+    let order: Int
+    let hasCome: Bool
+    let isAlive: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(Gleam(rest: 4.6, delay: 1.4 + Double(order) * 0.35, isOn: isAlive))
+            .modifier(Bob(lift: 2.2, tilt: 0.8, pace: 1.5 + Double(order) * 0.27, isOn: isAlive))
+            .offset(x: hasCome ? 0 : 130)
+            .animation(.spring(response: 0.6, dampingFraction: 0.68).delay(0.18 + Double(order) * 0.09), value: hasCome)
     }
 }
 

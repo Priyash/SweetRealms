@@ -1,0 +1,2 @@
+import sys; sys.path.insert(0,'/tmp/m'); from lm import *
+O=cv2.imread('/tmp/m/R4x4.png'); c=O[724*4:938*4,1022*4:1212*4].copy(); h,w=c.shape[:2]; y,x=np.mgrid[0:h,0:w]; r=np.hypot(x-504,y-924); m=((r<240)&(r>150)).astype(np.uint8)*255; c[r<=150]=(60,120,220); a=cv2.resize(c,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA); k=(r<240).astype(np.uint8)*255; k=(cv2.resize(k,a.shape[1::-1])>0).astype(np.uint8)*255; o=cv2.resize(fill(a,k),(w,h),interpolation=cv2.INTER_CUBIC); cv2.imwrite('/tmp/m/tipfill.png',o); cv2.imwrite('/tmp/y.jpg',o)

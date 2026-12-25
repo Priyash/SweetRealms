@@ -433,6 +433,8 @@ final class GameSession: ObservableObject {
 
     var continueCost: Int { 2_400 * (continuesUsed + 1) }
     var continuePrice: Price { price(continueCost) }
+    /// How often this level has beaten the player since he last won it.
+    var lossesHere: Int { lossStreak(on: level) }
     var canContinue: Bool { status == .lost && canAfford(continuePrice) }
 
     /// Five more moves on the same board. The life lost with the last move comes back.

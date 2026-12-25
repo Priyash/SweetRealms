@@ -336,8 +336,13 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-loss")
 
-        XCTAssertTrue(app.staticTexts["ONE MORE TRY"].waitForExistence(timeout: 10))
-        let restoreLives = app.buttons["RESTORE LIVES"]
+        // A player who can pay is offered five more moves first. Turning that down shows what was missed.
+        if app.staticTexts["Out of Moves!"].waitForExistence(timeout: 10) {
+            XCTAssertTrue(app.buttons["result.keepPlaying"].exists)
+            app.buttons["result.close"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["Level Failed!"].waitForExistence(timeout: 10))
+        let restoreLives = app.buttons["Get lives"]
         XCTAssertTrue(restoreLives.exists)
         XCTAssertTrue(app.staticTexts["result.objective-gap"].exists,
                       "Defeat must show the remaining objective gap for a fair retry.")

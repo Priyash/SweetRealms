@@ -7,5 +7,9 @@ The shop and the Collections, Power Gems and Power-Ups pages are made the same w
 3. `install.py` puts the layers into the asset catalog.
 4. SwiftUI draws the layers on the picture's own grid, with live text, prices, counts and buttons on top. No label or number is ever part of an image.
 
+Collections, Power Gems and Power-Ups stand in the shop's own stall (`StallPage` in `RealmStagecraft.swift`). On tall phones the plain tent stretches, nothing else.
+`rules.py` composes the pictures that show how each power gem and booster works, from the board's own jewels and effects. The shapes follow `GameEngine`; change both together.
+
 The restored pictures are enlargements, not new 4K masters: `Art/Masters/Shop/ShopPictureRestored.png` comes from a 462 x 778 picture and
 `Art/Masters/Shop/CollectionsPictureRestored.png` from a 208 x 317 part of `Art/References/shop-collections-events-board.webp`.
+The second picture is small, so only single pieces of it (flower, crystals, star, butterfly, elixir) are used in the game.

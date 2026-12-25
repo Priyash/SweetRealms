@@ -248,42 +248,12 @@ struct ShopView: View {
             .shadow(color: firm, radius: near)
             .shadow(color: soft, radius: far, y: drop)
     }
-    /// Leaning white lettering inside a firm dark outline that drops a little, like the painted headlines.
-    private func headline(_ text: String, _ size: CGFloat, rim: Color, unit: CGFloat) -> some View {
-        let points: CGFloat = size * unit
-        let edges: [CGSize] = Self.outline(width: max(1, points * 0.045), drop: points * 0.03)
-        let line: some View = Text(text).font(StoryFont.headline(points)).lineLimit(1).fixedSize()
-        return line
-            .foregroundStyle(Color.white)
-            .background {
-                ZStack {
-                    ForEach(edges.indices, id: \.self) { step in line.foregroundStyle(rim).offset(x: edges[step].width, y: edges[step].height) }
-                }
-                .shadow(color: rim.opacity(0.55), radius: points * 0.05, y: points * 0.05)
-                .accessibilityHidden(true)
-            }
-    }
-    /// Twelve steps around a letter; together they draw its outline.
-    private static func outline(width: CGFloat, drop: CGFloat) -> [CGSize] {
-        (0..<12).map { step -> CGSize in
-            let angle: Double = Double(step) * Double.pi / 6
-            let across: CGFloat = width * CGFloat(cos(angle))
-            let down: CGFloat = width * CGFloat(sin(angle)) + drop
-            return CGSize(width: across, height: down)
-        }
-    }
+    private func headline(_ text: String, _ size: CGFloat, rim: Color, unit: CGFloat) -> some View { PaintedHeadline(text: text, points: size * unit, rim: rim) }
     private func inked(_ text: String, _ size: CGFloat, color: Color = ink, unit: CGFloat) -> some View {
         Text(text).font(StoryFont.price(size * unit)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6).shadow(color: .white.opacity(0.5), radius: 2 * unit)
     }
 
-    /// A cream card of any size, in the colours of the three painted ones.
-    private func cream(_ width: CGFloat, _ height: CGFloat, unit: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 88 * unit, style: .continuous)
-        return shape.fill(LinearGradient(colors: [Color(red: 0.98, green: 0.88, blue: 0.78), Color(red: 0.96, green: 0.83, blue: 0.72), Color(red: 0.95, green: 0.77, blue: 0.66)], startPoint: .top, endPoint: .bottom))
-            .overlay(shape.inset(by: 4 * unit).strokeBorder(LinearGradient(colors: [Color(red: 1, green: 0.96, blue: 0.89), Color(red: 1, green: 0.90, blue: 0.80).opacity(0.5)], startPoint: .top, endPoint: .bottom), lineWidth: 9 * unit))
-            .frame(width: width * unit, height: height * unit)
-            .shadow(color: Color(red: 0.12, green: 0, blue: 0.20).opacity(0.6), radius: 5, y: 4)
-    }
+    private func cream(_ width: CGFloat, _ height: CGFloat, unit: CGFloat) -> some View { CreamCard(width: width, height: height, unit: unit) }
 
     private func pill<Label: View>(_ width: CGFloat, _ height: CGFloat, unit: CGFloat, @ViewBuilder label: () -> Label) -> some View {
         label().frame(width: width * unit, height: height * unit).background { Image(width > 600 ? "ShopPillWide" : "ShopPill").resizable().shadow(color: .black.opacity(0.35), radius: 3, y: 2) }

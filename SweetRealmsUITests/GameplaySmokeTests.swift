@@ -179,6 +179,13 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Row Rocket")).firstMatch.exists)
         app.buttons["powers.tab.boosters"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.waitForExistence(timeout: 5))
+        let hammer = app.buttons["powers.buy.hammer"]
+        XCTAssertTrue(hammer.waitForExistence(timeout: 5))
+        let before = hammer.label
+        hammer.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["powers.note"].waitForExistence(timeout: 3) || hammer.label != before,
+                      "Buying must either fill the bag or say what is missing.")
+        attachVisualPreview(of: app, named: "09b-boosters")
         app.buttons["atlas.dock.sheet.close"].tap()
     }
 

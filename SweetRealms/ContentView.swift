@@ -46,6 +46,8 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { viewport in
             let layout = PlayLayout(size: viewport.size, below: viewport.safeAreaInsets.bottom)
+            // Read here, so the shop sheet is always made with the shelf that was asked for.
+            let shelf = shopTab
             ZStack {
                 if !showingHome { EnchantedBackdrop(scene: backdrop, realm: activeRealm, board: layout.boardFrame, isCovered: showingGameMenu || isShowingResult) }
                 // Header, board and dock share the safe area. Nothing scrolls, so every swipe is a move.
@@ -66,6 +68,8 @@ struct ContentView: View {
                     BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu)
                         .zIndex(1)
                 }
+                // Nor may anything under Home or a menu take a touch meant for what lies over it.
+                .allowsHitTesting(!isPlayCovered)
                 .frame(width: viewport.size.width, height: viewport.size.height)
                 if isShowingResult {
                     ResultPage(game: game, onContinue: continueFromResult, onKeepPlaying: keepPlaying, onReplay: replayFromResult, onMap: openMapFromResult)
@@ -162,7 +166,7 @@ struct ContentView: View {
                 shopTab = .featured
                 GameAudioManager.shared.resumeCurrentMusic()
             }) {
-                ShopView(opensAt: shopTab)
+                ShopView(opensAt: shelf)
                     .environmentObject(store)
                     .environmentObject(game)
                     .environmentObject(consentManager)

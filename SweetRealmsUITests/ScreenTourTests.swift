@@ -78,6 +78,7 @@ final class ScreenTourTests: XCTestCase {
             let opened = any(place).waitForExistence(timeout: 8)
             if !opened { print("WRONG PLACE after \(button): " + ["profile.name", "shop.sheet", "atlas.quests.sheet", "achievements.page", "atlas.powerUps.sheet", "collection.gallery", "settings.screen"].filter { any($0).exists }.joined(separator: ", ")) }
             XCTAssertTrue(opened, "\(button) must open \(place)")
+            if let tab = ["home.pass": "bundles", "home.lives": "lives"][button] { XCTAssertTrue(app.buttons["shop.tab.\(tab)"].isSelected, "\(button) must open the shop at \(tab)") }
         }
     }
 

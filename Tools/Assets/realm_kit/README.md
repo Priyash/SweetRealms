@@ -19,6 +19,18 @@ One picture per piece, shown on the board, the shelf, the pages, the shop, the r
 | BoosterStarWand, BoosterMallet, BoosterBlast, BoosterShuffle, BoosterCrate, BoosterRockets | boosters | Rainbow Wand, Hammer, Bomb, Shuffle, Extra Moves, Line Blaster |
 | CurrencyCoin, ShopCoinHeap | coins | the 3D star coin that flies in the game |
 
+| NavPowerUps | the potion: menu and Elixirs | the owner's menu potion |
+
+## The result panel (26 December 2026)
+
+`Art/References/result-sheet-1.png` to `-6.png` are the owner's six Level Complete, Level Failed and Out of Moves sheets. The fourth is the design that was built, once, for winning and losing (`SweetRealms/ResultPages.swift`).
+
+- `rs.py`, `up3.py`, `res.py` take out the words, enlarge the sheet and cut out the frame, ribbon, hearts, round buttons and the four foxes. `frame2.py` rebuilds what stood behind stars and buttons on the sheet: the tray and its rail are drawn again, the light on the wall is one smooth surface, and every leaf, flower and crystal is a whole one.
+- The jewels, coins, stars and boosters on the sheets are not used. The panel shows the board's own.
+- `five.py`, `trophy.py` finish the pieces that `verify.py` found wanting.
+
+`verify.py` checks every piece: real transparency, clear corners, a soft edge, nothing cut off, no specks, and at least three pixels for every point on an iPhone Pro Max. Run it after changing art.
+
 The catalog names are old on purpose: the effects read them, and those files are locked.
 
 Sizes: restored pieces are twice the size of the owner's pictures, more than any iPhone shows. They are enlargements, not native 4K. The scripts work in `/tmp/m` and `/tmp/k`; the models are downloaded there.

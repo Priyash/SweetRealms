@@ -453,7 +453,7 @@ private struct RealmPlaque: View {
                 .shadow(color: .black.opacity(0.45), radius: 7, y: 5)
         }
         .overlay(alignment: .top) {
-            Image(realm == .emerald ? "Emerald" : (realm == .crystal ? "CurrencyGem" : "Pearl"))
+            Image(realm == .emerald ? "Emerald" : (realm == .crystal ? "Sapphire" : "Pearl"))
                 .resizable().scaledToFit().frame(width: 30, height: 30).offset(y: -20)
                 .accessibilityHidden(true)
         }

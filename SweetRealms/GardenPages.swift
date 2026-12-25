@@ -196,7 +196,8 @@ enum CollectionFamily: String, CaseIterable, Identifiable {
         case .locks: return "The locks you have opened."
         }
     }
-    var art: String { "Family" + title }
+    /// The potion is the one of the menu, so the game has a single potion.
+    var art: String { self == .powers ? "NavPowerUps" : "Family" + title }
 }
 
 /// The twelve landmarks along the road, each shown where it stands on the map.

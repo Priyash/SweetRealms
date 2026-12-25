@@ -254,7 +254,7 @@ struct StorySlider: View {
                                              startPoint: .top, endPoint: .bottom))
                         .frame(width: 13 + travel * value, height: 8)
                         .padding(.leading, 3)
-                    Image("CurrencyGem").resizable().scaledToFit().frame(width: 28, height: 28)
+                    Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 28, height: 28)
                         .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                         .offset(x: travel * value)
                 }

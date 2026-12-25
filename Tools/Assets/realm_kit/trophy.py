@@ -1,0 +1,2 @@
+import cv2,numpy as np; exec(open('/tmp/m/up2.py').read().split('J=[')[0])
+R='/home/claude/sweetrealms/'; f=R+'Art/Masters/Realm/HomeTrophy.png'; i=cv2.imread(f,-1); r=restore(bleed(i),'/tmp/up2/RealESRGAN_x4plus_anime_6B.pth'); a=cv2.resize(i[...,3],r.shape[1::-1],interpolation=cv2.INTER_CUBIC); o=np.dstack([r,a]); cv2.imwrite(f,o); cv2.imwrite(R+'SweetRealms/Assets.xcassets/Realm/HomeTrophy.imageset/HomeTrophy.png',cv2.resize(o,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA))

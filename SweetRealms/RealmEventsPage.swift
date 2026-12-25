@@ -98,7 +98,7 @@ struct RealmEventsPage: View {
     private func gift(_ event: RealmEvent, unit: CGFloat) -> some View {
         let side: CGFloat = (event.isComplete ? 100 : 146) * unit, prize: CGFloat = (event.isComplete ? 56 : 78) * unit
         return ZStack(alignment: .bottomTrailing) {
-            Image("ShopTabGift").resizable().scaledToFit().frame(width: side, height: side).shadow(color: .black.opacity(0.4), radius: 9 * unit, y: 7 * unit)
+            Image("HomeGift").resizable().scaledToFit().frame(width: side, height: side).shadow(color: .black.opacity(0.4), radius: 9 * unit, y: 7 * unit)
                 .rotationEffect(.degrees(event.isComplete ? (beckons ? 6 : -6) : 0), anchor: .bottom)
             Image(event.kind.prize.artName).resizable().scaledToFit().frame(width: prize, height: prize).shadow(color: .black.opacity(0.4), radius: 4 * unit, y: 3 * unit).offset(x: 14 * unit, y: 6 * unit)
         }
@@ -188,7 +188,7 @@ struct RealmInboxPage: View {
                             row("NavRewards", "Daily Treasure, day \(game.dailyTreasureDay) of 7", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
                         }
                         if game.starChestsWaiting > 0 {
-                            row("ShopTabGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, id: "stars") { game.openStarChest() }
+                            row("HomeGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, id: "stars") { game.openStarChest() }
                         }
                         ForEach(game.dailyChallenges.filter { $0.isComplete && !$0.claimed }) { challenge in
                             row("NavQuests", "Quest finished", coins: challenge.rewardCoins, id: "quest") { game.claimChallenge(challenge.id) }

@@ -875,38 +875,6 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(again.stock(of: .wand), wands + 1)
     }
 
-    private func victoryScene(stars: Int, calm: Bool) -> VictoryScene {
-        let scene = VictoryScene(size: CGSize(width: 393, height: 760))
-        scene.isCalm = calm
-        scene.present(.spark, stars: stars, layout: .init(origin: CGPoint(x: 0, y: 715), unit: 0.427))
-        return scene
-    }
-
-    func testLevelCompleteShowsTheFinishedPictureWithReduceMotion() {
-        for earned in 1...3 {
-            let scene = victoryScene(stars: earned, calm: true)
-            XCTAssertEqual(scene.starsLanded, earned)
-            XCTAssertTrue(scene.isSettled)
-            XCTAssertEqual(scene.treasure.count, 0)
-        }
-    }
-
-    func testLevelCompleteLandsEveryStarAndCountsEveryCoinOnce() {
-        for earned in 1...3 {
-            let scene = victoryScene(stars: earned, calm: false)
-            var landed: [Int] = [], coins: [Int] = [], ribbons = 0
-            scene.onStar = { landed.append($0) }
-            scene.onCoin = { coins.append($0) }
-            scene.onRibbon = { ribbons += 1 }
-            for frame in 0..<(60 * 14) { scene.update(1 + Double(frame) / 60) }
-            XCTAssertEqual(landed, Array(0..<earned))
-            XCTAssertEqual(ribbons, 1)
-            XCTAssertEqual(coins, Array(1...VictoryScene.coinCount), "Every coin thrown must reach the counter, once.")
-            XCTAssertTrue(scene.isSettled)
-            XCTAssertLessThan(scene.treasure.count, 12, "Loose treasure must leave the screen.")
-        }
-    }
-
     func testPageTreasureIsCappedAndClearsItself() {
         let stage = PageStageScene(size: CGSize(width: 390, height: 760))
         stage.fit(CGSize(width: 390, height: 760), unit: 0.31, width: 1_240, height: 1_900, shelf: 1_822, origin: CGPoint(x: 0, y: 80))
@@ -940,7 +908,7 @@ final class GameSessionTests: XCTestCase {
         for (width, height, top, bottom) in [(375.0, 667.0, 20.0, 0.0), (375, 812, 50, 34), (393, 852, 59, 34), (402, 874, 62, 34), (440, 956, 62, 34), (820, 1_180, 24, 20)] {
             let frame = GardenFrame(size: CGSize(width: width, height: height), top: top, bottom: bottom)
             XCTAssertLessThanOrEqual(frame.menu + frame.menuWidth * RealmMenu.ratio / 2, height, "The menu stays on the screen at \(width) × \(height).")
-            for skin in [PanelSkin.violet, .parchment] {
+            for skin in [PanelSkin.violet, .parchment, .result] {
                 let grid = PanelGrid(skin, in: frame, top: top + 48, foot: frame.menuTop)
                 XCTAssertGreaterThanOrEqual(grid.origin.x, 0)
                 XCTAssertGreaterThanOrEqual(grid.origin.y, top + 47)

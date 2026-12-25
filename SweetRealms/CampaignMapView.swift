@@ -51,7 +51,10 @@ struct CampaignMapView: View {
     @State private var showingPowers = false
     /// The walk on show; nil follows the player.
     @State private var chosenJourney: Journey?
-    @State private var scrollSpot = ScrollPosition(edge: .bottom)
+    /// Where the road's top edge is now, and whether the player has moved it. The map checks both when it opens.
+    /// A plain object, so that scrolling never redraws the page.
+    @State private var sense = RoadSense()
+    private static let markerID = "atlas.current.level"
     @State private var enteredRealm: AtlasRealm?
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
@@ -73,7 +76,7 @@ struct CampaignMapView: View {
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
 
-                Group {
+                ScrollViewReader { road in
                     ScrollView(.vertical) {
                         journeyControls(scale: scale)
                             .background {
@@ -87,8 +90,12 @@ struct CampaignMapView: View {
                                 GeometryReader { content in
                                     let top = content.frame(in: .named("campaignAtlasScroll")).minY
                                     Color.clear
-                                        .onAppear { scene.scroll(contentTop: top) }
+                                        .onAppear {
+                                            scene.scroll(contentTop: top)
+                                            sense.top = top
+                                        }
                                         .onChange(of: top) { _, value in
+                                            sense.top = value
                                             scene.scroll(contentTop: value)
                                             trackCurrentLevel(contentTop: value, scale: scale, viewport: viewport.size.height)
                                         }
@@ -98,17 +105,14 @@ struct CampaignMapView: View {
                     .coordinateSpace(name: "campaignAtlasScroll")
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(.bottom)
-                    .scrollPosition($scrollSpot)
+                    .onScrollPhaseChange { _, phase in if phase == .interacting { sense.isPlayersOwn = true } }
                     .accessibilityIdentifier("campaign.map.scroll")
-                    .onAppear { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: false) }
-                    .onChange(of: chosenJourney) { _, _ in
-                        showJourney()
-                        focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: false)
-                    }
+                    .onChange(of: chosenJourney) { _, _ in showJourney() }
+                    .task(id: chosenJourney) { await openAtCurrentLevel(road, scale: scale, viewport: viewport.size.height) }
                     .overlay(alignment: .bottom) {
                         VStack(spacing: 4) {
                             if let edge = currentLevelIs {
-                                jumpButton(edge) { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion) }
+                                jumpButton(edge) { glide(road) }
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                                     .padding(.trailing, 6)
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
@@ -117,7 +121,7 @@ struct CampaignMapView: View {
                             playButton
                             RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.claimableChallengeCount) { place in
                                 switch place {
-                                case .map: focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion)
+                                case .map: glide(road)
                                 case .shop: onOpenShop()
                                 case .collection: onOpenCollection()
                                 case .powers: showingPowers = true
@@ -242,20 +246,22 @@ struct CampaignMapView: View {
     }
 
     /// Brings the player's medallion to the middle of the screen, or as near as the ends of the road allow.
-    private func focusCurrentLevel(scale: CGFloat, viewport: CGFloat, animated: Bool) {
-        let middle = (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
-        let spot = min(max(0, middle - viewport / 2), max(0, AtlasWorld.height * scale + bottomInset - viewport))
-        guard !animated else {
-            withAnimation(.spring(response: 0.75, dampingFraction: 0.86)) { scrollSpot.scrollTo(y: spot) }
-            return
-        }
-        // On a busy phone the road is not laid out yet when the map opens, and an early request is lost. Ask again,
-        // each time for a hair's breadth elsewhere so that it counts as new, until the player takes over.
-        for (index, wait) in [0.05, 0.35, 0.9, 1.8].enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
-                guard index == 0 || !scrollSpot.isPositionedByUser else { return }
-                scrollSpot.scrollTo(y: spot + CGFloat(index) * 0.5)
-            }
+    private func glide(_ road: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.75, dampingFraction: 0.86)) { road.scrollTo(Self.markerID, anchor: .center) }
+    }
+
+    /// The map opens at the player's level. On a busy phone the road may not be laid out yet and a request is lost,
+    /// so the map looks where it really is and asks again until it has arrived or the player takes over.
+    private func openAtCurrentLevel(_ road: ScrollViewProxy, scale: CGFloat, viewport: CGFloat) async {
+        sense.isPlayersOwn = false
+        let middle: CGFloat = (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
+        let end: CGFloat = max(0, AtlasWorld.height * scale + bottomInset - viewport)
+        let spot: CGFloat = min(max(0, middle - viewport / 2), end)
+        for _ in 0..<40 {
+            guard !Task.isCancelled, !sense.isPlayersOwn else { return }
+            if let top = sense.top, abs(-top - spot) < 6 { return }
+            road.scrollTo(Self.markerID, anchor: .center)
+            try? await Task.sleep(for: .milliseconds(200))
         }
     }
 
@@ -263,6 +269,12 @@ struct CampaignMapView: View {
 
     private func journeyControls(scale: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
+            // A real place in the layout for the scroll view to find; the buttons only float over it.
+            VStack(spacing: 0) {
+                Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale - 0.5))
+                Color.clear.frame(width: 1, height: 1).id(Self.markerID)
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
             ForEach(1...Journey.length, id: \.self) { place in
                 levelButton(journey.levels.lowerBound + place - 1, at: place, scale: scale)
             }
@@ -599,4 +611,11 @@ private struct DailyChallengeList: View {
         case .wins: return "NodeStar"
         }
     }
+}
+
+/// Where the road's top edge is, and whether the player has taken hold of it.
+@MainActor
+private final class RoadSense {
+    var top: CGFloat?
+    var isPlayersOwn = false
 }

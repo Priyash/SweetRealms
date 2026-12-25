@@ -59,6 +59,8 @@ struct PowerEntry: Identifiable {
     let detail: String
     /// What to match and what it does, drawn with the board's own jewels. The words are read out by VoiceOver.
     let rule: String
+    /// The booster this card sells, if it is one.
+    var booster: Booster? { Booster.allCases.first { "booster.\($0.rawValue)" == id } }
 
     /// Made on the board. The wording follows the rules in `GameEngine`.
     static let made: [PowerEntry] = [
@@ -76,25 +78,34 @@ struct PowerEntry: Identifiable {
     static let bought: [PowerEntry] = Booster.allCases.map { PowerEntry(id: "booster.\($0.rawValue)", art: $0.artName, title: $0.title, detail: $0.detail, rule: "RuleBooster\($0.rawValue.capitalized)") }
 }
 
-/// Every power gem and booster, in the shop's stall. A picture shows how each is made and what it does,
-/// and boosters can be bought on the spot, three at a time, for the shop's price.
+/// Every power gem and booster on the painted page. A picture on each card shows what it does; a tap brings
+/// the card close. Boosters can be bought on the spot, three at a time, for the shop's price.
 struct PowersPage: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage = PageStageScene(size: CGSize(width: 390, height: 760))
     @State private var showsBoosters = false
-    @State private var breathing = false
+    @State private var page: Int? = 0
+    @State private var close: PowerEntry?
+    @State private var floating = false
     @State private var bagged: Booster?
     @State private var note: String?
     @State private var refusals = 0
     let onClose: () -> Void
 
     var body: some View {
-        StallPage(title: "Power-Ups", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", stage: stage,
-                  glints: [CGPoint(x: 460, y: 1_120), CGPoint(x: 1_340, y: 1_120), CGPoint(x: 460, y: 1_900), CGPoint(x: 1_340, y: 1_900)], onClose: onClose) { grid, extra in
-            tab("On the Board", art: "PrismaticSurge", isOn: !showsBoosters, id: "powers.tab.board", unit: grid.unit) { showsBoosters = false }.position(grid.point(712, 786))
-            tab("Boosters", art: "ShopTabRockets", isOn: showsBoosters, id: "powers.tab.boosters", unit: grid.unit) { showsBoosters = true }.position(grid.point(1_156, 786))
-            shelf(grid, height: 1_920 + extra)
+        GalleryPage(title: "Power-Ups", emblem: "RocketVertical", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", stage: stage, onClose: onClose) { grid, extra in
+            let shelf = GalleryShelf(extra: extra), entries = showsBoosters ? PowerEntry.bought : PowerEntry.made
+            GalleryPages(items: entries, grid: grid, shelf: shelf, page: $page) { entry, order in
+                if let booster = entry.booster { boosterCard(entry, booster, order: order, shelf: shelf, unit: grid.unit) } else { boardCard(entry, order: order, shelf: shelf, unit: grid.unit) }
+            }
+            .id(showsBoosters)
+            tab("Board", art: "PrismaticSurge", isOn: !showsBoosters, id: "powers.tab.board", unit: grid.unit) { showsBoosters = false }.position(grid.point(282, shelf.foot + 16))
+            GalleryDots(count: (entries.count + 5) / 6, current: page ?? 0, unit: grid.unit).position(grid.point(508, shelf.foot + 16))
+            tab("Boosters", art: "BoosterRockets", isOn: showsBoosters, id: "powers.tab.boosters", unit: grid.unit) { showsBoosters = true }.position(grid.point(736, shelf.foot + 16))
+            if let close {
+                GallerySpotlight(art: close.art, title: close.title, detail: close.detail, rule: close.rule, unit: grid.unit) { bring(nil) }.position(grid.point(509, shelf.middle))
+            }
         }
         .overlay(alignment: .bottom) { if let note { StallNote(text: note).accessibilityIdentifier("powers.note") } }
         .task(id: refusals) {
@@ -106,41 +117,27 @@ struct PowersPage: View {
         .accessibilityIdentifier("atlas.powerUps.sheet")
         .onAppear {
             guard !reduceMotion, !PowerSaving.enabled, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
-            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathing = true }
+            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { floating = true }
         }
     }
 
-    private func shelf(_ grid: PageGrid, height: CGFloat) -> some View {
-        let unit = grid.unit, columns = [GridItem(.fixed(822 * unit), spacing: 40 * unit), GridItem(.fixed(822 * unit))]
-        return ScrollView(.vertical) {
-            LazyVGrid(columns: columns, spacing: 40 * unit) {
-                if showsBoosters {
-                    ForEach(Array(zip(PowerEntry.bought, Booster.allCases)), id: \.0.id) { entry, booster in boosterCard(entry, booster, unit: unit) }
-                } else {
-                    ForEach(PowerEntry.made) { entry in card(entry, height: 760, owned: nil, unit: unit).accessibilityElement(children: .ignore).accessibilityLabel("\(entry.title). \(entry.detail)") }
-                }
-            }
-            .padding(.vertical, 30 * unit)
-        }
-        .scrollIndicators(.visible)
-        .scrollIndicatorsFlash(onAppear: true)
-        .id(showsBoosters)
-        .mask { ScrollFade(edge: 30 * unit) }
-        .frame(width: 1_760 * unit, height: height * unit)
-        .position(grid.point(934, 934 + height / 2))
+    private func bring(_ entry: PowerEntry?) {
+        GameHaptics.impact(.light)
+        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.72)) { close = entry }
     }
 
     private func tab(_ title: String, art: String, isOn: Bool, id: String, unit: CGFloat, action: @escaping () -> Void) -> some View {
         Button {
-            withAnimation(.easeOut(duration: 0.18)) { action() }
+            withAnimation(.easeOut(duration: 0.18)) { action(); page = 0; close = nil }
             GameHaptics.impact(.light)
         } label: {
-            ZStack {
-                Image(isOn ? "ShopTabCellOn" : "ShopTabCell").resizable()
-                Image(art).resizable().scaledToFit().frame(width: 164 * unit, height: 160 * unit).scaleEffect(isOn ? (breathing ? 1.10 : 1.02) : 1).offset(y: -36 * unit)
-                StallWords(text: title, points: 62 * unit).padding(.horizontal, 20 * unit).offset(y: 72 * unit)
+            HStack(spacing: 4 * unit) {
+                Image(art).resizable().scaledToFit().frame(width: 92 * unit, height: 92 * unit).scaleEffect(isOn ? 1.12 : 0.95)
+                StallWords(text: title, points: 46 * unit)
             }
-            .frame(width: 420 * unit, height: 271 * unit)
+            .frame(width: 290 * unit, height: 92 * unit)
+            .background { Image(isOn ? "GalleryTabOn" : "GalleryTab").resizable().frame(width: 314 * unit, height: 108 * unit).shadow(color: .black.opacity(0.35), radius: 3, y: 3) }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
@@ -149,56 +146,58 @@ struct PowersPage: View {
         .accessibilityIdentifier(id)
     }
 
-    private func boosterCard(_ entry: PowerEntry, _ booster: Booster, unit: CGFloat) -> some View {
-        let cost = game.price(booster.packCost), affordable = game.canAfford(cost), owned = game.stock(of: booster)
-        return Button {
-            guard game.buyPack(of: booster) else {
-                let short = booster.packCost - game.coins
-                withAnimation { note = short > 0 ? "You need \(short.formatted()) more coins" : "Your bag is full" }
-                refusals += 1
-                return
+    private func boardCard(_ entry: PowerEntry, order: Int, shelf: GalleryShelf, unit: CGFloat) -> some View {
+        Button { bring(entry) } label: {
+            GalleryCard(art: entry.art, title: entry.title, size: shelf.card, unit: unit, isFloating: floating == order.isMultiple(of: 2), footing: 134) {
+                RulePicture(name: entry.rule, width: 242 * unit)
             }
-            GameHaptics.impact(.medium)
-            stage.sparkle(x: 934, y: 1_800, count: 26)
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { bagged = booster }
-            Task { try? await Task.sleep(for: .milliseconds(420)); withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { bagged = nil } }
-        } label: {
-            card(entry, height: 930, owned: owned, unit: unit)
-                .overlay(alignment: .bottom) {
-                    HStack(spacing: 16 * unit) {
-                        StallWords(text: "+\(Booster.packSize)", points: 84 * unit, rim: Color(red: 0.07, green: 0.29, blue: 0.04))
-                        Image(cost.art).resizable().scaledToFit().frame(width: 88 * unit, height: 88 * unit)
-                        StallWords(text: cost.amount.formatted(), points: 84 * unit, rim: Color(red: 0.07, green: 0.29, blue: 0.04))
-                    }
-                    .frame(width: 600 * unit, height: 150 * unit)
-                    .background { Image("ShopPillWide").resizable().shadow(color: .black.opacity(0.35), radius: 3, y: 2) }
-                    .saturation(affordable ? 1 : 0.35)
-                    .padding(.bottom, 42 * unit)
-                }
-                .scaleEffect(bagged == booster ? 1.05 : 1)
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("\(entry.title). \(entry.detail) You own \(owned). Buy \(Booster.packSize) for \(cost.amount) \(cost.name).")
-        .accessibilityIdentifier("powers.buy.\(booster.rawValue)")
+        .accessibilityLabel("\(entry.title). \(entry.detail)")
+        .accessibilityIdentifier("powers.\(entry.id)")
     }
 
-    /// The piece itself, its name, and its rule as a picture.
-    private func card(_ entry: PowerEntry, height: CGFloat, owned: Int?, unit: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            CreamCard(width: 822, height: height, unit: unit)
-            Image("FXRays").resizable().frame(width: 500 * unit, height: 500 * unit).blendMode(.plusLighter).opacity(0.65).rotationEffect(.degrees(breathing ? 14 : -14)).position(x: 206 * unit, y: 186 * unit)
-            Image(entry.art).resizable().scaledToFit().frame(width: 290 * unit, height: 284 * unit)
-                .shadow(color: Color(red: 0.30, green: 0.02, blue: 0.40).opacity(0.55), radius: 5, y: 4)
-                .offset(y: (breathing ? -8 : 8) * unit).position(x: 206 * unit, y: 186 * unit)
-            VStack(alignment: .leading, spacing: 12 * unit) {
-                Text(entry.title).cardLabel(82 * unit, lines: 2).multilineTextAlignment(.leading)
-                if let owned { CardPill(text: "×\(owned)", size: CGSize(width: 210 * unit, height: 96 * unit), lettering: 70 * unit, isLit: owned > 0) }
-            }
-            .frame(width: 410 * unit, height: 300 * unit, alignment: .leading).position(x: 585 * unit, y: 186 * unit)
-            RulePicture(name: entry.rule, width: 770 * unit).position(x: 411 * unit, y: 540 * unit)
+    private func boosterCard(_ entry: PowerEntry, _ booster: Booster, order: Int, shelf: GalleryShelf, unit: CGFloat) -> some View {
+        let owned = game.stock(of: booster), cost = game.price(booster.packCost)
+        return Button { bring(entry) } label: {
+            GalleryCard(art: entry.art, title: entry.title, size: shelf.card, unit: unit, isFloating: floating == order.isMultiple(of: 2)) { Color.clear.frame(width: 1, height: 1) }
+                .overlay(alignment: .topLeading) { StallWords(text: "+\(Booster.packSize)", points: 56 * unit).fixedSize().offset(x: 20 * unit, y: 14 * unit) }
+                .overlay(alignment: .topTrailing) {
+                    StallWords(text: "\(owned)", points: 42 * unit).frame(width: 66 * unit, height: 66 * unit)
+                        .background { Image("GalleryBadge").resizable().frame(width: 86 * unit, height: 86 * unit) }
+                        .saturation(owned > 0 ? 1 : 0.25).offset(x: 2 * unit, y: -4 * unit)
+                }
         }
-        .frame(width: 822 * unit, height: height * unit)
-        .contentShape(Rectangle())
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("\(entry.title). \(entry.detail) You own \(owned).")
+        .accessibilityIdentifier("powers.\(entry.id)")
+        .overlay(alignment: .bottom) {
+            Button { buy(booster) } label: {
+                GalleryPill(unit: unit, isLit: game.canAfford(cost)) {
+                    Image(cost.art).resizable().scaledToFit().frame(width: 44 * unit, height: 44 * unit)
+                    StallWords(text: cost.amount.formatted(), points: 40 * unit, rim: Color(red: 0.07, green: 0.29, blue: 0.04))
+                }
+                .frame(width: 220 * unit, height: max(44, 96 * unit)).contentShape(Rectangle())
+            }
+            .buttonStyle(StoryPressStyle())
+            .padding(.bottom, 62 * unit - max(44, 96 * unit) / 2)
+            .accessibilityLabel("Buy \(Booster.packSize) \(entry.title) for \(cost.amount) \(cost.name). You own \(owned).")
+            .accessibilityIdentifier("powers.buy.\(booster.rawValue)")
+        }
+        .scaleEffect(bagged == booster ? 1.07 : 1)
+    }
+
+    private func buy(_ booster: Booster) {
+        guard game.buyPack(of: booster) else {
+            let short = booster.packCost - game.coins
+            withAnimation { note = short > 0 ? "You need \(short.formatted()) more coins" : "Your bag is full" }
+            refusals += 1
+            return
+        }
+        GameHaptics.impact(.medium)
+        stage.sparkle(x: 509, y: 900, count: 26)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { bagged = booster }
+        Task { try? await Task.sleep(for: .milliseconds(420)); withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { bagged = nil } }
     }
 }
 
@@ -253,118 +252,73 @@ struct CollectionEntry: Identifiable {
 
 /// A family of keepsakes on the Collections page.
 enum CollectionFamily: String, CaseIterable, Identifiable {
-    case gems, powers, locks, obstacles, artifacts, companions
+    case obstacles, gems, powers, artifacts, companions, locks
 
     var id: String { rawValue }
     var title: String { self == .powers ? "Power Gems" : rawValue.capitalized }
+    /// The painting's own pieces, where it has one for the family.
     var art: String {
         switch self {
-        case .gems: return "Ruby"
+        case .obstacles: return "GalleryBloom"
+        case .gems: return "GalleryCrystals"
         case .powers: return "PrismaticSurge"
+        case .artifacts: return "GalleryStar"
+        case .companions: return "GalleryButterfly"
         case .locks: return "LockIce"
-        case .obstacles: return "StoneBlossom"
-        case .artifacts: return "RoyalCrown"
-        case .companions: return "NavFriends"
         }
     }
 }
 
-/// The Collections page, in the shop's stall: six families, each with what has really been found.
-/// A family opens into its pieces; the chosen one is shown large, with a picture of what it does.
+/// The Collections page, as the owner painted it: six families, each with what has really been found.
+/// A family opens into its pieces, six to a page, and a tap brings one close.
 struct CollectionPage: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage = PageStageScene(size: CGSize(width: 390, height: 760))
     @State private var family: CollectionFamily?
-    @State private var chosen: String?
-    @State private var breathing = false
+    @State private var page: Int? = 0
+    @State private var close: CollectionEntry?
+    @State private var floating = false
     let onClose: () -> Void
 
     var body: some View {
-        StallPage(title: family?.title ?? "Collections", closeLabel: "Close collection", closeIdentifier: "collection.close", stage: stage,
-                  glints: CollectionFamily.allCases.indices.map { CGPoint(x: 272 + CGFloat($0 % 3) * 571, y: 1_620 + CGFloat($0 / 3) * 860) }, onClose: onClose) { grid, extra in
-            if let family { pieces(of: family, grid: grid, extra: extra) } else { families(grid, Shelves(extra: extra)) }
+        GalleryPage(title: family?.title ?? "Collections", emblem: family?.art ?? "GalleryStar", closeLabel: "Close collection", closeIdentifier: "collection.close", stage: stage, onClose: onClose) { grid, extra in
+            let shelf = GalleryShelf(extra: extra)
+            if let family { pieces(of: family, grid: grid, shelf: shelf) } else { families(grid, shelf) }
         }
         .id(family)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("collection.gallery")
         .onAppear {
             guard !CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) else { return }
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathing = true }
+            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { floating = true }
         }
-    }
-
-    /// The gold frame of the shop's offer, lower, for what matters most on the page.
-    private func banner(_ unit: CGFloat, height: CGFloat = 640) -> some View {
-        Image("StallBanner").resizable().frame(width: 1_744 * unit, height: height * unit).shadow(color: Color(red: 1, green: 0.72, blue: 0.35).opacity(0.45), radius: 6).accessibilityHidden(true)
-    }
-
-    private func hero(_ art: String, isFound: Bool = true, side: CGFloat, unit: CGFloat) -> some View {
-        ZStack {
-            Image("FXRays").resizable().frame(width: side * 1.7 * unit, height: side * 1.7 * unit).blendMode(.plusLighter).opacity(0.7).rotationEffect(.degrees(breathing ? 14 : -14))
-            if isFound {
-                Image(art).resizable().scaledToFit().frame(width: side * unit, height: side * unit).shadow(color: .black.opacity(0.45), radius: 8, y: 6).offset(y: (breathing ? -9 : 9) * unit)
-            } else {
-                Image(art).renderingMode(.template).resizable().scaledToFit().frame(width: side * unit, height: side * unit).foregroundStyle(Color(red: 0.16, green: 0.04, blue: 0.30).opacity(0.75))
-            }
-        }
-        .accessibilityHidden(true)
     }
 
     // MARK: Families
 
-    /// How the banner and the two rows of cards share the room a taller screen gives.
-    private struct Shelves {
-        let banner: CGFloat
-        let card: CGFloat
-        init(extra: CGFloat) {
-            let more: CGFloat = min(150, extra * 0.24)
-            banner = 640 + more
-            card = 730 + min(260, (extra - more) / 2)
-        }
-        var bannerY: CGFloat { 668 + banner / 2 }
-        func place(_ index: Int) -> CGPoint {
-            let row = CGFloat(index / 3), column = CGFloat(index % 3)
-            return CGPoint(x: 363 + column * 571, y: 668 + banner + 42 + card / 2 + row * (card + 32))
-        }
-    }
-
-    private func families(_ grid: PageGrid, _ shelves: Shelves) -> some View {
-        let all = CollectionFamily.allCases.flatMap(entries), found = all.filter(\.isFound).count, unit = grid.unit
-        return ZStack(alignment: .topLeading) {
-            banner(unit, height: shelves.banner).position(grid.point(934, shelves.bannerY))
-            hero("NavCollection", side: shelves.banner - 190, unit: unit).position(grid.point(400, shelves.bannerY))
-            VStack(spacing: 40 * unit) {
-                StallWords(text: "\(found) of \(all.count) found", points: 130 * unit).accessibilityIdentifier("collection.count")
-                StoryProgressBar(value: Double(found) / Double(max(1, all.count))).frame(width: 820 * unit)
-            }
-            .frame(width: 960 * unit).position(grid.point(1_190, shelves.bannerY))
+    private func families(_ grid: PageGrid, _ shelf: GalleryShelf) -> some View {
+        ZStack(alignment: .topLeading) {
             ForEach(Array(CollectionFamily.allCases.enumerated()), id: \.element) { index, item in
-                familyCard(item, order: index, at: shelves.place(index), height: shelves.card, unit: unit).modifier(DealtIn(order: index))
-                    .position(grid.point(shelves.place(index).x, shelves.place(index).y))
+                familyCard(item, order: index, shelf: shelf, unit: grid.unit).modifier(DealtIn(order: index))
+                    .position(grid.point(shelf.place(index).x, shelf.place(index).y))
             }
         }
     }
 
-    private func familyCard(_ item: CollectionFamily, order: Int, at place: CGPoint, height: CGFloat, unit: CGFloat) -> some View {
-        let all = entries(item), found = all.filter(\.isFound).count
-        let room: CGFloat = height - 290, side: CGFloat = min(450, room - 50), middle: CGFloat = room / 2 + 24
+    private func familyCard(_ item: CollectionFamily, order: Int, shelf: GalleryShelf, unit: CGFloat) -> some View {
+        let all = entries(item), found = all.filter(\.isFound).count, place = shelf.place(order)
         return Button {
-            stage.burst(x: place.x, y: place.y - 120, gems: 7, coins: 0, scale: 50, power: 0.8)
+            stage.burst(x: place.x, y: place.y - 60, gems: 7, coins: 0, scale: 29, power: 0.8)
             GameHaptics.impact(.light)
-            withAnimation(.easeOut(duration: 0.2)) { family = item; chosen = nil }
+            withAnimation(.easeOut(duration: 0.2)) { family = item; page = 0; close = nil }
         } label: {
-            ZStack(alignment: .topLeading) {
-                CreamCard(width: 540, height: height, unit: unit)
-                Image("FXRays").resizable().frame(width: 580 * unit, height: 580 * unit).blendMode(.plusLighter).opacity(0.65).rotationEffect(.degrees(breathing ? 16 : -16)).position(x: 270 * unit, y: middle * unit)
-                Image(item.art).resizable().scaledToFit().frame(width: side * unit, height: side * unit)
-                    .shadow(color: Color(red: 0.30, green: 0.02, blue: 0.40).opacity(0.5), radius: 5, y: 5)
-                    .offset(y: (breathing == order.isMultiple(of: 2) ? -9 : 9) * unit).position(x: 270 * unit, y: middle * unit)
-                Text(item.title).cardLabel(82 * unit).frame(width: 490 * unit).position(x: 270 * unit, y: (height - 230) * unit)
-                CardPill(text: "\(found)/\(all.count)", size: CGSize(width: 400 * unit, height: 138 * unit), lettering: 88 * unit, isWhole: found == all.count).position(x: 270 * unit, y: (height - 108) * unit)
+            GalleryCard(art: item.art, title: item.title, size: shelf.card, unit: unit, isFloating: floating == order.isMultiple(of: 2)) {
+                GalleryPill(unit: unit) {
+                    StallWords(text: "\(found)/\(all.count)", points: 44 * unit, rim: Color(red: 0.07, green: 0.29, blue: 0.04))
+                    if found == all.count { Image(systemName: "checkmark").font(.system(size: 30 * unit, weight: .black)).foregroundStyle(Color.white) }
+                }
             }
-            .frame(width: 540 * unit, height: height * unit)
-            .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel("\(item.title), \(found) of \(all.count) found")
@@ -373,90 +327,46 @@ struct CollectionPage: View {
 
     // MARK: One family
 
-    private func pieces(of family: CollectionFamily, grid: PageGrid, extra: CGFloat) -> some View {
-        let all = entries(family), selected = all.first { $0.id == chosen } ?? all.first { $0.isFound } ?? all[0], unit = grid.unit
-        let columns = Array(repeating: GridItem(.fixed(540 * unit), spacing: 31 * unit), count: 3)
+    private func pieces(of family: CollectionFamily, grid: PageGrid, shelf: GalleryShelf) -> some View {
+        let all = entries(family), unit = grid.unit, count = (all.count + 5) / 6, touch: CGFloat = max(44, 146 * unit)
         return ZStack(alignment: .topLeading) {
-            banner(unit).position(grid.point(934, 988))
-            chosenPiece(selected, unit: unit).position(grid.point(934, 988))
-            ScrollView(.vertical) {
-                LazyVGrid(columns: columns, spacing: 34 * unit) {
-                    ForEach(Array(all.enumerated()), id: \.element.id) { index, entry in tile(entry, order: index, isChosen: entry.id == selected.id, unit: unit).modifier(DealtIn(order: min(index, 8))) }
-                }
-                .padding(.vertical, 34 * unit)
-            }
-            .scrollIndicators(.visible)
-            .scrollIndicatorsFlash(onAppear: true)
-            .mask { ScrollFade(edge: 34 * unit) }
-            .frame(width: 1_780 * unit, height: (1_540 + extra) * unit)
-            .position(grid.point(934, 2_094 + extra / 2))
-            Button { withAnimation(.easeOut(duration: 0.2)) { self.family = nil; chosen = nil } } label: {
-                CardPill(text: "All collections", size: CGSize(width: 760 * unit, height: 170 * unit), lettering: 92 * unit).frame(minHeight: 44).contentShape(Rectangle())
+            GalleryPages(items: all, grid: grid, shelf: shelf, page: $page) { entry, order in tile(entry, order: order, shelf: shelf, unit: unit) }
+            if count > 1 { GalleryDots(count: count, current: page ?? 0, unit: unit).position(grid.point(509, shelf.foot + 10)) }
+            Button { withAnimation(.easeOut(duration: 0.2)) { self.family = nil; close = nil } } label: {
+                Image("GalleryBack").resizable().scaledToFit().frame(width: 146 * unit, height: 146 * unit).shadow(color: .black.opacity(0.4), radius: 4, y: 3).frame(width: touch, height: touch).contentShape(Circle())
             }
             .buttonStyle(StoryPressStyle())
+            .accessibilityLabel("All collections")
             .accessibilityIdentifier("collection.back")
-            .position(grid.point(934, 2_975 + extra))
+            .position(grid.point(112, 296))
+            if let close {
+                GallerySpotlight(art: close.art, title: close.isFound ? close.title : "Not found yet", detail: close.detail, rule: close.rule, isKnown: close.isFound, unit: unit) { bring(nil) }
+                    .position(grid.point(509, shelf.middle))
+            }
         }
     }
 
-    /// The piece in the gold frame. Its rule is a picture where there is something to show, and a line of words elsewhere.
-    @ViewBuilder private func chosenPiece(_ entry: CollectionEntry, unit: CGFloat) -> some View {
-        let name = entry.isFound ? entry.title : "Not found yet"
-        if let rule = entry.rule {
-            ZStack(alignment: .topLeading) {
-                hero(entry.art, isFound: entry.isFound, side: 330, unit: unit).position(x: 345 * unit, y: 262 * unit)
-                StallWords(text: name, points: 84 * unit).frame(width: 450 * unit).position(x: 345 * unit, y: 508 * unit)
-                RulePicture(name: rule, width: 1_040 * unit).position(x: 1_146 * unit, y: 320 * unit)
-            }
-            .frame(width: 1_744 * unit, height: 640 * unit)
-            .accessibilityElement(children: .ignore).accessibilityLabel("\(name). \(entry.detail)")
-        } else {
-            ZStack(alignment: .topLeading) {
-                hero(entry.art, isFound: entry.isFound, side: 420, unit: unit).position(x: 370 * unit, y: 320 * unit)
-                VStack(alignment: .leading, spacing: 18 * unit) {
-                    PaintedHeadline(text: name, points: (name.count > 14 ? 1_500 / CGFloat(name.count) + 8 : 118) * unit, rim: Color(red: 0.32, green: 0.07, blue: 0.50))
-                    Text(entry.detail).font(StoryFont.price(68 * unit)).foregroundStyle(Color.white).lineLimit(3).minimumScaleFactor(0.7).shadow(color: Color(red: 0.32, green: 0.07, blue: 0.50), radius: 2, y: 1)
-                }
-                .frame(width: 960 * unit, height: 520 * unit, alignment: .leading).position(x: 1_160 * unit, y: 320 * unit)
-            }
-            .frame(width: 1_744 * unit, height: 640 * unit)
-            .accessibilityElement(children: .ignore).accessibilityLabel("\(name). \(entry.detail)")
-        }
+    private func bring(_ entry: CollectionEntry?) {
+        GameHaptics.impact(.light)
+        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.72)) { close = entry }
     }
 
-    private func tile(_ entry: CollectionEntry, order: Int, isChosen: Bool, unit: CGFloat) -> some View {
+    private func tile(_ entry: CollectionEntry, order: Int, shelf: GalleryShelf, unit: CGFloat) -> some View {
         Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { chosen = entry.id }
-            GameHaptics.impact(.light)
-            if entry.isFound { stage.burst(x: 406, y: 940, gems: 6, coins: 0, scale: 46, power: 0.75) }
+            bring(entry)
+            if entry.isFound { stage.burst(x: 509, y: shelf.middle - 200, gems: 8, coins: 0, scale: 30, power: 0.8) }
         } label: {
-            tileFace(entry, unit: unit)
-                .frame(width: 540 * unit, height: 600 * unit)
-                .overlay { if isChosen { RoundedRectangle(cornerRadius: 88 * unit, style: .continuous).strokeBorder(Color(red: 1, green: 0.78, blue: 0.30), lineWidth: 14 * unit) } }
-                .scaleEffect(isChosen ? 1.02 : 1)
-                .contentShape(Rectangle())
+            GalleryCard(art: entry.art, title: entry.isFound ? entry.title : "", size: shelf.card, unit: unit, isKnown: entry.isFound, isFloating: floating == order.isMultiple(of: 2)) {
+                GalleryPill(unit: unit, isLit: entry.isFound) {
+                    if entry.isFound { Image(systemName: "checkmark").font(.system(size: 42 * unit, weight: .black)).foregroundStyle(Color.white).shadow(color: Color(red: 0.07, green: 0.29, blue: 0.04), radius: 1, y: 1) } else { Image("NodeLock").resizable().scaledToFit().frame(width: 66 * unit, height: 66 * unit) }
+                }
+            }
         }
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel(entry.isFound ? entry.title : "Not found yet")
         .accessibilityValue(entry.isFound ? "Found" : "Locked")
         .accessibilityHint(entry.detail)
         .accessibilityIdentifier("collection.\(entry.id)")
-    }
-
-    private func tileFace(_ entry: CollectionEntry, unit: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            CreamCard(width: 540, height: 600, unit: unit).saturation(entry.isFound ? 1 : 0.45)
-            if entry.isFound {
-                Image("FXRays").resizable().frame(width: 520 * unit, height: 520 * unit).blendMode(.plusLighter).opacity(0.6).rotationEffect(.degrees(breathing ? 14 : -14)).position(x: 270 * unit, y: 238 * unit)
-                Image(entry.art).resizable().scaledToFit().frame(width: 360 * unit, height: 340 * unit).shadow(color: Color(red: 0.30, green: 0.02, blue: 0.40).opacity(0.5), radius: 5, y: 4).position(x: 270 * unit, y: 238 * unit)
-                Image("CollectCheck").resizable().scaledToFit().frame(width: 120 * unit, height: 120 * unit).position(x: 462 * unit, y: 84 * unit)
-                Text(entry.title).cardLabel(66 * unit, lines: 2).multilineTextAlignment(.center).frame(width: 490 * unit, height: 146 * unit).position(x: 270 * unit, y: 498 * unit)
-            } else {
-                Image(entry.art).renderingMode(.template).resizable().scaledToFit().frame(width: 330 * unit, height: 310 * unit)
-                    .foregroundStyle(Color(red: 0.42, green: 0.24, blue: 0.20).opacity(0.45)).position(x: 270 * unit, y: 246 * unit)
-                Image("NodeLock").resizable().scaledToFit().frame(width: 170 * unit, height: 170 * unit).position(x: 270 * unit, y: 486 * unit)
-            }
-        }
     }
 
     private func entries(_ family: CollectionFamily) -> [CollectionEntry] {
@@ -492,8 +402,8 @@ struct CollectionPage: View {
 
     /// One keepsake for each of the twelve restored landmarks.
     private static let artifacts: [(Int, String)] = [
-        (3, "CollectionBloom"), (5, "CurrencyDiamond"), (7, "AtlasLantern"), (10, "KitMedallionRuby"),
-        (13, "CollectionCrystals"), (15, "NavMap"), (17, "CollectionStar"), (20, "NavCastle"),
-        (23, "CollectionButterfly"), (25, "HomeStar"), (27, "CollectionElixir"), (30, "RoyalCrown")
+        (3, "GalleryBloom"), (5, "CurrencyDiamond"), (7, "AtlasLantern"), (10, "KitMedallionRuby"),
+        (13, "GalleryCrystals"), (15, "NavMap"), (17, "GalleryStar"), (20, "NavCastle"),
+        (23, "GalleryButterfly"), (25, "HomeStar"), (27, "GalleryElixir"), (30, "GalleryCrown")
     ]
 }

@@ -512,6 +512,7 @@ struct ArcLettering: View {
     var isShown = true
     var isCalm = false
     var rim = Color(red: 0.24, green: 0.03, blue: 0.30)
+    var font: Font?
     @State private var arrived = false
     @State private var jump = false
 
@@ -538,8 +539,9 @@ struct ArcLettering: View {
         let lean = Double(across) * Double(rise / max(1, size)) * 26
         let pop = Animation.spring(response: 0.40, dampingFraction: 0.48).delay(Double(abs(across)) * 0.20)
         let hop = Animation.spring(response: 0.24, dampingFraction: 0.42).delay(Double(abs(across)) * 0.10)
+        let face: Font = font ?? StoryFont.title(size)
         return Text(letter)
-            .font(StoryFont.title(size))
+            .font(face)
             .foregroundStyle(Color(red: 1, green: 0.99, blue: 0.97))
             .shadow(color: rim, radius: 0, x: size * 0.028, y: 0)
             .shadow(color: rim, radius: 0, x: -size * 0.028, y: 0)

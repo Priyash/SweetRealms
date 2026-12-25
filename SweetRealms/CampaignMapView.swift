@@ -312,7 +312,8 @@ struct CampaignMapView: View {
             HStack(spacing: 5) {
                 AssetCloseButton(label: "Close world map", identifier: "campaign.map.close") { dismiss() }
                 Spacer(minLength: 0)
-                RealmCounter(art: "CurrencyHeart", count: game.lives)
+                RealmCounter(art: game.hasEndlessLives ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: game.hasEndlessLives ? game.endlessSeconds.countdown : game.lives >= game.maxLives ? "Full" : "left",
+                             showsCount: !game.hasEndlessLives, isInside: true)
                     .accessibilityLabel("\(game.lives) lives")
                 Button(action: onOpenShop) { RealmCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
                     .buttonStyle(StoryPressStyle())

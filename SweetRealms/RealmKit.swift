@@ -303,9 +303,9 @@ struct RealmButton: View {
     var body: some View {
         let height: CGFloat = width * 443 / 1_481, rim = Color(red: 0.05, green: 0.28, blue: 0.04)
         Button(action: action) {
-            VStack(spacing: -height * 0.06) {
-                Text(title).pageTitle(height * (subtitle == nil ? 0.38 : 0.29), rim: rim).lineLimit(1).minimumScaleFactor(0.5)
-                if let subtitle { StallWords(text: subtitle, points: height * 0.175, rim: rim) }
+            VStack(spacing: -height * 0.03) {
+                Text(title).pageTitle(height * (subtitle == nil ? 0.38 : 0.275), rim: rim).lineLimit(1).minimumScaleFactor(0.5)
+                if let subtitle { StallWords(text: subtitle, points: height * 0.165, rim: rim) }
             }
             .frame(width: width * 0.70, height: height * 0.62)
             .offset(y: height * 0.085)

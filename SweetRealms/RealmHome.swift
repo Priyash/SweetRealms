@@ -88,7 +88,7 @@ struct HomeScreen: View {
         let unit = frame.unit, wide = frame.size.width
         stage.scaleMode = .resizeFill
         stage.isCalm = isCalm
-        let beds: [(CGFloat, CGFloat, CGFloat)] = [(44 * unit, frame.down(150), 36), (wide - 34 * unit, frame.down(40), 32), (44 * unit, frame.menuTop - 60 * unit, 40), (wide - 40 * unit, frame.menuTop - 46 * unit, 36), (150 * unit, ground - 70 * unit, 80)]
+        let beds: [(CGFloat, CGFloat, CGFloat)] = [(40 * unit, frame.down(150), 54), (wide - 40 * unit, frame.down(60), 54), (46 * unit, frame.menuTop - 64 * unit, 62), (wide - 42 * unit, frame.menuTop - 52 * unit, 58), (150 * unit, ground - 80 * unit, 92), (240 * unit, frame.top + 330 * unit, 70)]
         stage.bushes = beds.map { MoteField.Bed(middle: frame.stage($0.0, $0.1), reach: $0.2) }
         stage.glints = [CGPoint(x: 212, y: 62), CGPoint(x: 212, y: 146), CGPoint(x: 250, y: 290), CGPoint(x: 270, y: 330)]
         stage.fit(frame.size, unit: unit, width: GardenFrame.width, height: (frame.size.height - frame.top) / unit, shelf: (frame.menuTop - frame.top) / unit, origin: CGPoint(x: frame.left, y: frame.top))

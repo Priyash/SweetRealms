@@ -59,7 +59,7 @@ struct ResultPanel<Top: View, Fox: View, Plate: View, Tray: View, Buttons: View,
 extension PanelSkin {
     static let result = PanelSkin(art: "ResultFrame", size: CGSize(width: 470, height: 545), title: CGPoint(x: 239, y: 142), titleSize: 40, titleRise: 17, close: .zero, stretch: 240...280, most: 0,
                                   glints: [CGPoint(x: 128, y: 285), CGPoint(x: 350, y: 285), CGPoint(x: 418, y: 440)],
-                                  flowers: [(CGPoint(x: 70, y: 92), 44), (CGPoint(x: 408, y: 92), 44), (CGPoint(x: 44, y: 425), 56), (CGPoint(x: 432, y: 420), 56), (CGPoint(x: 126, y: 312), 30), (CGPoint(x: 352, y: 312), 30)])
+                                  flowers: [(CGPoint(x: 66, y: 94), 56), (CGPoint(x: 412, y: 94), 56), (CGPoint(x: 46, y: 425), 70), (CGPoint(x: 430, y: 420), 70), (CGPoint(x: 118, y: 306), 42), (CGPoint(x: 360, y: 306), 42)])
 }
 
 /// Win or lose.

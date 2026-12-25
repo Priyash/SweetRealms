@@ -85,7 +85,7 @@ lay(leafSide,170,1062,.8,205,True,.86); lay(leafSide,84,1000,1.02,8,True); lay(f
 lay(leafSide,1078,955,1,0); lay(leafSide,968,978,.72,190,False,.9); lay(flower,999,939,1.0)
 # lower right
 lay(leafSide,925,1085,.85,195,False,.86); lay(crystal,946,1095,.86,24,True); lay(crystal,1006,1078,1.08); lay(leafSide,1032,1160,.72,-30); lay(flower,978,1172,.55,20)
-f=f.clip(0,255); a=f[...,3:]; out=np.where(a>0,f[...,:3]/np.maximum(a,1)*255,0).clip(0,255); o=np.dstack([out,a]).round().astype('uint8')
+f=f.clip(0,255); f[f[...,3]>244,3]=255; a=f[...,3:]; out=np.where(a>0,f[...,:3]/np.maximum(a,1)*255,0).clip(0,255); o=np.dstack([out,a]).round().astype('uint8')
 cv2.imwrite(src,o); z=cv2.resize(o,(1294,1500),interpolation=cv2.INTER_AREA); cv2.imwrite(R+'SweetRealms/Assets.xcassets/Result/ResultFrame.imageset/'+[x for x in os.listdir(R+'SweetRealms/Assets.xcassets/Result/ResultFrame.imageset') if x.endswith('png')][0],z)
 # --- the front of it: the score plate with its plants, laid over the fox so that he sits behind it
 pl=np.maximum(poly(rim+[(800,760),(806,800),(790,840),(740,868),(660,888),(480,888),(400,868),(350,840),(333,800),(340,760)],.8),0)

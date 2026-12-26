@@ -39,10 +39,7 @@ struct FoxRig: Equatable {
                              parts: [part(.arm, 209, 184, 233, 147, 31, 37), part(.ear, 64, 115, 32, 126, 34, 30), part(.tuft, 141, 37, 141, 21, 17, 17), part(.mouth, 155, 109, 155, 109, 19, 19)], name: "The fox believes in you")
     static let tip = FoxRig(art: "ResultFoxTip", size: CGSize(width: 202, height: 260), mood: .winking, neck: CGPoint(x: 134, y: 142), base: 200,
                             parts: [part(.arm, 119, 184, 119, 153, 24, 31), part(.ear, 61, 84, 34, 71, 32, 32), part(.tuft, 121, 38, 121, 25, 17, 17)], eyes: [eye(155, 91, 11, 14)], name: "The fox has a tip for you")
-    /// The fox who sits at home, a fifth of his painting's points to the unit.
-    static let home = FoxRig(art: "HomeFox", size: CGSize(width: 223.6, height: 204.6), mood: .laughing, neck: CGPoint(x: 144, y: 122), base: 214,
-                             parts: [part(.arm, 186, 114, 204, 94, 24, 27), part(.ear, 66, 66, 40, 46, 30, 34), part(.ear, 101, 30, 96, 13, 20, 18), part(.tail, 82, 164, 38, 156, 42, 50), part(.mouth, 152, 84, 152, 84, 17, 15)], name: "The fox")
-    static let all = [three, two, one, sad, call, tip, home]
+    static let all = [three, two, one, sad, call, tip]
 }
 
 /// How far each joint is turned at one moment. Angles are radians.

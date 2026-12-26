@@ -1,0 +1,13 @@
+U='/mnt/user-data/uploads/'
+S=dict(s0='8e055185',s1='99dc5eaf',s2='fbd34c47',s3='2ce23cf8',s4='db9d9cac',s6='05597cac')
+C=dict(
+ OakIdle=('s0',40,0,435,384),OakMagic=('s0',8,398,448,772),OakCheer=('s0',8,790,440,1168),
+ FrostIdle=('s0',505,0,815,384),FrostMagic=('s0',460,396,855,772),FrostCheer=('s0',462,790,852,1168),
+ SolIdle=('s0',932,0,1225,384),SolMagic=('s0',896,390,1302,772),SolCheer=('s0',884,786,1302,1166),
+ SparkIdle=('s4',20,0,392,366),SparkBlink=('s4',452,0,806,366),SparkCrouch=('s4',882,0,1290,366),SparkCast=('s4',0,388,426,756),SparkLeap=('s4',440,378,842,762),SparkLand=('s4',894,400,1306,762),SparkCheer=('s4',15,772,390,1166),SparkRoll=('s4',420,815,882,1130),
+ WizardIdle=('s2',0,312,372,678),WizardCast=('s2',420,298,1042,692),WizardCheer=('s2',1050,318,1512,670),
+ PetalIdle=('s6',8,815,388,1166),PetalCheer=('s6',402,810,842,1130),PetalSleep=('s6',866,845,1302,1166),
+ NovaIdle=('s3',30,630,372,1008),NovaCast=('s3',440,622,962,1008),NovaCheer=('s3',998,612,1486,1008),
+ SkyeIdle=('s1',25,690,352,1012),SkyeFly=('s1',440,688,948,1022),SkyeCheer=('s1',1055,688,1464,1014),
+ PipIdle=('s1',0,0,426,316),PipFire=('s1',434,0,1058,316),PipFly=('s1',1030,0,1536,316),
+ HootIdle=('s2',52,680,402,1010),HootFly=('s2',468,664,1034,1014),HootCheer=('s2',1088,668,1512,1010))

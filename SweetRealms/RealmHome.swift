@@ -18,7 +18,7 @@ struct HomeScreen: View {
 
     @State private var arrived = false
     @State private var sways = false
-    @State private var cheers = false
+    @State private var greetings = 0
     @State private var showsProfile = false
     @State private var asksToRestart = false
 
@@ -127,24 +127,18 @@ struct HomeScreen: View {
     /// The fox breathes, sways and hops when he is greeted. He sits on his rock, so both share one ground.
     private func friend(width: CGFloat, ground: CGFloat, unit: CGFloat) -> some View {
         let tall: CGFloat = width * 1_023 / 1_118, rock: CGFloat = width * 0.90
-        let stretch: CGFloat = cheers ? 1.05 : sways ? 1.018 : 0.992, squash: CGFloat = cheers ? 0.97 : sways ? 0.994 : 1.006
         return ZStack(alignment: .topLeading) {
             Image("HomeRock").resizable().frame(width: rock, height: rock * 380 / 876).position(x: width * 0.66, y: ground + 4 * unit).accessibilityHidden(true)
             Button {
                 GameHaptics.impact(.light)
                 stage.sparkle(x: 150, y: (ground - 90 * unit) / unit, count: 20)
-                withAnimation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.45)) { cheers = true }
-                withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.4).delay(0.24)) { cheers = false }
+                greetings += 1
             } label: {
-                // His ears, tail and paw move in his own mesh; the still painting only gives the shadow.
-                LivingFox(rig: .home, unit: width / FoxRig.home.size.width, isCalm: isCalm).frame(width: width, height: tall)
-                    .background { Image("HomeFox").renderingMode(.template).resizable().foregroundStyle(Color(red: 0.12, green: 0.02, blue: 0.24).opacity(0.5)).blur(radius: 9).offset(y: 8) }
-                    .scaleEffect(x: squash, y: stretch, anchor: .bottom)
-                    .rotationEffect(.degrees(cheers ? -4 : sways ? 0.9 : -0.9), anchor: .bottom)
+                // Spark himself, in all his poses.
+                CastView(.spark, tall: 1.04, greets: greetings, answers: false).frame(width: width, height: tall)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .offset(y: cheers ? -14 * unit : 0)
             .offset(x: arrived || reduceMotion ? 0 : -320)
             .accessibilityLabel("Say hello to the fox")
             .accessibilityIdentifier("home.companion")

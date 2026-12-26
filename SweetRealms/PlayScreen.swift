@@ -65,7 +65,7 @@ struct PlayHeader: View {
     @ObservedObject var game: GameSession
     let layout: PlayLayout
     let realm: AtlasRealm
-    let mood: CompanionEmotion
+    let mood: CastMember.Act
     let moment: Int
     let onHint: () -> Void
 
@@ -112,10 +112,10 @@ struct PlayHeader: View {
         .accessibilityIdentifier("game.moves")
     }
 
-    /// The realm's friend looks out of the ring; asking it shows a move.
+    /// Spark looks out of the ring; asking it shows a move.
     private func portrait(_ unit: CGFloat) -> some View {
         Button(action: onHint) {
-            CompanionView(character: .forRealm(realm), mood: mood, moment: moment, canSleep: false, frameRate: PowerSaving.backdropFrameRate)
+            CastView(.spark, tall: 0.98, act: mood, moment: moment, hasWhims: false, answers: false, plenty: 12, frameRate: PowerSaving.backdropFrameRate)
                 .frame(width: 580 * unit, height: 600 * unit)
                 .allowsHitTesting(false)
                 .mask(alignment: .bottom) {
@@ -132,7 +132,7 @@ struct PlayHeader: View {
         }
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel("Show a move hint")
-        .accessibilityHint("\(CompanionCharacter.forRealm(realm).name) points out a move.")
+        .accessibilityHint("Spark points out a move.")
         .accessibilityIdentifier("game.hint")
     }
 

@@ -38,13 +38,12 @@ extension CollectionFamily {
                 return CollectionEntry(id: "artifact.\(level)", art: "Landmark\(level)", title: name, detail: found ? "Restored at level \(level)." : "Complete level \(level) to restore this landmark.", isFound: found, isScene: true)
             }
         case .companions:
-            let friends = AtlasRealm.allCases.enumerated().map { index, realm in
-                let friend = CompanionCharacter.forRealm(realm), first = index * 10 + 1, found = game.highestUnlockedLevel >= first
-                return CollectionEntry(id: "companion.\(friend.rawValue)", art: friend.artName, title: friend.name, detail: found ? "Your friend in \(realm.title.capitalized)." : "Reach level \(first) to meet this friend.", isFound: found)
-            }
-            return friends + RealmMaster.allCases.map { master in
-                let found = game.hasBeaten(master), first = master.levels.first ?? 10
-                return CollectionEntry(id: "master.\(master.rawValue)", art: master.art(found ? .friend : .proud), title: master.name, detail: found ? "\(master.title), and your friend now." : "\(master.title). Win level \(first) to make friends.", isFound: found)
+            // In the order in which they are met.
+            return CastMember.allCases.sorted { ($0.joins, $0.rawValue) < ($1.joins, $1.rawValue) }.map { member in
+                let master = RealmMaster.allCases.first { $0.member == member }
+                let found = master.map(game.hasBeaten) ?? (game.highestUnlockedLevel >= member.joins), home = member.realm.map { "the \($0.artName) Kingdom" } ?? "every kingdom"
+                let detail = master.map { found ? "\($0.title), and your friend now." : "\($0.title). Win level \($0.levels.first ?? 10) to make friends." } ?? (found ? "Your friend in \(home)." : "Reach level \(member.joins) to meet this friend.")
+                return CollectionEntry(id: master.map { "master.\($0.rawValue)" } ?? "companion.\(member.rawValue)", art: member.art + "Idle", title: member.name, detail: detail, isFound: found)
             }
         }
     }
@@ -57,7 +56,7 @@ extension CollectionFamily {
         case .obstacles: return [BlockerKind.moss.artName, BlockerKind.crate.artName, BlockerKind.blossom.artName]
         case .locks: return [LockKind.vine.artName, LockKind.honey.artName, LockKind.chain.artName]
         case .artifacts: return ["Landmark20"]
-        case .companions: return AtlasRealm.allCases.reversed().map { CompanionCharacter.forRealm($0).artName }
+        case .companions: return ["NovaIdle", "PipIdle", "SparkIdle"]
         }
     }
 
@@ -298,7 +297,13 @@ struct QuestList: View {
     var body: some View {
         let artifacts = game.artifactQuests, next = artifacts.first { !$0.isComplete }, masters = game.masterQuests
         VStack(alignment: .leading, spacing: 9) {
-            heading("Today's challenges")
+            HStack(alignment: .bottom) {
+                heading("Today's challenges")
+                Spacer(minLength: 0)
+                // Nova the explorer keeps the log.
+                CastView(.nova, plenty: 8).frame(width: 66, height: 58).padding(.trailing, 14)
+            }
+            .padding(.vertical, -4)
             ForEach(game.dailyChallenges) { challenge in
                 QuestRow(title: challenge.title, art: challenge.goal.art, progress: challenge.progress, target: challenge.target, coins: challenge.rewardCoins, isClaimed: challenge.claimed, identifier: "daily.challenge.\(challenge.id)") { game.claimChallenge(challenge.id) }
             }

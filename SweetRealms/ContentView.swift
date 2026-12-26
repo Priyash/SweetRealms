@@ -16,7 +16,7 @@ struct ContentView: View {
     @State private var isShowingResult = false
     @State private var rareReward: RareReward?
     @State private var sparkIdlePhase = false
-    @State private var companionMood: CompanionEmotion = .idle
+    @State private var companionMood: CastMember.Act = .idle
     @State private var companionMoment = 0
     @StateObject private var game = GameSession()
     @State private var showingShop = false
@@ -66,6 +66,8 @@ struct ContentView: View {
                     .overlay(alignment: .top) {
                         if !showingHome, !showingLevelStart, let master = game.masterOfLevel {
                             RealmMasterStage(game: game, master: master, layout: layout).id(game.level).offset(y: layout.masterFrame.minY - layout.header)
+                        } else if !showingHome, !showingLevelStart {
+                            RealmFriendStage(member: .friend(for: game.level), layout: layout, act: companionMood, moment: companionMoment).id(game.level).offset(y: layout.masterFrame.minY - layout.header)
                         }
                     }
                     // The board must not answer for a page that covers it.
@@ -410,7 +412,7 @@ struct ContentView: View {
 
     private func showHint() {
         if let move = game.hint() { scene.showHint(move) } else { scene.drawBoard() }
-        companionMood = .happy
+        companionMood = .magic
         companionMoment += 1
     }
 
@@ -421,7 +423,7 @@ struct ContentView: View {
         if !result.rareRewards.isEmpty { companionMood = result.rareRewards.contains { $0.kind == .heartlightJewel } && result.rareRewards.count == 1 ? .surprised : .cheer }
         else if result.cascades >= 3 || result.powerChain > 0 { companionMood = .cheer }
         else if game.moves <= 5 && game.status == .playing { companionMood = .worried }
-        else if result.createdPower != .none || result.cleared.count >= 4 { companionMood = .happy }
+        else if result.createdPower != .none { companionMood = .magic } else if result.cleared.count >= 5 { companionMood = .laugh }
         else { return }
         companionMoment += 1
     }

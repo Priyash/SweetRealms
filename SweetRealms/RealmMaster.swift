@@ -17,7 +17,14 @@ enum RealmMaster: String, CaseIterable, Identifiable {
         case .astrion: return .celestial
         }
     }
-    var name: String { rawValue.capitalized }
+    var member: CastMember {
+        switch self {
+        case .oakheart: return .oak
+        case .glacira: return .frost
+        case .astrion: return .sol
+        }
+    }
+    var name: String { member.name }
     var title: String { "Master of the \(realm.artName) Kingdom" }
     /// What the master gives away once beaten.
     var gift: Booster {
@@ -27,17 +34,8 @@ enum RealmMaster: String, CaseIterable, Identifiable {
         case .astrion: return .meteor
         }
     }
-    /// The light its magic has.
-    var light: UIColor {
-        switch self {
-        case .oakheart: return UIColor(red: 0.62, green: 0.96, blue: 0.30, alpha: 1)
-        case .glacira: return UIColor(red: 0.42, green: 0.84, blue: 1, alpha: 1)
-        case .astrion: return UIColor(red: 1, green: 0.62, blue: 0.95, alpha: 1)
-        }
-    }
-
-    /// The still picture, for lists and the map. The living one is `RealmMasterScene`.
-    func art(_ mood: Mood) -> String { "Master" + name + (mood == .proud ? "" : "Friend") }
+    /// The still picture, for lists and the map. The living one is `CastView`.
+    func art(_ mood: Mood) -> String { member.art + (mood == .proud ? "Idle" : "Cheer") }
 
     static func of(realm: AtlasRealm) -> RealmMaster { allCases.first { $0.realm == realm } ?? .oakheart }
     /// The master who guards this level, if one does.
@@ -77,39 +75,6 @@ extension GameSession {
     var giftOfLevel: BoosterGift? { masterQuests.first { $0.id == "master.\(level)" && (!$0.isComplete || status == .won && !$0.isClaimed) }?.gift }
 }
 
-struct RealmMasterView: View {
-    let master: RealmMaster
-    var mood = RealmMaster.Mood.proud
-    /// Changes with every blow; `force` is how much of the goals it took.
-    var hits = 0
-    var force = 0.0
-    var arrives = false
-    var frameRate: Int?
-
-    @AppStorage(PowerSaving.key) private var savesPower = false
-    @State private var scene = RealmMasterScene(size: CGSize(width: 120, height: 120))
-
-    var body: some View {
-        GeometryReader { room in
-            let whole = 1 + RealmMasterScene.spill * 2
-            SpriteView(scene: scene, preferredFramesPerSecond: frameRate ?? PowerSaving.sceneryFrameRate(savesPower), options: [.allowsTransparency, .ignoresSiblingOrder])
-                .frame(width: room.size.width * whole, height: room.size.height * whole)
-                .position(x: room.size.width / 2, y: room.size.height / 2)
-        }
-            .allowsHitTesting(false)
-            .onAppear {
-                scene.scaleMode = .resizeFill
-                scene.isAnimated = !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.arguments.contains("--uitesting")
-                scene.show(master, mood: mood, arriving: arrives)
-            }
-            .onChange(of: master) { _, next in scene.show(next, mood: mood, arriving: arrives) }
-            .onChange(of: mood) { _, next in scene.change(to: next) }
-            .onChange(of: hits) { _, _ in scene.hit(force) }
-            .accessibilityElement()
-            .accessibilityLabel("\(master.name), \(master.title)")
-    }
-}
-
 /// The master behind the shelf, with the heart it has left. It stands in the free strip under the board and takes no touches.
 struct RealmMasterStage: View {
     @ObservedObject var game: GameSession
@@ -118,6 +83,7 @@ struct RealmMasterStage: View {
     @State private var hits = 0
     @State private var force = 0.0
     @State private var shown = 1.0
+    @AppStorage(PowerSaving.key) private var savesPower = false
 
     var body: some View {
         let place = layout.masterFrame, health = game.masterHealth, side = place.height
@@ -128,8 +94,9 @@ struct RealmMasterStage: View {
             }
             .padding(.leading, layout.width * 0.09)
             .opacity(game.selectedBooster?.needsTarget == true ? 0 : 1)
-            RealmMasterView(master: master, mood: game.status == .won ? .friend : .proud, hits: hits, force: force, arrives: true, frameRate: PowerSaving.backdropFrameRate)
-                .frame(width: side * 1.24, height: side * 1.0)
+            // Taller than the strip: the shelf stands before the legs.
+            CastView(master.member, base: game.status == .won ? .cheer : .idle, tall: 1.50, sunk: 0.31, hits: hits, force: force, arrives: true, answers: false, plenty: 18, frameRate: PowerSaving.boardFrameRate(savesPower))
+                .frame(width: side * 1.30, height: side)
                 .padding(.trailing, layout.width * 0.03)
         }
         .frame(width: layout.width, height: side)
@@ -178,5 +145,24 @@ struct RealmMasterStage: View {
             }
             .frame(height: tall)
         }
+    }
+}
+
+/// On every other level a friend of the kingdom looks over the shelf and lives along with the board.
+struct RealmFriendStage: View {
+    let member: CastMember
+    let layout: PlayLayout
+    let act: CastMember.Act, moment: Int
+
+    var body: some View {
+        let place = layout.masterFrame
+        HStack {
+            Spacer(minLength: 0)
+            CastView(member, tall: 1.12, sunk: 0.10, act: act, moment: moment, arrives: true, answers: false, plenty: 12, frameRate: PowerSaving.backdropFrameRate)
+                .frame(width: place.height * 1.35, height: place.height).padding(.trailing, layout.width * 0.05)
+        }
+        .frame(width: layout.width, height: place.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

@@ -57,6 +57,10 @@ struct LevelStartCard: View {
     private static let headroom: CGFloat = 330
     private var realm: AtlasRealm { .containing(level: game.level) }
     private var master: RealmMaster? { game.masterOfLevel }
+    private var cast: [CastScene.Place] {
+        let friends = CastMember.friends(of: realm)
+        return [.init(member: .spark, x: 0.5, tall: 0.96)] + (friends.count > 1 ? [.init(member: friends[0], x: 0.13, tall: 0.66), .init(member: friends[1], x: 0.87, tall: 0.66, turned: true)] : [.init(member: friends[0], x: 0.86, tall: 0.70, turned: true)])
+    }
     private var bill: Int { chosen.reduce(0) { $0 + $1.cost } }
 
     var body: some View {
@@ -69,11 +73,11 @@ struct LevelStartCard: View {
                 ZStack(alignment: .topLeading) {
                     PageHalo(lights: [(point: CGPoint(x: 540, y: 300), reach: 330, tint: StoryPalette.accent(for: realm))], unit: LevelCardFrame.art.width * unit / 1_080).opacity(0.7)
                     if let master {
-                        RealmMasterView(master: master, mood: game.stars(for: game.level) > 0 ? .friend : .proud, arrives: true)
-                            .frame(width: 660 * unit, height: 560 * unit).position(grid.point(710, 148))
+                        CastView(master.member, base: game.stars(for: game.level) > 0 ? .cheer : .idle, tall: 1.22, sunk: 0.16, arrives: true)
+                            .frame(width: 760 * unit, height: 560 * unit).position(grid.point(710, 148))
                     } else {
-                        CompanionView(character: .forRealm(realm), mood: .happy)
-                            .frame(width: 520 * unit, height: 450 * unit).position(grid.point(710, 232))
+                        // Spark in the middle, and whoever lives here at his side.
+                        CastView(cast, arrives: true, plenty: 14).frame(width: 1_060 * unit, height: 460 * unit).position(grid.point(710, 218))
                     }
                     LevelCardFrame(unit: unit).offset(y: top * unit)
                     Text("Level \(game.level)").pageTitle((master == nil ? 96 : 82) * unit).position(grid.point(710, top + (master == nil ? 126 : 104)))

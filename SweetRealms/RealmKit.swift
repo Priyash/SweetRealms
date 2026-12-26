@@ -576,7 +576,7 @@ struct PanelSpotlight<Foot: View>: View {
         } else {
             ZStack {
                 Image("FXRays").resizable().frame(width: 230 * unit, height: 230 * unit).blendMode(.plusLighter).opacity(0.8).rotationEffect(.degrees(turning ? 24 : -24))
-                if isKnown { Image(art).resizable().scaledToFit().shadow(color: Color(red: 0.36, green: 0.10, blue: 0.14).opacity(0.6), radius: 6, y: 7) } else {
+                if isKnown, let member = CastMember.living(in: art) { CastView(member, tall: 0.98, arrives: true) } else if isKnown { Image(art).resizable().scaledToFit().shadow(color: Color(red: 0.36, green: 0.10, blue: 0.14).opacity(0.6), radius: 6, y: 7) } else {
                     Image(art).renderingMode(.template).resizable().scaledToFit().foregroundStyle(Color(red: 0.45, green: 0.24, blue: 0.14).opacity(0.42))
                 }
             }

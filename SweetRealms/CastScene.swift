@@ -121,7 +121,7 @@ final class CastNode: SKNode {
             ghost.isHidden = false
             ghost.alpha = 1
             ghost.removeAllActions()
-            ghost.run(.sequence([.fadeOut(withDuration: 0.13), .hide()]))
+            ghost.run(.sequence([.fadeOut(withDuration: 0.07), .hide()]))
             jelly = -0.10
             jellySpeed = 1.6
         }

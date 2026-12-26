@@ -27,6 +27,8 @@ One picture per piece, shown on the board, the shelf, the pages, the shop, the r
 
 - `rs.py`, `up3.py`, `res.py` take out the words, enlarge the sheet and cut out the frame, ribbon, hearts, round buttons and the four foxes. `frame2.py` rebuilds what stood behind stars and buttons on the sheet: the tray and its rail are drawn again, the light on the wall is one smooth surface, and every leaf, flower and crystal is a whole one.
 - `res2.py`, `res3.py`, `tip.py`, `sad.py` cut the thumbs-up fox, the two standing foxes, the +5 seal and clean the sad fox. `frame3.py` builds the two losing frames and the plants that stand before a fox.
+- `rounds.py` gives the replay and home buttons one drawn ring, round and the same size.
+- No coins on these panels, by the owner's wish. Goals stand on one kind of tile, ticked off or counted, and +5 moves are paid in diamonds.
 - The jewels, coins, stars and boosters on the sheets are not used. The panel shows the board's own.
 - `five.py`, `trophy.py` finish the pieces that `verify.py` found wanting.
 

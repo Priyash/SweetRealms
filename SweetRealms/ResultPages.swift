@@ -121,10 +121,46 @@ private struct ResultRound: View {
     }
 }
 
+/// The two buttons at the foot stand in the same place, at the same size, on every result panel.
+private enum ResultFoot {
+    static let round = CGPoint(x: 114, y: 487), roundSide: CGFloat = 100
+    static let main = CGPoint(x: 292, y: 484), mainWidth: CGFloat = 252
+    static let close = CGPoint(x: 425, y: 122)
+}
+
+/// One goal of the level: the board's own picture on a cream tile. Winning ticks it off, losing says how much is left.
+private struct ResultGoal: View {
+    let art: String
+    let count: String
+    let isDone: Bool
+    let unit: CGFloat
+
+    var body: some View {
+        let tile = RoundedRectangle(cornerRadius: 12 * unit, style: .continuous)
+        VStack(spacing: 0) {
+            Image(art).resizable().scaledToFit().frame(width: 44 * unit, height: 40 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
+            Text(count).font(StoryFont.price(19 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(width: 66 * unit, height: 66 * unit)
+        .background(tile.fill(Color(red: 1, green: 0.95, blue: 0.88)).overlay(tile.strokeBorder(Color(red: 0.88, green: 0.66, blue: 0.40), lineWidth: 1.6 * unit)))
+        .overlay(alignment: .topTrailing) {
+            if isDone {
+                ZStack {
+                    Circle().fill(LinearGradient(colors: [Color(red: 0.45, green: 0.86, blue: 0.22), Color(red: 0.06, green: 0.52, blue: 0.08)], startPoint: .top, endPoint: .bottom))
+                    Circle().strokeBorder(Color(red: 1, green: 0.80, blue: 0.34), lineWidth: 2 * unit)
+                    Image(systemName: "checkmark").font(.system(size: 13 * unit, weight: .black)).foregroundStyle(.white)
+                }
+                .frame(width: 26 * unit, height: 26 * unit).shadow(color: .black.opacity(0.35), radius: 2, y: 1).offset(x: 8 * unit, y: -8 * unit)
+                .transition(.scale(scale: 0.2).combined(with: .opacity))
+            }
+        }
+    }
+}
+
 private let resultInk = Color(red: 0.33, green: 0.05, blue: 0.14)
 
 /// Level Complete: the stars land one by one, each with a shower of the board's own jewels; the fox leaps up behind
-/// the score; then the coins that were really won fly out.
+/// the score; then the goals of the level are ticked off.
 struct VictoryPage: View {
     @ObservedObject var game: GameSession
     let onContinue: () -> Void
@@ -137,7 +173,7 @@ struct VictoryPage: View {
     @State private var isOpen = false
     @State private var isUp = false
     @State private var countedScore = 0
-    @State private var coinsShown = 0
+    @State private var goalsShown = 0
     @State private var sways = false
     @State private var turning = false
 
@@ -155,17 +191,16 @@ struct VictoryPage: View {
     var body: some View {
         ZStack {
             backdrop
-            ResultPanel(frame: .plate, title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, belowRoom: 104) { grid in
+            ResultPanel(frame: .plate, title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, belowRoom: note == nil ? 20 : 46) { grid in
                 ResultRays(grid: grid, middle: CGPoint(x: 238, y: 262), side: 420, foot: 330, isCalm: isCalm)
                 friend(grid)
                 Image("ResultPlate").resizable().frame(width: 218 * grid.unit, height: 85.75 * grid.unit).position(grid.point(238.75, 332.1)).accessibilityHidden(true)
             } content: { grid in
                 score(grid.unit).position(grid.point(214, 335))
-                rewards(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(238, 409))
+                goals(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(239, 407))
                 stars(grid)
                 buttons(grid)
-            } below: { unit in below(unit) }
-            VStack { counters.padding(.top, 2); Spacer(minLength: 0) }
+            } below: { unit in if let note { ribbon(note.words, id: note.id, unit) } }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("result.won")
@@ -181,13 +216,6 @@ struct VictoryPage: View {
             }
         }
         .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
-    }
-
-    private var counters: some View {
-        HStack(spacing: 14) {
-            RealmCounter(art: "CurrencyCoin", count: game.coins - game.victoryRewardCoins + coinsShown).accessibilityLabel("\(game.coins) coins")
-            RealmCounter(art: "HomeStar", count: game.totalCampaignStars).accessibilityLabel("\(game.totalCampaignStars) stars")
-        }
     }
 
     private func stars(_ grid: PanelGrid) -> some View {
@@ -228,49 +256,37 @@ struct VictoryPage: View {
         .accessibilityLabel("Score \(game.score)")
     }
 
-    /// Only what was really won: the coins, the stars, and how far the next star chest is.
-    private func rewards(_ unit: CGFloat) -> some View {
-        let toChest = StarChest.every - StarChest.missing(stars: game.totalStars)
-        return HStack(spacing: 0) {
-            prize("CurrencyCoin", "+\(coinsShown.formatted())", unit)
-                .accessibilityElement(children: .ignore).accessibilityLabel("+\(game.victoryRewardCoins) COINS").accessibilityAddTraits(.isStaticText).accessibilityIdentifier("result.reward")
-            prize("HomeStar", "\(game.lastVictoryStars)/3", unit).accessibilityHidden(true)
-            prize("HomeGift", "\(toChest)/\(StarChest.every)", unit)
-                .accessibilityElement(children: .ignore).accessibilityLabel("Star chest, \(toChest) of \(StarChest.every) stars")
+    /// Everything the level asked for, with the board's own jewels. All of it is done, or this page would not be here.
+    private func goals(_ unit: CGFloat) -> some View {
+        HStack(spacing: 14 * unit) {
+            ResultGoal(art: "FamilyArtifacts", count: game.targetScore.short, isDone: goalsShown > 0, unit: unit)
+            ForEach(Array(game.objectives.enumerated()), id: \.offset) { index, objective in
+                ResultGoal(art: objective.art, count: "\(game.total(of: objective))", isDone: goalsShown > index + 1, unit: unit)
+            }
         }
-    }
-
-    private func prize(_ art: String, _ words: String, _ unit: CGFloat) -> some View {
-        VStack(spacing: 1 * unit) {
-            Image(art).resizable().scaledToFit().frame(width: 62 * unit, height: 42 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 3)
-            Text(words).font(StoryFont.price(20 * unit)).foregroundStyle(resultInk).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(width: 98 * unit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Every goal reached")
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityIdentifier("result.goals")
     }
 
     private func buttons(_ grid: PanelGrid) -> some View {
         let unit = grid.unit
         return ZStack(alignment: .topLeading) {
-            ResultRound(art: "ResultReplay", label: "Replay level", identifier: "result.replay", side: 96 * unit, action: onReplay).position(grid.point(112, 490))
-            RealmButton(title: "Next Level", width: 262 * unit, identifier: "result.continue", label: "NEXT LEVEL", action: onContinue)
-                .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.7 : 0.2), radius: sways ? 14 : 6).position(grid.point(290, 486))
+            ResultRound(art: "ResultReplay", label: "Replay level", identifier: "result.replay", side: ResultFoot.roundSide * unit, action: onReplay).position(grid.point(ResultFoot.round.x, ResultFoot.round.y))
+            RealmButton(title: "Next Level", width: ResultFoot.mainWidth * unit, identifier: "result.continue", label: "NEXT LEVEL", action: onContinue)
+                .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.7 : 0.2), radius: sways ? 14 : 6).position(grid.point(ResultFoot.main.x, ResultFoot.main.y))
+            AssetCloseButton(label: "Close", identifier: "result.close", action: onMap).position(grid.point(ResultFoot.close.x, ResultFoot.close.y))
         }
     }
 
-    private func below(_ unit: CGFloat) -> some View {
-        VStack(spacing: 8 * unit) {
-            if let milestone = game.victoryMilestoneTitle { note(milestone, id: "result.milestone", unit) } else if let words = game.victoryNote { note(words, id: "result.note", unit) }
-            HStack(spacing: 26 * unit) {
-                ResultRound(art: "NavMap", label: "Map", identifier: "result.map", side: 54 * unit, action: onMap)
-                ShareLink(item: "I restored \(game.levelTitle) in Sweet Realms and earned \(game.lastVictoryStars) stars!") {
-                    Image(systemName: "square.and.arrow.up").font(.system(size: 20 * unit, weight: .bold)).foregroundStyle(StoryPalette.gold).frame(width: max(44, 50 * unit), height: max(44, 50 * unit)).background { Image("BoosterRing").resizable() }.contentShape(Circle())
-                }
-                .accessibilityLabel("Share victory")
-            }
-        }
+    /// A restored landmark or a new best, under the panel.
+    private var note: (words: String, id: String)? {
+        if let milestone = game.victoryMilestoneTitle { return (milestone, "result.milestone") }
+        return game.victoryNote.map { ($0, "result.note") }
     }
 
-    private func note(_ text: String, id: String, _ unit: CGFloat) -> some View {
+    private func ribbon(_ text: String, id: String, _ unit: CGFloat) -> some View {
         StallWords(text: text, points: 18 * unit).padding(.horizontal, 16 * unit).frame(height: 32 * unit)
             .background(Capsule().fill(Color(red: 0.20, green: 0.05, blue: 0.36).opacity(0.88)).overlay(Capsule().strokeBorder(Color(red: 0.95, green: 0.72, blue: 0.34), lineWidth: 2 * unit)))
             .accessibilityElement(children: .ignore).accessibilityLabel(text).accessibilityAddTraits(.isStaticText).accessibilityIdentifier(id)
@@ -285,7 +301,7 @@ struct VictoryPage: View {
             isUp = true
             starsShown = earned
             countedScore = game.score
-            coinsShown = game.victoryRewardCoins
+            goalsShown = game.objectives.count + 1
             return
         }
         withAnimation(.linear(duration: 60).repeatForever(autoreverses: false)) { turning = true }
@@ -302,13 +318,11 @@ struct VictoryPage: View {
             GameAudioManager.shared.play(.starAward)
             GameHaptics.impact(.heavy)
         }
-        try? await Task.sleep(for: .milliseconds(320))
-        stage.burst(x: 135, y: 398, gems: 0, coins: 12, scale: 14, power: 0.9)
-        for step in 1...6 {
+        for step in 1...(game.objectives.count + 1) {
+            try? await Task.sleep(for: .milliseconds(190))
             guard !Task.isCancelled else { return }
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) { coinsShown = game.victoryRewardCoins * step / 6 }
-            GameAudioManager.shared.play(.coin)
-            try? await Task.sleep(for: .milliseconds(90))
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.5)) { goalsShown = step }
+            GameHaptics.impact(.light)
         }
         withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) { sways = true }
     }
@@ -337,15 +351,6 @@ struct DefeatPage: View {
         ZStack {
             StoryPalette.night.opacity(0.78).ignoresSafeArea()
             panel.id(step).transition(isCalm ? .opacity : .asymmetric(insertion: .scale(scale: 0.86).combined(with: .opacity), removal: .opacity))
-            VStack {
-                HStack(spacing: 14) {
-                    RealmCounter(art: game.hasEndlessLives ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: game.hasEndlessLives ? game.endlessSeconds.countdown : game.lives >= game.maxLives ? "Full" : "left", showsCount: !game.hasEndlessLives, isInside: true).accessibilityLabel("\(game.lives) lives")
-                    RealmCounter(art: "CurrencyCoin", count: game.coins).accessibilityLabel("\(game.coins) coins")
-                    RealmCounter(art: "CurrencyDiamond", count: game.diamonds).accessibilityLabel("\(game.diamonds) diamonds")
-                }
-                .padding(.top, 2)
-                Spacer(minLength: 0)
-            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("result.lost")
@@ -410,23 +415,13 @@ struct DefeatPage: View {
     /// The goals that were missed, with the board's own jewels and how many are left.
     private func goals(_ unit: CGFloat) -> some View {
         HStack(spacing: 14 * unit) {
-            if game.score < game.targetScore { goal("NodeStar", (game.targetScore - game.score).short, unit) }
-            ForEach(game.objectives.filter { $0.remaining > 0 }) { objective in goal(objective.art, "\(objective.remaining)", unit) }
+            if game.score < game.targetScore { ResultGoal(art: "FamilyArtifacts", count: (game.targetScore - game.score).short, isDone: false, unit: unit) }
+            ForEach(game.objectives.filter { $0.remaining > 0 }) { objective in ResultGoal(art: objective.art, count: "\(objective.remaining)", isDone: false, unit: unit) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(game.objectiveSummary)
         .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier("result.objective-gap")
-    }
-
-    private func goal(_ art: String, _ count: String, _ unit: CGFloat) -> some View {
-        let tile = RoundedRectangle(cornerRadius: 12 * unit, style: .continuous)
-        return VStack(spacing: 0) {
-            Image(art).resizable().scaledToFit().frame(width: 44 * unit, height: 40 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
-            Text(count).font(StoryFont.price(19 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(width: 66 * unit, height: 66 * unit)
-        .background(tile.fill(Color(red: 1, green: 0.95, blue: 0.88)).overlay(tile.strokeBorder(Color(red: 0.88, green: 0.66, blue: 0.40), lineWidth: 1.6 * unit)))
     }
 
     // MARK: Try Again
@@ -438,7 +433,7 @@ struct DefeatPage: View {
             fox("ResultFoxTip", width: 206, height: 232, x: 112, y: 362, grid)
         } content: { grid in
             VStack(spacing: 11 * grid.unit) {
-                hint(game.score < game.targetScore ? "NodeStar" : game.objectives.first { $0.remaining > 0 }?.art ?? "NodeStar", "Reach the level goals", grid.unit)
+                hint(game.score < game.targetScore ? "FamilyArtifacts" : game.objectives.first { $0.remaining > 0 }?.art ?? "FamilyArtifacts", "Reach the level goals", grid.unit)
                 hint("IceBlocker", "Clear the blockers", grid.unit)
                 hint("LightningGem", "Make special gems", grid.unit)
             }
@@ -479,12 +474,12 @@ struct DefeatPage: View {
     private func retry(_ grid: PanelGrid) -> some View {
         let hasLives = game.canPlay
         return ZStack(alignment: .topLeading) {
-            ResultRound(art: "ResultHome", label: "Map", identifier: "result.map", side: 100 * grid.unit, action: onMap).position(grid.point(114, 487))
-            RealmButton(title: hasLives ? "Retry" : "Get Lives", symbol: hasLives ? "arrow.triangle.2.circlepath" : nil, width: 252 * grid.unit, identifier: "result.continue", label: hasLives ? "Retry level \(game.level)" : "Get lives", action: onContinue).position(grid.point(292, 484))
+            ResultRound(art: "ResultHome", label: "Map", identifier: "result.map", side: ResultFoot.roundSide * grid.unit, action: onMap).position(grid.point(ResultFoot.round.x, ResultFoot.round.y))
+            RealmButton(title: hasLives ? "Retry" : "Get Lives", symbol: hasLives ? "arrow.triangle.2.circlepath" : nil, width: ResultFoot.mainWidth * grid.unit, identifier: "result.continue", label: hasLives ? "Retry level \(game.level)" : "Get lives", action: onContinue).position(grid.point(ResultFoot.main.x, ResultFoot.main.y))
         }
     }
 
     private func close(_ grid: PanelGrid, action: @escaping () -> Void) -> some View {
-        AssetCloseButton(label: "Close", identifier: "result.close", action: action).position(grid.point(425, 122))
+        AssetCloseButton(label: "Close", identifier: "result.close", action: action).position(grid.point(ResultFoot.close.x, ResultFoot.close.y))
     }
 }

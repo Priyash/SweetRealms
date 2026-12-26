@@ -286,7 +286,7 @@ private struct LevelGoalsPanel: View {
                 Text(game.levelTitle).storyTitle(21, color: StoryPalette.ink, rim: .clear).padding(.top, 2)
                 goal(art: "NodeStar", title: "Score \(game.targetScore.formatted())", done: game.score, of: game.targetScore)
                 ForEach(game.objectives) { objective in
-                    let total = total(of: objective)
+                    let total = game.total(of: objective)
                     goal(art: objective.art, title: objective.name == "obstacles" ? "Clear every obstacle" : (objective.name == "held jewels" ? "Free every held jewel" : "Collect \(total)"),
                          done: max(0, total - objective.remaining), of: total)
                 }
@@ -299,14 +299,6 @@ private struct LevelGoalsPanel: View {
                 .scrollIndicators(.hidden)
                 StoryButton(title: "Back", icon: "MenuPlay", identifier: "level.goals.done", style: .primary, height: 52, action: onDone)
             }
-        }
-    }
-
-    private func total(of objective: LevelObjective) -> Int {
-        switch objective.name {
-        case "obstacles": return max(objective.remaining, game.definition.blockers.count)
-        case "held jewels": return max(objective.remaining, game.definition.locks.count)
-        default: return game.definition.collectionTarget
         }
     }
 

@@ -432,7 +432,8 @@ final class GameSession: ObservableObject {
     // MARK: Keep playing
 
     var continueCost: Int { 2_400 * (continuesUsed + 1) }
-    var continuePrice: Price { price(continueCost) }
+    /// Paid in diamonds, at the shop's own rate, as the owner's Out of Moves panel shows it.
+    var continuePrice: Price { .diamonds((continueCost + Self.coinsPerDiamond - 1) / Self.coinsPerDiamond) }
     /// How often this level has beaten the player since he last won it.
     var lossesHere: Int { lossStreak(on: level) }
     var canContinue: Bool { status == .lost && canAfford(continuePrice) }
@@ -441,7 +442,7 @@ final class GameSession: ObservableObject {
     @discardableResult
     func continueLevel() -> Bool {
         guard status == .lost else { return false }
-        guard pay(continuePrice) else { toast = "Not enough coins"; return false }
+        guard pay(continuePrice) else { toast = "Not enough diamonds"; return false }
         continuesUsed += 1
         defaults.set(continuesUsed, forKey: Self.continuesKey)
         if !hasEndlessLives { lives = max(lives, min(maxLives, lives + 1)) }
@@ -576,6 +577,15 @@ final class GameSession: ObservableObject {
             items.append(LevelObjective(art: lock.artName, remaining: locksRemaining, name: "held jewels"))
         }
         return items
+    }
+
+    /// How much of a goal the level asked for in the first place.
+    func total(of objective: LevelObjective) -> Int {
+        switch objective.name {
+        case "obstacles": return max(objective.remaining, definition.blockers.count)
+        case "held jewels": return max(objective.remaining, definition.locks.count)
+        default: return definition.collectionTarget
+        }
     }
 
     func addCoins(_ amount: Int) {
@@ -768,11 +778,6 @@ final class GameSession: ObservableObject {
             recordAttempt()
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
             defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
-            if let milestone = victoryMilestoneTitle {
-                toast = "\(milestone)! +\(victoryRewardCoins.formatted()) coins"
-            } else {
-                toast = "Realm restored! +\(victoryRewardCoins.formatted()) coins"
-            }
         } else if moves <= 0 {
             status = .lost
             let pays = !hasEndlessLives

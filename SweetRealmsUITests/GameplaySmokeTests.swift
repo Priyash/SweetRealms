@@ -285,8 +285,9 @@ final class GameplaySmokeTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["result.stars"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["result.reward"].label, "+2,500 COINS")
-        XCTAssertTrue(app.buttons["Share victory"].exists)
+        XCTAssertTrue(app.staticTexts["result.goals"].exists)
+        XCTAssertTrue(app.buttons["result.close"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["result.won"].descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "coin")).firstMatch.exists, "No coins on the result page.")
         let nextLevel = app.buttons["NEXT LEVEL"]
         XCTAssertTrue(nextLevel.exists)
         nextLevel.tap()
@@ -317,7 +318,6 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app, scenario: "--uitesting-win-milestone")
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["result.milestone"].label, "Heart-tree castle awakens")
-        XCTAssertEqual(app.staticTexts["result.reward"].label, "+6,500 COINS")
         XCTAssertTrue(app.descendants(matching: .any)["result.stars"].label.contains("3 out of 3"))
     }
 

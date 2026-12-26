@@ -50,6 +50,11 @@ struct PlayLayout: Equatable {
     var chestMedallion: CGFloat { max(GameTheme.target, chestTray.height * 58 / Self.chestArt.height) }
     /// A tray with many boosters makes them smaller, never below a comfortable touch.
     func chestMedallion(among count: Int) -> CGFloat { max(GameTheme.target, min(chestMedallion, width * 384 / Self.chestArt.width / CGFloat(max(1, count)) - 2)) }
+    /// The free strip under the board, down to the back of the shelf: where a Realm Master stands.
+    var masterFrame: CGRect {
+        let top = header + gap + board * 0.985, floor = header + stage + (tray - shelfHeight) / 2 + shelfHeight * 0.13
+        return CGRect(x: 0, y: top, width: width, height: max(1, floor - top))
+    }
     /// The board in the safe area, from its top left.
     var boardFrame: CGRect { CGRect(x: (width - board) / 2, y: header + gap, width: board, height: board) }
 }

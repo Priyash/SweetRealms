@@ -279,6 +279,47 @@ final class GameplaySmokeTests: XCTestCase {
         attachVisualPreview(of: app, named: "01-home-gameplay")
     }
 
+    /// Every tenth level belongs to the master of its kingdom, who stands under the board and never in the way.
+    func testRealmMasterWaitsOnTheLastLevelOfItsKingdom() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-master")
+        let board = app.descendants(matching: .any)["game.board"].firstMatch, master = app.descendants(matching: .any)["game.master"].firstMatch
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+        XCTAssertTrue(master.waitForExistence(timeout: 8))
+        XCTAssertEqual(master.label, "Oakheart, Master of the Emerald Kingdom")
+        XCTAssertEqual(master.value as? String, "100 percent heart left")
+        XCTAssertGreaterThan(master.frame.minY, board.frame.maxY - 14)
+        XCTAssertTrue(app.buttons["booster.chest"].isHittable)
+        attachVisualPreview(of: app, named: "31-realm-master")
+    }
+
+    /// The masters beaten so far leave a gift in the Inbox and stand among the friends.
+    func testBeatenMastersGiveAGiftAndJoinTheCompanions() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-second-journey")
+        let inbox = app.buttons["home.inbox"]
+        XCTAssertTrue(inbox.waitForExistence(timeout: 10))
+        inbox.tap()
+        let gift = app.buttons["inbox.claim.master.10"], list = app.descendants(matching: .any)["inbox.list"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 8))
+        for _ in 0..<14 where !(gift.exists && gift.isHittable) { list.swipeUp(velocity: .slow) }
+        XCTAssertTrue(gift.isHittable)
+        attachVisualPreview(of: app, named: "32-master-gift")
+        gift.tap()
+        XCTAssertTrue(gift.waitForNonExistence(timeout: 6), "A gift is given once.")
+        app.buttons["inbox.close"].tap()
+        let collection = app.buttons["home.collection"]
+        XCTAssertTrue(collection.waitForExistence(timeout: 6))
+        collection.tap()
+        let friends = app.buttons["collection.family.companions"]
+        XCTAssertTrue(friends.waitForExistence(timeout: 8))
+        friends.tap()
+        let oakheart = app.buttons["collection.master.oakheart"]
+        XCTAssertTrue(oakheart.waitForExistence(timeout: 6))
+        XCTAssertEqual(oakheart.value as? String, "Found")
+        attachVisualPreview(of: app, named: "33-companions")
+    }
+
     func testWinResultCanAdvanceToNextLevel() {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-win")

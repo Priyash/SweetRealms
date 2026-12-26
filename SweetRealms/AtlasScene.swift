@@ -490,6 +490,19 @@ final class AtlasScene: SKScene {
                 ])))
             }
         }
+        // A Realm Master stands behind the last level of its kingdom, and smiles once it has been won.
+        if let master = RealmMaster.guarding(level + progress.firstNumber - 1) {
+            let texture = RealmArt.texture(master.art((progress.stars[level] ?? 0) > 0 ? .friend : .proud)), tall = AtlasWorld.nodeSize(of: level) * 1.36
+            let figure = SKSpriteNode(texture: texture)
+            figure.size = CGSize(width: tall * texture.size().width / max(1, texture.size().height), height: tall)
+            figure.anchorPoint = CGPoint(x: 0.5, y: 0)
+            figure.position = CGPoint(x: 0, y: face.y + width * 0.14)
+            figure.zPosition = 0.005
+            node.addChild(figure)
+            if motionEnabled {
+                figure.run(.repeatForever(.sequence([ease(.scaleY(to: 1.035, duration: 1.1)), ease(.scaleY(to: 1, duration: 1.1))])))
+            }
+        }
         if isCurrent && motionEnabled {
             coin.run(.repeatForever(.sequence([
                 ease(.scale(to: 1.05, duration: 0.8)), ease(.scale(to: 1, duration: 0.8))

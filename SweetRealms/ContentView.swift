@@ -63,6 +63,11 @@ struct ContentView: View {
                             .offset(y: -(layout.board + layout.gap) / 2 + layout.board * 0.012)
                     }
                     .frame(width: layout.width, height: layout.stage)
+                    .overlay(alignment: .top) {
+                        if !showingHome, !showingLevelStart, let master = game.masterOfLevel {
+                            RealmMasterStage(game: game, master: master, layout: layout).id(game.level).offset(y: layout.masterFrame.minY - layout.header)
+                        }
+                    }
                     // The board must not answer for a page that covers it.
                     .accessibilityHidden(isPlayCovered)
                     BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu)
@@ -251,6 +256,10 @@ struct ContentView: View {
                 }
                 if testArguments.contains("--uitesting-second-journey") {
                     game.absorb(PlayerBackup(highestLevel: 34, stars: Dictionary(uniqueKeysWithValues: (1...33).map { ($0, 2) })))
+                }
+                if testArguments.contains("--uitesting-master") {
+                    game.absorb(PlayerBackup(highestLevel: 10))
+                    game.selectLevel(10)
                 }
                 if testArguments.contains("--uitesting-trigger-turn") {
                     game.configurePlayableTurnForUITesting(levelNumber: 1)

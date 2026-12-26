@@ -56,6 +56,7 @@ struct LevelStartCard: View {
 
     private static let headroom: CGFloat = 330
     private var realm: AtlasRealm { .containing(level: game.level) }
+    private var master: RealmMaster? { game.masterOfLevel }
     private var bill: Int { chosen.reduce(0) { $0 + $1.cost } }
 
     var body: some View {
@@ -67,11 +68,19 @@ struct LevelStartCard: View {
                 let grid = PageGrid(unit: unit), top = Self.headroom
                 ZStack(alignment: .topLeading) {
                     PageHalo(lights: [(point: CGPoint(x: 540, y: 300), reach: 330, tint: StoryPalette.accent(for: realm))], unit: LevelCardFrame.art.width * unit / 1_080).opacity(0.7)
-                    CompanionView(character: .forRealm(realm), mood: .happy)
-                        .frame(width: 520 * unit, height: 450 * unit).position(grid.point(710, 232))
+                    if let master {
+                        RealmMasterView(master: master, mood: game.stars(for: game.level) > 0 ? .friend : .proud, arrives: true)
+                            .frame(width: 660 * unit, height: 560 * unit).position(grid.point(710, 148))
+                    } else {
+                        CompanionView(character: .forRealm(realm), mood: .happy)
+                            .frame(width: 520 * unit, height: 450 * unit).position(grid.point(710, 232))
+                    }
                     LevelCardFrame(unit: unit).offset(y: top * unit)
-                    Text("Level \(game.level)").pageTitle(96 * unit).position(grid.point(710, top + 126))
+                    Text("Level \(game.level)").pageTitle((master == nil ? 96 : 82) * unit).position(grid.point(710, top + (master == nil ? 126 : 104)))
                         .accessibilityAddTraits(.isHeader)
+                    if let master {
+                        Text("Realm Master \(master.name)").storyLettering(42 * unit, color: StoryPalette.gold).position(grid.point(710, top + 170)).accessibilityIdentifier("levelStart.master")
+                    }
                     HStack(spacing: 34 * unit) {
                         ForEach(0..<3, id: \.self) { index in
                             Image(index < game.stars(for: game.level) ? "WinStar" : "WinStarEmpty").resizable().scaledToFit()
@@ -91,8 +100,9 @@ struct LevelStartCard: View {
                                 Text("Artifact").storyLettering(48 * unit).padding(.top, 12 * unit)
                             }
                         }
+                        if let gift = game.giftOfLevel { goal(gift.booster.artName, "Gift ×\(gift.count)", unit: unit, size: 48) }
                     }
-                    .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "")).accessibilityIdentifier("levelStart.goals")
+                    .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "") + (game.giftOfLevel.map { " \(master?.name ?? "") gives \($0.spoken)." } ?? "")).accessibilityIdentifier("levelStart.goals")
                     .position(grid.point(710, top + 590))
                     Text(game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText)
                         .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)
@@ -117,10 +127,10 @@ struct LevelStartCard: View {
         .accessibilityIdentifier("level.start")
     }
 
-    private func goal(_ art: String, _ amount: String, unit: CGFloat) -> some View {
+    private func goal(_ art: String, _ amount: String, unit: CGFloat, size: CGFloat = 64) -> some View {
         VStack(spacing: -18 * unit) {
             Image(art).resizable().scaledToFit().frame(width: 150 * unit, height: 150 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-            Text(amount).storyLettering(64 * unit)
+            Text(amount).storyLettering(size * unit)
         }
     }
 

@@ -243,7 +243,7 @@ struct RealmInboxPage: View {
             letter(event.kind.emblem, event.kind.title, coins: event.kind.rewardCoins, id: event.id) { game.claimEvent(event.id) }
         }
         ForEach(game.readyQuests) { quest in
-            letter(quest.art, quest.title, isScene: quest.isScene, coins: quest.coins, diamonds: quest.diamonds, id: quest.id) { game.claimQuest(quest.id) }
+            letter(quest.art, quest.title, isScene: quest.isScene, coins: quest.coins, diamonds: quest.diamonds, gift: quest.gift, id: quest.id) { game.claimQuest(quest.id) }
         }
     }
 
@@ -260,6 +260,9 @@ struct RealmInboxPage: View {
         if let artifact = game.artifactQuests.first(where: { !$0.isComplete }) {
             way(artifact.title, artifact.art, artifact.progress, artifact.target, coins: artifact.coins, isScene: true)
         }
+        if let master = game.masterQuests.first(where: { !$0.isComplete }) {
+            way(master.title, master.art, master.progress, master.target, coins: 0, gift: master.gift)
+        }
     }
 
     @ViewBuilder private var collected: some View {
@@ -271,12 +274,12 @@ struct RealmInboxPage: View {
         }
     }
 
-    private func letter(_ art: String, _ title: String, isScene: Bool = false, coins: Int, diamonds: Int = 0, id: String, claim: @escaping () -> Void) -> some View {
-        QuestRow(title: title, art: art, isScene: isScene, progress: 1, target: 1, coins: coins, diamonds: diamonds, identifier: "inbox.claim.\(id)", onClaim: claim)
+    private func letter(_ art: String, _ title: String, isScene: Bool = false, coins: Int, diamonds: Int = 0, gift: BoosterGift? = nil, id: String, claim: @escaping () -> Void) -> some View {
+        QuestRow(title: title, art: art, isScene: isScene, progress: 1, target: 1, coins: coins, diamonds: diamonds, gift: gift, identifier: "inbox.claim.\(id)", onClaim: claim)
     }
 
-    private func way(_ title: String, _ art: String, _ progress: Int, _ target: Int, coins: Int, diamonds: Int = 0, isScene: Bool = false) -> some View {
-        QuestRow(title: title, art: art, isScene: isScene, progress: progress, target: target, coins: coins, diamonds: diamonds, identifier: "") {}
-            .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(progress) of \(target), pays \(coins) coins")
+    private func way(_ title: String, _ art: String, _ progress: Int, _ target: Int, coins: Int, diamonds: Int = 0, gift: BoosterGift? = nil, isScene: Bool = false) -> some View {
+        QuestRow(title: title, art: art, isScene: isScene, progress: progress, target: target, coins: coins, diamonds: diamonds, gift: gift, identifier: "") {}
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(progress) of \(target), pays \(gift?.spoken ?? "\(coins) coins")")
     }
 }

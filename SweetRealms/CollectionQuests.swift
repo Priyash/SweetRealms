@@ -13,6 +13,8 @@ struct RealmQuest: Identifiable, Equatable {
     let target: Int
     let coins: Int
     var diamonds = 0
+    /// Boosters it pays, where it pays any.
+    var gift: BoosterGift?
     var isClaimed = false
     var isComplete: Bool { progress >= target }
     var isReady: Bool { isComplete && !isClaimed }
@@ -36,9 +38,13 @@ extension CollectionFamily {
                 return CollectionEntry(id: "artifact.\(level)", art: "Landmark\(level)", title: name, detail: found ? "Restored at level \(level)." : "Complete level \(level) to restore this landmark.", isFound: found, isScene: true)
             }
         case .companions:
-            return AtlasRealm.allCases.enumerated().map { index, realm in
+            let friends = AtlasRealm.allCases.enumerated().map { index, realm in
                 let friend = CompanionCharacter.forRealm(realm), first = index * 10 + 1, found = game.highestUnlockedLevel >= first
                 return CollectionEntry(id: "companion.\(friend.rawValue)", art: friend.artName, title: friend.name, detail: found ? "Your friend in \(realm.title.capitalized)." : "Reach level \(first) to meet this friend.", isFound: found)
+            }
+            return friends + RealmMaster.allCases.map { master in
+                let found = game.hasBeaten(master), first = master.levels.first ?? 10
+                return CollectionEntry(id: "master.\(master.rawValue)", art: master.art(found ? .friend : .proud), title: master.name, detail: found ? "\(master.title), and your friend now." : "\(master.title). Win level \(first) to make friends.", isFound: found)
             }
         }
     }
@@ -84,7 +90,7 @@ extension GameSession {
         }
     }
 
-    var readyQuests: [RealmQuest] { (artifactQuests + familyQuests).filter(\.isReady) }
+    var readyQuests: [RealmQuest] { (artifactQuests + masterQuests + familyQuests).filter(\.isReady) }
     /// What the badge on the Quests button counts.
     var questsReady: Int { claimableChallengeCount + readyQuests.count }
 
@@ -100,6 +106,7 @@ extension GameSession {
         markClaimed(quest.id)
         addCoins(quest.coins)
         if quest.diamonds > 0 { addDiamonds(quest.diamonds) }
+        if let gift = quest.gift { receive(gift) }
         GameAudioManager.shared.play(.reward)
         return true
     }
@@ -175,10 +182,17 @@ struct GildedScroll<Content: View>: View {
 struct PrizeLine: View {
     let coins: Int
     var diamonds = 0
+    var gift: BoosterGift?
     var body: some View {
         HStack(spacing: 3) {
-            Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18)
-            Text("+\(coins.formatted())").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
+            if coins > 0 {
+                Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18)
+                Text("+\(coins.formatted())").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
+            }
+            if let gift {
+                Image(gift.booster.artName).resizable().scaledToFit().frame(width: 26, height: 26)
+                Text("×\(gift.count)").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
+            }
             if diamonds > 0 {
                 Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 20, height: 20).padding(.leading, 3)
                 Text("+\(diamonds)").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
@@ -215,6 +229,7 @@ struct QuestRow: View {
     let target: Int
     let coins: Int
     var diamonds = 0
+    var gift: BoosterGift?
     var isClaimed = false
     let identifier: String
     let onClaim: () -> Void
@@ -232,10 +247,10 @@ struct QuestRow: View {
                     HStack(spacing: 8) {
                         Text("\(progress.formatted())/\(target.formatted())").font(StoryFont.price(14)).foregroundStyle(StoryPalette.inkSoft)
                         Spacer(minLength: 0)
-                        PrizeLine(coins: coins, diamonds: diamonds)
+                        PrizeLine(coins: coins, diamonds: diamonds, gift: gift)
                     }
                 } else {
-                    PrizeLine(coins: coins, diamonds: diamonds)
+                    PrizeLine(coins: coins, diamonds: diamonds, gift: gift)
                 }
             }
             if isReady {
@@ -248,7 +263,7 @@ struct QuestRow: View {
                         Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 78, height: 44).background { PaintedPill(art: "MenuPillGreen") }
                     }
                 .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Collect \(coins) coins\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")
+                .accessibilityLabel("Collect \(gift?.spoken ?? "\(coins) coins")\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")
                 .accessibilityIdentifier(identifier)
                 }
                 .frame(width: 78, height: 44)
@@ -281,7 +296,7 @@ struct QuestList: View {
     @EnvironmentObject private var game: GameSession
 
     var body: some View {
-        let artifacts = game.artifactQuests, next = artifacts.first { !$0.isComplete }
+        let artifacts = game.artifactQuests, next = artifacts.first { !$0.isComplete }, masters = game.masterQuests
         VStack(alignment: .leading, spacing: 9) {
             heading("Today's challenges")
             ForEach(game.dailyChallenges) { challenge in
@@ -290,6 +305,9 @@ struct QuestList: View {
             heading("Artifacts  \(artifacts.filter(\.isComplete).count)/\(artifacts.count)")
             ForEach(artifacts.filter(\.isReady)) { row($0) }
             if let next { row(next) }
+            heading("Realm Masters  \(masters.filter(\.isComplete).count)/\(masters.count)")
+            ForEach(masters.filter(\.isReady)) { row($0) }
+            if let master = masters.first(where: { !$0.isComplete }) { row(master) }
             heading("Collection")
             ForEach(game.familyQuests) { row($0) }
         }
@@ -299,6 +317,6 @@ struct QuestList: View {
     private func heading(_ text: String) -> some View { Text(text).storyLettering(19).padding(.top, 3).accessibilityAddTraits(.isHeader) }
 
     private func row(_ quest: RealmQuest) -> some View {
-        QuestRow(title: quest.title, art: quest.art, isScene: quest.isScene, progress: quest.progress, target: quest.target, coins: quest.coins, diamonds: quest.diamonds, isClaimed: quest.isClaimed, identifier: "quest.\(quest.id)") { game.claimQuest(quest.id) }
+        QuestRow(title: quest.title, art: quest.art, isScene: quest.isScene, progress: quest.progress, target: quest.target, coins: quest.coins, diamonds: quest.diamonds, gift: quest.gift, isClaimed: quest.isClaimed, identifier: "quest.\(quest.id)") { game.claimQuest(quest.id) }
     }
 }

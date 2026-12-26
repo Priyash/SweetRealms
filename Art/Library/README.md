@@ -7,7 +7,7 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Atlas](Atlas) | 10 |
 | [Blockers](Blockers) | 13 |
 | [Boards](Boards) | 20 |
-| [Companions](Companions) | 4 |
+| [Companions](Companions) | 13 |
 | [Debris](Debris) | 22 |
 | [FX](FX) | 33 |
 | [Game](Game) | 11 |

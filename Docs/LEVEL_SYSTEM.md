@@ -17,6 +17,12 @@ Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources
 
 Each kingdom is one chapter of ten levels: relief, lesson, two levels of practice, wall, relief, lesson, two of practice, boss. The first chapter opens more gently. A level brings at most one new mechanic. A new obstacle stays alone for two more levels before it meets an older one. Goals and outlines carry no rule to remember, so they may join earlier.
 
+## Realm Masters
+
+The boss level that ends each stretch of a kingdom belongs to its master: Oakheart (Emerald, levels 10, 40, 70), Glacira (Crystal, 20, 50, 80) and Astrion (Celestial, 30, 60, 90). The master stands in the free strip between board and shelf. Its heart bar is what is still missing from the level's goals, averaged over the goals, so it is empty exactly when the level is won. Rules, goals and moves of these levels are unchanged.
+
+A master beaten for the first time leaves boosters in the Inbox, once per level: Golden Keys from Oakheart, Heart Potions from Glacira, Meteor Showers from Astrion; one on the first journey, two on the second, three on the third. It joins the Companions in the Collection and smiles on the map. Code: `RealmMaster.swift`.
+
 Win bands for the simulated average player, first try, no boosters: lesson 92–100 %, warm-up and relief 86–99 %, standard 64–84 %, gatekeeper 36–52 %, boss 42–58 %.
 
 **These are bots, not people.** They compare levels with each other. Real win rates need real players.

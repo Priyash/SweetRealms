@@ -90,7 +90,7 @@ struct HomeScreen: View {
                 .modifier(Bob(lift: 1.6, pace: 1.9, isOn: !isCalm))
                 .offset(x: arrived || reduceMotion ? 0 : -120)
                 .position(x: 44 * unit, y: frame.top + 48 + 38 * unit)
-            RealmMenu(prefix: "home", questsReady: game.claimableChallengeCount, onGo: onGo).frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
+            RealmMenu(prefix: "home", questsReady: game.questsReady, onGo: onGo).frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
         }
         .onAppear { fit(frame, ground: ground) }
         .onChange(of: frame.size) { _, _ in fit(frame, ground: ground) }

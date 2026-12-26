@@ -129,7 +129,7 @@ struct GameSettingsOverlay: View {
         case .help: title = "Help"
         }
         return StoryPanel(title: title, closeLabel: "Back to settings", closeIdentifier: "settings.page.close", onClose: { self.page = nil }) {
-            ScrollView(.vertical) {
+            GildedScroll {
                 VStack(spacing: 7) {
                     switch page {
                     case .language: languagePage
@@ -137,10 +137,7 @@ struct GameSettingsOverlay: View {
                     case .help: helpPage
                     }
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 2)
             }
-            .scrollIndicators(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.content")
         }
@@ -282,7 +279,7 @@ private struct LevelGoalsPanel: View {
     var body: some View {
         StoryPanel(title: "Level \(game.level)", closeLabel: "Close level goals", closeIdentifier: "level.goals.close", onClose: onDone) {
             VStack(spacing: 7) {
-                ScrollView(.vertical) { VStack(spacing: 7) {
+                GildedScroll { VStack(spacing: 7) {
                 Text(game.levelTitle).storyTitle(21, color: StoryPalette.ink, rim: .clear).padding(.top, 2)
                 goal(art: "NodeStar", title: "Score \(game.targetScore.formatted())", done: game.score, of: game.targetScore)
                 ForEach(game.objectives) { objective in
@@ -295,8 +292,7 @@ private struct LevelGoalsPanel: View {
                     rule(art: kind.artName, title: kind.displayName, detail: kind.rule)
                 }
                 }
-                .padding(.horizontal, 2) }
-                .scrollIndicators(.hidden)
+                }
                 StoryButton(title: "Back", icon: "MenuPlay", identifier: "level.goals.done", style: .primary, height: 52, action: onDone)
             }
         }
@@ -364,7 +360,7 @@ struct ProfilePanel: View {
 
     var body: some View {
         StoryPanel(title: "My Profile", closeLabel: "Close profile", closeIdentifier: "profile.close", onClose: onDone) {
-            ScrollView(.vertical) { VStack(spacing: 8) {
+            GildedScroll { VStack(spacing: 8) {
                 ZStack {
                     Image("KitMedallionSapphire").resizable().scaledToFit().frame(width: 104, height: 104).accessibilityHidden(true)
                     CompanionView(character: .forRealm(.containing(level: game.level)), mood: .happy, canSleep: false)
@@ -427,7 +423,6 @@ struct ProfilePanel: View {
                 }
             }
             .padding(.bottom, 12) }
-            .scrollIndicators(.hidden)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profile")

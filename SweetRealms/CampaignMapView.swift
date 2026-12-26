@@ -119,7 +119,7 @@ struct CampaignMapView: View {
                             }
                             journeyPicker
                             playButton
-                            RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.claimableChallengeCount) { place in
+                            RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.questsReady) { place in
                                 switch place {
                                 case .map: glide(road)
                                 case .shop: onOpenShop()
@@ -522,7 +522,7 @@ struct AtlasDockInfoSheet: View {
         ZStack {
             PageBackdrop(level: game.level)
             StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }) {
-                ScrollView(.vertical) {
+                GildedScroll {
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("Level \(game.level) · \(game.levelTitle)").pageLabel(19).minimumScaleFactor(0.7)
@@ -534,11 +534,9 @@ struct AtlasDockInfoSheet: View {
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(StoryRowSurface())
-                        DailyChallengeList()
+                        QuestList()
                     }
-                    .padding(2)
                 }
-                .scrollIndicators(.hidden)
             }
         }
         .preferredColorScheme(.dark)
@@ -563,53 +561,6 @@ private struct RealmTitle: View {
         .background { Image("StoryButtonPurple").resizable().shadow(color: StoryPalette.accent(for: realm).opacity(0.9), radius: 24) }
         .padding(.horizontal, 30)
         .accessibilityHidden(true)
-    }
-}
-
-private struct DailyChallengeList: View {
-    @EnvironmentObject private var game: GameSession
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text("Today's challenges").storyLettering(19)
-            ForEach(game.dailyChallenges) { challenge in
-                HStack(spacing: 11) {
-                    Image(art(for: challenge.goal)).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(challenge.title).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
-                        ProgressView(value: Double(challenge.progress), total: Double(challenge.target))
-                            .tint(Color(red: 0.28, green: 0.70, blue: 0.16))
-                        Text("\(challenge.progress) of \(challenge.target)").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.ink.opacity(0.8))
-                    }
-                    Button { game.claimChallenge(challenge.id) } label: {
-                        HStack(spacing: 3) {
-                            if challenge.claimed { Image(systemName: "checkmark") } else { Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18) }
-                            Text(challenge.claimed ? "Done" : challenge.rewardCoins.formatted()).storyLettering(14)
-                        }
-                        .frame(width: 82, height: 44)
-                        .background { PaintedPill(art: "MenuPillGreen").saturation(challenge.isComplete && !challenge.claimed ? 1 : 0.15) }
-                    }
-                    .buttonStyle(StoryPressStyle())
-                    .disabled(!challenge.isComplete || challenge.claimed)
-                    .accessibilityLabel(challenge.claimed ? "\(challenge.title), claimed" : "Claim \(challenge.rewardCoins) coins for \(challenge.title)")
-                    .accessibilityIdentifier("daily.challenge.\(challenge.id)")
-                }
-                .padding(10)
-                .background(StoryRowSurface())
-            }
-        }
-        .onAppear { game.refreshDailyChallenges() }
-    }
-
-    private func art(for goal: DailyChallenge.Goal) -> String {
-        switch goal {
-        case .jewels: return "Ruby"
-        case .powers: return "LightningGem"
-        case .blockers: return "IceBlocker"
-        case .cascades: return "StarCrystal"
-        case .surges: return "PrismaticSurge"
-        case .wins: return "NodeStar"
-        }
     }
 }
 

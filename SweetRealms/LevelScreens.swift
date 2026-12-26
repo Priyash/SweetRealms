@@ -84,8 +84,15 @@ struct LevelStartCard: View {
                     HStack(spacing: 44 * unit) {
                         goal("NodeStar", game.targetScore.formatted(), unit: unit)
                         ForEach(game.objectives) { goal($0.art, "\($0.remaining)", unit: unit) }
+                        // An artifact is won here: its landmark stands on the map from now on.
+                        if let artifact = game.artifactOfLevel {
+                            VStack(spacing: -18 * unit) {
+                                QuestPicture(art: artifact.art, isScene: true, side: 150 * unit)
+                                Text("Artifact").storyLettering(48 * unit).padding(.top, 12 * unit)
+                            }
+                        }
                     }
-                    .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary).accessibilityIdentifier("levelStart.goals")
+                    .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "")).accessibilityIdentifier("levelStart.goals")
                     .position(grid.point(710, top + 590))
                     Text(game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText)
                         .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)

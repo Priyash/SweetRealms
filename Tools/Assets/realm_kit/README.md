@@ -41,3 +41,13 @@ One picture per piece, shown on the board, the shelf, the pages, the shop, the r
 The catalog names are old on purpose: the effects read them, and those files are locked.
 
 Sizes: restored pieces are twice the size of the owner's pictures, more than any iPhone shows. They are enlargements, not native 4K. The scripts work in `/tmp/m` and `/tmp/k`; the models are downloaded there.
+
+## Result panels, cut from the owner's own paintings (26 December)
+
+`foxes.py`, `foxes2.py` (needs onnxruntime), `win.py`, `lose.py`, `stars.py`, `export.py`, in that order, all on top of `plates.py`.
+They keep the owner's painting as it is and take out only what the game sets itself: words, numbers, prizes, the fox and the
+grey stars' golden partners. Places are in the sheet's own pixels. `export.py` prints the places the Swift code uses.
+What is hidden behind the fox is filled in softly and is never seen. The arch behind the jewels, which the sheet hides, is the
+painting's own gold tube laid along its curve. They replace `frame2.py`, `frame3.py`, `res*.py`, `sad.py`, `tip.py` and `rounds.py`,
+which are kept for reference. `export.py stars` puts the one level star, golden and grey, everywhere the game shows a star.
+The fox moves as a mesh (`FoxMesh` in `SweetRealms/ResultLife.swift`), not as a sprite sheet.

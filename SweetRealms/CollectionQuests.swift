@@ -1,0 +1,276 @@
+import GameCore
+import SwiftUI
+
+/// A quest without a deadline. Everything the Collection shows belongs to one: each artifact is a landmark that a
+/// level restores, and each family of pieces is found by playing the board.
+struct RealmQuest: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let art: String
+    /// An artifact is a picture of its place on the map; the rest are pieces of the board.
+    var isScene = false
+    let progress: Int
+    let target: Int
+    let coins: Int
+    var diamonds = 0
+    var isClaimed = false
+    var isComplete: Bool { progress >= target }
+    var isReady: Bool { isComplete && !isClaimed }
+}
+
+extension CollectionFamily {
+    /// The pieces of this family, with what the player has really found. Every picture is the one the board uses.
+    @MainActor func entries(in game: GameSession) -> [CollectionEntry] {
+        switch self {
+        case .gems:
+            return GemKind.allCases.map { CollectionEntry(id: "jewel.\($0)", art: $0.artName, title: "\($0)".capitalized, detail: "Clear a \($0) on any board.", isFound: game.hasDiscovered("jewel.\($0)")) }
+        case .locks:
+            return LockKind.allCases.map { CollectionEntry(id: "lock.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("lock.\($0.rawValue)")) }
+        case .obstacles:
+            return BlockerKind.allCases.map { CollectionEntry(id: "blocker.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("blocker.\($0.rawValue)")) }
+        case .powers:
+            return PowerEntry.made.map { CollectionEntry(id: $0.id, art: $0.art, title: $0.title, detail: $0.detail, isFound: game.timesMade($0) > 0, rule: $0.rule) }
+        case .artifacts:
+            return Landmark.all.map { level, name in
+                let found = game.completedCampaignLevels >= level
+                return CollectionEntry(id: "artifact.\(level)", art: "Landmark\(level)", title: name, detail: found ? "Restored at level \(level)." : "Complete level \(level) to restore this landmark.", isFound: found, isScene: true)
+            }
+        case .companions:
+            return AtlasRealm.allCases.enumerated().map { index, realm in
+                let friend = CompanionCharacter.forRealm(realm), first = index * 10 + 1, found = game.highestUnlockedLevel >= first
+                return CollectionEntry(id: "companion.\(friend.rawValue)", art: friend.artName, title: friend.name, detail: found ? "Your friend in \(realm.title.capitalized)." : "Reach level \(first) to meet this friend.", isFound: found)
+            }
+        }
+    }
+
+    /// Three pieces of the family for its cover, so the cover is made of what the board shows.
+    var cover: [String] {
+        switch self {
+        case .gems: return [GemKind.sapphire.artName, GemKind.emerald.artName, GemKind.ruby.artName]
+        case .powers: return ["LightningGem", "BoosterBomb", "SwirlOrb"]
+        case .obstacles: return [BlockerKind.moss.artName, BlockerKind.crate.artName, BlockerKind.blossom.artName]
+        case .locks: return [LockKind.vine.artName, LockKind.honey.artName, LockKind.chain.artName]
+        case .artifacts: return ["Landmark20"]
+        case .companions: return AtlasRealm.allCases.reversed().map { CompanionCharacter.forRealm($0).artName }
+        }
+    }
+
+    fileprivate var questTitle: String {
+        switch self {
+        case .gems: return "Match every kind of jewel"
+        case .powers: return "Make every power gem"
+        case .obstacles: return "Clear every kind of obstacle"
+        case .locks: return "Open every kind of lock"
+        case .artifacts: return "Restore every artifact"
+        case .companions: return "Meet every companion"
+        }
+    }
+}
+
+extension GameSession {
+    static let artifactCoins = 300, familyCoins = 1_000, familyDiamonds = 5
+
+    var artifactQuests: [RealmQuest] {
+        Landmark.all.map { level, name in
+            let id = "artifact.\(level)"
+            return RealmQuest(id: id, title: "Restore the \(name)", art: "Landmark\(level)", isScene: true, progress: min(level, completedCampaignLevels), target: level, coins: Self.artifactCoins, isClaimed: claimedQuests.contains(id))
+        }
+    }
+
+    var familyQuests: [RealmQuest] {
+        CollectionFamily.allCases.map { family in
+            let all = family.entries(in: self), id = "family.\(family.rawValue)"
+            return RealmQuest(id: id, title: family.questTitle, art: family.cover.last ?? "", isScene: family == .artifacts, progress: all.filter(\.isFound).count, target: all.count, coins: Self.familyCoins, diamonds: Self.familyDiamonds, isClaimed: claimedQuests.contains(id))
+        }
+    }
+
+    var readyQuests: [RealmQuest] { (artifactQuests + familyQuests).filter(\.isReady) }
+    /// What the badge on the Quests button counts.
+    var questsReady: Int { claimableChallengeCount + readyQuests.count }
+
+    /// The artifact this level restores, until it has been won.
+    var artifactOfLevel: (art: String, name: String)? {
+        guard let mark = Landmark.all.first(where: { $0.level == level }), completedCampaignLevels < level || status == .won else { return nil }
+        return ("Landmark\(mark.level)", mark.name)
+    }
+
+    @discardableResult
+    func claimQuest(_ id: RealmQuest.ID) -> Bool {
+        guard let quest = readyQuests.first(where: { $0.id == id }) else { return false }
+        markClaimed(quest.id)
+        addCoins(quest.coins)
+        if quest.diamonds > 0 { addDiamonds(quest.diamonds) }
+        GameAudioManager.shared.play(.reward)
+        return true
+    }
+
+    /// Everything that waits in the inbox, at one touch.
+    func collectEverything() {
+        if canClaimDailyReward { claimDailyReward() }
+        while starChestsWaiting > 0 { openStarChest() }
+        for challenge in dailyChallenges where challenge.isComplete && !challenge.claimed { claimChallenge(challenge.id) }
+        for event in events where event.isComplete && !event.claimed { claimEvent(event.id) }
+        for quest in readyQuests { claimQuest(quest.id) }
+    }
+}
+
+// MARK: Rows
+
+/// A list that shows it goes on: a golden bar beside it, and an edge that fades while more waits below.
+struct GildedScroll<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    private struct Reach: Equatable { var offset: CGFloat = 0, length: CGFloat = 1, room: CGFloat = 1 }
+    @State private var reach = Reach()
+
+    var body: some View {
+        let more = reach.length - reach.room, isLong = more > 6, share = min(1, max(0, reach.offset / max(1, more)))
+        ScrollView(.vertical) {
+            content().padding(.vertical, 3).padding(.leading, 2).padding(.trailing, isLong ? 13 : 2)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.always)
+        .onScrollGeometryChange(for: Reach.self) { Reach(offset: $0.contentOffset.y, length: $0.contentSize.height, room: $0.containerSize.height) } action: { _, now in reach = now }
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black.opacity(isLong && share > 0.02 ? 0.1 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 18)
+                Color.black
+                LinearGradient(colors: [.black, .black.opacity(isLong && share < 0.98 ? 0.1 : 1)], startPoint: .top, endPoint: .bottom).frame(height: 26)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isLong {
+                let track = max(1, reach.room - 12), thumb = max(34, track * reach.room / reach.length)
+                ZStack(alignment: .top) {
+                    Capsule().fill(Color(red: 0.42, green: 0.18, blue: 0.10).opacity(0.30)).frame(width: 6, height: track)
+                    Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.48), Color(red: 0.93, green: 0.56, blue: 0.12)], startPoint: .top, endPoint: .bottom))
+                        .overlay(Capsule().strokeBorder(Color(red: 0.55, green: 0.24, blue: 0.05), lineWidth: 1)).frame(width: 7, height: thumb).offset(y: (track - thumb) * share)
+                }
+                .padding(.top, 6).padding(.trailing, 1).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// What a quest or a letter pays: coins, and diamonds where there are any.
+struct PrizeLine: View {
+    let coins: Int
+    var diamonds = 0
+    var body: some View {
+        HStack(spacing: 3) {
+            Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18)
+            Text("+\(coins.formatted())").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
+            if diamonds > 0 {
+                Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 20, height: 20).padding(.leading, 3)
+                Text("+\(diamonds)").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
+            }
+        }
+        .lineLimit(1).minimumScaleFactor(0.55)
+    }
+}
+
+/// A piece of the board, or the picture of a landmark in a golden rim.
+struct QuestPicture: View {
+    let art: String
+    var isScene = false
+    var side: CGFloat = 50
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: side * 0.20, style: .continuous)
+        Group {
+            if isScene {
+                Image(art).resizable().scaledToFill().frame(width: side, height: side).clipShape(shape).overlay(shape.strokeBorder(Color(red: 0.90, green: 0.64, blue: 0.22), lineWidth: side * 0.05))
+            } else {
+                Image(art).resizable().scaledToFit().frame(width: side, height: side)
+            }
+        }
+        .shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.4), radius: 2, y: 2).accessibilityHidden(true)
+    }
+}
+
+/// One goal with its picture, how far it has come, and its prize. Ready prizes have a button.
+struct QuestRow: View {
+    let title: String
+    let art: String
+    var isScene = false
+    let progress: Int
+    let target: Int
+    let coins: Int
+    var diamonds = 0
+    var isClaimed = false
+    let identifier: String
+    let onClaim: () -> Void
+
+    private var isReady: Bool { progress >= target && !isClaimed }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            QuestPicture(art: art, isScene: isScene)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).pageLabel(17).minimumScaleFactor(0.65).accessibilityIdentifier(identifier.isEmpty ? "" : identifier + ".title")
+                if progress < target {
+                    StoryProgressBar(value: Double(progress) / Double(max(1, target)))
+                    HStack(spacing: 8) {
+                        Text("\(progress.formatted())/\(target.formatted())").font(StoryFont.price(14)).foregroundStyle(StoryPalette.inkSoft)
+                        Spacer(minLength: 0)
+                        PrizeLine(coins: coins, diamonds: diamonds)
+                    }
+                } else {
+                    PrizeLine(coins: coins, diamonds: diamonds)
+                }
+            }
+            if isReady {
+                Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { onClaim() } } label: {
+                    Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 78, height: 44).background { PaintedPill(art: "MenuPillGreen") }
+                }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel("Collect \(coins) coins\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")
+                .accessibilityIdentifier(identifier)
+            } else if isClaimed {
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 27)).foregroundStyle(Color(red: 0.20, green: 0.62, blue: 0.12)).accessibilityLabel("Collected")
+            }
+        }
+        .padding(10)
+        .background(StoryRowSurface())
+        .opacity(isClaimed ? 0.72 : 1)
+    }
+}
+
+extension DailyChallenge.Goal {
+    /// The board's own picture of what is asked for.
+    var art: String {
+        switch self {
+        case .jewels: return "Ruby"
+        case .powers: return "LightningGem"
+        case .blockers: return "IceBlocker"
+        case .cascades: return "StarCrystal"
+        case .surges: return "PrismaticSurge"
+        case .wins: return "NodeStar"
+        }
+    }
+}
+
+/// Today's goals, then the artifacts of the road and the families of the Collection.
+struct QuestList: View {
+    @EnvironmentObject private var game: GameSession
+
+    var body: some View {
+        let artifacts = game.artifactQuests, next = artifacts.first { !$0.isComplete }
+        VStack(alignment: .leading, spacing: 9) {
+            heading("Today's challenges")
+            ForEach(game.dailyChallenges) { challenge in
+                QuestRow(title: challenge.title, art: challenge.goal.art, progress: challenge.progress, target: challenge.target, coins: challenge.rewardCoins, isClaimed: challenge.claimed, identifier: "daily.challenge.\(challenge.id)") { game.claimChallenge(challenge.id) }
+            }
+            heading("Artifacts  \(artifacts.filter(\.isComplete).count)/\(artifacts.count)")
+            ForEach(artifacts.filter(\.isReady)) { row($0) }
+            if let next { row(next) }
+            heading("Collection")
+            ForEach(game.familyQuests) { row($0) }
+        }
+        .onAppear { game.refreshDailyChallenges() }
+    }
+
+    private func heading(_ text: String) -> some View { Text(text).storyLettering(19).padding(.top, 3).accessibilityAddTraits(.isHeader) }
+
+    private func row(_ quest: RealmQuest) -> some View {
+        QuestRow(title: quest.title, art: quest.art, isScene: quest.isScene, progress: quest.progress, target: quest.target, coins: quest.coins, diamonds: quest.diamonds, isClaimed: quest.isClaimed, identifier: "quest.\(quest.id)") { game.claimQuest(quest.id) }
+    }
+}

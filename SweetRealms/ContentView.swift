@@ -186,10 +186,10 @@ struct ContentView: View {
                 AtlasDockInfoSheet().realmMenu(chosen: .quests, questsReady: 0) { go(to: $0) }.environmentObject(game)
             }
             .fullScreenCover(isPresented: $showingEvents) {
-                RealmEventsPage { showingEvents = false }.realmMenu(chosen: .events, questsReady: game.claimableChallengeCount) { go(to: $0) }.environmentObject(game)
+                RealmEventsPage { showingEvents = false }.realmMenu(chosen: .events, questsReady: game.questsReady) { go(to: $0) }.environmentObject(game)
             }
             .fullScreenCover(isPresented: $showingInbox) {
-                RealmInboxPage { showingInbox = false }.realmMenu(chosen: .inbox, questsReady: game.claimableChallengeCount) { go(to: $0) }.environmentObject(game)
+                RealmInboxPage { showingInbox = false }.realmMenu(chosen: .inbox, questsReady: game.questsReady) { go(to: $0) }.environmentObject(game)
             }
             .fullScreenCover(isPresented: $showingCampaignMap, onDismiss: playMusicForScreen) {
                 CampaignMapView(

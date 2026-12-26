@@ -132,7 +132,7 @@ struct PanelPage<Content: View, Footer: View>: View {
                 .allowsHitTesting(false).accessibilityHidden(true)
             RealmCounts(onLives: { onGo(.lives) }, onShop: { onGo(.shop) }, onSettings: { onGo(.settings) })
                 .frame(width: min(frame.size.width - 24, 536)).position(x: frame.middle, y: frame.top + 22)
-            RealmMenu(prefix: "menu", chosen: chosen, questsReady: game.claimableChallengeCount, onGo: onGo)
+            RealmMenu(prefix: "menu", chosen: chosen, questsReady: game.questsReady, onGo: onGo)
                 .frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
         }
         .onAppear { fit(frame, grid) }
@@ -306,15 +306,12 @@ struct RealmButton: View {
         let height: CGFloat = width * 443 / 1_481, rim = Color(red: 0.05, green: 0.28, blue: 0.04)
         Button(action: action) {
             VStack(spacing: -height * 0.03) {
-                HStack(spacing: height * 0.09) {
-                    if let art { Image(art).resizable().scaledToFit().frame(width: height * 0.44, height: height * 0.44).shadow(color: .black.opacity(0.35), radius: 2, y: 2) }
-                    if let symbol { Image(systemName: symbol).font(.system(size: height * 0.27, weight: .black)).foregroundStyle(.white).shadow(color: rim, radius: 1, y: 2) }
-                    Text(title).pageTitle(height * (subtitle == nil ? 0.38 : 0.275), rim: rim).lineLimit(1).minimumScaleFactor(0.5)
-                }
+                ButtonWords(title: title, points: height * (subtitle == nil ? 0.38 : 0.275), symbol: symbol, art: art)
                 if let subtitle { StallWords(text: subtitle, points: height * 0.165, rim: rim) }
             }
             .frame(width: width * 0.70, height: height * 0.62)
-            .offset(y: height * 0.085)
+            // The green face lies a little under the middle of the picture, because of the jewel on its rim.
+            .offset(y: height * 0.076)
             .frame(width: width, height: height)
             .background { Image("PanelButton").resizable().accessibilityHidden(true) }
             .frame(minHeight: 44)
@@ -324,6 +321,27 @@ struct RealmButton: View {
         .shadow(color: .black.opacity(0.4), radius: 5, y: 4)
         .accessibilityLabel(label ?? title)
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// White words for a green button, with a coin or a sign before them. Letters sit lower in a line than its middle, so
+/// they are lifted by exactly that much: capitals end up as far from the upper edge as from the lower one.
+struct ButtonWords: View {
+    let title: String
+    let points: CGFloat
+    var symbol: String?
+    var art: String?
+
+    /// How far the middle of Bree Serif's capitals lies under the middle of its line, as a share of the size.
+    static let drop: CGFloat = (1.077 - 0.281) / 2 - 0.665 / 2
+
+    var body: some View {
+        let rim = Color(red: 0.05, green: 0.28, blue: 0.04)
+        HStack(spacing: points * 0.24) {
+            if let art { Image(art).resizable().scaledToFit().frame(width: points * 1.16, height: points * 1.16).shadow(color: .black.opacity(0.35), radius: 2, y: 2) }
+            if let symbol { Image(systemName: symbol).font(.system(size: points * 0.71, weight: .black)).foregroundStyle(.white).shadow(color: rim, radius: 1, y: 2) }
+            Text(title).pageTitle(points, rim: rim).lineLimit(1).minimumScaleFactor(0.5).offset(y: -points * Self.drop)
+        }
     }
 }
 
@@ -440,6 +458,8 @@ struct PanelCard: View {
     var isDone = false
     var isKnown = true
     var isScene = false
+    /// Several pieces in one picture: the last stands in front.
+    var cover: [String] = []
     var isFloating = false
     /// One unit of the panel's picture.
     let unit: CGFloat
@@ -472,6 +492,15 @@ struct PanelCard: View {
         if isScene {
             Image(art).resizable().scaledToFill().frame(width: box.width, height: box.height).saturation(isKnown ? 1 : 0).brightness(isKnown ? 0 : -0.25).clipShape(corner)
                 .overlay(corner.strokeBorder(Color(red: 0.90, green: 0.64, blue: 0.22), lineWidth: 6 * unit)).shadow(color: .black.opacity(0.3), radius: 4 * unit, y: 4 * unit)
+        } else if cover.count == 3 {
+            ZStack {
+                ForEach(0..<3, id: \.self) { index in
+                    Image(cover[index]).resizable().scaledToFit().frame(width: (index == 2 ? 158 : 124) * unit, height: (index == 2 ? 158 : 124) * unit)
+                        .offset(x: CGFloat([-58, 58, 0][index]) * unit, y: CGFloat([-46, -46, 32][index] + (isFloating == (index == 2) ? -5 : 4)) * unit)
+                }
+            }
+            .frame(width: box.width, height: box.height)
+            .shadow(color: Color(red: 0.45, green: 0.18, blue: 0.20).opacity(0.5), radius: 7 * unit, y: 9 * unit)
         } else if isKnown {
             Image(art).resizable().scaledToFit().frame(width: box.width, height: box.height)
                 .shadow(color: Color(red: 0.45, green: 0.18, blue: 0.20).opacity(0.5), radius: 7 * unit, y: 9 * unit).offset(y: (isFloating ? -5 : 4) * unit)

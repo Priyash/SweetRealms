@@ -18,6 +18,8 @@ struct PlayerBackup: Codable, Equatable {
     var installs: Set<String> = []
     /// How often each power gem was made. Missing in copies from before it was counted.
     var made: [String: Int]?
+    /// Quests whose prize was collected, so another phone does not pay them again.
+    var quests: Set<String>?
 
     /// Two phones, one player: the best of both. Coins and boosters are those of the phone that saves.
     func merged(with other: PlayerBackup) -> PlayerBackup {
@@ -28,6 +30,7 @@ struct PlayerBackup: Codable, Equatable {
         all.discoveries.formUnion(other.discoveries)
         all.installs.formUnion(other.installs)
         all.made = (made ?? [:]).merging(other.made ?? [:], uniquingKeysWith: max)
+        all.quests = (quests ?? []).union(other.quests ?? [])
         if all.name.isEmpty { all.name = other.name }
         return all
     }

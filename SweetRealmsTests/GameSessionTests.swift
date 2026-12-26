@@ -966,7 +966,7 @@ final class GameSessionTests: XCTestCase {
         for (width, height, top, bottom) in [(375.0, 667.0, 20.0, 0.0), (375, 812, 50, 34), (393, 852, 59, 34), (402, 874, 62, 34), (440, 956, 62, 34), (820, 1_180, 24, 20)] {
             let frame = GardenFrame(size: CGSize(width: width, height: height), top: top, bottom: bottom)
             XCTAssertLessThanOrEqual(frame.menu + frame.menuWidth * RealmMenu.ratio / 2, height, "The menu stays on the screen at \(width) × \(height).")
-            for skin in [PanelSkin.violet, .parchment, .result] {
+            for skin in [PanelSkin.violet, .parchment, ResultFrame.won.skin, ResultFrame.tray.skin, ResultFrame.open.skin, ResultFrame.rows.skin] {
                 let grid = PanelGrid(skin, in: frame, top: top + 48, foot: frame.menuTop)
                 XCTAssertGreaterThanOrEqual(grid.origin.x, 0)
                 XCTAssertGreaterThanOrEqual(grid.origin.y, top + 47)
@@ -991,5 +991,77 @@ final class GameSessionTests: XCTestCase {
         copy.made = ["power.row": 2, "power.column": 3]
         session.absorb(copy)
         XCTAssertEqual(session.timesMade(PowerEntry.made.first { $0.id == "power.row" }!), 5)
+    }
+
+    // MARK: The living result panels
+
+    func testTheMeshFoxNeverTearsAndHisFootStandsStill() {
+        for rig in FoxRig.all {
+            let net = FoxMesh.net(rig.size), across = FoxMesh.columns + 1
+            for frame in 0..<240 {
+                let pose = FoxPose(rig.mood, at: CGFloat(frame) / 20), bent = net.map { FoxMesh.bend($0, rig, pose) }
+                for (index, point) in net.enumerated() {
+                    XCTAssertLessThan(hypot(bent[index].x - point.x, bent[index].y - point.y), 24, "\(rig.art) moves gently.")
+                    if point.y >= rig.base { XCTAssertEqual(bent[index], point, "\(rig.art) leans on the panel.") }
+                    if index % across > 0 { XCTAssertGreaterThan(bent[index].x, bent[index - 1].x, "\(rig.art) must not fold sideways.") }
+                    if index >= across { XCTAssertLessThan(bent[index].y, bent[index - across].y, "\(rig.art) must not fold over.") }
+                }
+            }
+        }
+    }
+
+    func testEveryStarLandsInItsSocketWithoutAJump() {
+        for (index, slot) in StarSlot.all.enumerated() {
+            let landed = StarFlight(slot, index: index, at: StarFlight.time)
+            XCTAssertEqual(landed.x, slot.place.x, accuracy: 0.01)
+            XCTAssertEqual(landed.y, slot.place.y, accuracy: 0.01)
+            XCTAssertEqual(landed.scale, 1, accuracy: 0.01)
+            XCTAssertEqual(landed.flip, 1, accuracy: 0.01)
+            var last = StarFlight(slot, index: index, at: 0)
+            for tick in 1...600 {
+                let now = StarFlight(slot, index: index, at: CGFloat(tick) / 120)
+                XCTAssertLessThan(hypot(now.x - last.x, now.y - last.y), 26, "The flight is smooth.")
+                if CGFloat(tick) / 120 > StarFlight.time { XCTAssertLessThan(hypot(now.x - slot.place.x, now.y - slot.place.y), 2.1, "A landed star stays over its socket.") }
+                last = now
+            }
+        }
+    }
+
+    // MARK: Quests of the Collection
+
+    private func freshSession(_ name: String) -> GameSession {
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return GameSession(defaults: defaults)
+    }
+
+    func testEveryPieceOfTheCollectionBelongsToAQuest() {
+        let session = freshSession("quests.pieces")
+        XCTAssertEqual(session.artifactQuests.map(\.target), Landmark.all.map(\.level))
+        XCTAssertEqual(session.familyQuests.count, CollectionFamily.allCases.count)
+        for (family, quest) in zip(CollectionFamily.allCases, session.familyQuests) { XCTAssertEqual(quest.target, family.entries(in: session).count) }
+        XCTAssertEqual(session.artifactOfLevel?.name, nil, "Level 1 restores nothing.")
+    }
+
+    func testAnArtifactPaysOnceAndOnOnePhoneOnly() {
+        let session = freshSession("quests.once")
+        XCTAssertFalse(session.claimQuest("artifact.3"), "Nothing is paid before the landmark stands.")
+        session.absorb(PlayerBackup(highestLevel: 6))
+        XCTAssertEqual(session.readyQuests.map(\.id), ["artifact.3", "artifact.5"])
+        let coins = session.coins
+        XCTAssertTrue(session.claimQuest("artifact.3"))
+        XCTAssertFalse(session.claimQuest("artifact.3"))
+        XCTAssertEqual(session.coins, coins + GameSession.artifactCoins)
+        let other = freshSession("quests.other")
+        other.absorb(session.backup)
+        XCTAssertEqual(other.readyQuests.map(\.id), ["artifact.5"], "The prize is remembered on the next phone.")
+    }
+
+    func testCollectAllEmptiesTheInbox() {
+        let session = freshSession("quests.all")
+        session.absorb(PlayerBackup(highestLevel: 12, stars: Dictionary(uniqueKeysWithValues: (1...11).map { ($0, 3) })))
+        XCTAssertGreaterThan(session.waitingRewardCount, 3)
+        session.collectEverything()
+        XCTAssertEqual(session.waitingRewardCount, 0)
     }
 }

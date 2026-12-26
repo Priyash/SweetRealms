@@ -170,7 +170,7 @@ final class GameplaySmokeTests: XCTestCase {
         app.buttons["atlas.dock.quests"].tap()
         XCTAssertTrue(app.staticTexts["Quests"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Crystal Grove")).firstMatch.exists)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "daily.challenge.")).count, 3,
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "daily.challenge.")).count, 3,
                        "The quest panel must list today's three challenges.")
         app.buttons["atlas.dock.sheet.close"].tap()
 

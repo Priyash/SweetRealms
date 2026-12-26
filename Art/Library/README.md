@@ -16,8 +16,8 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Menu](Menu) | 30 |
 | [Play](Play) | 16 |
 | [PowerUps](PowerUps) | 14 |
-| [Realm](Realm) | 29 |
-| [Result](Result) | 16 |
+| [Realm](Realm) | 24 |
+| [Result](Result) | 25 |
 | [Rules](Rules) | 19 |
 | [Shop](Shop) | 19 |
 | [Specials](Specials) | 2 |

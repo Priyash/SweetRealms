@@ -2,13 +2,41 @@ import GameCore
 import SpriteKit
 import SwiftUI
 
-/// The one result panel: a gold frame with bushes and crystals and a ribbon. Winning and losing fill it with their own
-/// fox, words and buttons. Light gathers in the bushes and obeys `MoteField`.
-struct ResultPanel<Behind: View, Content: View, Below: View>: View {
-    /// The owner's three frames: a score plate and tray, a plain tray, and one open to the ground.
-    enum Frame: String { case plate = "ResultFrame", tray = "ResultFrameTray", open = "ResultFrameOpen" }
+/// One of the owner's four result paintings, clean of words, prizes and fox. Every place is in the painting's own units.
+struct ResultFrame {
+    let art: String
+    let size: CGSize
+    let title: CGPoint
+    let button: (art: String, place: CGPoint, size: CGSize)
+    let round: (art: String, place: CGPoint, side: CGFloat)?
+    let close: (place: CGPoint, side: CGFloat)
+    let glints: [CGPoint]
+    let flowers: [(CGPoint, CGFloat)]
 
-    let frame: Frame
+    var skin: PanelSkin { PanelSkin(art: art, size: size, title: title, titleSize: 40, titleRise: 18, close: close.place, stretch: 240...280, most: 0, glints: glints, flowers: flowers) }
+
+    static let won = ResultFrame(art: "ResultFrame", size: CGSize(width: 474, height: 545), title: CGPoint(x: 239, y: 141),
+                                 button: ("ResultPill", CGPoint(x: 279, y: 485), CGSize(width: 254, height: 82)), round: ("ResultReplay", CGPoint(x: 102, y: 488), 96), close: (CGPoint(x: 441, y: 26), 52),
+                                 glints: [CGPoint(x: 83, y: 251), CGPoint(x: 116, y: 226), CGPoint(x: 95, y: 277), CGPoint(x: 318, y: 207), CGPoint(x: 357, y: 234), CGPoint(x: 384, y: 267), CGPoint(x: 125, y: 285), CGPoint(x: 350, y: 285)],
+                                 flowers: [(CGPoint(x: 72, y: 92), 52), (CGPoint(x: 400, y: 96), 52), (CGPoint(x: 46, y: 430), 66), (CGPoint(x: 424, y: 420), 66), (CGPoint(x: 118, y: 306), 40), (CGPoint(x: 360, y: 306), 40)])
+    static let tray = ResultFrame(art: "ResultFrameTray", size: CGSize(width: 492, height: 519), title: CGPoint(x: 248, y: 127),
+                                  button: ("ResultPillTray", CGPoint(x: 300.5, y: 463.5), CGSize(width: 245, height: 81)), round: ("ResultHomeTray", CGPoint(x: 120, y: 462.5), 96), close: (CGPoint(x: 434.5, y: 85), 64),
+                                  glints: [CGPoint(x: 90, y: 275), CGPoint(x: 400, y: 262), CGPoint(x: 249, y: 40)],
+                                  flowers: [(CGPoint(x: 92, y: 76), 54), (CGPoint(x: 400, y: 56), 40), (CGPoint(x: 46, y: 440), 66), (CGPoint(x: 446, y: 440), 66)])
+    static let open = ResultFrame(art: "ResultFrameOpen", size: CGSize(width: 481, height: 473), title: CGPoint(x: 247, y: 129),
+                                  button: ("ResultPillOpen", CGPoint(x: 248.5, y: 410.5), CGSize(width: 257, height: 87)), round: nil, close: (CGPoint(x: 427, y: 84.6), 65),
+                                  glints: [CGPoint(x: 305, y: 180), CGPoint(x: 205, y: 178), CGPoint(x: 398, y: 340), CGPoint(x: 400, y: 280)],
+                                  flowers: [(CGPoint(x: 74, y: 62), 54), (CGPoint(x: 384, y: 58), 40), (CGPoint(x: 58, y: 420), 66), (CGPoint(x: 420, y: 420), 66)])
+    static let rows = ResultFrame(art: "ResultFrameRows", size: CGSize(width: 508, height: 473), title: CGPoint(x: 258, y: 120),
+                                  button: ("ResultPillRows", CGPoint(x: 305.5, y: 409), CGSize(width: 249, height: 86)), round: ("ResultHomeRows", CGPoint(x: 133.5, y: 413.5), 97), close: (CGPoint(x: 456.8, y: 88.5), 65),
+                                  glints: [CGPoint(x: 67, y: 180), CGPoint(x: 171, y: 197), CGPoint(x: 258, y: 60)],
+                                  flowers: [(CGPoint(x: 92, y: 66), 54), (CGPoint(x: 404, y: 62), 44), (CGPoint(x: 58, y: 416), 66), (CGPoint(x: 460, y: 420), 60)])
+}
+
+/// The one result panel. Winning and losing fill it with their own fox, words and buttons. Light gathers in the
+/// bushes and obeys `MoteField`.
+struct ResultPanel<Behind: View, Content: View, Below: View>: View {
+    let frame: ResultFrame
     let title: String
     var spoken: String?
     let isOpen: Bool
@@ -16,7 +44,7 @@ struct ResultPanel<Behind: View, Content: View, Below: View>: View {
     let stage: PageStageScene
     /// What stands under the panel, and the room it needs, in page units.
     var belowRoom: CGFloat = 20
-    /// Ornaments and the fox: over the wall, under the ribbon.
+    /// Ornaments and the fox: over the wall, under the words.
     @ViewBuilder let behind: (PanelGrid) -> Behind
     @ViewBuilder let content: (PanelGrid) -> Content
     @ViewBuilder let below: (CGFloat) -> Below
@@ -26,18 +54,13 @@ struct ResultPanel<Behind: View, Content: View, Below: View>: View {
     var body: some View {
         GeometryReader { geometry in
             let page = GardenFrame(size: geometry.size, top: 0, bottom: 0), unit = page.unit
-            let grid = PanelGrid(.result, in: page, top: 48, foot: geometry.size.height - (belowRoom + 8) * unit)
+            let grid = PanelGrid(frame.skin, in: page, top: 48, foot: geometry.size.height - (belowRoom + 8) * unit)
             ZStack(alignment: .topLeading) {
-                Image(frame.rawValue).resizable().frame(width: grid.size.width, height: grid.size.height)
+                Image(frame.art).resizable().frame(width: grid.size.width, height: grid.size.height)
                     .shadow(color: .black.opacity(0.5), radius: 16, y: 9).position(x: page.middle, y: grid.origin.y + grid.size.height / 2).accessibilityHidden(true)
                 behind(grid)
-                if frame == .open {
-                    Image("ResultPlants").resizable().frame(width: 470 * grid.unit, height: 213.75 * grid.unit).position(grid.point(235, 433.9)).accessibilityHidden(true)
-                }
-                Image("ResultRibbon").resizable().frame(width: 386 * grid.unit, height: 116 * grid.unit).shadow(color: .black.opacity(0.35), radius: 5, y: 4)
-                    .scaleEffect(x: isOpen || isCalm ? 1 : 0.15).position(grid.point(239, 164)).accessibilityHidden(true)
-                ArcLettering(text: title, size: 40 * grid.unit, rise: 17 * grid.unit, isShown: isOpen, isCalm: isCalm)
-                    .accessibilityLabel(spoken ?? title).accessibilityAddTraits([.isHeader, .isStaticText]).position(grid.point(239, 142))
+                ArcLettering(text: title, size: 40 * grid.unit, rise: 18 * grid.unit, isShown: isOpen, isCalm: isCalm)
+                    .accessibilityLabel(spoken ?? title).accessibilityAddTraits([.isHeader, .isStaticText]).position(grid.point(frame.title.x, frame.title.y))
                 content(grid)
                 below(unit).position(x: page.middle, y: min(geometry.size.height - belowRoom * unit / 2, grid.origin.y + grid.size.height + (belowRoom / 2 + 10) * unit))
                 SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
@@ -51,46 +74,10 @@ struct ResultPanel<Behind: View, Content: View, Below: View>: View {
     private func fit(_ page: GardenFrame, _ grid: PanelGrid) {
         stage.scaleMode = .resizeFill
         stage.isCalm = isCalm
-        stage.bushes = PanelSkin.result.flowers.map { MoteField.Bed(middle: $0.0, reach: $0.1) }
-        stage.glints = PanelSkin.result.glints
-        stage.fit(page.size, unit: grid.unit, width: PanelSkin.result.size.width, height: (page.size.height - grid.origin.y) / grid.unit, shelf: 540, origin: grid.origin)
+        stage.bushes = frame.flowers.map { MoteField.Bed(middle: $0.0, reach: $0.1) }
+        stage.glints = frame.glints
+        stage.fit(page.size, unit: grid.unit, width: frame.size.width, height: (page.size.height - grid.origin.y) / grid.unit, shelf: frame.size.height - 5, origin: grid.origin)
     }
-}
-
-/// Golden light turning on the wall behind the fox.
-private struct ResultRays: View {
-    let grid: PanelGrid
-    let middle: CGPoint
-    let side: CGFloat
-    /// How far down the wall is open.
-    let foot: CGFloat
-    let isCalm: Bool
-    @State private var turns = false
-
-    var body: some View {
-        let top: CGFloat = 120, height: CGFloat = foot - top, unit = grid.unit
-        ZStack {
-            RadialGradient(colors: [Color(red: 1, green: 0.86, blue: 0.44).opacity(0.75), Color(red: 1, green: 0.62, blue: 0.70).opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: side * 0.42 * unit)
-                .frame(width: side * unit, height: side * unit)
-            Image("FXRays").resizable().frame(width: side * unit, height: side * unit).colorMultiply(Color(red: 1, green: 0.80, blue: 0.36)).blendMode(.plusLighter).opacity(0.85)
-                .rotationEffect(.degrees(turns ? 360 : 0))
-        }
-        .position(x: (middle.x - 60) * unit, y: (middle.y - top) * unit)
-        .frame(width: 358 * unit, height: height * unit)
-        .clipped()
-        .position(grid.point(239, top + height / 2))
-        .allowsHitTesting(false).accessibilityHidden(true)
-        .onAppear {
-            guard !isCalm else { return }
-            withAnimation(.linear(duration: 48).repeatForever(autoreverses: false)) { turns = true }
-        }
-    }
-}
-
-extension PanelSkin {
-    static let result = PanelSkin(art: "ResultFrame", size: CGSize(width: 470, height: 545), title: CGPoint(x: 239, y: 142), titleSize: 40, titleRise: 17, close: .zero, stretch: 240...280, most: 0,
-                                  glints: [CGPoint(x: 128, y: 285), CGPoint(x: 350, y: 285), CGPoint(x: 418, y: 440)],
-                                  flowers: [(CGPoint(x: 66, y: 94), 56), (CGPoint(x: 412, y: 94), 56), (CGPoint(x: 46, y: 425), 70), (CGPoint(x: 430, y: 420), 70), (CGPoint(x: 118, y: 306), 42), (CGPoint(x: 360, y: 306), 42)])
 }
 
 /// Win or lose.
@@ -106,31 +93,55 @@ struct ResultPage: View {
     }
 }
 
-/// A round jewel button of the result panel.
-private struct ResultRound: View {
-    let art: String
+/// The painting's own buttons, pressed in place. Words stand in the middle of the green, not of the gold round it.
+private struct ResultButtons: View {
+    let frame: ResultFrame
+    let grid: PanelGrid
+    let title: String
+    var symbol: String?
+    var art: String?
     let label: String
     let identifier: String
-    let side: CGFloat
+    var glows = false
     let action: () -> Void
+    var round: (label: String, identifier: String, action: () -> Void)?
+
     var body: some View {
-        Button(action: action) {
-            Image(art).resizable().scaledToFit().frame(width: side, height: side).shadow(color: .black.opacity(0.4), radius: 4, y: 3).frame(minWidth: 44, minHeight: 44).contentShape(Circle())
+        let unit = grid.unit, width = frame.button.size.width * unit, height = frame.button.size.height * unit
+        ZStack(alignment: .topLeading) {
+            if let round, let place = frame.round {
+                Button(action: round.action) { Image(place.art).resizable().frame(width: place.side * unit, height: place.side * unit).contentShape(Circle()) }
+                    .buttonStyle(StoryPressStyle()).accessibilityLabel(round.label).accessibilityIdentifier(round.identifier).position(grid.point(place.place.x, place.place.y))
+            }
+            Button(action: action) {
+                ButtonWords(title: title, points: height * 0.42, symbol: symbol, art: art).frame(width: width * 0.80, height: height).offset(y: -height * 0.030)
+                    .frame(width: width, height: height)
+                    .background { Image(frame.button.art).resizable().accessibilityHidden(true) }
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(StoryPressStyle()).accessibilityLabel(label).accessibilityIdentifier(identifier)
+            .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(glows ? 0.75 : 0), radius: glows ? 13 : 4)
+            .position(grid.point(frame.button.place.x, frame.button.place.y))
         }
-        .buttonStyle(StoryPressStyle()).accessibilityLabel(label).accessibilityIdentifier(identifier)
     }
 }
 
-/// The two buttons at the foot stand in the same place, at the same size, on every result panel.
-private enum ResultFoot {
-    static let round = CGPoint(x: 114, y: 487), roundSide: CGFloat = 100
-    static let main = CGPoint(x: 292, y: 484), mainWidth: CGFloat = 252
-    static let close = CGPoint(x: 425, y: 122)
+/// The panel's own red close jewel.
+private struct ResultClose: View {
+    let frame: ResultFrame
+    let grid: PanelGrid
+    let action: () -> Void
+    var body: some View {
+        let side = frame.close.side * grid.unit
+        Button(action: action) { Image("ResultClose").resizable().frame(width: side, height: side).frame(minWidth: 44, minHeight: 44).contentShape(Circle()) }
+            .buttonStyle(StoryPressStyle()).accessibilityLabel("Close").accessibilityIdentifier("result.close").position(grid.point(frame.close.place.x, frame.close.place.y))
+    }
 }
 
 /// One goal of the level: the board's own picture on a cream tile. Winning ticks it off, losing says how much is left.
 private struct ResultGoal: View {
     let art: String
+    var isScene = false
     let count: String
     let isDone: Bool
     let unit: CGFloat
@@ -138,8 +149,12 @@ private struct ResultGoal: View {
     var body: some View {
         let tile = RoundedRectangle(cornerRadius: 12 * unit, style: .continuous)
         VStack(spacing: 0) {
-            Image(art).resizable().scaledToFit().frame(width: 44 * unit, height: 40 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
-            Text(count).font(StoryFont.price(19 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7)
+            if isScene {
+                QuestPicture(art: art, isScene: true, side: 38 * unit).frame(height: 40 * unit)
+            } else {
+                Image(art).resizable().scaledToFit().frame(width: 44 * unit, height: 40 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
+            }
+            Text(count).font(StoryFont.price(19 * unit)).padding(.horizontal, 3 * unit).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(width: 66 * unit, height: 66 * unit)
         .background(tile.fill(Color(red: 1, green: 0.95, blue: 0.88)).overlay(tile.strokeBorder(Color(red: 0.88, green: 0.66, blue: 0.40), lineWidth: 1.6 * unit)))
@@ -170,6 +185,9 @@ struct VictoryPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage = PageStageScene(size: CGSize(width: 393, height: 760))
     @State private var starsShown = 0
+    @State private var starStage = StarStage(size: CGSize(width: 393, height: 760))
+    /// The panel gives a little under every star that lands.
+    @State private var thump: CGFloat = 0
     @State private var isOpen = false
     @State private var isUp = false
     @State private var countedScore = 0
@@ -179,28 +197,29 @@ struct VictoryPage: View {
 
     private var isCalm: Bool { reduceMotion || ProcessInfo.processInfo.arguments.contains("--uitesting") }
     private var realm: AtlasRealm { .containing(level: game.level) }
-    /// Three, two or one star: laughing with a raised fist, thumbs up, and dreaming of more.
-    private var fox: (art: String, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+    /// Three, two or one star: laughing with a raised fist, cheering, and dreaming of more.
+    private var fox: (rig: FoxRig, place: CGPoint) {
         switch game.lastVictoryStars {
-        case 3: return ("ResultFoxThree", 226, 230, 210, 163)
-        case 2: return ("ResultFoxTwo", 214, 229, 236, 161)
-        default: return ("ResultFoxOne", 222, 239, 202, 145)
+        case 3: return (.three, CGPoint(x: 212.5, y: 220.3))
+        case 2: return (.two, CGPoint(x: 230, y: 222.8))
+        default: return (.one, CGPoint(x: 217.5, y: 222.5))
         }
     }
 
     var body: some View {
         ZStack {
             backdrop
-            ResultPanel(frame: .plate, title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, belowRoom: note == nil ? 20 : 46) { grid in
-                ResultRays(grid: grid, middle: CGPoint(x: 238, y: 262), side: 420, foot: 330, isCalm: isCalm)
+            ResultPanel(frame: .won, title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, belowRoom: note == nil ? 20 : 46) { grid in
                 friend(grid)
-                Image("ResultPlate").resizable().frame(width: 218 * grid.unit, height: 85.75 * grid.unit).position(grid.point(238.75, 332.1)).accessibilityHidden(true)
+                Image("ResultPlate").resizable().frame(width: 220 * grid.unit, height: 90 * grid.unit).position(grid.point(240, 331)).accessibilityHidden(true)
             } content: { grid in
-                score(grid.unit).position(grid.point(214, 335))
-                goals(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(239, 407))
+                score(grid.unit).position(grid.point(240, 328))
+                goals(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(239, 408))
                 stars(grid)
-                buttons(grid)
+                ResultButtons(frame: .won, grid: grid, title: "Next Level", label: "NEXT LEVEL", identifier: "result.continue", glows: sways, action: onContinue, round: ("Replay level", "result.replay", onReplay))
+                ResultClose(frame: .won, grid: grid, action: onMap)
             } below: { unit in if let note { ribbon(note.words, id: note.id, unit) } }
+                .offset(y: thump)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("result.won")
@@ -218,31 +237,31 @@ struct VictoryPage: View {
         .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 
+    /// Grey stars are part of the painting; the golden ones fly in and cover them.
     private func stars(_ grid: PanelGrid) -> some View {
-        let unit = grid.unit, places: [(CGFloat, CGFloat, CGFloat, Double)] = [(146, 78, 92, -10), (238, 57, 108, 0), (330, 78, 92, 10)]
-        return ZStack(alignment: .topLeading) {
-            ForEach(0..<3, id: \.self) { index in
-                let place = places[index], isWon = starsShown > index
-                ZStack {
-                    Image("FamilyArtifacts").resizable().scaledToFit().saturation(0).brightness(-0.12).shadow(color: .black.opacity(0.4), radius: 4, y: 3)
-                    Image("FamilyArtifacts").resizable().scaledToFit().shadow(color: Color(red: 1, green: 0.76, blue: 0.20).opacity(0.95), radius: 11)
-                        .scaleEffect(isWon ? (sways ? 1.04 : 1) : 2.6).opacity(isWon ? 1 : 0).rotationEffect(.degrees(isWon ? 0 : -150))
+        GeometryReader { geometry in
+            if isCalm {
+                ForEach(0..<min(3, starsShown), id: \.self) { index in
+                    let slot = StarSlot.all[index]
+                    Image(slot.art).resizable().frame(width: slot.side * grid.unit, height: slot.side * grid.unit).scaleEffect(x: slot.isTurned ? -1 : 1).position(grid.point(slot.place.x, slot.place.y))
                 }
-                .frame(width: place.2 * unit, height: place.2 * unit).rotationEffect(.degrees(place.3)).position(grid.point(place.0, place.1))
+            } else {
+                SpriteView(scene: starStage, preferredFramesPerSecond: 60, options: [.allowsTransparency, .ignoresSiblingOrder])
+                    .onAppear { starStage.fit(geometry.size, unit: grid.unit, origin: grid.origin) }
+                    .onChange(of: geometry.size) { _, size in starStage.fit(size, unit: grid.unit, origin: grid.origin) }
             }
         }
+        .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(game.lastVictoryStars) out of 3 stars earned")
         .accessibilityIdentifier("result.stars")
     }
 
     private func friend(_ grid: PanelGrid) -> some View {
-        let unit = grid.unit, pose = fox
-        return Image(pose.art).resizable().frame(width: pose.width * unit, height: pose.height * unit)
-            .scaleEffect(x: sways ? 0.995 : 1.005, y: isUp || isCalm ? (sways ? 1.02 : 0.995) : 0.1, anchor: .bottom)
-            .rotationEffect(.degrees(sways ? 1.2 : -1.2), anchor: .bottom)
-            .opacity(isUp || isCalm ? 1 : 0)
-            .position(grid.point(pose.x, pose.y)).accessibilityHidden(true)
+        let isHere = isUp || isCalm
+        return LivingFox(rig: fox.rig, unit: grid.unit, isCalm: isCalm)
+            .scaleEffect(x: 1, y: isHere ? 1 : 0.1, anchor: .bottom).opacity(isHere ? 1 : 0)
+            .position(grid.point(fox.place.x, fox.place.y))
     }
 
     private func score(_ unit: CGFloat) -> some View {
@@ -251,7 +270,6 @@ struct VictoryPage: View {
             Text(countedScore.formatted()).font(StoryFont.price(34 * unit)).foregroundStyle(resultInk).monospacedDigit().contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(width: 164 * unit)
-        .offset(x: 30 * unit, y: -1 * unit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Score \(game.score)")
     }
@@ -259,25 +277,18 @@ struct VictoryPage: View {
     /// Everything the level asked for, with the board's own jewels. All of it is done, or this page would not be here.
     private func goals(_ unit: CGFloat) -> some View {
         HStack(spacing: 14 * unit) {
-            ResultGoal(art: "FamilyArtifacts", count: game.targetScore.short, isDone: goalsShown > 0, unit: unit)
+            ResultGoal(art: "NodeStar", count: game.targetScore.short, isDone: goalsShown > 0, unit: unit)
             ForEach(Array(game.objectives.enumerated()), id: \.offset) { index, objective in
                 ResultGoal(art: objective.art, count: "\(game.total(of: objective))", isDone: goalsShown > index + 1, unit: unit)
+            }
+            if game.victoryMilestoneTitle != nil, game.objectives.count < 3, let artifact = game.artifactOfLevel {
+                ResultGoal(art: artifact.art, isScene: true, count: "Artifact", isDone: goalsShown > game.objectives.count, unit: unit)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Every goal reached")
         .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier("result.goals")
-    }
-
-    private func buttons(_ grid: PanelGrid) -> some View {
-        let unit = grid.unit
-        return ZStack(alignment: .topLeading) {
-            ResultRound(art: "ResultReplay", label: "Replay level", identifier: "result.replay", side: ResultFoot.roundSide * unit, action: onReplay).position(grid.point(ResultFoot.round.x, ResultFoot.round.y))
-            RealmButton(title: "Next Level", width: ResultFoot.mainWidth * unit, identifier: "result.continue", label: "NEXT LEVEL", action: onContinue)
-                .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.7 : 0.2), radius: sways ? 14 : 6).position(grid.point(ResultFoot.main.x, ResultFoot.main.y))
-            AssetCloseButton(label: "Close", identifier: "result.close", action: onMap).position(grid.point(ResultFoot.close.x, ResultFoot.close.y))
-        }
     }
 
     /// A restored landmark or a new best, under the panel.
@@ -295,7 +306,7 @@ struct VictoryPage: View {
     // MARK: The celebration
 
     private func celebrate() async {
-        let earned = game.lastVictoryStars, places: [CGFloat] = [146, 238, 330]
+        let earned = game.lastVictoryStars
         guard !isCalm else {
             isOpen = true
             isUp = true
@@ -308,15 +319,26 @@ struct VictoryPage: View {
         withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { isOpen = true }
         try? await Task.sleep(for: .milliseconds(420))
         withAnimation(.spring(response: 0.52, dampingFraction: 0.5)) { isUp = true }
+        try? await Task.sleep(for: .milliseconds(260))
         for index in 0..<max(1, earned) {
-            try? await Task.sleep(for: .milliseconds(360))
+            starStage.launch(index)
+            // The star is heard and felt when it lands, not when it leaves.
+            try? await Task.sleep(for: .milliseconds(Int(StarFlight.time * 1_000)))
             guard !Task.isCancelled else { return }
-            withAnimation(.spring(response: 0.40, dampingFraction: 0.52)) { starsShown = index + 1 }
+            starsShown = index + 1
             withAnimation(.easeOut(duration: 0.34)) { countedScore = game.score * (index + 1) / max(1, earned) }
-            try? await Task.sleep(for: .milliseconds(150))
-            stage.burst(x: places[index], y: index == 1 ? 57 : 78, gems: 9 + index * 3, coins: 0, scale: 15, power: 0.95)
+            let slot = StarSlot.all[index].place
+            stage.burst(x: slot.x, y: slot.y, gems: 9 + index * 3, coins: 0, scale: 15, power: 0.95)
             GameAudioManager.shared.play(.starAward)
             GameHaptics.impact(.heavy)
+            withAnimation(.linear(duration: 0.05)) { thump = 5 }
+            try? await Task.sleep(for: .milliseconds(55))
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.36)) { thump = 0 }
+            try? await Task.sleep(for: .milliseconds(90))
+        }
+        if earned == 3 {
+            try? await Task.sleep(for: .milliseconds(320))
+            starStage.applaud()
         }
         for step in 1...(game.objectives.count + 1) {
             try? await Task.sleep(for: .milliseconds(190))
@@ -373,25 +395,22 @@ struct DefeatPage: View {
 
     private var outOfMoves: some View {
         ResultPanel(frame: .open, title: "Out of Moves!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
-            ResultRays(grid: grid, middle: CGPoint(x: 312, y: 338), side: 460, foot: 512, isCalm: isCalm)
             // The board's own jewels, in a garland over the ribbon.
-            ornament("Amethyst", 44, x: 146, y: 108, grid, lifts: true)
-            ornament("Citrine", 62, x: 238, y: 98, grid, lifts: false)
-            ornament("Ruby", 74, x: 196, y: 76, grid, lifts: false)
-            ornament("StarCrystal", 76, x: 280, y: 74, grid, lifts: true)
-            ornament("Emerald", 44, x: 332, y: 106, grid, lifts: false)
-            fox("ResultFoxCall", width: 262, height: 234, x: 128, y: 360, grid)
+            ornament("Amethyst", 46, x: 158, y: 68, grid, lifts: true)
+            ornament("Ruby", 76, x: 209, y: 37, grid, lifts: false)
+            ornament("StarCrystal", 76, x: 284, y: 35, grid, lifts: true)
+            ornament("Citrine", 60, x: 246, y: 72, grid, lifts: false)
+            ornament("Emerald", 46, x: 334, y: 68, grid, lifts: false)
+            Image("ResultBandOpen").resizable().frame(width: 312 * grid.unit, height: 55 * grid.unit).position(grid.point(245, 112.5)).accessibilityHidden(true)
+            LivingFox(rig: .call, unit: grid.unit, isCalm: isCalm).position(grid.point(134.5, 297.5))
         } content: { grid in
             let unit = grid.unit, price = game.continuePrice
-            Text("Add \(GameSession.continueMoves) moves\nto keep playing!").font(StoryFont.price(23 * unit)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-                .shadow(color: Color(red: 0.24, green: 0.02, blue: 0.36), radius: 1, y: 2 * unit).shadow(color: Color(red: 0.24, green: 0.02, blue: 0.36).opacity(0.8), radius: 5 * unit)
-                .frame(width: 190 * unit).position(grid.point(318, 243))
+            Text("Add \(GameSession.continueMoves) moves to keep playing!").font(StoryFont.price(20 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: 232 * unit).position(grid.point(322, 220))
             Image("ResultSeal").resizable().frame(width: 124 * unit, height: 118 * unit).shadow(color: Color(red: 0.6, green: 0, blue: 0.4).opacity(0.5), radius: 8, y: 5)
-                .scaleEffect(sways ? 1.06 : 0.97).rotationEffect(.degrees(sways ? 3 : -3)).position(grid.point(318, 343)).accessibilityHidden(true)
-            RealmButton(title: price.amount.formatted(), art: price.art, width: 284 * unit, identifier: "result.keepPlaying",
-                        label: "Keep playing with \(GameSession.continueMoves) more moves for \(price.amount) \(price.name)", action: onKeepPlaying)
-                .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.7 : 0.2), radius: sways ? 14 : 6).position(grid.point(239, 480))
-            close(grid) { withAnimation(isCalm ? nil : .spring(response: 0.42, dampingFraction: 0.72)) { declined = true } }
+                .scaleEffect(sways ? 1.06 : 0.99).rotationEffect(.degrees(sways ? 3 : -3)).position(grid.point(323, 296)).accessibilityHidden(true)
+            ResultButtons(frame: .open, grid: grid, title: price.amount.formatted(), art: price.art, label: "Keep playing with \(GameSession.continueMoves) more moves for \(price.amount) \(price.name)", identifier: "result.keepPlaying", glows: sways, action: onKeepPlaying)
+            ResultClose(frame: .open, grid: grid) { withAnimation(isCalm ? nil : .spring(response: 0.42, dampingFraction: 0.72)) { declined = true } }
         } below: { _ in EmptyView() }
     }
 
@@ -399,23 +418,23 @@ struct DefeatPage: View {
 
     private var levelFailed: some View {
         ResultPanel(frame: .tray, title: "Level Failed!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
-            Image("ResultHeart").resizable().frame(width: 150 * grid.unit, height: 105 * grid.unit).shadow(color: Color(red: 1, green: 0.20, blue: 0.40).opacity(sways ? 0.9 : 0.4), radius: sways ? 14 : 7)
-                .scaleEffect(sways ? 1.04 : 0.98).position(grid.point(238, 68)).accessibilityHidden(true)
-            fox("ResultFoxSad", width: 212, height: 185, x: 230, y: 222, grid)
+            Image("ResultHeart").resizable().frame(width: 150 * grid.unit, height: 92 * grid.unit).shadow(color: Color(red: 1, green: 0.20, blue: 0.40).opacity(sways ? 0.9 : 0.2), radius: sways ? 14 : 5)
+                .scaleEffect(sways ? 1.05 : 1, anchor: .bottom).position(grid.point(249, 51)).accessibilityHidden(true)
+            LivingFox(rig: .sad, unit: grid.unit, isCalm: isCalm).position(grid.point(249, 232.5))
         } content: { grid in
             let unit = grid.unit
-            Text(game.canPlay ? "You couldn't reach\nthe level goals!" : "No lives left").font(StoryFont.price(22 * unit)).foregroundStyle(resultInk).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-                .frame(width: 290 * unit).position(grid.point(239, 344))
-            goals(unit).frame(width: 310 * unit, height: 66 * unit).position(grid.point(239, 407))
-            retry(grid)
-            close(grid, action: onMap)
+            Text(game.canPlay ? "You couldn't reach\nthe level goals!" : "No lives left").font(StoryFont.price(20 * unit)).foregroundStyle(resultInk).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                .frame(width: 290 * unit).position(grid.point(247, 337))
+            goals(unit * 0.88).frame(width: 310 * unit, height: 60 * unit).position(grid.point(249, 393))
+            retry(.tray, grid)
+            ResultClose(frame: .tray, grid: grid, action: onMap)
         } below: { _ in EmptyView() }
     }
 
     /// The goals that were missed, with the board's own jewels and how many are left.
     private func goals(_ unit: CGFloat) -> some View {
         HStack(spacing: 14 * unit) {
-            if game.score < game.targetScore { ResultGoal(art: "FamilyArtifacts", count: (game.targetScore - game.score).short, isDone: false, unit: unit) }
+            if game.score < game.targetScore { ResultGoal(art: "NodeStar", count: (game.targetScore - game.score).short, isDone: false, unit: unit) }
             ForEach(game.objectives.filter { $0.remaining > 0 }) { objective in ResultGoal(art: objective.art, count: "\(objective.remaining)", isDone: false, unit: unit) }
         }
         .accessibilityElement(children: .ignore)
@@ -427,33 +446,33 @@ struct DefeatPage: View {
     // MARK: Try Again
 
     private var tryAgain: some View {
-        ResultPanel(frame: .open, title: "Try Again!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
-            ResultRays(grid: grid, middle: CGPoint(x: 110, y: 320), side: 380, foot: 512, isCalm: isCalm)
-            ornament("BoosterChest", 128, x: 236, y: 74, grid, lifts: true)
-            fox("ResultFoxTip", width: 206, height: 232, x: 112, y: 362, grid)
+        ResultPanel(frame: .rows, title: "Try Again!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
+            ornament("BoosterChest", 128, x: 252, y: 42, grid, lifts: true)
+            Image("ResultBandRows").resizable().frame(width: 292 * grid.unit, height: 50 * grid.unit).position(grid.point(260, 102)).accessibilityHidden(true)
+            LivingFox(rig: .tip, unit: grid.unit, isCalm: isCalm).position(grid.point(105, 300))
         } content: { grid in
-            VStack(spacing: 11 * grid.unit) {
-                hint(game.score < game.targetScore ? "FamilyArtifacts" : game.objectives.first { $0.remaining > 0 }?.art ?? "FamilyArtifacts", "Reach the level goals", grid.unit)
-                hint("IceBlocker", "Clear the blockers", grid.unit)
-                hint("LightningGem", "Make special gems", grid.unit)
+            Group {
+                hint(game.score < game.targetScore ? "NodeStar" : game.objectives.first { $0.remaining > 0 }?.art ?? "NodeStar", "Reach the level goals", 204.6, grid)
+                hint("IceBlocker", "Clear the blockers", 263.6, grid)
+                hint("LightningGem", "Make special gems", 321.6, grid)
             }
-            .position(grid.point(312, 318))
-            .accessibilityElement(children: .combine).accessibilityIdentifier("result.hints")
-            retry(grid)
-            close(grid, action: onMap)
+            retry(.rows, grid)
+            ResultClose(frame: .rows, grid: grid, action: onMap)
         } below: { _ in EmptyView() }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("result.hints")
     }
 
-    private func hint(_ art: String, _ words: String, _ unit: CGFloat) -> some View {
-        let plate = RoundedRectangle(cornerRadius: 17 * unit, style: .continuous)
-        return HStack(spacing: 7 * unit) {
-            Image(art).resizable().scaledToFit().frame(width: 42 * unit, height: 42 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
-            Text(words).font(StoryFont.price(19 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.65)
+    /// One of the three cream rows of the painting.
+    private func hint(_ art: String, _ words: String, _ y: CGFloat, _ grid: PanelGrid) -> some View {
+        let unit = grid.unit
+        return HStack(spacing: 9 * unit) {
+            Image(art).resizable().scaledToFit().frame(width: 44 * unit, height: 44 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
+            Text(words).font(StoryFont.price(20 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.65)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 11 * unit)
-        .frame(width: 246 * unit, height: 56 * unit)
-        .background(plate.fill(LinearGradient(colors: [Color(red: 1, green: 0.96, blue: 0.90), Color(red: 0.98, green: 0.86, blue: 0.76)], startPoint: .top, endPoint: .bottom)).overlay(plate.strokeBorder(Color(red: 1, green: 0.80, blue: 0.60), lineWidth: 2 * unit)).shadow(color: .black.opacity(0.3), radius: 4, y: 3))
+        .padding(.leading, 16 * unit).padding(.trailing, 10 * unit)
+        .frame(width: 268 * unit, height: 54 * unit).position(grid.point(324, y))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: What the panels share
@@ -463,23 +482,8 @@ struct DefeatPage: View {
             .rotationEffect(.degrees(sways == lifts ? 4 : -4)).position(grid.point(x, y + (sways == lifts ? -3 : 2))).accessibilityHidden(true)
     }
 
-    private func fox(_ art: String, width: CGFloat, height: CGFloat, x: CGFloat, y: CGFloat, _ grid: PanelGrid) -> some View {
-        Image(art).resizable().frame(width: width * grid.unit, height: height * grid.unit)
-            .shadow(color: Color(red: 0.16, green: 0.02, blue: 0.28).opacity(0.45), radius: 7, y: 5)
-            .scaleEffect(x: sways ? 0.995 : 1.005, y: sways ? 1.016 : 0.996, anchor: .bottom)
-            .rotationEffect(.degrees(sways ? 1 : -1), anchor: .bottom).position(grid.point(x, y))
-            .accessibilityLabel("The fox believes in you")
-    }
-
-    private func retry(_ grid: PanelGrid) -> some View {
+    private func retry(_ frame: ResultFrame, _ grid: PanelGrid) -> some View {
         let hasLives = game.canPlay
-        return ZStack(alignment: .topLeading) {
-            ResultRound(art: "ResultHome", label: "Map", identifier: "result.map", side: ResultFoot.roundSide * grid.unit, action: onMap).position(grid.point(ResultFoot.round.x, ResultFoot.round.y))
-            RealmButton(title: hasLives ? "Retry" : "Get Lives", symbol: hasLives ? "arrow.triangle.2.circlepath" : nil, width: ResultFoot.mainWidth * grid.unit, identifier: "result.continue", label: hasLives ? "Retry level \(game.level)" : "Get lives", action: onContinue).position(grid.point(ResultFoot.main.x, ResultFoot.main.y))
-        }
-    }
-
-    private func close(_ grid: PanelGrid, action: @escaping () -> Void) -> some View {
-        AssetCloseButton(label: "Close", identifier: "result.close", action: action).position(grid.point(ResultFoot.close.x, ResultFoot.close.y))
+        return ResultButtons(frame: frame, grid: grid, title: hasLives ? "Retry" : "Get Lives", symbol: hasLives ? "arrow.triangle.2.circlepath" : nil, label: hasLives ? "Retry level \(game.level)" : "Get lives", identifier: "result.continue", action: onContinue, round: ("Map", "result.map", onMap))
     }
 }

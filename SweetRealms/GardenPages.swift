@@ -168,6 +168,8 @@ struct CollectionEntry: Identifiable {
     var isScene = false
     /// How far a badge has come, for those that count.
     var progress: String?
+    /// Pieces shown together on the cover of a family.
+    var cover: [String] = []
 }
 
 /// A family of keepsakes on the Collections page, with the names and pictures of the owner's painting.
@@ -196,8 +198,6 @@ enum CollectionFamily: String, CaseIterable, Identifiable {
         case .locks: return "The locks you have opened."
         }
     }
-    /// The potion is the one of the menu, so the game has a single potion.
-    var art: String { self == .powers ? "NavPowerUps" : "Family" + title }
 }
 
 /// The twelve landmarks along the road, each shown where it stands on the map.
@@ -264,7 +264,7 @@ struct CardPanelPage: View {
             if entry.isFound { stage.sparkle(x: 203, y: 300, count: 18) }
             if let onOpen { onOpen(entry) } else { bring(entry) }
         } label: {
-            PanelCard(art: entry.art, title: entry.isFound || entry.isScene ? entry.title : "???", pill: entry.progress ?? "", isDone: entry.isFound && (entry.progress.map(Self.isFull) ?? true), isKnown: entry.isFound || entry.progress != nil, isScene: entry.isScene, isFloating: floating == order.isMultiple(of: 2), unit: unit)
+            PanelCard(art: entry.art, title: entry.isFound || entry.isScene ? entry.title : "???", pill: entry.progress ?? "", isDone: entry.isFound && (entry.progress.map(Self.isFull) ?? true), isKnown: entry.isFound || entry.progress != nil, isScene: entry.isScene, cover: entry.cover, isFloating: floating == order.isMultiple(of: 2), unit: unit)
         }
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel(entry.progress.map { "\(entry.title), \($0.replacingOccurrences(of: "/", with: " of ")) found" } ?? (entry.isFound ? entry.title : "Not found yet"))
@@ -319,32 +319,11 @@ struct CollectionPage: View {
     private var families: [CollectionEntry] {
         CollectionFamily.allCases.map { item in
             let all = entries(item), found = all.filter(\.isFound).count
-            return CollectionEntry(id: "family.\(item.rawValue)", art: item.art, title: item.title, detail: item.contents, isFound: true, progress: "\(found)/\(all.count)")
+            return CollectionEntry(id: "family.\(item.rawValue)", art: item.cover.last ?? "", title: item.title, detail: item.contents, isFound: true, isScene: item == .artifacts, progress: "\(found)/\(all.count)", cover: item.cover)
         }
     }
 
-    private func entries(_ family: CollectionFamily) -> [CollectionEntry] {
-        switch family {
-        case .gems:
-            return GemKind.allCases.map { CollectionEntry(id: "jewel.\($0)", art: $0.artName, title: "\($0)".capitalized, detail: "Clear a \($0) on any board.", isFound: game.hasDiscovered("jewel.\($0)")) }
-        case .locks:
-            return LockKind.allCases.map { CollectionEntry(id: "lock.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("lock.\($0.rawValue)")) }
-        case .obstacles:
-            return BlockerKind.allCases.map { CollectionEntry(id: "blocker.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("blocker.\($0.rawValue)")) }
-        case .powers:
-            return PowerEntry.made.map { CollectionEntry(id: $0.id, art: $0.art, title: $0.title, detail: $0.detail, isFound: game.timesMade($0) > 0, rule: $0.rule) }
-        case .artifacts:
-            return Landmark.all.map { level, name in
-                let found = game.completedCampaignLevels >= level
-                return CollectionEntry(id: "artifact.\(level)", art: "Landmark\(level)", title: name, detail: found ? "Restored at level \(level)." : "Complete level \(level) to restore this landmark.", isFound: found, isScene: true)
-            }
-        case .companions:
-            return AtlasRealm.allCases.enumerated().map { index, realm in
-                let friend = CompanionCharacter.forRealm(realm), first = index * 10 + 1, found = game.highestUnlockedLevel >= first
-                return CollectionEntry(id: "companion.\(friend.rawValue)", art: friend.artName, title: friend.name, detail: found ? "Your friend in \(realm.title.capitalized)." : "Reach level \(first) to meet this friend.", isFound: found)
-            }
-        }
-    }
+    private func entries(_ family: CollectionFamily) -> [CollectionEntry] { family.entries(in: game) }
 }
 
 // MARK: Achievements
@@ -367,11 +346,11 @@ struct AchievementsPage: View {
         }
         return [
             card("first", "First Win", "HomeTrophy", levels, 1, "Win your first level."),
-            card("emerald", "Emerald", "FamilyBloom", levels, 10, "Win ten levels and restore Emerald Enchantment."),
-            card("crystal", "Aurora", "FamilyCrystals", levels, 20, "Win twenty levels and restore Crystal Aurora."),
-            card("celestial", "Celestial", "FamilyRelics", levels, 30, "Win thirty levels and restore the Celestial Kingdom."),
-            card("stars30", "30 Stars", "HomeStar", stars, 30, "Win thirty stars."),
-            card("stars90", "90 Stars", "FamilyArtifacts", stars, 90, "Win ninety stars.")
+            card("emerald", "Emerald", "Emerald", levels, 10, "Win ten levels and restore Emerald Enchantment."),
+            card("crystal", "Aurora", "Sapphire", levels, 20, "Win twenty levels and restore Crystal Aurora."),
+            card("celestial", "Celestial", "StarCrystal", levels, 30, "Win thirty levels and restore the Celestial Kingdom."),
+            card("stars30", "30 Stars", "NodeStar", stars, 30, "Win thirty stars."),
+            card("stars90", "90 Stars", "HeartlightOverdrive", stars, 90, "Win ninety stars.")
         ]
     }
 }

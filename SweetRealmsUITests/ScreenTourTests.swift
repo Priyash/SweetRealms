@@ -65,6 +65,10 @@ final class ScreenTourTests: XCTestCase {
         keep("24-inbox")
         press("inbox.claim.daily")
         press("inbox.claim.stars")
+        // The list is longer than the page: it scrolls down to what is on its way, and back.
+        any("inbox.list").swipeUp()
+        any("inbox.list").swipeDown()
+        if app.buttons["inbox.claim.all"].exists { press("inbox.claim.all") }
         XCTAssertTrue(app.staticTexts["Nothing waiting"].waitForExistence(timeout: 6), "Everything collected leaves an empty inbox.")
         press("inbox.close")
         expect("home.play")

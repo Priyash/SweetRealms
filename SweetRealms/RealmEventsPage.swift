@@ -173,7 +173,8 @@ private struct EventPlate: View {
     }
 }
 
-/// The envelope on Home: everything already earned and not yet picked up.
+/// The envelope on Home: everything already earned and not yet picked up, then what is on its way, then what was
+/// collected today. The list scrolls and says so.
 struct RealmInboxPage: View {
     @EnvironmentObject private var game: GameSession
     let onClose: () -> Void
@@ -182,33 +183,15 @@ struct RealmInboxPage: View {
         ZStack {
             PageBackdrop(level: game.level)
             StoryPanel(title: "Inbox", closeLabel: "Close inbox", closeIdentifier: "inbox.close", onClose: onClose) {
-                ScrollView(.vertical) {
-                    VStack(spacing: 10) {
-                        if game.canClaimDailyReward {
-                            row("NavRewards", "Daily Treasure", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
-                        }
-                        if game.starChestsWaiting > 0 {
-                            row("HomeGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, id: "stars") { game.openStarChest() }
-                        }
-                        ForEach(game.dailyChallenges.filter { $0.isComplete && !$0.claimed }) { challenge in
-                            row("NavQuests", "Quest finished", coins: challenge.rewardCoins, id: "quest") { game.claimChallenge(challenge.id) }
-                        }
-                        ForEach(game.events.filter { $0.isComplete && !$0.claimed }) { event in
-                            row(event.kind.emblem, event.kind.title, coins: event.kind.rewardCoins, id: event.id) { game.claimEvent(event.id) }
-                        }
-                        if game.waitingRewardCount == 0 {
-                            VStack(spacing: 8) {
-                                Image("NavInbox").resizable().scaledToFit().frame(width: 130).saturation(0.6)
-                                Text("Nothing waiting").pageLabel(22)
-                                Text("Finish quests and events, and their rewards arrive here.")
-                                    .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).multilineTextAlignment(.center)
-                            }
-                            .padding(.top, 40)
-                        }
+                GildedScroll {
+                    VStack(alignment: .leading, spacing: 9) {
+                        if game.waitingRewardCount == 0 { empty } else { ready }
+                        coming
+                        collected
                     }
-                    .padding(2)
+                    .frame(maxWidth: .infinity)
                 }
-                .scrollIndicators(.hidden)
+                .accessibilityElement(children: .contain).accessibilityIdentifier("inbox.list")
             }
         }
         .preferredColorScheme(.dark)
@@ -217,31 +200,78 @@ struct RealmInboxPage: View {
         .onAppear { game.refreshDailyChallenges(); game.refreshEvents() }
     }
 
-    private func row(_ art: String, _ title: String, coins: Int, diamonds: Int = 0, id: String, claim: @escaping () -> Void) -> some View {
-        HStack(spacing: 8) {
-            Image(art).resizable().scaledToFit().frame(width: 46, height: 52)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).pageLabel(18).minimumScaleFactor(0.7)
-                HStack(spacing: 3) {
-                    Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18)
-                    Text("+\(coins.formatted())").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
-                    if diamonds > 0 {
-                        Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 20, height: 20).padding(.leading, 3)
-                        Text("+\(diamonds)").font(StoryFont.price(16)).foregroundStyle(StoryPalette.ink)
-                    }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.55)
+    private func heading(_ text: String) -> some View { Text(text).storyLettering(19).padding(.top, 3).accessibilityAddTraits(.isHeader) }
+
+    private var empty: some View {
+        HStack(spacing: 12) {
+            Image("NavInbox").resizable().scaledToFit().frame(width: 62).saturation(0.6)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Nothing waiting").pageLabel(20)
+                Text("Rewards arrive here when a quest or an event is done.").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { claim() } } label: {
-                Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 78, height: 44).background { PaintedPill(art: "MenuPillGreen") }
-            }
-            .buttonStyle(StoryPressStyle())
-            .accessibilityLabel("Collect \(coins) coins\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")
-            .accessibilityIdentifier("inbox.claim.\(id)")
         }
-        .padding(10)
-        .background(StoryRowSurface())
+        .padding(10).background(StoryRowSurface())
+    }
+
+    @ViewBuilder private var ready: some View {
+        HStack {
+            heading("Ready to collect")
+            Spacer(minLength: 0)
+            if game.waitingRewardCount > 1 {
+                Button { withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { game.collectEverything() } } label: {
+                    Text("Collect all").storyLettering(15, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 104, height: 44).background { PaintedPill(art: "MenuPillGreen") }
+                }
+                .buttonStyle(StoryPressStyle()).accessibilityLabel("Collect all \(game.waitingRewardCount) rewards").accessibilityIdentifier("inbox.claim.all")
+            }
+        }
+        if game.canClaimDailyReward {
+            letter("NavRewards", "Daily Treasure", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
+        }
+        if game.starChestsWaiting > 0 {
+            letter("HomeGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, id: "stars") { game.openStarChest() }
+        }
+        ForEach(game.dailyChallenges.filter { $0.isComplete && !$0.claimed }) { challenge in
+            letter(challenge.goal.art, challenge.title, coins: challenge.rewardCoins, id: "quest") { game.claimChallenge(challenge.id) }
+        }
+        ForEach(game.events.filter { $0.isComplete && !$0.claimed }) { event in
+            letter(event.kind.emblem, event.kind.title, coins: event.kind.rewardCoins, id: event.id) { game.claimEvent(event.id) }
+        }
+        ForEach(game.readyQuests) { quest in
+            letter(quest.art, quest.title, isScene: quest.isScene, coins: quest.coins, diamonds: quest.diamonds, id: quest.id) { game.claimQuest(quest.id) }
+        }
+    }
+
+    /// Prizes that are being earned right now, with how far they have come.
+    @ViewBuilder private var coming: some View {
+        heading("On the way")
+        ForEach(game.dailyChallenges.filter { !$0.isComplete }) { challenge in
+            way(challenge.title, challenge.goal.art, challenge.progress, challenge.target, coins: challenge.rewardCoins)
+        }
+        ForEach(game.events.filter { !$0.isComplete }) { event in
+            way(event.kind.title, event.kind.emblem, event.progress, event.kind.target, coins: event.kind.rewardCoins)
+        }
+        way("Star chest \(game.nextStarChest.number + game.starChestsWaiting)", "HomeGift", StarChest.every - StarChest.missing(stars: game.totalStars), StarChest.every, coins: StarChest.coins(game.nextStarChest.number + game.starChestsWaiting), diamonds: StarChest.diamonds)
+        if let artifact = game.artifactQuests.first(where: { !$0.isComplete }) {
+            way(artifact.title, artifact.art, artifact.progress, artifact.target, coins: artifact.coins, isScene: true)
+        }
+    }
+
+    @ViewBuilder private var collected: some View {
+        let quests = game.dailyChallenges.filter(\.claimed), events = game.events.filter(\.claimed)
+        if !quests.isEmpty || !events.isEmpty {
+            heading("Collected")
+            ForEach(quests) { QuestRow(title: $0.title, art: $0.goal.art, progress: $0.progress, target: $0.target, coins: $0.rewardCoins, isClaimed: true, identifier: "") {} }
+            ForEach(events) { QuestRow(title: $0.kind.title, art: $0.kind.emblem, progress: $0.progress, target: $0.kind.target, coins: $0.kind.rewardCoins, isClaimed: true, identifier: "") {} }
+        }
+    }
+
+    private func letter(_ art: String, _ title: String, isScene: Bool = false, coins: Int, diamonds: Int = 0, id: String, claim: @escaping () -> Void) -> some View {
+        QuestRow(title: title, art: art, isScene: isScene, progress: 1, target: 1, coins: coins, diamonds: diamonds, identifier: "inbox.claim.\(id)", onClaim: claim)
+    }
+
+    private func way(_ title: String, _ art: String, _ progress: Int, _ target: Int, coins: Int, diamonds: Int = 0, isScene: Bool = false) -> some View {
+        QuestRow(title: title, art: art, isScene: isScene, progress: progress, target: target, coins: coins, diamonds: diamonds, identifier: "") {}
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(progress) of \(target), pays \(coins) coins")
     }
 }

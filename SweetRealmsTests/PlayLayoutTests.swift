@@ -54,8 +54,11 @@ final class PlayLayoutTests: XCTestCase {
         for (name, size) in phones {
             let layout = PlayLayout(size: size, below: name.contains("SE") ? 0 : 34)
             XCTAssertLessThanOrEqual(layout.chestTray.height - layout.dip, size.height - layout.boardFrame.maxY, name)
-            XCTAssertGreaterThanOrEqual(layout.chestMedallion, GameTheme.target, name)
-            XCTAssertLessThanOrEqual(layout.chestMedallion * CGFloat(Booster.instant.count), layout.width * 384 / 440, name)
+            for tray in [Booster.aimed, Booster.instant] {
+                let side = layout.chestMedallion(among: tray.count)
+                XCTAssertGreaterThanOrEqual(side, GameTheme.target, name)
+                XCTAssertLessThanOrEqual(side * CGFloat(tray.count), layout.width * 384 / 440, name)
+            }
         }
     }
 

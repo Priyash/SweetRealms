@@ -72,10 +72,10 @@ struct LevelStartCard: View {
                     LevelCardFrame(unit: unit).offset(y: top * unit)
                     Text("Level \(game.level)").pageTitle(96 * unit).position(grid.point(710, top + 126))
                         .accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 10 * unit) {
+                    HStack(spacing: 34 * unit) {
                         ForEach(0..<3, id: \.self) { index in
                             Image(index < game.stars(for: game.level) ? "WinStar" : "WinStarEmpty").resizable().scaledToFit()
-                                .frame(width: (index == 1 ? 290 : 236) * unit, height: (index == 1 ? 290 : 236) * unit)
+                                .frame(width: (index == 1 ? 236 : 194) * unit, height: (index == 1 ? 236 : 194) * unit)
                                 .offset(y: (index == 1 ? -16 : 12) * unit)
                         }
                     }
@@ -84,8 +84,15 @@ struct LevelStartCard: View {
                     HStack(spacing: 44 * unit) {
                         goal("NodeStar", game.targetScore.formatted(), unit: unit)
                         ForEach(game.objectives) { goal($0.art, "\($0.remaining)", unit: unit) }
+                        // An artifact is won here: its landmark stands on the map from now on.
+                        if let artifact = game.artifactOfLevel {
+                            VStack(spacing: -18 * unit) {
+                                QuestPicture(art: artifact.art, isScene: true, side: 150 * unit)
+                                Text("Artifact").storyLettering(48 * unit).padding(.top, 12 * unit)
+                            }
+                        }
                     }
-                    .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary).accessibilityIdentifier("levelStart.goals")
+                    .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "")).accessibilityIdentifier("levelStart.goals")
                     .position(grid.point(710, top + 590))
                     Text(game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText)
                         .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)
@@ -95,7 +102,7 @@ struct LevelStartCard: View {
                         HStack(spacing: 48 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }
                             .position(grid.point(710, top + 1_010))
                     }
-                    LeafButton(title: bill > 0 ? "Play · \(bill)" : "Play", icon: bill > 0 ? "CurrencyCoin" : nil, width: 860 * unit, identifier: "levelStart.play",
+                    LeafButton(title: bill > 0 ? "Play · \(bill.formatted())" : "Play", icon: bill > 0 ? "CurrencyCoin" : nil, width: 860 * unit, identifier: "levelStart.play",
                                label: bill > 0 ? "Play, boosters cost \(bill) coins" : "Play level") { onPlay(chosen) }
                         .position(grid.point(710, top + 1_356))
                     AssetCloseButton(label: "Close level card", identifier: "levelStart.close", action: onClose)
@@ -141,7 +148,7 @@ struct LevelStartCard: View {
                 .scaleEffect(isOn ? 1.06 : 1)
                 HStack(spacing: 6 * unit) {
                     Image("CurrencyCoin").resizable().scaledToFit().frame(width: 58 * unit, height: 58 * unit)
-                    Text("\(helper.cost)").storyLettering(58 * unit, color: StoryPalette.gold)
+                    Text(helper.cost.formatted()).storyLettering(58 * unit, color: StoryPalette.gold)
                 }
             }
             .saturation(affordable ? 1 : 0.2)

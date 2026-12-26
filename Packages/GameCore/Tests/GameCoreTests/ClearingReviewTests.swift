@@ -213,4 +213,174 @@ final class ClearingReviewTests: XCTestCase {
     private func rank(_ move: (GridPoint, GridPoint), _ engine: GameEngine) -> Int {
         [move.0, move.1].filter { engine.board[$0.row][$0.column]?.power != GemPower.none }.count
     }
+
+    // MARK: What two power gems clear together
+
+    private func pairCells(_ a: GemPower, _ b: GemPower, from first: GridPoint, to second: GridPoint) -> Set<GridPoint> {
+        var board = (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } }
+        board[first.row][first.column] = Gem(kind: .ruby, power: a)
+        board[second.row][second.column] = Gem(kind: .pearl, power: b)
+        var engine = GameEngine(seedBoard: board, seed: 7)
+        let result = engine.swap(first, second)
+        return result.events.first { $0.phase == .matchCleared }?.affected ?? []
+    }
+
+    func testABlastOnALineMakesACrossThreeWide() {
+        for line in [GemPower.row, .column] {
+            for (first, second) in [(GridPoint(row: 4, column: 3), GridPoint(row: 4, column: 4)), (GridPoint(row: 3, column: 4), GridPoint(row: 4, column: 4))] {
+                for (a, b) in [(line, GemPower.bomb), (GemPower.bomb, line)] {
+                    let cells = pairCells(a, b, from: first, to: second)
+                    for near in 3...5 {
+                        for far in 0..<8 {
+                            XCTAssertTrue(cells.contains(GridPoint(row: near, column: far)), "\(a) + \(b) must clear row \(near).")
+                            XCTAssertTrue(cells.contains(GridPoint(row: far, column: near)), "\(a) + \(b) must clear column \(near).")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testRowAndColumnMakeOneCleanCrossWhicheverWayTheyAreSwapped() {
+        for (a, b) in [(GemPower.row, GemPower.column), (.column, .row)] {
+            for (first, second) in [(GridPoint(row: 4, column: 3), GridPoint(row: 4, column: 4)), (GridPoint(row: 4, column: 4), GridPoint(row: 4, column: 3)),
+                                    (GridPoint(row: 3, column: 4), GridPoint(row: 4, column: 4)), (GridPoint(row: 4, column: 4), GridPoint(row: 3, column: 4))] {
+                let cells = pairCells(a, b, from: first, to: second), row = a == .row ? second : first, column = a == .column ? second : first
+                let cross = Set((0..<8).flatMap { [GridPoint(row: row.row, column: $0), GridPoint(row: $0, column: column.column)] }).union([first, second])
+                XCTAssertEqual(cells, cross, "\(a) + \(b) from \(first) to \(second)")
+            }
+        }
+    }
+
+    func testTwoBlastsAreCentredWhereTheFingerWent() {
+        let cells = pairCells(.bomb, .bomb, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        for row in 2...6 { for column in 2...6 { XCTAssertTrue(cells.contains(GridPoint(row: row, column: column))) } }
+        XCTAssertFalse(cells.contains(GridPoint(row: 4, column: 7)))
+    }
+
+    func testTheHeartlightKeepsTheReachOfItsPartner() {
+        let alone = pairCells(.heartlight, .bomb, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        let withRow = pairCells(.heartlight, .row, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        let twice = pairCells(.heartlight, .heartlight, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        XCTAssertTrue((0..<8).allSatisfy { withRow.contains(GridPoint(row: 4, column: $0)) })
+        XCTAssertGreaterThan(withRow.count, alone.count)
+        XCTAssertGreaterThan(twice.count, alone.count)
+    }
+
+    // MARK: Overdrive
+
+    private func chain(_ links: Int) -> (result: TurnResult, engine: GameEngine) {
+        var board = (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } }
+        // A row sets off a column, which sets off more rows further up.
+        board[7][7] = Gem(kind: .ruby, power: .row)
+        board[7][0] = Gem(kind: .pearl, power: .column)
+        for link in 0..<max(0, links - 2) { board[link * 2][0] = Gem(kind: .citrine, power: .row) }
+        var engine = GameEngine(seedBoard: board, seed: 5)
+        let result = engine.swap(GridPoint(row: 7, column: 7), GridPoint(row: 7, column: 6))
+        return (result, engine)
+    }
+
+    func testOverdriveClearsAHeartAndLeavesPowerGemsInIt() throws {
+        for (links, tier) in [(3, 1), (4, 2)] {
+            let (result, engine) = chain(links)
+            let index = try XCTUnwrap(result.events.firstIndex { $0.rareReward?.kind == .heartlightOverdrive }), reward = try XCTUnwrap(result.events[index].rareReward)
+            XCTAssertEqual(reward.tier, tier)
+            let after = result.events[(index + 1)...], heart = RareMatchRules.overdriveHeart(tier: tier)
+            let cleared = try XCTUnwrap(after.first { $0.phase == .matchCleared })
+            XCTAssertTrue(heart.isSubset(of: cleared.affected), "The whole heart clears.")
+            XCTAssertTrue(after.contains { $0.phase == .gemsSpawned }, "New jewels fall into it.")
+            let gifts = try XCTUnwrap(after.last { $0.phase == .powersPlanted && $0.specialActivations.map(\.power) == RareMatchRules.overdriveGifts(tier: tier) })
+            XCTAssertTrue(gifts.specialActivations.allSatisfy { heart.contains($0.point) })
+            for gift in gifts.specialActivations { XCTAssertEqual(engine.board[gift.point.row][gift.point.column]?.power, gift.power, "It is still there for the next move.") }
+            XCTAssertTrue(engine.board.joined().allSatisfy { $0 != nil })
+            XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+            XCTAssertEqual(result.events.last?.board, engine.board)
+        }
+    }
+
+    func testTwoPowerGemsAreNotYetAnOverdrive() {
+        XCTAssertFalse(chain(2).result.events.contains { $0.rareReward?.kind == .heartlightOverdrive })
+    }
+
+    func testHigherTiersMakeLargerHearts() {
+        let sizes = (1...3).map { RareMatchRules.overdriveHeart(tier: $0).count }
+        XCTAssertEqual(sizes, sizes.sorted()); XCTAssertEqual(Set(sizes).count, 3)
+        for tier in 1...3 { for cell in RareMatchRules.overdriveHeart(tier: tier) { XCTAssertTrue(RareMatchRules.overdriveHeart(tier: tier).contains(GridPoint(row: cell.row, column: 7 - cell.column))) } }
+    }
+
+    // MARK: Named pairs
+
+    func testNamedPairsAreRecognisedAndClearWhatTheirCardsSay() {
+        let everywhere: Set<GemPower> = [.prism, .swirl], lines: Set<GemPower> = [.row, .column]
+        for a in powers + [.none] { for b in powers + [.none] {
+            var board = (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } }
+            board[4][3] = Gem(kind: .ruby, power: a); board[4][4] = Gem(kind: .pearl, power: b)
+            var engine = GameEngine(seedBoard: board, seed: 7)
+            let result = engine.swap(GridPoint(row: 4, column: 3), GridPoint(row: 4, column: 4)), cleared = result.events.first { $0.phase == .matchCleared }?.affected ?? []
+            if everywhere.contains(a), everywhere.contains(b) {
+                XCTAssertEqual(result.combo, .colorStorm); XCTAssertEqual(cleared.count, 64)
+            } else if (a == .bomb && lines.contains(b)) || (b == .bomb && lines.contains(a)) {
+                XCTAssertEqual(result.combo, .crossBlast); XCTAssertGreaterThanOrEqual(cleared.count, 39)
+            } else { XCTAssertNil(result.combo, "\(a) + \(b)") }
+        } }
+    }
+
+    // MARK: Golden Key, Meteor Shower, Heart Potion
+
+    private func plainBoard() -> [[Gem?]] { (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } } }
+
+    func testTheKeyOpensEveryLockAndHitsEveryObstacleOnce() throws {
+        let held: [GridPoint: JewelLock] = [GridPoint(row: 1, column: 1): JewelLock(kind: .chain, layers: 2), GridPoint(row: 6, column: 5): JewelLock(kind: .ice, layers: 1)]
+        var board = plainBoard()
+        let stones = [GridPoint(row: 3, column: 3): 2, GridPoint(row: 4, column: 6): 1]
+        for point in stones.keys { board[point.row][point.column] = nil }
+        var engine = GameEngine(seedBoard: board, blockers: stones, locks: held, seed: 3)
+        let result = engine.turnKey()
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue(engine.locks.isEmpty)
+        XCTAssertEqual(result.locksOpened, 2)
+        XCTAssertEqual(engine.blockers, [GridPoint(row: 3, column: 3): 1])
+        XCTAssertEqual(Set(result.events.flatMap(\.lockChanges).map(\.point)), Set(held.keys))
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertEqual(result.events.last?.board, engine.board)
+    }
+
+    func testTheKeyOpensLocksWithoutTouchingTheJewels() {
+        let held = [GridPoint(row: 1, column: 1): JewelLock(kind: .chain, layers: 1)]
+        var engine = GameEngine(seedBoard: plainBoard(), locks: held, seed: 3)
+        let before = engine.board, result = engine.turnKey()
+        XCTAssertTrue(result.isValid); XCTAssertTrue(engine.locks.isEmpty); XCTAssertEqual(engine.board, before)
+        XCTAssertFalse(engine.turnKey().isValid, "With nothing shut the key is not used up.")
+    }
+
+    func testMeteorsFallApartAndTheFirstWhereThePlayerPoints() {
+        for seed in 1...12 {
+            var engine = GameEngine(seedBoard: plainBoard(), seed: UInt64(seed))
+            let aim = GridPoint(row: seed % 8, column: (seed * 3) % 8), result = engine.meteorShower(at: aim)
+            XCTAssertTrue(result.isValid)
+            XCTAssertEqual(result.impacts.first, aim)
+            XCTAssertEqual(result.impacts.count, RareMatchRules.meteors)
+            let cleared = result.events.first { $0.phase == .matchCleared }?.affected ?? []
+            for (index, impact) in result.impacts.enumerated() {
+                XCTAssertTrue(cleared.contains(impact))
+                for other in result.impacts[(index + 1)...] { XCTAssertGreaterThan(abs(other.row - impact.row) + abs(other.column - impact.column), 2) }
+            }
+            XCTAssertTrue(engine.board.joined().allSatisfy { $0 != nil })
+        }
+        var engine = GameEngine(seedBoard: plainBoard(), seed: 1)
+        XCTAssertFalse(engine.meteorShower(at: GridPoint(row: 9, column: 0)).isValid)
+    }
+
+    func testThePotionStartsOverdriveAndClimbsATierEachTime() {
+        var engine = GameEngine(seedBoard: plainBoard(), seed: 9)
+        for tier in [1, 2, 3, 3] {
+            let result = engine.pourOverdrive()
+            XCTAssertTrue(result.isValid)
+            XCTAssertEqual(engine.overdriveTier, tier)
+            XCTAssertEqual(engine.overdriveMovesRemaining, RareMatchRules.overdriveDuration)
+            XCTAssertEqual(result.events.first?.rareReward?.tier, tier)
+            XCTAssertTrue(RareMatchRules.overdriveHeart(tier: tier).isSubset(of: result.cleared))
+            XCTAssertEqual(result.events.last?.board, engine.board)
+        }
+    }
 }

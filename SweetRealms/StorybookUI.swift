@@ -1,3 +1,4 @@
+import SpriteKit
 import SwiftUI
 
 /// Native controls skinned with the approved storybook artwork. Text, state and
@@ -154,7 +155,16 @@ struct StoryPanel<Content: View>: View {
     /// Spoken title, when it differs from the painted one.
     var titleLabel: String?
     var showsClose = true
+    /// Living light around the leaves, and treasure that leaps from a prize when it is collected.
+    var stage: PageStageScene?
     @ViewBuilder let content: () -> Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(PowerSaving.key) private var saving = false
+
+    private static var beds: [MoteField.Bed] {
+        [MoteField.Bed(middle: CGPoint(x: 78, y: 330), reach: 110), MoteField.Bed(middle: CGPoint(x: 1_006, y: 340), reach: 100),
+         MoteField.Bed(middle: CGPoint(x: 120, y: 1_520), reach: 130), MoteField.Bed(middle: CGPoint(x: 950, y: 1_510), reach: 140)]
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -185,7 +195,20 @@ struct StoryPanel<Content: View>: View {
                         .accessibilityIdentifier(closeIdentifier)
                         .position(grid.point(980, 239))
                 }
+                if let stage {
+                    SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
+                        .frame(width: width, height: width * PageGrid.ratio).allowsHitTesting(false).accessibilityHidden(true)
+                        .onAppear {
+                            stage.scaleMode = .resizeFill
+                            stage.isCalm = CalmPreference.isCalm(reduceMotion: reduceMotion, saving: saving)
+                            stage.bushes = Self.beds
+                            stage.glints = [CGPoint(x: 541, y: 96), CGPoint(x: 541, y: 1_610), CGPoint(x: 1_000, y: 1_420)]
+                            stage.fit(CGSize(width: width, height: width * PageGrid.ratio), unit: grid.unit, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
+                        }
+                }
             }
+            .coordinateSpace(name: PrizeStage.space)
+            .environment(\.prizeStage, stage.map { PrizeStage(scene: $0, unit: grid.unit) })
             .frame(width: width, height: width * PageGrid.ratio)
             .modifier(PageArrival())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -254,7 +277,7 @@ struct StorySlider: View {
                                              startPoint: .top, endPoint: .bottom))
                         .frame(width: 13 + travel * value, height: 8)
                         .padding(.leading, 3)
-                    Image("CurrencyGem").resizable().scaledToFit().frame(width: 28, height: 28)
+                    Image("CurrencyDiamond").resizable().scaledToFit().frame(width: 28, height: 28)
                         .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                         .offset(x: travel * value)
                 }
@@ -285,37 +308,82 @@ struct StorySlider: View {
     }
 }
 
-/// Heart, coin and star counters shown over the world and the board.
-struct StoryCurrencyPill: View {
-    let icon: String
-    let value: String
+/// The counter of the shop painting, for the whole game: a jewel on a plum bar with a gold rim, and
+/// a green plus where more can be had. It hops when its number changes, and light runs over the jewel.
+struct RealmCounter: View {
+    let art: String
+    let count: Int
+    /// Said more quietly beside the number: the wait for the next life, or what the number is out of.
+    var note: String?
     var showsPlus = false
+    var showsCount = true
+    /// Lives carry their number inside the heart, as the owner painted them.
+    var isInside = false
+
+    @AppStorage(PowerSaving.key) private var savesPower = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hops = false
+    @State private var gleams = false
+
+    private static let side: CGFloat = 38
 
     var body: some View {
-        HStack(spacing: 4) {
-            Text(value)
-                .font(.system(size: 14, weight: .black, design: .rounded).monospacedDigit())
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .fixedSize()
-            if showsPlus { Image("ButtonPlus").resizable().scaledToFit().frame(width: 20, height: 20) }
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if showsCount && !isInside { number }
+            if let note { Text(note).font(StoryFont.price(isInside ? 16 : 13)).foregroundStyle(isInside ? .white : Color(red: 1, green: 0.86, blue: 0.62)).monospacedDigit() }
         }
-        .padding(.leading, 26)
-        .padding(.trailing, showsPlus ? 4 : 11)
-        .frame(height: 27)
-        .background {
-            Capsule()
-                .fill(LinearGradient(colors: [Color(red: 0.33, green: 0.11, blue: 0.35), Color(red: 0.17, green: 0.05, blue: 0.21)],
-                                     startPoint: .top, endPoint: .bottom))
-                .overlay(Capsule().stroke(LinearGradient(colors: [Color(red: 1, green: 0.92, blue: 0.60), Color(red: 0.83, green: 0.50, blue: 0.14)],
-                                                         startPoint: .top, endPoint: .bottom), lineWidth: 2))
-                .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        .lineLimit(1)
+        .fixedSize()
+        .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
+        .padding(.leading, 23)
+        .padding(.trailing, showsPlus ? 25 : 13)
+        .frame(height: 31)
+        .background { bar }
+        .overlay(alignment: .trailing) {
+            if showsPlus { Image("ShopPlus").resizable().scaledToFit().frame(width: 27, height: 27).shadow(color: .black.opacity(0.35), radius: 2, y: 1).offset(x: 3) }
         }
-        .overlay(alignment: .leading) {
-            Image(icon).resizable().scaledToFit().frame(width: 32, height: 32).offset(x: -9)
-                .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-        }
-        .padding(.leading, 9)
+        .overlay(alignment: .leading) { jewel.offset(x: -Self.side / 2) }
+        .padding(.leading, Self.side / 2)
+        .padding(.trailing, showsPlus ? 3 : 0)
+        .frame(height: 44)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
+        .onChange(of: count) { _, _ in
+            guard !reduceMotion else { return }
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { hops = true }
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.45).delay(0.16)) { hops = false }
+        }
+        .onAppear {
+            guard !reduceMotion, !savesPower, !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+            withAnimation(.easeInOut(duration: 0.9).delay(3.6).repeatForever(autoreverses: false)) { gleams = true }
+        }
+    }
+
+    private var number: some View {
+        Text(count.short).font(StoryFont.price(19)).foregroundStyle(.white).monospacedDigit()
+            .contentTransition(.numericText(countsDown: false))
+            .animation(.easeOut(duration: 0.3), value: count)
+    }
+
+    private var jewel: some View {
+        Image(art).resizable().scaledToFit().frame(width: Self.side, height: Self.side)
+            .overlay {
+                LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 14, height: 60)
+                    .rotationEffect(.degrees(24))
+                    .offset(x: gleams ? 38 : -38)
+                    .frame(width: Self.side, height: Self.side)
+                    .mask { Image(art).resizable().scaledToFit() }
+                    .allowsHitTesting(false)
+            }
+            .overlay { if isInside && showsCount { number.shadow(color: Color(red: 0.42, green: 0, blue: 0.04), radius: 1, y: 1).offset(y: -1) } }
+            .scaleEffect(hops ? 1.24 : 1)
+            .shadow(color: .black.opacity(0.42), radius: 3, y: 2)
+    }
+
+    private var bar: some View {
+        let gold = LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.62), Color(red: 0.96, green: 0.70, blue: 0.34)], startPoint: .top, endPoint: .bottom)
+        let plum = LinearGradient(colors: [Color(red: 0.36, green: 0.09, blue: 0.38), Color(red: 0.25, green: 0.05, blue: 0.29)], startPoint: .top, endPoint: .bottom)
+        return Capsule().fill(gold).overlay { Capsule().inset(by: 2.4).fill(plum) }.shadow(color: .black.opacity(0.4), radius: 3, y: 2)
     }
 }

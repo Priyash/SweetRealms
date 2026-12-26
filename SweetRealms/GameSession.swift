@@ -11,6 +11,10 @@ final class GameSession: ObservableObject {
     @Published private(set) var highestUnlockedLevel: Int
     @Published private(set) var coins: Int
     @Published private(set) var lives: Int
+    /// The rarer currency: earned from star chests and the seventh treasure, or bought.
+    @Published private(set) var diamonds: Int
+    /// While this lies ahead, losing costs nothing.
+    @Published private(set) var endlessUntil: Date
     @Published private(set) var bestScore: Int
     @Published private(set) var status: LevelStatus
     @Published private(set) var isPremium = false
@@ -46,6 +50,10 @@ final class GameSession: ObservableObject {
     @Published private(set) var boosterStock: [Booster: Int] = [:]
     /// Everything the player has met so far; the Collection is drawn from it.
     @Published private(set) var discoveries: Set<String> = []
+    /// Quests without a deadline whose prize was collected.
+    @Published private(set) var claimedQuests: Set<String> = []
+    /// How often each power gem has been made, by its Collection id.
+    @Published private(set) var madeCounts: [String: Int] = [:]
     /// Times this attempt was continued after running out of moves.
     @Published private(set) var continuesUsed = 0
     @Published var selectedBooster: Booster?
@@ -69,7 +77,11 @@ final class GameSession: ObservableObject {
         var coins: Int
         var lives: Int
         var appliedPurchaseTransactionIDs: Set<String>
+        var diamonds: Int?
+        var endlessUntil: Double?
     }
+    static let mostCoins = 9_999_999
+    static let mostDiamonds = 999_999
     private static let walletStateKey = "sr.walletState.v1"
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
     private static let levelStarsKey = "sr.levelStars.v1"
@@ -80,6 +92,8 @@ final class GameSession: ObservableObject {
     private static let lastRewardKey = "sr.lastReward.v1"
     private static let boosterStockKey = "sr.boosterStock.v1"
     private static let discoveriesKey = "sr.discoveries.v1"
+    private static let claimedQuestsKey = "sr.quests.claimed.v1"
+    private static let madeCountsKey = "sr.madeCounts.v1"
     private static let continuesKey = "sr.continuesUsed.v1"
     private static let helpersKey = "sr.startHelpers.v1"
     static let continueMoves = 5
@@ -107,9 +121,11 @@ final class GameSession: ObservableObject {
         levelStars = loadedLevelStars
         let walletState = defaults.data(forKey: Self.walletStateKey)
             .flatMap { try? JSONDecoder().decode(WalletState.self, from: $0) }
-        coins = (walletState?.coins ?? defaults.integer(forKey: "sr.coins")).clamped(to: 0...999999)
+        coins = (walletState?.coins ?? defaults.integer(forKey: "sr.coins")).clamped(to: 0...Self.mostCoins)
         lives = min(99, max(0, walletState?.lives ?? (defaults.object(forKey: "sr.lives") as? Int ?? 5)))
         appliedPurchaseTransactionIDs = walletState?.appliedPurchaseTransactionIDs ?? []
+        diamonds = (walletState?.diamonds ?? 0).clamped(to: 0...Self.mostDiamonds)
+        endlessUntil = Date(timeIntervalSince1970: walletState?.endlessUntil ?? 0)
         bestScore = defaults.integer(forKey: "sr.best")
         let decodedSave = defaults.data(forKey: Self.activeLevelSaveKey)
             .flatMap { try? JSONDecoder().decode(ActiveLevelSave.self, from: $0) }
@@ -147,6 +163,8 @@ final class GameSession: ObservableObject {
             if let booster = Booster(rawValue: name), let count = count as? Int, count > 0 { boosterStock[booster] = min(99, count) }
         }
         discoveries = Set(defaults.stringArray(forKey: Self.discoveriesKey) ?? [])
+        claimedQuests = Set(defaults.stringArray(forKey: Self.claimedQuestsKey) ?? [])
+        for (id, count) in defaults.dictionary(forKey: Self.madeCountsKey) ?? [:] { if let count = count as? Int, count > 0 { madeCounts[id] = count } }
         continuesUsed = restored == nil ? 0 : max(0, defaults.integer(forKey: Self.continuesKey))
         rememberPastLevels()
         persistProgress()
@@ -167,8 +185,11 @@ final class GameSession: ObservableObject {
 
     var targetScore: Int { definition.scoreTarget }
     var regionTitle: String { definition.region }
-    var completedCampaignLevels: Int { min(30, max(0, highestUnlockedLevel - 1)) }
-    var totalCampaignStars: Int { (1...30).reduce(0) { $0 + (levelStars[$1] ?? 0) } }
+    /// The levels made by hand, all journeys together; after them the levels go on for ever.
+    static let campaignLength = DifficultyCurve.tunedLength
+    static let campaignStars = campaignLength * 3
+    var completedCampaignLevels: Int { min(Self.campaignLength, max(0, highestUnlockedLevel - 1)) }
+    var totalCampaignStars: Int { (1...Self.campaignLength).reduce(0) { $0 + (levelStars[$1] ?? 0) } }
     var victoryMilestoneTitle: String? {
         guard status == .won else { return nil }
         return Self.restorationMilestones[level]
@@ -207,6 +228,10 @@ final class GameSession: ObservableObject {
     /// True when a board is waiting mid-level.
     var hasLevelInProgress: Bool { status == .playing && (score > 0 || restartCostsLife) }
     var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey }
+    /// Seconds of endless lives still to come. A phone clock set back cannot stretch them.
+    var endlessSeconds: Int { min(72 * 3_600, max(0, Int(endlessUntil.timeIntervalSince(now()).rounded(.up)))) }
+    var hasEndlessLives: Bool { endlessSeconds > 0 }
+    var canPlay: Bool { lives > 0 || hasEndlessLives }
     var nextLifeSeconds: Int {
         guard lives < maxLives else { return 0 }
         let last = defaults.double(forKey: "sr.life.last")
@@ -246,6 +271,16 @@ final class GameSession: ObservableObject {
         case .wand:
             guard let point else { return TurnResult() }
             result = engine.enchant(at: point)
+        case .meteor:
+            guard let point else { return TurnResult() }
+            result = engine.meteorShower(at: point)
+        case .key:
+            result = engine.turnKey()
+            guard result.isValid else { toast = "Nothing is locked here. Your key is safe."; return result }
+            GameAudioManager.shared.play(.starAward)
+        case .potion:
+            GameAudioManager.shared.play(.starAward)
+            result = engine.pourOverdrive()
         case .swarm:
             GameAudioManager.shared.play(.prism)
             result = engine.releaseSwarm()
@@ -327,8 +362,7 @@ final class GameSession: ObservableObject {
     @discardableResult
     func buyPack(of booster: Booster) -> Bool {
         guard stock(of: booster) + Booster.packSize <= 99 else { toast = "Your bag is full"; return false }
-        guard coins >= booster.packCost else { toast = "Not enough coins"; return false }
-        coins -= booster.packCost
+        guard pay(price(booster.packCost)) else { toast = "Not enough coins"; return false }
         boosterStock[booster] = stock(of: booster) + Booster.packSize
         persistCoins()
         persistBoosterStock()
@@ -338,15 +372,70 @@ final class GameSession: ObservableObject {
 
     /// Three of each explosive booster for less than the packs cost apart.
     @discardableResult
-    func buyValueBundle() -> Bool {
+    func buyBoosterTrio() -> Bool {
         guard Booster.bundle.allSatisfy({ stock(of: $0) + Booster.packSize <= 99 }) else { toast = "Your bag is full"; return false }
-        guard coins >= Booster.bundleCost else { toast = "Not enough coins"; return false }
-        coins -= Booster.bundleCost
+        guard pay(price(Booster.bundleCost)) else { toast = "Not enough coins"; return false }
         for booster in Booster.bundle { boosterStock[booster] = stock(of: booster) + Booster.packSize }
         persistCoins()
         persistBoosterStock()
         GameAudioManager.shared.play(.reward)
         return true
+    }
+
+    // MARK: Prices and diamonds
+
+    /// Everything in the game is priced in coins. When those run short, diamonds pay instead.
+    enum Price: Equatable {
+        case coins(Int), diamonds(Int)
+        var amount: Int { switch self { case .coins(let n), .diamonds(let n): return n } }
+        var art: String { if case .coins = self { return "CurrencyCoin" } else { return "CurrencyDiamond" } }
+        var name: String { if case .coins = self { return "coins" } else { return "diamonds" } }
+    }
+    /// What one diamond is worth, from the prices of the two packs in the shop.
+    static let coinsPerDiamond = 60
+    static let refillDiamonds = 120, endlessDiamonds = 250, endlessHours = 3
+
+    func price(_ cost: Int) -> Price {
+        let gems = (cost + Self.coinsPerDiamond - 1) / Self.coinsPerDiamond
+        return coins < cost && diamonds >= gems ? .diamonds(gems) : .coins(cost)
+    }
+    func canAfford(_ price: Price) -> Bool { if case .coins(let cost) = price { return coins >= cost } else { return diamonds >= price.amount } }
+
+    private func pay(_ price: Price) -> Bool {
+        guard canAfford(price) else { return false }
+        if case .coins(let cost) = price { coins -= cost } else { diamonds -= price.amount }
+        persistWalletState()
+        return true
+    }
+
+    func addDiamonds(_ amount: Int) {
+        diamonds = min(Self.mostDiamonds, max(0, diamonds + amount))
+        persistWalletState()
+    }
+
+    /// A full row of hearts for diamonds.
+    @discardableResult
+    func refillLives() -> Bool {
+        guard lives < maxLives else { toast = "Your hearts are full"; return false }
+        guard pay(.diamonds(Self.refillDiamonds)) else { toast = "Not enough diamonds"; return false }
+        lives = maxLives
+        persistWalletState()
+        GameAudioManager.shared.play(.reward)
+        return true
+    }
+
+    @discardableResult
+    func buyEndlessLives() -> Bool {
+        guard pay(.diamonds(Self.endlessDiamonds)) else { toast = "Not enough diamonds"; return false }
+        extendEndlessLives(hours: Self.endlessHours)
+        GameAudioManager.shared.play(.reward)
+        return true
+    }
+
+    /// Time that is still running is added to, never cut short.
+    private func extendEndlessLives(hours: Int) {
+        endlessUntil = max(now(), endlessUntil).addingTimeInterval(Double(max(0, hours)) * 3_600)
+        persistWalletState()
     }
 
     private func persistBoosterStock() {
@@ -356,18 +445,21 @@ final class GameSession: ObservableObject {
 
     // MARK: Keep playing
 
-    var continueCost: Int { 120 * (continuesUsed + 1) }
-    var canContinue: Bool { status == .lost && coins >= continueCost }
+    var continueCost: Int { 2_400 * (continuesUsed + 1) }
+    /// Paid in diamonds, at the shop's own rate, as the owner's Out of Moves panel shows it.
+    var continuePrice: Price { .diamonds((continueCost + Self.coinsPerDiamond - 1) / Self.coinsPerDiamond) }
+    /// How often this level has beaten the player since he last won it.
+    var lossesHere: Int { lossStreak(on: level) }
+    var canContinue: Bool { status == .lost && canAfford(continuePrice) }
 
     /// Five more moves on the same board. The life lost with the last move comes back.
     @discardableResult
     func continueLevel() -> Bool {
         guard status == .lost else { return false }
-        guard coins >= continueCost else { toast = "Not enough coins"; return false }
-        coins -= continueCost
+        guard pay(continuePrice) else { toast = "Not enough diamonds"; return false }
         continuesUsed += 1
         defaults.set(continuesUsed, forKey: Self.continuesKey)
-        lives = max(lives, min(maxLives, lives + 1))
+        if !hasEndlessLives { lives = max(lives, min(maxLives, lives + 1)) }
         defaults.set([level, max(0, lossStreak(on: level) - 1)], forKey: Self.lossStreakKey)
         moves += Self.continueMoves
         status = .playing
@@ -378,7 +470,26 @@ final class GameSession: ObservableObject {
 
     // MARK: Collection
 
+    func markClaimed(_ quest: String) {
+        claimedQuests.insert(quest)
+        defaults.set(claimedQuests.sorted(), forKey: Self.claimedQuestsKey)
+    }
+
     func hasDiscovered(_ id: String) -> Bool { discoveries.contains(id) }
+
+    /// Counted since this counter exists; a piece found earlier counts as one.
+    func timesMade(_ id: String) -> Int { max(madeCounts[id] ?? 0, hasDiscovered(id) ? 1 : 0) }
+
+    func timesMade(_ entry: PowerEntry) -> Int { timesMade(entry.id) }
+
+    private func countMade(_ result: TurnResult) {
+        var made = result.rareRewards.map { "reward.\($0.kind.rawValue)" }
+        if result.createdPower != GemPower.none { made.append("power.\(result.createdPower)") }
+        if let combo = result.combo { made.append("combo.\(combo.rawValue)") }
+        guard !made.isEmpty else { return }
+        for id in made { madeCounts[id] = min(99_999, (madeCounts[id] ?? 0) + 1) }
+        defaults.set(madeCounts, forKey: Self.madeCountsKey)
+    }
 
     private func discover(_ ids: Set<String>) {
         guard !ids.isSubset(of: discoveries) else { return }
@@ -386,12 +497,14 @@ final class GameSession: ObservableObject {
         defaults.set(discoveries.sorted(), forKey: Self.discoveriesKey)
     }
 
-    private func discoverBoard(after result: TurnResult? = nil) {
+    func discoverBoard(after result: TurnResult? = nil) {
         var found = Set(engine.locks.values.map { "lock.\($0.kind.rawValue)" })
         for point in engine.blockers.keys { found.insert("blocker.\((engine.blockerKinds[point] ?? .ice).rawValue)") }
         for gem in engine.board.joined() { if let gem, gem.power != GemPower.none { found.insert("power.\(gem.power)") } }
         if let result {
+            countMade(result)
             if result.createdPower != GemPower.none { found.insert("power.\(result.createdPower)") }
+            if let combo = result.combo { found.insert("combo.\(combo.rawValue)") }
             for reward in result.rareRewards { found.insert("reward.\(reward.kind.rawValue)") }
             for (kind, count) in result.collected where count > 0 { found.insert("jewel.\(kind)") }
         }
@@ -451,7 +564,7 @@ final class GameSession: ObservableObject {
     }
 
     func retry() {
-        guard lives > 0 else { toast = "Restore a life to continue"; return }
+        guard canPlay else { toast = "Restore a life to continue"; return }
         beginLevel()
     }
 
@@ -462,7 +575,7 @@ final class GameSession: ObservableObject {
     /// losing it, so restarting can never be used to dodge a defeat.
     func restartLevel() {
         guard status == .playing else { return }
-        if restartCostsLife {
+        if restartCostsLife && !hasEndlessLives {
             guard lives > 1 else { toast = "Keep going — this is your last life"; return }
             lives -= 1
             if lives == maxLives - 1 { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
@@ -487,19 +600,31 @@ final class GameSession: ObservableObject {
         return items
     }
 
+    /// How much of a goal the level asked for in the first place.
+    func total(of objective: LevelObjective) -> Int {
+        switch objective.name {
+        case "obstacles": return max(objective.remaining, definition.blockers.count)
+        case "held jewels": return max(objective.remaining, definition.locks.count)
+        default: return definition.collectionTarget
+        }
+    }
+
     func addCoins(_ amount: Int) {
-        coins = min(999999, max(0, coins + amount))
+        coins = min(Self.mostCoins, max(0, coins + amount))
         persistCoins()
     }
 
     /// Apply a verified consumable purchase once. The wallet balances and
     /// transaction receipt are persisted together so replay after a crash is safe.
     @discardableResult
-    func applyPurchaseGrant(transactionID: String, coins coinAmount: Int, lives lifeAmount: Int) -> Bool {
+    func applyPurchaseGrant(transactionID: String, coins coinAmount: Int, lives lifeAmount: Int, diamonds gemAmount: Int = 0, hammers: Int = 0, endlessHours: Int = 0) -> Bool {
         guard !transactionID.isEmpty,
               !appliedPurchaseTransactionIDs.contains(transactionID) else { return false }
         appliedPurchaseTransactionIDs.insert(transactionID)
-        coins = min(999999, max(0, coins + max(0, coinAmount)))
+        coins = min(Self.mostCoins, max(0, coins + max(0, coinAmount)))
+        diamonds = min(Self.mostDiamonds, diamonds + max(0, gemAmount))
+        if hammers > 0 { boosterStock[.hammer] = min(99, stock(of: .hammer) + hammers); persistBoosterStock() }
+        if endlessHours > 0 { endlessUntil = max(now(), endlessUntil).addingTimeInterval(Double(endlessHours) * 3_600) }
         // Lives that were paid for always arrive, even on top of a full row of hearts.
         lives = min(99, lives + max(0, lifeAmount))
         persistWalletState()
@@ -553,7 +678,7 @@ final class GameSession: ObservableObject {
     }
 
     func configureCampaignProgressForUITesting() {
-        addCoins(5_000)
+        addCoins(100_000)
         highestUnlockedLevel = 11
         defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
         for levelNumber in 1...10 { levelStars[levelNumber] = levelNumber == 1 ? 3 : 2 }
@@ -608,7 +733,8 @@ final class GameSession: ObservableObject {
             persistBoosterStock()
         }
         addCoins(coins)
-        toast = "Day \(day): +\(coins) coins" + (extra.map { " and \(Booster.packSize) \($0.title)" } ?? "")
+        if extra != nil { addDiamonds(DailyTreasure.finalDiamonds) }
+        toast = "Day \(day): +\(coins.formatted()) coins" + (extra.map { ", \(DailyTreasure.finalDiamonds) diamonds and \(Booster.packSize) \($0.title)" } ?? "")
     }
 
     private func apply(_ result: TurnResult) {
@@ -673,18 +799,14 @@ final class GameSession: ObservableObject {
             recordAttempt()
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
             defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
-            if let milestone = victoryMilestoneTitle {
-                toast = "\(milestone)! +\(victoryRewardCoins) coins"
-            } else {
-                toast = "Realm restored! +\(victoryRewardCoins) coins"
-            }
         } else if moves <= 0 {
             status = .lost
-            lives = max(0, lives - 1)
+            let pays = !hasEndlessLives
+            if pays { lives = max(0, lives - 1) }
             defaults.set([level, lossStreak(on: level) + 1], forKey: Self.lossStreakKey)
             if (levelStars[level] ?? 0) == 0 { keepStreak(WinStreak.afterLoss(winStreak)) }
             recordAttempt()
-            if lives == maxLives - 1 { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
+            if pays, lives == maxLives - 1 { defaults.set(now().timeIntervalSince1970, forKey: "sr.life.last") }
             persistWalletState()
         }
         persistProgress()
@@ -825,7 +947,7 @@ final class GameSession: ObservableObject {
 
     var claimableEventCount: Int { events.filter { $0.isComplete && !$0.claimed }.count }
     /// Everything waiting to be collected, for the badges on Home and Profile.
-    var waitingRewardCount: Int { claimableEventCount + claimableChallengeCount + starChestsWaiting + (canClaimDailyReward ? 1 : 0) }
+    var waitingRewardCount: Int { claimableEventCount + questsReady + starChestsWaiting + (canClaimDailyReward ? 1 : 0) }
 
     private func award(_ event: RealmEvent) {
         addCoins(event.kind.rewardCoins)
@@ -873,9 +995,9 @@ final class GameSession: ObservableObject {
         } else if level == 1 && moves == definition.moves {
             offer(CoachTip(id: "swap", text: "Slide a jewel to line up three of a kind."))
         } else if level == 2 {
-            offer(CoachTip(id: "four", text: "Line up four and you forge a rocket. Try it!", art: "RocketVertical"))
+            offer(CoachTip(id: "four", text: "Line up four and you make a Lightning gem. Try it!", art: "LightningGem"))
         } else if level == 3 {
-            offer(CoachTip(id: "square", text: "Make a 2 by 2 square for a Heartlight jewel.", art: "HeartlightWrappedJewel"))
+            offer(CoachTip(id: "square", text: "Make a 2 by 2 square for a Heartlight Gem.", art: "HeartlightWrappedJewel"))
         }
     }
 
@@ -883,12 +1005,12 @@ final class GameSession: ObservableObject {
         coachTip = nil
         guard status == .playing else { return }
         switch result.createdPower {
-        case .row, .column: offer(CoachTip(id: "made.rocket", text: "A rocket! Match it to clear its whole line.", art: "RocketVertical"))
-        case .bomb: offer(CoachTip(id: "made.bomb", text: "A bomb! Match it to blast everything around it.", art: "BoosterBomb"))
-        case .prism: offer(CoachTip(id: "made.prism", text: "A prism! Swap it with any jewel to clear that colour.", art: "PrismaticSurge"))
-        case .heartlight: offer(CoachTip(id: "made.heartlight", text: "Heartlight! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
-        case .star: offer(CoachTip(id: "made.star", text: "A star! Match it to clear a row and a column at once.", art: "StarCrystal"))
-        case .swirl: offer(CoachTip(id: "made.swirl", text: "A Swirl Orb! Match it and two whole colours are pulled in.", art: "SwirlOrb"))
+        case .row, .column: offer(CoachTip(id: "made.rocket", text: result.createdPower == .row ? "Row Lightning! Match it to clear its whole row." : "Column Lightning! Match it to clear its whole column.", art: result.createdPower == .row ? "LightningRow" : "LightningColumn"))
+        case .bomb: offer(CoachTip(id: "made.bomb", text: "A Blast Gem! Match it, or swap it with a Lightning Gem for a Cross Blast.", art: "BoosterBomb"))
+        case .prism: offer(CoachTip(id: "made.prism", text: "A Color Bomb! Swap it with any jewel to clear that colour. Two together make a Color Storm.", art: "PrismaticSurge"))
+        case .heartlight: offer(CoachTip(id: "made.heartlight", text: "A Heartlight Gem! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
+        case .star: offer(CoachTip(id: "made.star", text: "A Star Gem! Match it to clear a row and a column at once.", art: "StarCrystal"))
+        case .swirl: offer(CoachTip(id: "made.swirl", text: "A Rainbow Gem! Match it and two whole colours are pulled in.", art: "SwirlOrb"))
         case .butterfly, .none:
             if engine.board.joined().contains(where: { $0?.power == .butterfly }) {
                 offer(CoachTip(id: "made.butterfly", text: "A long chain left a butterfly! It flies to whatever needs help most.", art: "ButterflyJewel"))
@@ -900,7 +1022,7 @@ final class GameSession: ObservableObject {
                 offer(CoachTip(id: honey ? "honey.spread" : "moss.grew", text: honey ? "The honey spread! Match beside it to stop it." : "The moss grew back. Keep cutting it.",
                                art: honey ? "HoneyBlocker" : "MossBlocker"))
             } else if surgeProgress > 0.6 {
-                offer(CoachTip(id: "surge", text: "The rainbow bar is nearly full. A big match will release a Prismatic Surge!", art: "PrismaticSurge"))
+                offer(CoachTip(id: "surge", text: "The rainbow bar is nearly full. A big match will release a Prismatic Surge!", art: "OverdriveEmblem"))
             }
         }
     }
@@ -957,8 +1079,9 @@ final class GameSession: ObservableObject {
         boosterStock[chest.booster] = min(99, stock(of: chest.booster) + Booster.packSize)
         persistBoosterStock()
         addCoins(chest.coins)
+        addDiamonds(StarChest.diamonds)
         GameAudioManager.shared.play(.reward)
-        toast = "+\(chest.coins) coins and \(Booster.packSize) \(chest.booster.title)"
+        toast = "+\(chest.coins.formatted()) coins, \(StarChest.diamonds) diamonds and \(Booster.packSize) \(chest.booster.title)"
     }
 
     private func keepStreak(_ wins: Int) {
@@ -1005,8 +1128,8 @@ final class GameSession: ObservableObject {
 
     var backup: PlayerBackup {
         PlayerBackup(highestLevel: highestUnlockedLevel, stars: levelStars, bests: levelBests, discoveries: discoveries,
-                     name: defaults.string(forKey: "sr.profile.name") ?? "", coins: coins,
-                     boosters: Dictionary(uniqueKeysWithValues: boosterStock.map { ($0.key.rawValue, $0.value) }), installs: [installID])
+                     name: defaults.string(forKey: "sr.profile.name") ?? "", coins: coins, diamonds: diamonds,
+                     boosters: Dictionary(uniqueKeysWithValues: boosterStock.map { ($0.key.rawValue, $0.value) }), installs: [installID], made: madeCounts, quests: claimedQuests)
     }
 
     private var installID: String {
@@ -1017,24 +1140,28 @@ final class GameSession: ObservableObject {
     }
 
     /// Nothing has been won, earned or bought on this phone yet.
-    var isUntouched: Bool { highestUnlockedLevel == 1 && levelStars.isEmpty && coins == 0 && boosterStock.isEmpty }
+    var isUntouched: Bool { highestUnlockedLevel == 1 && levelStars.isEmpty && coins == 0 && diamonds == 0 && boosterStock.isEmpty }
 
     /// Takes in progress from the player's other phone. Nothing earned here is ever lowered. A new
     /// phone also receives the coins and boosters, once.
     func absorb(_ other: PlayerBackup) {
         let isNewPhone = !other.installs.contains(installID), wasUntouched = isUntouched, all = backup.merged(with: other)
-        guard isNewPhone || all.highestLevel > highestUnlockedLevel || all.stars != levelStars || all.bests != levelBests || all.discoveries != discoveries else { return }
+        guard isNewPhone || all.highestLevel > highestUnlockedLevel || all.stars != levelStars || all.bests != levelBests || all.discoveries != discoveries || all.made != madeCounts || (all.quests ?? []) != claimedQuests else { return }
         levelStars = all.stars.filter { $0.key > 0 && (1...3).contains($0.value) }
         levelBests = all.bests.filter { $0.key > 0 && $0.value > 0 }
         highestUnlockedLevel = max(1, all.highestLevel)
         for find in all.discoveries.subtracting(discoveries).sorted() { discoveries.insert(find) }
         defaults.set(Array(discoveries).sorted(), forKey: Self.discoveriesKey)
+        madeCounts = all.made ?? madeCounts
+        defaults.set(madeCounts, forKey: Self.madeCountsKey)
+        for quest in (all.quests ?? []).subtracting(claimedQuests).sorted() { markClaimed(quest) }
         defaults.set(highestUnlockedLevel, forKey: "sr.highestUnlockedLevel")
         defaults.set(Dictionary(uniqueKeysWithValues: levelBests.map { (String($0.key), $0.value) }), forKey: Self.levelBestsKey)
         if !all.name.isEmpty { defaults.set(all.name, forKey: "sr.profile.name") }
         persistLevelStars()
         guard isNewPhone else { return }
-        addCoins(max(0, min(999_999, other.coins)))
+        addCoins(max(0, min(Self.mostCoins, other.coins)))
+        addDiamonds(max(0, min(Self.mostDiamonds, other.diamonds ?? 0)))
         for (name, count) in other.boosters { if let booster = Booster(rawValue: name), count > 0 { boosterStock[booster] = min(99, stock(of: booster) + count) } }
         persistBoosterStock()
         if wasUntouched, highestUnlockedLevel > 1, !restartCostsLife { selectLevel(highestUnlockedLevel) }
@@ -1115,7 +1242,8 @@ final class GameSession: ObservableObject {
 
     private func persistWalletState() {
         let state = WalletState(coins: coins, lives: lives,
-                                appliedPurchaseTransactionIDs: appliedPurchaseTransactionIDs)
+                                appliedPurchaseTransactionIDs: appliedPurchaseTransactionIDs,
+                                diamonds: diamonds, endlessUntil: endlessUntil.timeIntervalSince1970)
         guard let data = try? JSONEncoder().encode(state) else { return }
         defaults.set(data, forKey: Self.walletStateKey)
         // Keep legacy keys in sync for older app versions; walletStateKey is authoritative.

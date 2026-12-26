@@ -48,9 +48,13 @@ struct CampaignMapView: View {
     @AppStorage(PowerSaving.key) private var savesPower = false
     @AppStorage("sr.atlas.lastSeenUnlocked") private var lastSeenUnlocked = 1
     @State private var activeDockSheet: AtlasDockDestination?
+    @State private var showingPowers = false
     /// The walk on show; nil follows the player.
     @State private var chosenJourney: Journey?
-    @State private var scrollSpot = ScrollPosition(edge: .bottom)
+    /// Where the road's top edge is now, and whether the player has moved it. The map checks both when it opens.
+    /// A plain object, so that scrolling never redraws the page.
+    @State private var sense = RoadSense()
+    private static let markerID = "atlas.current.level"
     @State private var enteredRealm: AtlasRealm?
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
@@ -59,6 +63,8 @@ struct CampaignMapView: View {
     let onSelectLevel: (Int) -> Void
     var onOpenShop: () -> Void = {}
     var onOpenCollection: () -> Void = {}
+    /// Leaves the map for another place.
+    var onGo: (RealmPlace) -> Void = { _ in }
 
     private let bottomInset: CGFloat = 34
 
@@ -70,7 +76,7 @@ struct CampaignMapView: View {
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
 
-                Group {
+                ScrollViewReader { road in
                     ScrollView(.vertical) {
                         journeyControls(scale: scale)
                             .background {
@@ -84,8 +90,12 @@ struct CampaignMapView: View {
                                 GeometryReader { content in
                                     let top = content.frame(in: .named("campaignAtlasScroll")).minY
                                     Color.clear
-                                        .onAppear { scene.scroll(contentTop: top) }
+                                        .onAppear {
+                                            scene.scroll(contentTop: top)
+                                            sense.top = top
+                                        }
                                         .onChange(of: top) { _, value in
+                                            sense.top = value
                                             scene.scroll(contentTop: value)
                                             trackCurrentLevel(contentTop: value, scale: scale, viewport: viewport.size.height)
                                         }
@@ -95,32 +105,30 @@ struct CampaignMapView: View {
                     .coordinateSpace(name: "campaignAtlasScroll")
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(.bottom)
-                    .scrollPosition($scrollSpot)
+                    .onScrollPhaseChange { _, phase in if phase == .interacting { sense.isPlayersOwn = true } }
                     .accessibilityIdentifier("campaign.map.scroll")
-                    .onAppear { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: false) }
-                    .onChange(of: chosenJourney) { _, _ in
-                        showJourney()
-                        focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: false)
-                    }
+                    .onChange(of: chosenJourney) { _, _ in showJourney() }
+                    .task(id: chosenJourney) { await openAtCurrentLevel(road, scale: scale, viewport: viewport.size.height) }
                     .overlay(alignment: .bottom) {
                         VStack(spacing: 4) {
                             if let edge = currentLevelIs {
-                                jumpButton(edge) { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion) }
+                                jumpButton(edge) { glide(road) }
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                                     .padding(.trailing, 6)
                                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
                             }
                             journeyPicker
                             playButton
-                            RealmDock(
-                                prefix: "atlas.dock",
-                                questsReady: game.claimableChallengeCount,
-                                onShop: onOpenShop,
-                                onPowerUps: { activeDockSheet = .powerUps },
-                                onMap: { focusCurrentLevel(scale: scale, viewport: viewport.size.height, animated: !reduceMotion) },
-                                onQuests: { activeDockSheet = .quests },
-                                onCollection: onOpenCollection
-                            )
+                            RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.questsReady) { place in
+                                switch place {
+                                case .map: glide(road)
+                                case .shop: onOpenShop()
+                                case .collection: onOpenCollection()
+                                case .powers: showingPowers = true
+                                case .quests: activeDockSheet = .quests
+                                default: onGo(place)
+                                }
+                            }
                         }
                         .padding(.horizontal, 8)
                         .padding(.bottom, max(8, viewport.safeAreaInsets.bottom - 8))
@@ -140,13 +148,23 @@ struct CampaignMapView: View {
             }
             .ignoresSafeArea()
         }
-        .sheet(item: $activeDockSheet) { destination in
-            Group {
-                if destination == .powerUps { PowersPage { activeDockSheet = nil } } else { AtlasDockInfoSheet() }
+        .sheet(item: $activeDockSheet) { _ in
+            AtlasDockInfoSheet().realmMenu(chosen: .quests, questsReady: 0) { place in
+                activeDockSheet = nil
+                guard place != .map else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onGo(place) }
             }
                 .environmentObject(game)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $showingPowers) {
+            PowersPage { place in
+                showingPowers = false
+                guard place != .map else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onGo(place) }
+            }
+            .environmentObject(game)
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
@@ -228,15 +246,22 @@ struct CampaignMapView: View {
     }
 
     /// Brings the player's medallion to the middle of the screen, or as near as the ends of the road allow.
-    private func focusCurrentLevel(scale: CGFloat, viewport: CGFloat, animated: Bool) {
-        let middle = (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
-        let spot = min(max(0, middle - viewport / 2), max(0, AtlasWorld.height * scale + bottomInset - viewport))
-        DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0 : 0.05)) {
-            if animated {
-                withAnimation(.spring(response: 0.75, dampingFraction: 0.86)) { scrollSpot.scrollTo(y: spot) }
-            } else {
-                scrollSpot.scrollTo(y: spot)
-            }
+    private func glide(_ road: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.75, dampingFraction: 0.86)) { road.scrollTo(Self.markerID, anchor: .center) }
+    }
+
+    /// The map opens at the player's level. On a busy phone the road may not be laid out yet and a request is lost,
+    /// so the map looks where it really is and asks again until it has arrived or the player takes over.
+    private func openAtCurrentLevel(_ road: ScrollViewProxy, scale: CGFloat, viewport: CGFloat) async {
+        sense.isPlayersOwn = false
+        let middle: CGFloat = (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
+        let end: CGFloat = max(0, AtlasWorld.height * scale + bottomInset - viewport)
+        let spot: CGFloat = min(max(0, middle - viewport / 2), end)
+        for _ in 0..<40 {
+            guard !Task.isCancelled, !sense.isPlayersOwn else { return }
+            if let top = sense.top, abs(-top - spot) < 6 { return }
+            road.scrollTo(Self.markerID, anchor: .center)
+            try? await Task.sleep(for: .milliseconds(200))
         }
     }
 
@@ -244,6 +269,12 @@ struct CampaignMapView: View {
 
     private func journeyControls(scale: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
+            // A real place in the layout for the scroll view to find; the buttons only float over it.
+            VStack(spacing: 0) {
+                Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale - 0.5))
+                Color.clear.frame(width: 1, height: 1).id(Self.markerID)
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
             ForEach(1...Journey.length, id: \.self) { place in
                 levelButton(journey.levels.lowerBound + place - 1, at: place, scale: scale)
             }
@@ -295,16 +326,18 @@ struct CampaignMapView: View {
 
     private var header: some View {
         VStack(spacing: 7) {
-            HStack(spacing: 8) {
+            HStack(spacing: 5) {
                 AssetCloseButton(label: "Close world map", identifier: "campaign.map.close") { dismiss() }
                 Spacer(minLength: 0)
-                StoryCurrencyPill(icon: "CurrencyHeart", value: "\(game.lives)")
+                RealmCounter(art: game.hasEndlessLives ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: game.hasEndlessLives ? game.endlessSeconds.countdown : game.lives >= game.maxLives ? "Full" : "left",
+                             showsCount: !game.hasEndlessLives, isInside: true)
                     .accessibilityLabel("\(game.lives) lives")
-                Button(action: onOpenShop) { StoryCurrencyPill(icon: "CurrencyCoin", value: "\(game.coins)", showsPlus: true) }
+                Button(action: onOpenShop) { RealmCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
                     .buttonStyle(StoryPressStyle())
                     .accessibilityLabel("\(game.coins) coins. Open shop")
-                StoryCurrencyPill(icon: "NodeStar", value: "\(journeyStars)/90")
-                    .accessibilityLabel("\(journeyStars) of 90 stars")
+                Button(action: onOpenShop) { RealmCounter(art: "CurrencyDiamond", count: game.diamonds, showsPlus: true) }
+                    .buttonStyle(StoryPressStyle())
+                    .accessibilityLabel("\(game.diamonds) diamonds. Open shop")
             }
             HStack(alignment: .top) {
                 Text("THE REALM ATLAS")
@@ -315,6 +348,8 @@ struct CampaignMapView: View {
                     .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
                     .accessibilityIdentifier("campaign.map.title")
                 Spacer()
+                RealmCounter(art: "HomeStar", count: journeyStars, note: "of 90").padding(.top, -4)
+                    .accessibilityLabel("\(journeyStars) of 90 stars")
                 if game.canClaimDailyReward {
                     Button { game.claimDailyReward() } label: {
                         VStack(spacing: -3) {
@@ -436,7 +471,7 @@ private struct RealmPlaque: View {
                 .shadow(color: .black.opacity(0.45), radius: 7, y: 5)
         }
         .overlay(alignment: .top) {
-            Image(realm == .emerald ? "Emerald" : (realm == .crystal ? "CurrencyGem" : "Pearl"))
+            Image(realm == .emerald ? "Emerald" : (realm == .crystal ? "Sapphire" : "Pearl"))
                 .resizable().scaledToFit().frame(width: 30, height: 30).offset(y: -20)
                 .accessibilityHidden(true)
         }
@@ -474,7 +509,6 @@ private struct RealmGateBadge: View {
 }
 
 private enum AtlasDockDestination: String, Identifiable, Equatable {
-    case powerUps
     case quests
     var id: String { rawValue }
 }
@@ -482,13 +516,14 @@ private enum AtlasDockDestination: String, Identifiable, Equatable {
 /// Today's goals, on the painted page.
 struct AtlasDockInfoSheet: View {
     @EnvironmentObject private var game: GameSession
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 618))
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }) {
-                ScrollView(.vertical) {
+            StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }, stage: stage) {
+                GildedScroll {
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("Level \(game.level) · \(game.levelTitle)").pageLabel(19).minimumScaleFactor(0.7)
@@ -500,11 +535,9 @@ struct AtlasDockInfoSheet: View {
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(StoryRowSurface())
-                        DailyChallengeList()
+                        QuestList()
                     }
-                    .padding(2)
                 }
-                .scrollIndicators(.hidden)
             }
         }
         .preferredColorScheme(.dark)
@@ -532,49 +565,9 @@ private struct RealmTitle: View {
     }
 }
 
-private struct DailyChallengeList: View {
-    @EnvironmentObject private var game: GameSession
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text("Today's challenges").storyLettering(19)
-            ForEach(game.dailyChallenges) { challenge in
-                HStack(spacing: 11) {
-                    Image(art(for: challenge.goal)).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(challenge.title).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
-                        ProgressView(value: Double(challenge.progress), total: Double(challenge.target))
-                            .tint(Color(red: 0.28, green: 0.70, blue: 0.16))
-                        Text("\(challenge.progress) of \(challenge.target)").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.ink.opacity(0.8))
-                    }
-                    Button { game.claimChallenge(challenge.id) } label: {
-                        HStack(spacing: 3) {
-                            if challenge.claimed { Image(systemName: "checkmark") } else { Image("CurrencyCoin").resizable().scaledToFit().frame(width: 18, height: 18) }
-                            Text(challenge.claimed ? "Done" : "\(challenge.rewardCoins)").storyLettering(14)
-                        }
-                        .frame(width: 82, height: 44)
-                        .background { PaintedPill(art: "MenuPillGreen").saturation(challenge.isComplete && !challenge.claimed ? 1 : 0.15) }
-                    }
-                    .buttonStyle(StoryPressStyle())
-                    .disabled(!challenge.isComplete || challenge.claimed)
-                    .accessibilityLabel(challenge.claimed ? "\(challenge.title), claimed" : "Claim \(challenge.rewardCoins) coins for \(challenge.title)")
-                    .accessibilityIdentifier("daily.challenge.\(challenge.id)")
-                }
-                .padding(10)
-                .background(StoryRowSurface())
-            }
-        }
-        .onAppear { game.refreshDailyChallenges() }
-    }
-
-    private func art(for goal: DailyChallenge.Goal) -> String {
-        switch goal {
-        case .jewels: return "Ruby"
-        case .powers: return "RocketVertical"
-        case .blockers: return "IceBlocker"
-        case .cascades: return "StarCrystal"
-        case .surges: return "PrismaticSurge"
-        case .wins: return "NodeStar"
-        }
-    }
+/// Where the road's top edge is, and whether the player has taken hold of it.
+@MainActor
+private final class RoadSense {
+    var top: CGFloat?
+    var isPlayersOwn = false
 }

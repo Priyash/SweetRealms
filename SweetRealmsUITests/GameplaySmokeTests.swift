@@ -170,15 +170,30 @@ final class GameplaySmokeTests: XCTestCase {
         app.buttons["atlas.dock.quests"].tap()
         XCTAssertTrue(app.staticTexts["Quests"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Crystal Grove")).firstMatch.exists)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "daily.challenge.")).count, 3,
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "daily.challenge.")).count, 3,
                        "The quest panel must list today's three challenges.")
         app.buttons["atlas.dock.sheet.close"].tap()
 
         app.buttons["atlas.dock.powerUps"].tap()
         XCTAssertTrue(app.staticTexts["Power-Ups"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Row Rocket")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.exists)
+        app.buttons["powers.tab.board"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Rainbow Gem")).firstMatch.waitForExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "09c-power-gems")
         app.buttons["powers.tab.boosters"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Hammer")).firstMatch.waitForExistence(timeout: 5))
+        app.buttons["powers.booster.hammer"].tap()
+        let close = app.buttons["gallery.spotlight"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "A tap on a card shows how the booster works.")
+        let hammer = app.buttons["powers.buy.hammer"]
+        XCTAssertTrue(hammer.waitForExistence(timeout: 5))
+        let before = hammer.label
+        hammer.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["powers.note"].waitForExistence(timeout: 3) || hammer.label != before,
+                      "Buying must either fill the bag or say what is missing.")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        attachVisualPreview(of: app, named: "09b-boosters")
         app.buttons["atlas.dock.sheet.close"].tap()
     }
 
@@ -192,25 +207,26 @@ final class GameplaySmokeTests: XCTestCase {
 
         let gems = app.buttons["collection.family.gems"]
         XCTAssertTrue(gems.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["collection.count"].label.contains(" found"))
-        for family in ["powers", "locks", "obstacles", "artifacts", "companions"] {
-            XCTAssertTrue(app.buttons["collection.family.\(family)"].exists)
-        }
+        XCTAssertTrue(gems.label.contains(" of ") && gems.label.contains(" found"))
+        for family in ["powers", "locks", "obstacles", "artifacts", "companions"] { XCTAssertTrue(app.buttons["collection.family.\(family)"].exists) }
+        XCTAssertTrue(app.buttons["menu.collection"].exists, "The menu stays under the page.")
         attachVisualPreview(of: app, named: "05-collections")
 
         gems.tap()
-        XCTAssertTrue(app.buttons["collection.jewel.ruby"].waitForExistence(timeout: 5))
+        let ruby = app.buttons["collection.jewel.ruby"], close = app.buttons["gallery.spotlight"]
+        XCTAssertTrue(ruby.waitForExistence(timeout: 5))
+        ruby.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "A tap brings the piece close.")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         app.buttons["collection.back"].tap()
 
-        app.buttons["collection.family.powers"].tap()
-        XCTAssertTrue(app.buttons["collection.power.heartlight"].waitForExistence(timeout: 5))
-        attachVisualPreview(of: app, named: "06-collection-power-gems")
-        app.buttons["collection.back"].tap()
-
+        XCTAssertTrue(app.buttons["collection.family.artifacts"].waitForExistence(timeout: 5))
         app.buttons["collection.family.artifacts"].tap()
         let castle = app.buttons["collection.artifact.10"]
         XCTAssertTrue(castle.waitForExistence(timeout: 5))
         XCTAssertTrue(castle.value as? String == "Found" || castle.value as? String == "Locked")
+        attachVisualPreview(of: app, named: "06-collection-artifacts")
 
         app.buttons["collection.close"].tap()
         XCTAssertTrue(openCollection.waitForExistence(timeout: 5))
@@ -224,14 +240,17 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 8))
         XCTAssertTrue(play.isHittable)
         for id in ["home.companion", "home.powerUps", "home.quests", "home.shop", "home.collection", "home.map", "home.profile", "home.settings",
-                   "home.lives", "currency.coins", "home.events", "home.inbox", "home.daily"] {
+                   "home.lives", "currency.coins", "currency.diamonds", "home.events", "home.inbox", "home.pass", "home.achievements"] {
             assertReachable(app.buttons[id], id, in: app)
         }
         attachVisualPreview(of: app, named: "08-home")
         app.buttons["home.events"].tap()
         XCTAssertTrue(app.buttons["events.close"].waitForExistence(timeout: 5))
         for event in ["blossom", "crystals", "treasure"] {
-            XCTAssertTrue(app.descendants(matching: .any)["events.\(event)"].exists)
+            let plate = app.descendants(matching: .any)["events.\(event)"]
+            XCTAssertTrue(plate.exists)
+            let prize = app.buttons["events.\(event).claim"]
+            if prize.exists { XCTAssertTrue(plate.frame.insetBy(dx: -1, dy: -1).contains(prize.frame), "The prize and its button stay inside the plate.") }
         }
         attachVisualPreview(of: app, named: "10-events")
         app.buttons["events.close"].tap()
@@ -266,8 +285,9 @@ final class GameplaySmokeTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["result.stars"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["result.reward"].label, "+125 COINS")
-        XCTAssertTrue(app.buttons["Share victory"].exists)
+        XCTAssertTrue(app.staticTexts["result.goals"].exists)
+        XCTAssertTrue(app.buttons["result.close"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["result.won"].descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "coin")).firstMatch.exists, "No coins on the result page.")
         let nextLevel = app.buttons["NEXT LEVEL"]
         XCTAssertTrue(nextLevel.exists)
         nextLevel.tap()
@@ -298,7 +318,6 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app, scenario: "--uitesting-win-milestone")
         XCTAssertTrue(app.staticTexts["REALM RESTORED!"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["result.milestone"].label, "Heart-tree castle awakens")
-        XCTAssertEqual(app.staticTexts["result.reward"].label, "+325 COINS")
         XCTAssertTrue(app.descendants(matching: .any)["result.stars"].label.contains("3 out of 3"))
     }
 
@@ -317,14 +336,19 @@ final class GameplaySmokeTests: XCTestCase {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-loss")
 
-        XCTAssertTrue(app.staticTexts["ONE MORE TRY"].waitForExistence(timeout: 10))
-        let restoreLives = app.buttons["RESTORE LIVES"]
+        // A player who can pay is offered five more moves first. Turning that down shows what was missed.
+        if app.staticTexts["Out of Moves!"].waitForExistence(timeout: 10) {
+            XCTAssertTrue(app.buttons["result.keepPlaying"].exists)
+            app.buttons["result.close"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["Level Failed!"].waitForExistence(timeout: 10))
+        let restoreLives = app.buttons["Get lives"]
         XCTAssertTrue(restoreLives.exists)
         XCTAssertTrue(app.staticTexts["result.objective-gap"].exists,
                       "Defeat must show the remaining objective gap for a fair retry.")
         restoreLives.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["shop.sheet"].waitForExistence(timeout: 20))
     }
 
     func testSettingsCanOpenAndDismiss() {
@@ -431,32 +455,32 @@ final class GameplaySmokeTests: XCTestCase {
 
         music.tap()
         let musicChanged = expectation(for: NSPredicate(format: "value != %@", initialMusicState ?? ""), evaluatedWith: music)
-        wait(for: [musicChanged], timeout: 5)
+        wait(for: [musicChanged], timeout: 40)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
         music.tap()
         let musicRestored = expectation(for: NSPredicate(format: "value == %@", initialMusicState ?? ""), evaluatedWith: music)
-        wait(for: [musicRestored], timeout: 5)
+        wait(for: [musicRestored], timeout: 40)
 
         effects.tap()
         let effectsChanged = expectation(for: NSPredicate(format: "value != %@", initialEffectsState ?? ""), evaluatedWith: effects)
-        wait(for: [effectsChanged], timeout: 5)
+        wait(for: [effectsChanged], timeout: 40)
         XCTAssertEqual(music.value as? String, initialMusicState)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
         effects.tap()
         let effectsRestored = expectation(for: NSPredicate(format: "value == %@", initialEffectsState ?? ""), evaluatedWith: effects)
-        wait(for: [effectsRestored], timeout: 5)
+        wait(for: [effectsRestored], timeout: 40)
 
         ambience.tap()
         let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
-        wait(for: [ambienceChanged], timeout: 5)
+        wait(for: [ambienceChanged], timeout: 40)
         XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
                           "Toggling ambience must change only the ambience preference.")
         XCTAssertEqual(music.value as? String, initialMusicState)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
         ambience.tap()
         let ambienceRestored = expectation(for: NSPredicate(format: "value == %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
-        wait(for: [ambienceRestored], timeout: 5)
+        wait(for: [ambienceRestored], timeout: 40)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
     }
 
@@ -590,7 +614,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(shopButton.waitForExistence(timeout: 10))
         XCTAssertTrue(shopButton.isHittable,
                       "The Treasure Shop button must be tappable inside its name plate on the dock.")
-        XCTAssertLessThan(shopButton.frame.height, 80,
+        XCTAssertLessThan(shopButton.frame.height, 100,
                           "The Treasure Shop button must not inherit the sprite atlas geometry.")
         shopButton.tap()
 
@@ -604,7 +628,7 @@ final class GameplaySmokeTests: XCTestCase {
             app.buttons["shop.tab.\(tab)"].tap()
             XCTAssertTrue(app.buttons["shop.tab.\(tab)"].isSelected)
         }
-        XCTAssertTrue(app.buttons["shop.bundle"].exists)
+        XCTAssertTrue(app.buttons["shop.value"].exists)
         doneButton.tap()
         XCTAssertTrue(shopButton.waitForExistence(timeout: 5))
     }

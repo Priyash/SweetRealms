@@ -5,10 +5,11 @@ import GameCore
 /// of wins, a week of daily treasure that waits when a day is missed. No countdown pushes anyone.
 enum StarChest {
     static let every = 20
+    static let diamonds = 15
 
     static func earned(stars: Int) -> Int { stars / every }
     static func missing(stars: Int) -> Int { every - stars % every }
-    static func coins(_ number: Int) -> Int { min(300, 80 + number * 20) }
+    static func coins(_ number: Int) -> Int { min(6_000, 1_600 + number * 400) }
     /// The booster in the chest; all nine take their turn.
     static func booster(_ number: Int) -> Booster { Booster.allCases[max(0, number - 1) % Booster.allCases.count] }
 }
@@ -30,7 +31,9 @@ enum WinStreak {
 
 /// Seven treasures that grow. The next one waits until it is collected.
 enum DailyTreasure {
-    static let coins = [50, 60, 75, 90, 110, 130, 200]
+    static let coins = [1_000, 1_200, 1_500, 1_800, 2_200, 2_600, 4_000]
+    /// The seventh day also brings diamonds.
+    static let finalDiamonds = 20
 
     static func day(collected: Int) -> Int { max(0, collected) % coins.count + 1 }
     static func coins(collected: Int, doubled: Bool) -> Int { coins[day(collected: collected) - 1] * (doubled ? 2 : 1) }

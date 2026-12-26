@@ -129,7 +129,7 @@ struct GameSettingsOverlay: View {
         case .help: title = "Help"
         }
         return StoryPanel(title: title, closeLabel: "Back to settings", closeIdentifier: "settings.page.close", onClose: { self.page = nil }) {
-            ScrollView(.vertical) {
+            GildedScroll {
                 VStack(spacing: 7) {
                     switch page {
                     case .language: languagePage
@@ -137,10 +137,7 @@ struct GameSettingsOverlay: View {
                     case .help: helpPage
                     }
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 2)
             }
-            .scrollIndicators(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.content")
         }
@@ -170,10 +167,7 @@ struct GameSettingsOverlay: View {
     }
 
     @ViewBuilder private var helpPage: some View {
-        SettingsFactRow(title: "Rocket", value: "Match 4", icon: "RocketVertical", detail: "Four in a line. It clears the whole row or column.")
-        SettingsFactRow(title: "Bomb", value: "L or T", icon: "BoosterBomb", detail: "Lines that cross. It clears everything around it.")
-        SettingsFactRow(title: "Heartlight Jewel", value: "Square", icon: "HeartlightWrappedJewel", detail: "Four in a square. It shatters a wide circle and cracks obstacles twice.")
-        SettingsFactRow(title: "Prism", value: "Match 5", icon: "PrismaticSurge", detail: "Five in a line. Swap it to clear one colour, or to give that colour another power-up's magic.")
+        ForEach(PowerEntry.made) { SettingsFactRow(title: $0.title, value: $0.made, icon: $0.art, detail: $0.detail) }
         StoryButton(title: "Restore Purchases", icon: "NavShop", identifier: "settings.restorePurchases", style: .amber, height: 50) {
             Task { await store.restore() }
         }
@@ -282,11 +276,11 @@ private struct LevelGoalsPanel: View {
     var body: some View {
         StoryPanel(title: "Level \(game.level)", closeLabel: "Close level goals", closeIdentifier: "level.goals.close", onClose: onDone) {
             VStack(spacing: 7) {
-                ScrollView(.vertical) { VStack(spacing: 7) {
+                GildedScroll { VStack(spacing: 7) {
                 Text(game.levelTitle).storyTitle(21, color: StoryPalette.ink, rim: .clear).padding(.top, 2)
                 goal(art: "NodeStar", title: "Score \(game.targetScore.formatted())", done: game.score, of: game.targetScore)
                 ForEach(game.objectives) { objective in
-                    let total = total(of: objective)
+                    let total = game.total(of: objective)
                     goal(art: objective.art, title: objective.name == "obstacles" ? "Clear every obstacle" : (objective.name == "held jewels" ? "Free every held jewel" : "Collect \(total)"),
                          done: max(0, total - objective.remaining), of: total)
                 }
@@ -295,18 +289,9 @@ private struct LevelGoalsPanel: View {
                     rule(art: kind.artName, title: kind.displayName, detail: kind.rule)
                 }
                 }
-                .padding(.horizontal, 2) }
-                .scrollIndicators(.hidden)
+                }
                 StoryButton(title: "Back", icon: "MenuPlay", identifier: "level.goals.done", style: .primary, height: 52, action: onDone)
             }
-        }
-    }
-
-    private func total(of objective: LevelObjective) -> Int {
-        switch objective.name {
-        case "obstacles": return max(objective.remaining, game.definition.blockers.count)
-        case "held jewels": return max(objective.remaining, game.definition.locks.count)
-        default: return game.definition.collectionTarget
         }
     }
 
@@ -372,7 +357,7 @@ struct ProfilePanel: View {
 
     var body: some View {
         StoryPanel(title: "My Profile", closeLabel: "Close profile", closeIdentifier: "profile.close", onClose: onDone) {
-            ScrollView(.vertical) { VStack(spacing: 8) {
+            GildedScroll { VStack(spacing: 8) {
                 ZStack {
                     Image("KitMedallionSapphire").resizable().scaledToFit().frame(width: 104, height: 104).accessibilityHidden(true)
                     CompanionView(character: .forRealm(.containing(level: game.level)), mood: .happy, canSleep: false)
@@ -396,19 +381,19 @@ struct ProfilePanel: View {
                 .frame(height: 36)
                 HStack(spacing: 8) {
                     Image("NodeStar").resizable().scaledToFit().frame(width: 34, height: 34)
-                    StoryProgressBar(value: Double(game.totalCampaignStars) / 90)
-                    Text("\(game.totalCampaignStars)/90").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
+                    StoryProgressBar(value: Double(game.totalCampaignStars) / Double(GameSession.campaignStars))
+                    Text("\(game.totalCampaignStars)/\(GameSession.campaignStars)").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(StoryPalette.ink)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(game.totalCampaignStars) of 90 stars")
-                SettingsFactRow(title: "Levels restored", value: "\(game.completedCampaignLevels) of 30", icon: "NavMap")
-                SettingsFactRow(title: "Star chest", value: "\(StarChest.every - StarChest.missing(stars: game.totalStars))/\(StarChest.every)", icon: "PageGift",
+                .accessibilityLabel("\(game.totalCampaignStars) of \(GameSession.campaignStars) stars")
+                SettingsFactRow(title: "Levels restored", value: "\(game.completedCampaignLevels) of \(GameSession.campaignLength)", icon: "NavCastle")
+                SettingsFactRow(title: "Star chest", value: "\(StarChest.every - StarChest.missing(stars: game.totalStars))/\(StarChest.every)", icon: "HomeGift",
                                 detail: "Every \(StarChest.every) stars fill a chest with coins and boosters.")
-                SettingsFactRow(title: "Wins in a row", value: "\(game.winStreak)", icon: "RocketVertical",
+                SettingsFactRow(title: "Wins in a row", value: "\(game.winStreak)", icon: "BoosterRockets",
                                 detail: "Three, six and nine in a row leave gifts on your next board.")
                 SettingsFactRow(title: "Best score", value: game.bestScore.formatted(), icon: "PrismaticSurge")
                 HStack(spacing: 6) {
-                    SettingsFactRow(title: "Lives", value: "\(game.lives)", icon: "CurrencyHeart")
+                    SettingsFactRow(title: "Diamonds", value: game.diamonds.formatted(), icon: "CurrencyDiamond")
                     SettingsFactRow(title: "Coins", value: game.coins.formatted(), icon: "CurrencyCoin")
                 }
                 if gameCenter.isSignedIn {
@@ -435,7 +420,6 @@ struct ProfilePanel: View {
                 }
             }
             .padding(.bottom, 12) }
-            .scrollIndicators(.hidden)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profile")

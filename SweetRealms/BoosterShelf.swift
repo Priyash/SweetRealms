@@ -16,7 +16,9 @@ struct BoosterShelf: Equatable {
             case .prism: points += 1 + (collects ? 4 : 0)
             case .swarm: points += (obstacles > 0 || locks > 0) ? 2 : 0
             case .wand: points += collects ? 2 : 0
-            case .gift, .crate, .shuffle: break
+            case .key: points += (locks > 0 ? 3 : 0) + (obstacles > 0 ? 1 : 0)
+            case .meteor: points += obstacles > 0 ? 2 : 0
+            case .gift, .crate, .shuffle, .potion: break
             }
             return points
         }
@@ -41,20 +43,23 @@ extension Booster {
     @MainActor var shortTitle: String {
         switch self {
         case .hammer: return "Hammer"
-        case .rockets: return "Rockets"
+        case .rockets: return "Blaster"
         case .blast: return "Bomb"
-        case .prism: return "Prism"
+        case .prism: return "Color"
         case .swarm: return "Butterflies"
         case .wand: return "Wand"
         case .gift: return "Gift"
         case .crate: return "+\(GameSession.crateMoves) Moves"
         case .shuffle: return "Shuffle"
+        case .key: return "Key"
+        case .meteor: return "Meteors"
+        case .potion: return "Potion"
         }
     }
 }
 
 /// An enchanted wooden shelf with the menu, three boosters and the chest. The chest slides out a
-/// tray with all nine, sorted by how they are used. The tray never reaches the board.
+/// tray with all of them, sorted by how they are used. The tray never reaches the board.
 struct BoosterTray: View {
     @ObservedObject var game: GameSession
     let layout: PlayLayout
@@ -225,8 +230,8 @@ private struct BoosterChestTray: View {
         HStack(spacing: 0) {
             ForEach(Array(boosters.enumerated()), id: \.element) { index, booster in
                 VStack(spacing: 3 * unit) {
-                    BoosterButton(game: game, booster: booster, side: layout.chestMedallion) { onPick(booster) }
-                    Text(booster.shortTitle).font(GameTheme.label(13.5 * unit)).foregroundStyle(GameTheme.cream).shadow(color: GameTheme.night, radius: 2, y: 1).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
+                    BoosterButton(game: game, booster: booster, side: layout.chestMedallion(among: boosters.count)) { onPick(booster) }
+                    Text(booster.shortTitle).font(GameTheme.label(13.5 * unit)).foregroundStyle(GameTheme.cream).shadow(color: GameTheme.night, radius: 2, y: 1).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity)
                 .scaleEffect(hasArrived || reduceMotion ? 1 : 0.3)
@@ -275,7 +280,7 @@ struct BoosterButton: View {
                 if owned == 0 {
                     HStack(spacing: 2) {
                         GameArt.coin.image.resizable().scaledToFit().frame(width: 13, height: 13)
-                        Text("\(booster.cost)").font(GameTheme.figures(13)).monospacedDigit().foregroundStyle(.white)
+                        Text(booster.cost.formatted()).font(GameTheme.figures(13)).monospacedDigit().foregroundStyle(.white)
                     }
                     .padding(.horizontal, 6).frame(height: 19)
                     .background(Capsule().fill(GameTheme.plum.opacity(0.94)).overlay(Capsule().stroke(GameTheme.gold.opacity(0.8), lineWidth: 1)))

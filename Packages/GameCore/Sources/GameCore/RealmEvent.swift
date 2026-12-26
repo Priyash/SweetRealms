@@ -17,7 +17,7 @@ public struct RealmEvent: Codable, Equatable, Identifiable {
         var days: Int { self == .blossom ? 3 : (self == .crystals ? 2 : 7) }
         var offset: Int { self == .blossom ? 0 : (self == .crystals ? 1 : 4) }
         public var target: Int { self == .blossom ? 150 : (self == .crystals ? 25 : 6) }
-        public var rewardCoins: Int { self == .blossom ? 120 : (self == .crystals ? 90 : 250) }
+        public var rewardCoins: Int { self == .blossom ? 2_400 : (self == .crystals ? 1_800 : 5_000) }
     }
 
     public let kind: Kind

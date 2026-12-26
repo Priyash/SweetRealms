@@ -27,6 +27,7 @@ struct ContentView: View {
     @State private var showingLevelStart = false
     @State private var showingCollection = false
     @State private var showingPowers = false
+    @State private var showingAchievements = false
     @State private var showingQuests = false
     @State private var showingEvents = false
     @State private var showingInbox = false
@@ -45,6 +46,8 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { viewport in
             let layout = PlayLayout(size: viewport.size, below: viewport.safeAreaInsets.bottom)
+            // Read here, so the shop sheet is always made with the shelf that was asked for.
+            let shelf = shopTab
             ZStack {
                 if !showingHome { EnchantedBackdrop(scene: backdrop, realm: activeRealm, board: layout.boardFrame, isCovered: showingGameMenu || isShowingResult) }
                 // Header, board and dock share the safe area. Nothing scrolls, so every swipe is a move.
@@ -65,6 +68,8 @@ struct ContentView: View {
                     BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu)
                         .zIndex(1)
                 }
+                // Nor may anything under Home or a menu take a touch meant for what lies over it.
+                .allowsHitTesting(!isPlayCovered)
                 .frame(width: viewport.size.width, height: viewport.size.height)
                 if isShowingResult {
                     ResultPage(game: game, onContinue: continueFromResult, onKeepPlaying: keepPlaying, onReplay: replayFromResult, onMap: openMapFromResult)
@@ -118,15 +123,8 @@ struct ContentView: View {
                     HomeScreen(
                         onPlay: playFromHome,
                         onStartFresh: startFreshFromHome,
-                        onAtlas: { showingCampaignMap = true },
-                        onCollection: { showingCollection = true },
-                        onShop: { showingShop = true },
-                        onLives: { shopTab = .lives; showingShop = true },
-                        onSettings: { settingsOpenedFromHome = true; showingSettings = true },
-                        onPowers: { showingPowers = true },
-                        onQuests: { showingQuests = true },
-                        onEvents: { showingEvents = true },
-                        onInbox: { showingInbox = true }
+                        onAchievements: { showingAchievements = true },
+                        onGo: { open($0) }
                     )
                     .environmentObject(game)
                     .environmentObject(gameCenter)
@@ -168,35 +166,30 @@ struct ContentView: View {
                 shopTab = .featured
                 GameAudioManager.shared.resumeCurrentMusic()
             }) {
-                ShopView(opensAt: shopTab)
+                ShopView(opensAt: shelf)
                     .environmentObject(store)
                     .environmentObject(game)
                     .environmentObject(consentManager)
             }
-            .sheet(isPresented: $showingCollection, onDismiss: {
+            .fullScreenCover(isPresented: $showingCollection, onDismiss: {
                 GameAudioManager.shared.resumeCurrentMusic()
             }) {
-                CollectionPage { showingCollection = false }
-                    .environmentObject(game)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
+                CollectionPage { go(to: $0) }.environmentObject(game)
             }
-            .sheet(isPresented: $showingPowers) {
-                PowersPage { showingPowers = false }
-                    .environmentObject(game)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
+            .fullScreenCover(isPresented: $showingPowers) {
+                PowersPage { go(to: $0) }.environmentObject(game)
             }
-            .sheet(isPresented: $showingQuests) {
-                AtlasDockInfoSheet().environmentObject(game)
+            .fullScreenCover(isPresented: $showingAchievements) {
+                AchievementsPage { go(to: $0) }.environmentObject(game)
             }
-            .sheet(isPresented: $showingEvents) {
-                RealmEventsPage { showingEvents = false }.environmentObject(game)
-                    .presentationDetents([.large]).presentationDragIndicator(.visible)
+            .fullScreenCover(isPresented: $showingQuests) {
+                AtlasDockInfoSheet().realmMenu(chosen: .quests, questsReady: 0) { go(to: $0) }.environmentObject(game)
             }
-            .sheet(isPresented: $showingInbox) {
-                RealmInboxPage { showingInbox = false }.environmentObject(game)
-                    .presentationDetents([.large]).presentationDragIndicator(.visible)
+            .fullScreenCover(isPresented: $showingEvents) {
+                RealmEventsPage { showingEvents = false }.realmMenu(chosen: .events, questsReady: game.questsReady) { go(to: $0) }.environmentObject(game)
+            }
+            .fullScreenCover(isPresented: $showingInbox) {
+                RealmInboxPage { showingInbox = false }.realmMenu(chosen: .inbox, questsReady: game.questsReady) { go(to: $0) }.environmentObject(game)
             }
             .fullScreenCover(isPresented: $showingCampaignMap, onDismiss: playMusicForScreen) {
                 CampaignMapView(
@@ -220,7 +213,8 @@ struct ContentView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                             showingCollection = true
                         }
-                    }
+                    },
+                    onGo: { go(to: $0) }
                 )
                 .environmentObject(game)
             }
@@ -339,7 +333,10 @@ struct ContentView: View {
                     game.applyPurchaseGrant(
                         transactionID: grant.transactionID,
                         coins: grant.coins,
-                        lives: grant.lives
+                        lives: grant.lives,
+                        diamonds: grant.diamonds,
+                        hammers: grant.hammers,
+                        endlessHours: grant.endlessHours
                     )
                     store.consumeGrant(transactionID: grant.transactionID)
                 }
@@ -579,7 +576,7 @@ struct ContentView: View {
 
     private func openMapFromResult() {
         isShowingResult = false
-        if game.status == .won { game.nextLevel() } else if game.lives > 0 { game.retry() } else { returnHome(); return }
+        if game.status == .won { game.nextLevel() } else if game.canPlay { game.retry() } else { returnHome(); return }
         scene.drawBoard()
         showingCampaignMap = true
     }
@@ -595,7 +592,7 @@ struct ContentView: View {
             game.nextLevel()
             // The atlas lights the road and flies Spark to the new level.
             if !ProcessInfo.processInfo.arguments.contains("--uitesting") { showingCampaignMap = true } else { showingLevelStart = true }
-        } else if game.lives > 0 {
+        } else if game.canPlay {
             game.retry()
             game.coachLevelStart()
         } else {
@@ -631,6 +628,42 @@ struct ContentView: View {
         let isNew = !game.hasLevelInProgress && game.status == .playing
         leaveHome()
         if isNew && tutorialCompleted { withAnimation(.easeOut(duration: 0.25)) { showingLevelStart = true } }
+    }
+
+    /// From any page or from the map to another place. What is open leaves first.
+    private func go(to place: RealmPlace) {
+        let isOpen: Bool = (place == .collection && showingCollection) || (place == .powers && showingPowers) || (place == .quests && showingQuests)
+        guard !isOpen else { return }
+        showingCollection = false
+        showingPowers = false
+        showingAchievements = false
+        showingQuests = false
+        showingEvents = false
+        showingInbox = false
+        showingCampaignMap = false
+        guard place != .home else {
+            if !showingHome { returnHome() }
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { open(place) }
+    }
+
+    /// Opens a place when nothing lies over the game.
+    private func open(_ place: RealmPlace) {
+        switch place {
+        case .home: returnHome()
+        case .map: showingCampaignMap = true
+        case .play: playFromHome()
+        case .events: showingEvents = true
+        case .quests: showingQuests = true
+        case .inbox: showingInbox = true
+        case .collection: showingCollection = true
+        case .powers: showingPowers = true
+        case .shop: showingShop = true
+        case .lives: shopTab = .lives; showingShop = true
+        case .pass: shopTab = .bundles; showingShop = true
+        case .settings: settingsOpenedFromHome = showingHome; showingSettings = true
+        }
     }
 
     private func startFreshFromHome() {

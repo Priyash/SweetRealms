@@ -234,6 +234,8 @@
 		<string>BreeSerif-Regular.ttf</string>
 		<string>BerkshireSwash-Regular.ttf</string>
 		<string>AlegreyaSans-ExtraBold.ttf</string>
+		<string>Amaranth-BoldItalic.ttf</string>
+		<string>Overlock-Black.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

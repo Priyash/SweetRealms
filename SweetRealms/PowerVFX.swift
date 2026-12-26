@@ -15,16 +15,42 @@ extension BoardVFX {
         var fuses: [GridPoint: TimeInterval] = [:]
         /// When the last effect leaves each column. Nothing new falls in before that.
         var holds: [Int: TimeInterval] = [:]
+        /// When every fire has burnt out. Only then do the jewels above come down.
+        var settles: TimeInterval = 0
 
         mutating func hit(_ point: GridPoint, at time: TimeInterval, _ style: ClearStyle) {
             holds[point.column] = max(holds[point.column] ?? 0, time)
             if let known = hits[point], known.time <= time { return }
             hits[point] = Hit(time: time, style: style)
         }
+
+        func landings(of points: [GridPoint]) -> [(point: GridPoint, time: TimeInterval)] { points.compactMap { point in hits[point].map { (point, $0.time) } } }
+
+        /// The whole board waits for the end of the show: first the power-up, then the fall.
+        mutating func wait(for end: TimeInterval) {
+            settles = max(end, hits.values.map(\.time).max() ?? 0)
+            for column in 0..<GameEngine.size { holds[column] = max(holds[column] ?? 0, settles) }
+        }
     }
 
-    func activate(_ activations: [SpecialActivation], targets: Set<GridPoint>, board: Board) -> PowerPlan {
-        var plan = PowerPlan()
+    /// How long a power-up is seen, from its first spark until its light has gone.
+    static func show(of power: GemPower) -> TimeInterval {
+        switch power {
+        case .none: return 0
+        case .row, .column: return 0.96
+        case .bomb: return 0.96
+        case .star: return 1.02
+        case .butterfly: return 0.40
+        case .swirl, .prism: return 0.60
+        case .heartlight: return 1.66
+        }
+    }
+
+    /// `origins` are the gems the player set off. Every other power gem waits until the force of one before it arrives,
+    /// so a chain runs through the board in the order it really happens.
+    /// `wave` holds the cells another force is already clearing; power gems on them fire as it arrives.
+    func activate(_ activations: [SpecialActivation], origins: Set<GridPoint> = [], targets: Set<GridPoint>, board: Board, wave: PowerPlan = PowerPlan()) -> PowerPlan {
+        var plan = wave
         guard !reduceMotion else {
             for activation in activations.prefix(8) {
                 flash("FXGlow", at: board.center(activation.point), tint: Self.gold, size: board.cell * 2, duration: 0.18, grow: 1.05)
@@ -34,12 +60,21 @@ extension BoardVFX {
         }
         let shown = activations.filter { $0.power != .none }
         // Every power-up that fires is shown, however many there are.
-        let staged = shown
-        let spacing = staged.count > 8 ? 0.55 / Double(staged.count) : staged.count > 4 ? 0.09 : 0.16
-        for (index, activation) in staged.enumerated() {
-            let delay = Double(index) * spacing
+        let led = shown.filter { origins.contains($0.point) }, leaders = led.isEmpty ? (wave.hits.isEmpty ? shown : []) : led
+        let spacing = leaders.count > 8 ? 0.55 / Double(leaders.count) : leaders.count > 4 ? 0.09 : leaders.count == 2 && !led.isEmpty ? 0 : 0.16
+        var starts: [TimeInterval?] = shown.map { activation in leaders.firstIndex { $0.point == activation.point && $0.power == activation.power }.map { Double($0) * spacing } }
+        var waiting = Set(shown.indices), latest = wave.hits.values.map(\.time).max() ?? 0, ends = 0.0
+        while !waiting.isEmpty {
+            // Whoever is reached first goes next. One that nothing reaches follows the last.
+            for index in waiting where starts[index] == nil { starts[index] = plan.hits[shown[index].point]?.time }
+            let index = waiting.min { (starts[$0] ?? .infinity, $0) < (starts[$1] ?? .infinity, $1) }!
+            let activation = shown[index], delay = starts[index] ?? latest + 0.16
+            waiting.remove(index)
+            // A leader's time is fixed; a follower's may still move while others fire.
+            for other in waiting where !leaders.contains(where: { $0.point == shown[other].point }) { starts[other] = nil }
+            latest = max(latest, delay)
+            ends = max(ends, delay + Self.show(of: activation.power))
             plan.fuses[activation.point] = delay
-            plan.holds[min(max(activation.point.column, 0), GameEngine.size - 1)] = max(plan.holds[activation.point.column] ?? 0, delay)
             switch activation.power {
             case .none: break
             case .row: rocket(from: activation.point, horizontal: true, targets: targets, board: board, delay: delay, plan: &plan)
@@ -51,6 +86,19 @@ extension BoardVFX {
             case .swirl: swirl(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             case .prism: prism(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             }
+        }
+        // Two blasts swapped together make one larger blast.
+        let blasts: [GemPower] = [.bomb, .heartlight]
+        if led.count == 2, led.allSatisfy({ blasts.contains($0.power) }) {
+            let heavy = led.contains { $0.power == .heartlight }, middle = CGPoint(x: (board.center(led[0].point).x + board.center(led[1].point).x) / 2, y: (board.center(led[0].point).y + board.center(led[1].point).y) / 2)
+            let bang = (heavy ? 1.08 : 0.46) + 0.10
+            after(bang) { vfx in vfx.explode(at: middle, reach: heavy ? 2.1 : 1.6, board: board) }
+            for target in targets where plan.hits[target] == nil {
+                let spot = board.center(target), far = hypot(spot.x - middle.x, spot.y - middle.y) / board.cell
+                guard far < (heavy ? 5.2 : 3.8) else { continue }
+                plan.hit(target, at: bang + 0.035 * Double(far), .blast(middle))
+            }
+            ends = max(ends, bang + 0.62)
         }
         // Combined power-ups clear whole extra lines; show the force that does it.
         let size = GameEngine.size
@@ -70,6 +118,7 @@ extension BoardVFX {
             }
             plan.hit(target, at: (near?.value.time ?? 0.14) + 0.04, .match)
         }
+        plan.wait(for: max(ends, (plan.hits.values.map(\.time).max() ?? 0) + 0.16))
         return plan
     }
 
@@ -542,7 +591,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
 
     private func heartlightForged(_ reward: RareReward, board: Board) -> TimeInterval {
         let focus = centroid(reward.points.map(board.center))
-        callout("HEARTLIGHT JEWEL", tint: Self.rose, board: board, size: 0.44, hold: 0.70, clearOf: focus)
+        callout("HEARTLIGHT GEM", tint: Self.rose, board: board, size: 0.44, hold: 0.70, clearOf: focus)
         guard !reduceMotion else { return 0.10 }
         veil(board, strength: 0.38, hold: 0.62)
         for (index, point) in reward.points.enumerated() {
@@ -604,7 +653,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             star.run(.sequence([.wait(forDuration: Double(index % 6) * 0.07), .fadeIn(withDuration: 0.1),
                                 easeIn(.follow(path, asOffset: false, orientToPath: false, duration: 0.55)), .removeFromParent()]))
         }
-        let core = sprite("PrismaticSurge", at: board.middle, tint: nil, size: board.cell * 2.2, additive: false)
+        let core = sprite("OverdriveEmblem", at: board.middle, tint: nil, size: board.cell * 2.6, additive: false)
         core.zPosition = 7
         core.setScale(0.05)
         core.run(.sequence([
@@ -612,7 +661,6 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             .repeat(.sequence([.scale(to: 1.18, duration: 0.10), .scale(to: 1.02, duration: 0.10)]), count: max(1, reward.points.count)),
             .group([.scale(to: 2.6, duration: 0.24), .fadeOut(withDuration: 0.24)]), .removeFromParent()
         ]))
-        core.run(.rotate(byAngle: -6, duration: landing))
 
         for (index, point) in reward.points.enumerated() {
             let end = board.center(point), tint = Self.spectrum[(index * 2) % Self.spectrum.count], launch = first + Double(index) * 0.16
@@ -645,7 +693,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
         let numerals = ["I", "II", "III"], tier = min(3, max(1, reward.tier))
         callout("OVERDRIVE \(numerals[tier - 1])  ×\(multiplier)", tint: Self.gold, board: board, size: 0.52 + CGFloat(tier) * 0.04, hold: 1.15, clearOf: CGPoint(x: board.middle.x, y: board.middle.y + 1))
         guard !reduceMotion else { return 0.25 }
-        veil(board, strength: 0.60, hold: 1.55)
+        veil(board, strength: 0.60, hold: 1.30)
         let centre = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.5), lock = 0.46
 
         for index in 0..<4 {
@@ -663,18 +711,25 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             ring.run(.sequence([
                 .wait(forDuration: 0.10 + Double(index) * 0.10),
                 .group([.fadeAlpha(to: 0.95, duration: 0.16), easeOut(.scale(to: 1, duration: 0.34)), .rotate(byAngle: index.isMultiple(of: 2) ? 2.4 : -2.4, duration: 0.34)]),
-                .group([.rotate(byAngle: index.isMultiple(of: 2) ? 2.2 : -2.2, duration: 0.95), .scale(to: 1.08, duration: 0.95)]),
+                .group([.rotate(byAngle: index.isMultiple(of: 2) ? 2.2 : -2.2, duration: 0.72), .scale(to: 1.08, duration: 0.72)]),
                 .group([.fadeOut(withDuration: 0.30), .scale(to: 1.7, duration: 0.30)]), .removeFromParent()
             ]))
         }
-        let crest = sprite("OverdriveEmblem", at: centre, tint: nil, size: board.cell * 3.6, additive: false)
+        let crest = sprite("HeartlightOverdrive", at: centre, tint: nil, size: board.cell * (3.4 + 0.4 * CGFloat(tier)), additive: false)
         crest.zPosition = 7
         crest.setScale(0.05)
         crest.run(.sequence([
             .wait(forDuration: lock - 0.06), easeOut(.scale(to: 1.28, duration: 0.18)), .scale(to: 0.94, duration: 0.10), .scale(to: 1.04, duration: 0.08), .scale(to: 1, duration: 0.06),
             .repeat(.sequence([.scale(to: 1.07, duration: 0.14), .scale(to: 1, duration: 0.14)]), count: 2),
-            .group([.scale(to: 1.8, duration: 0.24), .fadeOut(withDuration: 0.24)]), .removeFromParent()
+            .scale(to: 0.72, duration: 0.10), .group([easeOut(.scale(to: 2.3, duration: 0.26)), .fadeOut(withDuration: 0.26)]), .removeFromParent()
         ]))
+        // Each heartbeat sends out a heart of light.
+        for (index, beat) in [lock + 0.02, lock + 0.42, lock + 0.70].enumerated() {
+            after(beat) { vfx in
+                vfx.heartRing(at: centre, size: board.cell * (5.4 + CGFloat(index) * 0.8), duration: 0.62)
+                vfx.debris.burst(Self.heart, at: centre, count: 3 + tier, speed: 7...15, size: 0.34...0.62, lift: 7, spread: 0.7)
+            }
+        }
         after(lock) { vfx in
             vfx.flash("FXRays", at: centre, tint: Self.gold, size: board.rect.width * 1.5, duration: 1.10, grow: 1.15, spin: 0.8)
             vfx.paint("VFXBurst", at: centre, size: board.cell * 6.5, duration: 0.80, grow: 1.1, spin: 0.4)
@@ -701,6 +756,261 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             }
         }
         for index in 0..<4 { after(lock + 0.3 + Double(index) * 0.10) { $0.butterfly(from: centre, index: index, board: board) } }
-        return 1.75
+        return 1.44
+    }
+
+    // MARK: Golden Key and Meteor Shower
+
+    /// The key rises, turns in the air with a click, and sends one ray of gold to everything that is shut.
+    func turnKey(_ targets: [GridPoint], board: Board) -> PowerPlan {
+        var plan = PowerPlan()
+        let heart = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.4), side = board.cell * 3.1, click = 0.62
+        for (index, point) in targets.enumerated() {
+            let goal = board.center(point), launch = click + 0.05 + Double(index % 12) * 0.035
+            let lands = reduceMotion ? 0.1 : launch + 0.20 + 0.02 * Double(hypot(goal.x - heart.x, goal.y - heart.y) / board.cell)
+            plan.hit(point, at: lands, .match)
+            guard !reduceMotion else { continue }
+            let ray = sprite("SolidSpark", at: heart, tint: Self.gold, size: board.cell * 1.3)
+            ray.zPosition = 8
+            ray.alpha = 0
+            ray.zRotation = atan2(goal.y - heart.y, goal.x - heart.x)
+            ray.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02), easeIn(.move(to: goal, duration: lands - launch)), .removeFromParent()]))
+            for step in 1...4 {
+                let t = CGFloat(step) / 5
+                debris.burst(.dust, at: CGPoint(x: heart.x + (goal.x - heart.x) * t, y: heart.y + (goal.y - heart.y) * t), count: 1, speed: 0.3...1.5, size: 0.4...0.8, tint: Self.gold, delay: launch + (lands - launch) * Double(t.squareRoot()))
+            }
+            ring(at: goal, tint: Self.gold, size: board.cell * 2.1, duration: 0.30, delay: lands)
+            debris.burst(.spark, at: goal, count: 7, speed: 7...14, size: 0.35...0.6, tint: Self.gold, delay: lands)
+            debris.burst(.star, at: goal, count: 1, speed: 3...7, size: 0.26...0.38, lift: 5, delay: lands)
+        }
+        plan.wait(for: (plan.hits.values.map(\.time).max() ?? click) + 0.18)
+        guard !reduceMotion else { return plan }
+        let key = sprite("BoosterKey", at: CGPoint(x: heart.x, y: heart.y - board.cell * 1.6), tint: nil, size: side, additive: false)
+        key.zPosition = 9
+        key.setScale(0.1)
+        key.zRotation = 0.5
+        key.run(.sequence([
+            .group([easeOut(.scale(to: 1.08, duration: 0.24)), easeOut(.move(to: heart, duration: 0.28)), .rotate(toAngle: 0.15, duration: 0.28)]),
+            .rotate(toAngle: 0.35, duration: 0.10), easeIn(.rotate(toAngle: -1.35, duration: 0.24)),
+            .scale(to: 1.22, duration: 0.07), .scale(to: 1.05, duration: 0.08), .wait(forDuration: 0.30),
+            .group([.scale(to: 1.6, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
+        ]))
+        for index in 0..<6 { debris.burst(.dust, at: heart, count: 3, speed: 1...4, size: 0.35...0.7, spread: 0.9, tint: index.isMultiple(of: 2) ? Self.gold : Self.rose, delay: 0.10 + Double(index) * 0.07) }
+        after(click) { vfx in
+            vfx.flash("FXRays", at: heart, tint: Self.gold, size: board.cell * 9, duration: 0.85, grow: 1.2, spin: 0.8)
+            vfx.ring(at: heart, tint: Self.gold, size: board.cell * 4.4, duration: 0.36)
+            vfx.debris.burst(.star, at: heart, count: 10, speed: 7...15, size: 0.28...0.48, lift: 5)
+            vfx.debris.burst(.spark, at: heart, count: 18, speed: 10...22, size: 0.4...0.8, tint: Self.gold)
+            vfx.shake(board.cell * 0.14)
+        }
+        return plan
+    }
+
+    /// Rocks from the night sky, each with its own fire behind it. The board shakes under every one.
+    func meteors(_ impacts: [GridPoint], targets: Set<GridPoint>, board: Board) -> PowerPlan {
+        var plan = PowerPlan()
+        let flight = 0.46, cell = board.cell
+        for (index, point) in impacts.enumerated() {
+            let goal = board.center(point), launch = 0.08 + Double(index) * 0.17, lands = reduceMotion ? 0.1 : launch + flight
+            for target in [point] + GridPoint.neighbours(of: point) where targets.contains(target) { plan.hit(target, at: lands + (target == point ? 0 : 0.05), .blast(goal)) }
+            guard !reduceMotion else { continue }
+            let from = CGPoint(x: goal.x + cell * 6.2, y: goal.y + cell * 7.4), lean = atan2(goal.y - from.y, goal.x - from.x)
+            // A shadow on the board says where it will come down.
+            let mark = sprite("FXGlow", at: goal, tint: Self.ember, size: cell * 2.4)
+            mark.zPosition = 4
+            mark.alpha = 0
+            mark.run(.sequence([.wait(forDuration: max(0, launch - 0.08)), .fadeAlpha(to: 0.9, duration: 0.10), .repeat(.sequence([.scale(to: 0.75, duration: 0.08), .scale(to: 1, duration: 0.08)]), count: 3), .removeFromParent()]))
+            let rock = sprite("MeteorRock", at: from, tint: nil, size: cell * 1.5, additive: false)
+            rock.zPosition = 9
+            rock.alpha = 0
+            rock.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02), .group([easeIn(.move(to: goal, duration: flight)), .rotate(byAngle: -5, duration: flight), .scale(to: 0.92, duration: flight)]), .removeFromParent()]))
+            let tail = sprite("FXGlow", at: from, tint: Self.ember, size: cell * 2.6)
+            tail.zPosition = 8
+            tail.alpha = 0
+            tail.run(.sequence([.wait(forDuration: launch), .fadeAlpha(to: 0.95, duration: 0.03), easeIn(.move(to: goal, duration: flight)), .removeFromParent()]))
+            for step in 1..<10 {
+                let share = CGFloat(step) / 10, way = share * share, spot = CGPoint(x: from.x + (goal.x - from.x) * way, y: from.y + (goal.y - from.y) * way)
+                guard board.rect.insetBy(dx: -cell * 1.5, dy: -cell * 1.5).contains(spot) else { continue }
+                let time = launch + flight * Double(share)
+                debris.burst(.fire, at: spot, count: 2, speed: 1...4, size: 1.0...1.6, aim: lean + .pi, cone: 0.6, spread: 0.12, delay: time)
+                debris.burst(.spark, at: spot, count: 2, speed: 6...13, size: 0.3...0.65, aim: lean + .pi, cone: 0.9, tint: step.isMultiple(of: 2) ? Self.gold : Self.rose, delay: time)
+            }
+            after(lands) { vfx in
+                vfx.explode(at: goal, board: board, power: index == 0 ? 1.15 : 0.9)
+            }
+        }
+        plan.wait(for: (plan.hits.values.map(\.time).max() ?? 0) + 0.34)
+        return plan
+    }
+
+    private static let ember = UIColor(red: 1, green: 0.45, blue: 0.12, alpha: 1)
+
+    /// One landing: a white flash, fire, smoke, sparks, and a wave through the jewels around it.
+    private func explode(at position: CGPoint, board: Board, power: CGFloat) {
+        let cell = board.cell
+        flash("FXGlow", at: position, tint: .white, size: cell * 3.4 * power, duration: 0.18, grow: 1.3)
+        ring(at: position, tint: Self.ember, size: cell * 4.2 * power, duration: 0.34)
+        debris.burst(.fire, at: position, count: 5, speed: 3...8, size: 1.3...2.1)
+        debris.burst(.smoke, at: position, count: 3, speed: 2...5, size: 1.1...1.7, delay: 0.08)
+        debris.burst(.spark, at: position, count: 14, speed: 10...24, size: 0.4...0.85, tint: Self.gold)
+        debris.burst(.stone, at: position, count: 5, speed: 6...15, size: 0.18...0.36, lift: 6, tint: UIColor(red: 0.62, green: 0.25, blue: 0.95, alpha: 1))
+        debris.burst(.star, at: position, count: 3, speed: 6...13, size: 0.26...0.42, lift: 6)
+        onShove?(position, 2.8 * power, 11)
+        shake(cell * 0.15 * power)
+    }
+
+    // MARK: Named pairs
+
+    /// Once the blast has passed, the pair shows its emblem and its name, and leaves in a shower of stars.
+    func salute(_ combo: PowerCombo, at position: CGPoint, board: Board) {
+        let storm = combo == .colorStorm, half = board.cell * 1.3
+        let spot = CGPoint(x: min(board.rect.maxX - half, max(board.rect.minX + half, position.x)), y: min(board.rect.maxY - half, max(board.rect.minY + half, position.y)))
+        callout(storm ? "COLOR STORM!" : "CROSS BLAST!", tint: storm ? Self.spectrum[4] : Self.gold, board: board, size: 0.50, hold: 0.75, clearOf: spot)
+        guard !reduceMotion else { return }
+        let emblem = sprite(storm ? "ComboColorStorm" : "ComboCrossBlast", at: spot, tint: nil, size: board.cell * 2.5, additive: false)
+        emblem.zPosition = 8
+        emblem.setScale(0.1)
+        emblem.run(.sequence([
+            easeOut(.scale(to: 1.18, duration: 0.16)), .scale(to: 0.96, duration: 0.08), .scale(to: 1, duration: 0.06), .wait(forDuration: 0.34),
+            .group([.scale(to: 1.5, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
+        ]))
+        flash("FXRays", at: spot, tint: storm ? Self.spectrum[4] : Self.gold, size: board.cell * 6, duration: 0.7, grow: 1.1, spin: 0.6)
+        after(0.62) { vfx in
+            vfx.ring(at: spot, tint: Self.gold, size: board.cell * 3.4, duration: 0.32)
+            vfx.debris.burst(.star, at: spot, count: 9, speed: 6...14, size: 0.24...0.42, lift: 5)
+            for index in 0..<6 { vfx.debris.burst(.spark, at: spot, count: 3, speed: 9...17, size: 0.35...0.65, tint: storm ? Self.spectrum[index % Self.spectrum.count] : Self.gold) }
+        }
+    }
+
+    // MARK: Overdrive's heart wave
+
+    /// Cut heart crystals. They tumble, bounce on the frame and settle like any other splinter.
+    private static let heart = DebrisField.Material(textures: ["ChunkHeart1", "ChunkHeart1", "ChunkHeart2"], gravity: -24, drag: 0.8, bounce: 0.56, spin: 9, life: 1.0...1.7, level: 5)
+
+    /// The heart's outline, one unit from its middle to its widest point.
+    private static let outline: [CGPoint] = (0..<72).map { step in
+        let t = CGFloat(step) / 72 * .pi * 2, s = sin(t)
+        return CGPoint(x: s * s * s, y: (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 16 + 0.08)
+    }
+
+    /// How large the heart has to be, in units, for its line to pass through `offset`.
+    private static func reachOfHeart(to offset: CGPoint) -> CGFloat {
+        let far = hypot(offset.x, offset.y)
+        guard far > 0.01 else { return 0 }
+        let near = outline.max { a, b in
+            (a.x * offset.x + a.y * offset.y) / max(0.01, hypot(a.x, a.y)) < (b.x * offset.x + b.y * offset.y) / max(0.01, hypot(b.x, b.y))
+        } ?? CGPoint(x: 1, y: 0)
+        return far / max(0.2, hypot(near.x, near.y))
+    }
+
+    /// A luminous heart that grows out of `position` and thins away.
+    func heartRing(at position: CGPoint, size: CGFloat, duration: TimeInterval, delay: TimeInterval = 0, turn: CGFloat = 0, glow: CGFloat = 1) {
+        guard !reduceMotion else { return }
+        let node = sprite("VFXHeartWave", at: position, tint: nil, size: size)
+        node.zPosition = 6
+        node.zRotation = turn
+        node.alpha = 0
+        node.setScale(0.12)
+        node.run(.sequence([
+            .wait(forDuration: delay), .fadeAlpha(to: glow, duration: 0.03),
+            .group([easeOut(.scale(to: 1, duration: duration)), .rotate(toAngle: 0, duration: duration),
+                    .sequence([.wait(forDuration: duration * 0.62), .fadeOut(withDuration: duration * 0.38)])]),
+            .removeFromParent()
+        ]))
+    }
+
+    /// Overdrive lets go: a heart of light sweeps outward from the crest. Every jewel shatters to crystal as the line
+    /// crosses it, power gems on the way go off, and fresh jewels rain in along shafts of light once it has passed.
+    func heartWave(tier: Int, activations: [SpecialActivation], targets: Set<GridPoint>, board: Board) -> PowerPlan {
+        guard !reduceMotion else { return activate(activations, targets: targets, board: board) }
+        let heart = RareMatchRules.overdriveHeart(tier: tier), rows = heart.map(\.row)
+        let middle = CGFloat((rows.min() ?? 0) + (rows.max() ?? 7)) / 2, cell = board.cell
+        let centre = CGPoint(x: board.middle.x, y: board.rect.maxY - (middle + 0.5) * cell)
+        let widest = CGFloat(tier) + 1.35, sweep = 0.40 + 0.10 * Double(tier), start = 0.06
+        var plan = PowerPlan()
+        for point in heart where targets.contains(point) {
+            let spot = board.center(point), reach = Self.reachOfHeart(to: CGPoint(x: (spot.x - centre.x) / cell, y: (spot.y - centre.y) / cell)) / widest
+            // The line slows as it opens, so arrival follows the inverse of an ease-out.
+            let time = start + sweep * Double(1 - max(0, 1 - min(1, reach)).squareRoot())
+            plan.hit(point, at: time, .crystal(centre))
+            after(max(0, time - 0.05)) { vfx in
+                vfx.flash("FXGlow", at: spot, tint: (point.row + point.column).isMultiple(of: 2) ? Self.rose : Self.gold, size: cell * 2.1, duration: 0.34, grow: 1.1)
+            }
+        }
+        plan = activate(activations, targets: targets, board: board, wave: plan)
+
+        // Three hearts, one inside the other. The art's own line sits at 0.36 of its width.
+        let full = widest * cell / 0.36
+        for (index, share) in [CGFloat(1), 0.86, 1.22].enumerated() {
+            heartRing(at: centre, size: full * share, duration: sweep * (index == 2 ? 1.5 : 1.12), delay: Double(index) * 0.09, turn: index == 1 ? 0.22 : index == 2 ? -0.16 : 0, glow: index == 0 ? 0.95 : 0.5)
+        }
+        flash("FXRays", at: centre, tint: Self.rose, size: board.rect.width * 1.5, duration: 0.95, grow: 1.2, spin: -0.9)
+        paint("VFXBloom", at: centre, size: cell * (4 + CGFloat(tier)), duration: 0.70, grow: 1.15)
+        shake(cell * (0.16 + 0.05 * CGFloat(tier)))
+        onShove?(centre, 6 + CGFloat(tier) * 2, 16)
+        debris.burst(Self.heart, at: centre, count: 10 + tier * 5, speed: 8...20, size: 0.34...0.74, lift: 8, spread: 0.5)
+        debris.burst(.star, at: centre, count: 6 + tier * 2, speed: 9...19, size: 0.26...0.46, lift: 7, spread: 0.4)
+        debris.burst(.magic, at: centre, count: 4 + tier, speed: 4...11, size: 1.8...3.0)
+        // Fairy dust is shed by the line itself, so the heart can still be read after it has gone.
+        for (stage, share) in [CGFloat(0.45), 0.75, 1].enumerated() {
+            let time = start + sweep * Double(1 - (1 - share).squareRoot())
+            for index in stride(from: stage, to: Self.outline.count, by: 5) {
+                let mark = Self.outline[index], spot = CGPoint(x: centre.x + mark.x * widest * share * cell, y: centre.y + mark.y * widest * share * cell)
+                guard board.rect.contains(spot) else { continue }
+                debris.burst(.dust, at: spot, count: 1, speed: 1...4, size: 0.4...0.9, aim: atan2(mark.y, mark.x), cone: 0.9, lift: 1, spread: 0.1, tint: index.isMultiple(of: 2) ? Self.gold : Self.rose, delay: time)
+            }
+        }
+        // Then the new jewels come, each column down its own shaft of light.
+        for column in Set(targets.map(\.column)) {
+            let top = CGPoint(x: board.center(GridPoint(row: 0, column: column)).x, y: board.rect.maxY), tint = Self.spectrum[column % Self.spectrum.count]
+            let foot = targets.filter { $0.column == column }.map(\.row).max() ?? 0
+            after(plan.settles + Double(abs(CGFloat(column) - 3.5)) * 0.05) { vfx in
+                vfx.beam(from: top, to: board.center(GridPoint(row: foot, column: column)), tint: tint, width: cell * 1.5, duration: 0.62)
+                vfx.debris.burst(.dust, at: top, count: 4, speed: 5...13, size: 0.4...0.8, aim: -.pi / 2, cone: 0.35, spread: 0.3, tint: tint)
+                vfx.debris.burst(.star, at: top, count: 1, speed: 3...8, size: 0.24...0.36, aim: -.pi / 2, cone: 0.5, spread: 0.3)
+            }
+        }
+        return plan
+    }
+
+    /// The crest comes back for a moment and gives its power gems to the board, one heart comet each.
+    func crown(_ planted: [SpecialActivation], board: Board) -> [GridPoint: TimeInterval] {
+        guard !reduceMotion else { return Dictionary(uniqueKeysWithValues: planted.map { ($0.point, 0.02) }) }
+        let origin = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.5), first = 0.36, step = 0.15, flight = 0.42
+        let crest = sprite("HeartlightOverdrive", at: origin, tint: nil, size: board.cell * 2.5, additive: false)
+        crest.zPosition = 7
+        crest.setScale(0.05)
+        crest.run(.sequence([
+            easeOut(.scale(to: 1.15, duration: 0.20)), .scale(to: 1, duration: 0.10),
+            .repeat(.sequence([.scale(to: 1.14, duration: 0.07), .scale(to: 1, duration: 0.08)]), count: max(1, planted.count)),
+            .group([.scale(to: 0.3, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
+        ]))
+        flash("FXRays", at: origin, tint: Self.gold, size: board.cell * 6, duration: 0.7, grow: 1.1, spin: 0.7)
+        var landings: [GridPoint: TimeInterval] = [:]
+        for (index, activation) in planted.enumerated() {
+            let goal = board.center(activation.point), launch = first + Double(index) * step, bend: CGFloat = index.isMultiple(of: 2) ? 1 : -1
+            landings[activation.point] = launch + flight
+            let path = CGMutablePath(), control = CGPoint(x: (origin.x + goal.x) / 2 + bend * board.cell * 2.2, y: max(origin.y, goal.y) + board.cell * 1.6)
+            path.move(to: origin)
+            path.addQuadCurve(to: goal, control: control)
+            let comet = sprite("ChunkHeart1", at: origin, tint: nil, size: board.cell * 0.95, additive: false)
+            comet.zPosition = 9
+            comet.alpha = 0
+            comet.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02),
+                                 .group([easeIn(.follow(path, asOffset: false, orientToPath: false, duration: flight)), .rotate(byAngle: bend * 6.28, duration: flight)]), .removeFromParent()]))
+            // The tail: dust left hanging where the comet has been.
+            for mark in 1...7 {
+                let t = CGFloat(mark) / 8, spot = CGPoint(x: (1 - t) * (1 - t) * origin.x + 2 * t * (1 - t) * control.x + t * t * goal.x, y: (1 - t) * (1 - t) * origin.y + 2 * t * (1 - t) * control.y + t * t * goal.y)
+                debris.burst(.dust, at: spot, count: 2, speed: 0.4...2, size: 0.5...0.9, tint: mark.isMultiple(of: 2) ? Self.gold : Self.rose, delay: launch + flight * Double(t.squareRoot()))
+            }
+            after(launch + flight) { vfx in
+                vfx.heartRing(at: goal, size: board.cell * 3.6, duration: 0.46)
+                vfx.debris.burst(Self.heart, at: goal, count: 5, speed: 5...12, size: 0.24...0.42, lift: 5)
+                vfx.debris.burst(.spark, at: goal, count: 9, speed: 8...16, size: 0.35...0.65, tint: Self.gold)
+                vfx.onShove?(goal, 2.4, 7)
+                vfx.shake(board.cell * 0.07)
+            }
+        }
+        return landings
     }
 }

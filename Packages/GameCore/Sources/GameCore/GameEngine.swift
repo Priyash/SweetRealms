@@ -190,8 +190,26 @@ public struct TurnResult {
     public var overdriveBonus = 0
     /// Power-ups that fired this turn, across all cascades.
     public var powerChain = 0
+    /// Where a Meteor Shower comes down, in the order the meteors fall.
+    public var impacts: [GridPoint] = []
+    /// The named pair the player swapped together, if it was one.
+    public var combo: PowerCombo?
     public var events: [TurnEvent] = []
     public init(isValid: Bool = false) { self.isValid = isValid }
+}
+
+/// Two power gems swapped together that have a name and a card of their own.
+/// What they clear is decided in `GameEngine.swap`; this only recognises them.
+public enum PowerCombo: String, Codable, CaseIterable {
+    /// A Row or Column Lightning with a Blast Gem: three rows and three columns.
+    case crossBlast
+    /// Two colour stones, Color Bomb or Rainbow Gem: the whole board.
+    case colorStorm
+
+    public init?(_ first: GemPower, _ second: GemPower) {
+        let pair = Set([first, second]), lines: Set<GemPower> = [.row, .column], colours: Set<GemPower> = [.prism, .swirl]
+        if pair.isSubset(of: colours) { self = .colorStorm } else if pair.contains(.bomb), !pair.isDisjoint(with: lines) { self = .crossBlast } else { return nil }
+    }
 }
 
 public enum FinaleRules {
@@ -516,6 +534,7 @@ public struct GameEngine: Codable {
                     blockers: swappedBlockers, specialActivations: planted
                 ), at: forcedActivations.isEmpty ? 1 : 2)
             }
+            result.combo = PowerCombo(firstGem.power, secondGem.power)
             applyRareMatchRules(to: &result)
             evolveBlockers(in: &result)
             return result
@@ -705,6 +724,9 @@ public struct GameEngine: Codable {
         result.powerChain = activations.count
         let tier = RareMatchRules.overdriveTier(forChain: activations.count)
         if tier > 0 {
+            // The heart is released when Overdrive starts and each time it climbs a tier. Extending
+            // it only adds moves, so one Overdrive cannot go on feeding the next.
+            let climbs = tier > overdriveTier
             overdriveTier = max(overdriveTier, tier)
             overdriveMovesRemaining = RareMatchRules.overdriveDuration
             let reward = RareReward(kind: .heartlightOverdrive, tier: overdriveTier,
@@ -714,6 +736,7 @@ public struct GameEngine: Codable {
                 phase: .rareReward, cascadeIndex: cascade, affected: Set(reward.points),
                 board: board, blockers: blockers, rareReward: reward
             ))
+            if climbs { releaseOverdriveHeart(tier: overdriveTier, cascade: cascade, into: &result) }
         }
 
         if cascade >= RareMatchRules.butterflyCascades, let point = plantButterfly() {
@@ -741,6 +764,35 @@ public struct GameEngine: Codable {
             result.events.append(TurnEvent(phase: closing.phase, cascadeIndex: closing.cascadeIndex,
                                            affected: closing.affected, board: board, blockers: blockers))
         }
+    }
+
+    /// Overdrive's heart of light: it clears its shape, sets off the power gems inside,
+    /// lets new jewels fall, and leaves power gems where it passed.
+    private mutating func releaseOverdriveHeart(tier: Int, cascade: Int, into result: inout TurnResult) {
+        let heart = RareMatchRules.overdriveHeart(tier: tier)
+        let seeds = heart.filter { board[$0.row][$0.column] != nil || blockers[$0] != nil }
+        guard !seeds.isEmpty else { return }
+        let round = resolve(seeds: seeds, anchor: nil, original: board, isPowered: true, after: cascade)
+        result.score += round.score
+        result.cleared.formUnion(round.cleared)
+        result.collected.merge(round.collected, uniquingKeysWith: +)
+        result.blockersCleared += round.blockersCleared
+        result.locksOpened += round.locksOpened
+        result.resolutionLimitReached = result.resolutionLimitReached || round.resolutionLimitReached
+        result.boardPlayable = round.boardPlayable
+        result.events.append(contentsOf: round.events.dropLast())
+
+        let order: (GridPoint, GridPoint) -> Bool = { ($0.row, $0.column) < ($1.row, $1.column) }
+        let plain = heart.filter { board[$0.row][$0.column]?.power == GemPower.none && locks[$0] == nil }.sorted(by: order)
+        var planted: [SpecialActivation] = []
+        for (point, power) in zip(plain.shuffled(using: &generator), RareMatchRules.overdriveGifts(tier: tier)) {
+            guard let gem = board[point.row][point.column] else { continue }
+            board[point.row][point.column] = Gem(kind: gem.kind, power: power, id: gem.id)
+            planted.append(SpecialActivation(point: point, power: power))
+        }
+        guard !planted.isEmpty else { return }
+        result.events.append(TurnEvent(phase: .powersPlanted, cascadeIndex: max(1, cascade), affected: [], board: board, blockers: blockers,
+                                       specialActivations: planted, locks: locks))
     }
 
     private mutating func plantButterfly() -> GridPoint? {
@@ -815,55 +867,49 @@ public struct GameEngine: Codable {
         return cells
     }
 
+    /// What two power gems clear together. `second` is where the player's finger went, and the force is centred there;
+    /// `a` lies at `second` after the swap and `b` at `first`. Every pair keeps the reach of both its halves:
+    /// lines run the whole board, blasts are round, and a blast on a line makes the line three wide.
     private func comboArea(_ first: GridPoint, _ second: GridPoint, _ a: GemPower, _ b: GemPower) -> Set<GridPoint> {
-        var points = Set<GridPoint>()
-        let center = GridPoint(row: (first.row + second.row) / 2, column: (first.column + second.column) / 2)
-        if (a == .row && b == .column) || (a == .column && b == .row) {
-            for col in 0..<Self.size { points.insert(GridPoint(row: center.row, column: col)) }
-            for row in 0..<Self.size { points.insert(GridPoint(row: row, column: center.column)) }
-        } else if a != .heartlight && b != .heartlight && a != .butterfly && b != .butterfly && (a == .star || b == .star) {
-            for offset in -1...1 {
-                for line in 0..<Self.size {
-                    points.insert(GridPoint(row: center.row + offset, column: line))
-                    points.insert(GridPoint(row: line, column: center.column + offset))
-                }
-            }
-            points = points.filter(Self.isInside)
-        } else if a == .heartlight || b == .heartlight {
-            points.formUnion(Self.blast(around: center, radius: 3, trimmingCorners: true))
-        } else if a == .bomb || b == .bomb {
-            for row in max(0, center.row - 2)...min(Self.size - 1, center.row + 2) {
-                for col in max(0, center.column - 2)...min(Self.size - 1, center.column + 2) {
-                    points.insert(GridPoint(row: row, column: col))
-                }
-            }
-        } else if a == .column && b == .column {
-            for col in max(0, center.column - 1)...min(Self.size - 1, center.column + 1) {
-                for row in 0..<Self.size { points.insert(GridPoint(row: row, column: col)) }
-            }
+        var points: Set<GridPoint> = [first, second]
+        let pair = [a, b], center = second, line = 0..<Self.size
+        func rows(_ row: Int, wide: Int) { for near in (row - wide)...(row + wide) { points.formUnion(line.map { GridPoint(row: near, column: $0) }) } }
+        func columns(_ column: Int, wide: Int) { for near in (column - wide)...(column + wide) { points.formUnion(line.map { GridPoint(row: $0, column: near) }) } }
+        let lines = pair.contains(.row) || pair.contains(.column) || pair.contains(.star)
+        if pair.contains(.heartlight) {
+            // The largest blast. A line gem sends it across the board; two of them leave no corner standing.
+            points.formUnion(Self.blast(around: center, radius: 3, trimmingCorners: a != b))
+            if pair.contains(.row) || pair.contains(.star) { rows(center.row, wide: 1) }
+            if pair.contains(.column) || pair.contains(.star) { columns(center.column, wide: 1) }
+        } else if pair.contains(.star) || (pair.contains(.bomb) && lines) {
+            rows(center.row, wide: 1)
+            columns(center.column, wide: 1)
+        } else if pair.contains(.bomb) {
+            points.formUnion(Self.blast(around: center, radius: 2, trimmingCorners: false))
         } else if a == .row && b == .row {
-            for row in max(0, center.row - 1)...min(Self.size - 1, center.row + 1) {
-                for col in 0..<Self.size { points.insert(GridPoint(row: row, column: col)) }
-            }
+            rows(center.row, wide: 1)
+        } else if a == .column && b == .column {
+            columns(center.column, wide: 1)
+        } else if lines {
+            // One of each: a clean cross through the two gems.
+            rows(a == .row ? second.row : first.row, wide: 0)
+            columns(a == .column ? second.column : first.column, wide: 0)
         } else {
-            for row in max(0, center.row - 1)...min(Self.size - 1, center.row + 1) {
-                for col in max(0, center.column - 1)...min(Self.size - 1, center.column + 1) {
-                    points.insert(GridPoint(row: row, column: col))
-                }
-            }
+            points.formUnion(Self.blast(around: center, radius: 1, trimmingCorners: false))
         }
-        points.insert(first); points.insert(second)
-        return points
+        return points.filter(Self.isInside)
     }
 
     /// `isPowered` marks a booster, which opens chains and briars like a power jewel.
     /// `charge` is a power fired from a cell without a jewel, such as an obstacle.
     private mutating func resolve(seeds: Set<GridPoint>, anchor: GridPoint?, original: [[Gem?]],
-                                  isPowered: Bool = false, charge: SpecialActivation? = nil) -> TurnResult {
+                                  isPowered: Bool = false, charge: SpecialActivation? = nil, after earlier: Int = 0) -> TurnResult {
         var result = TurnResult(isValid: true)
         var pending = seeds
-        var chain = 0
-        while !pending.isEmpty && chain < resolutionWaveLimit {
+        // A wave that follows others in the same turn goes on counting where they stopped.
+        var chain = earlier
+        let first = earlier + 1
+        while !pending.isEmpty && chain < earlier + resolutionWaveLimit {
             chain += 1
             result.cascades = chain
             result.events.append(TurnEvent(
@@ -877,8 +923,8 @@ public struct GameEngine: Codable {
                 guard let gem = board[point.row][point.column], gem.power != .none else { return nil }
                 return SpecialActivation(point: point, power: gem.power, targets: flights[point] ?? [])
             }.sorted { ($0.point.row, $0.point.column) < ($1.point.row, $1.point.column) }
-            if chain == 1, let charge { activations.insert(charge, at: 0) }
-            let powered = !activations.isEmpty || (isPowered && chain == 1)
+            if chain == first, let charge { activations.insert(charge, at: 0) }
+            let powered = !activations.isEmpty || (isPowered && chain == first)
             if !activations.isEmpty {
                 result.events.append(TurnEvent(
                     phase: .specialActivated, cascadeIndex: chain,
@@ -1380,6 +1426,64 @@ public struct GameEngine: Codable {
         let targets = butterflyTargets(count, avoiding: [], salt: generator.next())
         guard !targets.isEmpty else { return TurnResult() }
         return resolve(seeds: Set(targets), anchor: nil, original: board, isPowered: true)
+    }
+
+    /// The Golden Key: every lock on the board falls open and every obstacle takes one hit.
+    /// The jewels that were held stay where they are, free to move.
+    public mutating func turnKey() -> TurnResult {
+        let held = locks, obstacles = Set(blockers.keys)
+        guard !held.isEmpty || !obstacles.isEmpty else { return TurnResult() }
+        locks = [:]
+        let changes = held.keys.sorted { ($0.row, $0.column) < ($1.row, $1.column) }.map { LockChange(point: $0, kind: held[$0]?.kind ?? .chain, remainingLayers: 0) }
+        var result: TurnResult
+        if obstacles.isEmpty {
+            result = TurnResult(isValid: true)
+            result.cascades = 1
+            result.boardPlayable = isPlayable
+            for phase in [TurnEventPhase.cascadeStarted, .matchCleared, .gemsSpawned, .turnCompleted] {
+                result.events.append(TurnEvent(phase: phase, cascadeIndex: 1, affected: [], board: board, blockers: blockers))
+            }
+        } else {
+            result = resolve(seeds: obstacles, anchor: nil, original: board, isPowered: true)
+        }
+        if !changes.isEmpty, let index = result.events.firstIndex(where: { $0.phase == .matchCleared }) {
+            let clear = result.events[index]
+            result.events.insert(TurnEvent(phase: .blockersDamaged, cascadeIndex: clear.cascadeIndex, affected: [], board: clear.board, blockers: clear.blockers,
+                                           lockChanges: changes, locks: [:]), at: index)
+        }
+        result.locksOpened += changes.count
+        result.score += changes.count * LockRules.scorePerOpening
+        return result
+    }
+
+    /// Five meteors. The first comes down where the player points, the others where they help
+    /// most, never on top of each other. Each clears its cell and the four beside it.
+    public mutating func meteorShower(at point: GridPoint) -> TurnResult {
+        guard Self.isInside(point), !voids.contains(point), blockers[point] != nil || board[point.row][point.column] != nil else { return TurnResult() }
+        var impacts = [point]
+        for next in butterflyTargets(Self.size * Self.size, avoiding: [point], salt: generator.next()) where impacts.count < RareMatchRules.meteors {
+            if impacts.allSatisfy({ abs($0.row - next.row) + abs($0.column - next.column) > 2 }) { impacts.append(next) }
+        }
+        let seeds = Set(impacts.flatMap { [$0] + Self.neighbors(of: $0) }).filter { blockers[$0] != nil || board[$0.row][$0.column] != nil }
+        var result = resolve(seeds: seeds, anchor: nil, original: board, isPowered: true)
+        result.impacts = impacts
+        return result
+    }
+
+    /// The Heart Potion: Heartlight Overdrive begins at once, or climbs a tier when it is already running.
+    public mutating func pourOverdrive() -> TurnResult {
+        let tier = min(3, overdriveTier + 1), middle = GridPoint(row: 3, column: 3)
+        var result = TurnResult(isValid: true)
+        result.cascades = 1
+        overdriveTier = tier
+        overdriveMovesRemaining = RareMatchRules.overdriveDuration
+        let reward = RareReward(kind: .heartlightOverdrive, tier: tier, points: [middle])
+        result.rareRewards.append(reward)
+        result.events.append(TurnEvent(phase: .rareReward, cascadeIndex: 1, affected: [middle], board: board, blockers: blockers, rareReward: reward))
+        result.boardPlayable = isPlayable
+        releaseOverdriveHeart(tier: tier, cascade: 0, into: &result)
+        result.events.append(TurnEvent(phase: .turnCompleted, cascadeIndex: 1, affected: [], board: board, blockers: blockers, locks: locks))
+        return result
     }
 
     /// Turns one jewel into a prism, ready to be swapped.

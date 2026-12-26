@@ -9,15 +9,15 @@
       "colorCount": 5,
       "difficultyScore": 0.163,
       "estimate": {
-        "goodScore": 23300,
-        "greatScore": 29000,
-        "movesLeft": 6.5,
-        "nearMissRate": 0.01,
+        "goodScore": 26900,
+        "greatScore": 36600,
+        "movesLeft": 7.8,
+        "nearMissRate": 0.003,
         "reshufflesPerRun": 0,
-        "runs": 400,
+        "runs": 300,
         "stallRate": 0,
-        "winRate": 0.968,
-        "winRateWithBoosters": 0.968
+        "winRate": 0.98,
+        "winRateWithBoosters": 0.99
       },
       "gridMask": [
         "XXXXXXXX",
@@ -64,14 +64,14 @@
       "colorCount": 5,
       "difficultyScore": 0.249,
       "estimate": {
-        "goodScore": 30200,
-        "greatScore": 41700,
-        "movesLeft": 5.2,
-        "nearMissRate": 0.03,
+        "goodScore": 39600,
+        "greatScore": 52500,
+        "movesLeft": 6.8,
+        "nearMissRate": 0.017,
         "reshufflesPerRun": 0,
-        "runs": 400,
+        "runs": 300,
         "stallRate": 0,
-        "winRate": 0.963,
+        "winRate": 0.977,
         "winRateWithBoosters": 0.993
       },
       "gridMask": [
@@ -125,15 +125,15 @@
       "colorCount": 5,
       "difficultyScore": 0.224,
       "estimate": {
-        "goodScore": 25200,
-        "greatScore": 31200,
-        "movesLeft": 7.3,
-        "nearMissRate": 0.028,
+        "goodScore": 28800,
+        "greatScore": 37100,
+        "movesLeft": 8.9,
+        "nearMissRate": 0.007,
         "reshufflesPerRun": 0,
-        "runs": 400,
-        "stallRate": 0.02,
-        "winRate": 0.96,
-        "winRateWithBoosters": 0.983
+        "runs": 300,
+        "stallRate": 0.01,
+        "winRate": 0.98,
+        "winRateWithBoosters": 0.997
       },
       "gridMask": [
         "XXXXXXXX",
@@ -210,15 +210,15 @@
       "colorCount": 6,
       "difficultyScore": 0.445,
       "estimate": {
-        "goodScore": 18300,
-        "greatScore": 20600,
-        "movesLeft": 6.2,
-        "nearMissRate": 0.14,
-        "reshufflesPerRun": 0.008,
-        "runs": 400,
-        "stallRate": 0.135,
-        "winRate": 0.773,
-        "winRateWithBoosters": 0.905
+        "goodScore": 21200,
+        "greatScore": 27300,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.12,
+        "reshufflesPerRun": 0.007,
+        "runs": 300,
+        "stallRate": 0.127,
+        "winRate": 0.763,
+        "winRateWithBoosters": 0.87
       },
       "gridMask": [
         "XXXXXXXX",
@@ -232,7 +232,7 @@
       ],
       "heldJewels": [],
       "levelId": 4,
-      "moves": 21,
+      "moves": 19,
       "name": "Moonberry Gardens",
       "objectives": [
         {
@@ -320,15 +320,15 @@
       "colorCount": 6,
       "difficultyScore": 0.495,
       "estimate": {
-        "goodScore": 21100,
-        "greatScore": 27800,
-        "movesLeft": 4.5,
-        "nearMissRate": 0.14,
-        "reshufflesPerRun": 0.005,
-        "runs": 400,
-        "stallRate": 0.033,
-        "winRate": 0.838,
-        "winRateWithBoosters": 0.945
+        "goodScore": 26300,
+        "greatScore": 35900,
+        "movesLeft": 5.2,
+        "nearMissRate": 0.143,
+        "reshufflesPerRun": 0.003,
+        "runs": 300,
+        "stallRate": 0.023,
+        "winRate": 0.823,
+        "winRateWithBoosters": 0.937
       },
       "gridMask": [
         "XXXXXXXX",
@@ -342,7 +342,7 @@
       ],
       "heldJewels": [],
       "levelId": 5,
-      "moves": 21,
+      "moves": 20,
       "name": "Whispering Falls",
       "objectives": [
         {
@@ -435,15 +435,15 @@
       "colorCount": 6,
       "difficultyScore": 0.56,
       "estimate": {
-        "goodScore": 25700,
-        "greatScore": 30500,
-        "movesLeft": 2.1,
-        "nearMissRate": 0.363,
-        "reshufflesPerRun": 0.01,
-        "runs": 400,
-        "stallRate": 0.04,
-        "winRate": 0.478,
-        "winRateWithBoosters": 0.648
+        "goodScore": 34500,
+        "greatScore": 46500,
+        "movesLeft": 2.4,
+        "nearMissRate": 0.337,
+        "reshufflesPerRun": 0.017,
+        "runs": 300,
+        "stallRate": 0.03,
+        "winRate": 0.477,
+        "winRateWithBoosters": 0.633
       },
       "gridMask": [
         "XXXXXXXX",
@@ -457,7 +457,7 @@
       ],
       "heldJewels": [],
       "levelId": 6,
-      "moves": 18,
+      "moves": 16,
       "name": "Glacier Gate",
       "objectives": [
         {
@@ -560,15 +560,15 @@
       "colorCount": 5,
       "difficultyScore": 0.249,
       "estimate": {
-        "goodScore": 32400,
-        "greatScore": 41000,
-        "movesLeft": 5,
-        "nearMissRate": 0.04,
+        "goodScore": 37900,
+        "greatScore": 52100,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
-        "runs": 400,
+        "runs": 300,
         "stallRate": 0,
-        "winRate": 0.95,
-        "winRateWithBoosters": 0.993
+        "winRate": 0.977,
+        "winRateWithBoosters": 1
       },
       "gridMask": [
         "XXXXXXXX",
@@ -620,15 +620,15 @@
       "colorCount": 5,
       "difficultyScore": 0.306,
       "estimate": {
-        "goodScore": 19400,
-        "greatScore": 24700,
-        "movesLeft": 6.4,
-        "nearMissRate": 0.018,
+        "goodScore": 23900,
+        "greatScore": 34400,
+        "movesLeft": 7.8,
+        "nearMissRate": 0.007,
         "reshufflesPerRun": 0,
-        "runs": 400,
+        "runs": 300,
         "stallRate": 0,
-        "winRate": 0.97,
-        "winRateWithBoosters": 0.998
+        "winRate": 0.983,
+        "winRateWithBoosters": 0.997
       },
       "gridMask": [
         "XXX..XXX",
@@ -681,15 +681,15 @@
       "colorCount": 6,
       "difficultyScore": 0.451,
       "estimate": {
-        "goodScore": 17900,
-        "greatScore": 22700,
-        "movesLeft": 4.3,
-        "nearMissRate": 0.12,
-        "reshufflesPerRun": 0.003,
-        "runs": 400,
-        "stallRate": 0.063,
-        "winRate": 0.78,
-        "winRateWithBoosters": 0.943
+        "goodScore": 23000,
+        "greatScore": 30300,
+        "movesLeft": 5,
+        "nearMissRate": 0.107,
+        "reshufflesPerRun": 0.007,
+        "runs": 300,
+        "stallRate": 0.05,
+        "winRate": 0.797,
+        "winRateWithBoosters": 0.947
       },
       "gridMask": [
         "...XXXXX",
@@ -703,7 +703,7 @@
       ],
       "heldJewels": [],
       "levelId": 9,
-      "moves": 20,
+      "moves": 19,
       "name": "Crystal Catacombs",
       "objectives": [
         {
@@ -742,15 +742,15 @@
       "colorCount": 6,
       "difficultyScore": 0.509,
       "estimate": {
-        "goodScore": 21900,
-        "greatScore": 28400,
-        "movesLeft": 3.7,
-        "nearMissRate": 0.2,
-        "reshufflesPerRun": 0.095,
-        "runs": 400,
-        "stallRate": 0.158,
-        "winRate": 0.55,
-        "winRateWithBoosters": 0.75
+        "goodScore": 29000,
+        "greatScore": 37900,
+        "movesLeft": 3.5,
+        "nearMissRate": 0.237,
+        "reshufflesPerRun": 0.107,
+        "runs": 300,
+        "stallRate": 0.1,
+        "winRate": 0.507,
+        "winRateWithBoosters": 0.74
       },
       "gridMask": [
         "XXX..XXX",
@@ -764,7 +764,7 @@
       ],
       "heldJewels": [],
       "levelId": 10,
-      "moves": 25,
+      "moves": 22,
       "name": "Aurora Bridge",
       "objectives": [
         {
@@ -804,14 +804,14 @@
       "colorCount": 5,
       "difficultyScore": 0.457,
       "estimate": {
-        "goodScore": 26700,
-        "greatScore": 35400,
-        "movesLeft": 5.8,
-        "nearMissRate": 0.02,
+        "goodScore": 33800,
+        "greatScore": 46000,
+        "movesLeft": 7.6,
+        "nearMissRate": 0.01,
         "reshufflesPerRun": 0,
-        "runs": 400,
-        "stallRate": 0.008,
-        "winRate": 0.973,
+        "runs": 300,
+        "stallRate": 0.003,
+        "winRate": 0.983,
         "winRateWithBoosters": 0.993
       },
       "gridMask": [
@@ -893,15 +893,15 @@
       "colorCount": 5,
       "difficultyScore": 0.253,
       "estimate": {
-        "goodScore": 24000,
-        "greatScore": 30300,
-        "movesLeft": 7.6,
-        "nearMissRate": 0.02,
+        "goodScore": 28500,
+        "greatScore": 36100,
+        "movesLeft": 9,
+        "nearMissRate": 0.003,
         "reshufflesPerRun": 0,
-        "runs": 400,
-        "stallRate": 0.02,
-        "winRate": 0.97,
-        "winRateWithBoosters": 0.983
+        "runs": 300,
+        "stallRate": 0.017,
+        "winRate": 0.987,
+        "winRateWithBoosters": 0.987
       },
       "gridMask": [
         "XXXXXXXX",
@@ -979,15 +979,15 @@
       "colorCount": 6,
       "difficultyScore": 0.522,
       "estimate": {
-        "goodScore": 16100,
-        "greatScore": 18300,
-        "movesLeft": 5.9,
-        "nearMissRate": 0.113,
-        "reshufflesPerRun": 0.058,
-        "runs": 400,
-        "stallRate": 0.18,
-        "winRate": 0.758,
-        "winRateWithBoosters": 0.915
+        "goodScore": 18100,
+        "greatScore": 21900,
+        "movesLeft": 6.7,
+        "nearMissRate": 0.06,
+        "reshufflesPerRun": 0.06,
+        "runs": 300,
+        "stallRate": 0.147,
+        "winRate": 0.78,
+        "winRateWithBoosters": 0.907
       },
       "gridMask": [
         "XXXXXXXX",
@@ -1001,7 +1001,7 @@
       ],
       "heldJewels": [],
       "levelId": 13,
-      "moves": 21,
+      "moves": 20,
       "name": "Thornwood Maze",
       "objectives": [
         {
@@ -1089,15 +1089,15 @@
       "colorCount": 6,
       "difficultyScore": 0.582,
       "estimate": {
-        "goodScore": 16400,
-        "greatScore": 19800,
-        "movesLeft": 6.1,
-        "nearMissRate": 0.09,
-        "reshufflesPerRun": 0.098,
+        "goodScore": 20000,
+        "greatScore": 26000,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.08,
+        "reshufflesPerRun": 0.085,
         "runs": 400,
-        "stallRate": 0.085,
-        "winRate": 0.823,
-        "winRateWithBoosters": 0.95
+        "stallRate": 0.083,
+        "winRate": 0.835,
+        "winRateWithBoosters": 0.925
       },
       "gridMask": [
         "XXXXXXXX",
@@ -1111,7 +1111,7 @@
       ],
       "heldJewels": [],
       "levelId": 14,
-      "moves": 24,
+      "moves": 23,
       "name": "Frost King's Hall",
       "objectives": [
         {
@@ -1192,15 +1192,15 @@
       "colorCount": 6,
       "difficultyScore": 0.654,
       "estimate": {
-        "goodScore": 19000,
-        "greatScore": 24100,
-        "movesLeft": 3.1,
-        "nearMissRate": 0.343,
-        "reshufflesPerRun": 0.108,
+        "goodScore": 22900,
+        "greatScore": 30500,
+        "movesLeft": 2.7,
+        "nearMissRate": 0.285,
+        "reshufflesPerRun": 0.103,
         "runs": 400,
-        "stallRate": 0.065,
-        "winRate": 0.507,
-        "winRateWithBoosters": 0.735
+        "stallRate": 0.058,
+        "winRate": 0.505,
+        "winRateWithBoosters": 0.655
       },
       "gridMask": [
         "XX.XX.XX",
@@ -1214,7 +1214,7 @@
       ],
       "heldJewels": [],
       "levelId": 15,
-      "moves": 20,
+      "moves": 18,
       "name": "Magmaheart Forge",
       "objectives": [
         {
@@ -1318,15 +1318,15 @@
       "colorCount": 5,
       "difficultyScore": 0.32,
       "estimate": {
-        "goodScore": 11800,
-        "greatScore": 14100,
-        "movesLeft": 6,
-        "nearMissRate": 0.033,
-        "reshufflesPerRun": 0.01,
-        "runs": 400,
+        "goodScore": 14300,
+        "greatScore": 20300,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.02,
+        "reshufflesPerRun": 0.007,
+        "runs": 300,
         "stallRate": 0.01,
-        "winRate": 0.948,
-        "winRateWithBoosters": 0.998
+        "winRate": 0.953,
+        "winRateWithBoosters": 0.997
       },
       "gridMask": [
         "XXX..XXX",
@@ -1378,15 +1378,15 @@
       "colorCount": 5,
       "difficultyScore": 0.269,
       "estimate": {
-        "goodScore": 30000,
-        "greatScore": 39800,
-        "movesLeft": 8,
-        "nearMissRate": 0.013,
+        "goodScore": 36600,
+        "greatScore": 48600,
+        "movesLeft": 9.8,
+        "nearMissRate": 0.003,
         "reshufflesPerRun": 0,
-        "runs": 400,
-        "stallRate": 0.005,
-        "winRate": 0.973,
-        "winRateWithBoosters": 0.985
+        "runs": 300,
+        "stallRate": 0,
+        "winRate": 0.993,
+        "winRateWithBoosters": 1
       },
       "gridMask": [
         "XXXXXXXX",
@@ -1476,15 +1476,15 @@
       "colorCount": 6,
       "difficultyScore": 0.492,
       "estimate": {
-        "goodScore": 14700,
-        "greatScore": 16300,
-        "movesLeft": 6.3,
-        "nearMissRate": 0.15,
-        "reshufflesPerRun": 0.118,
-        "runs": 400,
-        "stallRate": 0.095,
-        "winRate": 0.785,
-        "winRateWithBoosters": 0.905
+        "goodScore": 16500,
+        "greatScore": 20900,
+        "movesLeft": 7.6,
+        "nearMissRate": 0.147,
+        "reshufflesPerRun": 0.087,
+        "runs": 300,
+        "stallRate": 0.07,
+        "winRate": 0.79,
+        "winRateWithBoosters": 0.903
       },
       "gridMask": [
         ".XXXXXX.",
@@ -1498,7 +1498,7 @@
       ],
       "heldJewels": [],
       "levelId": 18,
-      "moves": 20,
+      "moves": 19,
       "name": "Winterglass Keep",
       "objectives": [
         {
@@ -1586,15 +1586,15 @@
       "colorCount": 6,
       "difficultyScore": 0.669,
       "estimate": {
-        "goodScore": 12800,
-        "greatScore": 17000,
-        "movesLeft": 3.8,
-        "nearMissRate": 0.14,
-        "reshufflesPerRun": 0.118,
-        "runs": 400,
-        "stallRate": 0.01,
-        "winRate": 0.82,
-        "winRateWithBoosters": 0.923
+        "goodScore": 16000,
+        "greatScore": 22600,
+        "movesLeft": 4.2,
+        "nearMissRate": 0.11,
+        "reshufflesPerRun": 0.1,
+        "runs": 300,
+        "stallRate": 0.007,
+        "winRate": 0.837,
+        "winRateWithBoosters": 0.93
       },
       "gridMask": [
         "...XX...",
@@ -1608,7 +1608,7 @@
       ],
       "heldJewels": [],
       "levelId": 19,
-      "moves": 15,
+      "moves": 14,
       "name": "Ashen Dragonpass",
       "objectives": [
         {
@@ -1689,15 +1689,15 @@
       "colorCount": 6,
       "difficultyScore": 0.639,
       "estimate": {
-        "goodScore": 23400,
-        "greatScore": 29700,
+        "goodScore": 31300,
+        "greatScore": 39100,
         "movesLeft": 3.2,
-        "nearMissRate": 0.335,
-        "reshufflesPerRun": 0.093,
-        "runs": 400,
-        "stallRate": 0.145,
-        "winRate": 0.553,
-        "winRateWithBoosters": 0.678
+        "nearMissRate": 0.283,
+        "reshufflesPerRun": 0.087,
+        "runs": 300,
+        "stallRate": 0.05,
+        "winRate": 0.557,
+        "winRateWithBoosters": 0.667
       },
       "gridMask": [
         "XX.XX.XX",
@@ -1711,7 +1711,7 @@
       ],
       "heldJewels": [],
       "levelId": 20,
-      "moves": 21,
+      "moves": 18,
       "name": "Dreamweaver Glade",
       "objectives": [
         {
@@ -1816,15 +1816,15 @@
       "colorCount": 5,
       "difficultyScore": 0.5,
       "estimate": {
-        "goodScore": 26300,
-        "greatScore": 35000,
-        "movesLeft": 5.6,
-        "nearMissRate": 0.03,
+        "goodScore": 33200,
+        "greatScore": 42700,
+        "movesLeft": 6.7,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
         "runs": 400,
-        "stallRate": 0.003,
-        "winRate": 0.968,
-        "winRateWithBoosters": 0.975
+        "stallRate": 0.008,
+        "winRate": 0.985,
+        "winRateWithBoosters": 0.985
       },
       "gridMask": [
         "..XXX...",
@@ -1838,7 +1838,7 @@
       ],
       "heldJewels": [],
       "levelId": 21,
-      "moves": 19,
+      "moves": 18,
       "name": "Prism Caverns",
       "objectives": [
         {
@@ -1905,15 +1905,15 @@
       "colorCount": 5,
       "difficultyScore": 0.311,
       "estimate": {
-        "goodScore": 21100,
-        "greatScore": 26800,
-        "movesLeft": 7.4,
-        "nearMissRate": 0.025,
+        "goodScore": 25700,
+        "greatScore": 33300,
+        "movesLeft": 8.7,
+        "nearMissRate": 0.02,
         "reshufflesPerRun": 0,
-        "runs": 400,
-        "stallRate": 0.003,
-        "winRate": 0.968,
-        "winRateWithBoosters": 0.985
+        "runs": 300,
+        "stallRate": 0,
+        "winRate": 0.973,
+        "winRateWithBoosters": 0.993
       },
       "gridMask": [
         "XXXXXXXX",
@@ -1991,15 +1991,15 @@
       "colorCount": 6,
       "difficultyScore": 0.696,
       "estimate": {
-        "goodScore": 16200,
-        "greatScore": 20000,
-        "movesLeft": 6.6,
-        "nearMissRate": 0.158,
-        "reshufflesPerRun": 0.055,
-        "runs": 400,
-        "stallRate": 0.155,
-        "winRate": 0.745,
-        "winRateWithBoosters": 0.923
+        "goodScore": 19800,
+        "greatScore": 28500,
+        "movesLeft": 6.8,
+        "nearMissRate": 0.15,
+        "reshufflesPerRun": 0.04,
+        "runs": 300,
+        "stallRate": 0.15,
+        "winRate": 0.747,
+        "winRateWithBoosters": 0.88
       },
       "gridMask": [
         "X..XX..X",
@@ -2062,7 +2062,7 @@
         }
       ],
       "levelId": 23,
-      "moves": 23,
+      "moves": 22,
       "name": "Phoenix Caldera",
       "objectives": [
         {
@@ -2101,15 +2101,15 @@
       "colorCount": 6,
       "difficultyScore": 0.55,
       "estimate": {
-        "goodScore": 12700,
-        "greatScore": 16000,
-        "movesLeft": 6.3,
-        "nearMissRate": 0.178,
-        "reshufflesPerRun": 0.08,
-        "runs": 400,
-        "stallRate": 0.143,
-        "winRate": 0.765,
-        "winRateWithBoosters": 0.955
+        "goodScore": 14300,
+        "greatScore": 20300,
+        "movesLeft": 6.4,
+        "nearMissRate": 0.157,
+        "reshufflesPerRun": 0.087,
+        "runs": 300,
+        "stallRate": 0.123,
+        "winRate": 0.763,
+        "winRateWithBoosters": 0.94
       },
       "gridMask": [
         ".XXXXXX.",
@@ -2148,7 +2148,7 @@
         }
       ],
       "levelId": 24,
-      "moves": 22,
+      "moves": 21,
       "name": "Eclipse Sanctuary",
       "objectives": [
         {
@@ -2192,15 +2192,15 @@
       "colorCount": 6,
       "difficultyScore": 0.845,
       "estimate": {
-        "goodScore": 16200,
-        "greatScore": 19800,
-        "movesLeft": 2.8,
-        "nearMissRate": 0.313,
-        "reshufflesPerRun": 0.245,
-        "runs": 400,
-        "stallRate": 0.06,
-        "winRate": 0.5,
-        "winRateWithBoosters": 0.683
+        "goodScore": 20400,
+        "greatScore": 26900,
+        "movesLeft": 2.9,
+        "nearMissRate": 0.24,
+        "reshufflesPerRun": 0.233,
+        "runs": 300,
+        "stallRate": 0.037,
+        "winRate": 0.507,
+        "winRateWithBoosters": 0.637
       },
       "gridMask": [
         "...XX...",
@@ -2239,7 +2239,7 @@
         }
       ],
       "levelId": 25,
-      "moves": 20,
+      "moves": 18,
       "name": "Royal Vault",
       "objectives": [
         {
@@ -2311,15 +2311,15 @@
       "colorCount": 4,
       "difficultyScore": 0.326,
       "estimate": {
-        "goodScore": 88800,
-        "greatScore": 118500,
-        "movesLeft": 5.5,
-        "nearMissRate": 0.038,
+        "goodScore": 95500,
+        "greatScore": 126000,
+        "movesLeft": 5.6,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
-        "runs": 400,
-        "stallRate": 0.008,
-        "winRate": 0.948,
-        "winRateWithBoosters": 0.975
+        "runs": 300,
+        "stallRate": 0,
+        "winRate": 0.973,
+        "winRateWithBoosters": 0.967
       },
       "gridMask": [
         ".XX..XX.",
@@ -2333,7 +2333,7 @@
       ],
       "heldJewels": [],
       "levelId": 26,
-      "moves": 19,
+      "moves": 16,
       "name": "Glacial Crown",
       "objectives": [
         {
@@ -2370,14 +2370,14 @@
       "colorCount": 5,
       "difficultyScore": 0.292,
       "estimate": {
-        "goodScore": 24300,
-        "greatScore": 30500,
-        "movesLeft": 6.3,
-        "nearMissRate": 0.025,
+        "goodScore": 27700,
+        "greatScore": 35200,
+        "movesLeft": 7.9,
+        "nearMissRate": 0.017,
         "reshufflesPerRun": 0,
-        "runs": 400,
-        "stallRate": 0.008,
-        "winRate": 0.96,
+        "runs": 300,
+        "stallRate": 0.01,
+        "winRate": 0.967,
         "winRateWithBoosters": 0.983
       },
       "gridMask": [
@@ -2456,15 +2456,15 @@
       "colorCount": 6,
       "difficultyScore": 0.712,
       "estimate": {
-        "goodScore": 14400,
-        "greatScore": 18700,
-        "movesLeft": 5.7,
-        "nearMissRate": 0.14,
-        "reshufflesPerRun": 0.153,
-        "runs": 400,
-        "stallRate": 0.1,
-        "winRate": 0.773,
-        "winRateWithBoosters": 0.915
+        "goodScore": 17100,
+        "greatScore": 24200,
+        "movesLeft": 6,
+        "nearMissRate": 0.147,
+        "reshufflesPerRun": 0.163,
+        "runs": 300,
+        "stallRate": 0.113,
+        "winRate": 0.753,
+        "winRateWithBoosters": 0.917
       },
       "gridMask": [
         "XXXXXX..",
@@ -2478,7 +2478,7 @@
       ],
       "heldJewels": [],
       "levelId": 28,
-      "moves": 22,
+      "moves": 21,
       "name": "Celestial Conservatory",
       "objectives": [
         {
@@ -2566,15 +2566,15 @@
       "colorCount": 6,
       "difficultyScore": 0.822,
       "estimate": {
-        "goodScore": 14200,
-        "greatScore": 17600,
+        "goodScore": 17600,
+        "greatScore": 22700,
         "movesLeft": 5.1,
-        "nearMissRate": 0.14,
-        "reshufflesPerRun": 0.163,
-        "runs": 400,
-        "stallRate": 0.028,
-        "winRate": 0.793,
-        "winRateWithBoosters": 0.938
+        "nearMissRate": 0.12,
+        "reshufflesPerRun": 0.16,
+        "runs": 300,
+        "stallRate": 0.013,
+        "winRate": 0.82,
+        "winRateWithBoosters": 0.917
       },
       "gridMask": [
         "..XXXX..",
@@ -2588,7 +2588,7 @@
       ],
       "heldJewels": [],
       "levelId": 29,
-      "moves": 21,
+      "moves": 20,
       "name": "Heart of the Kingdom",
       "objectives": [
         {
@@ -2681,15 +2681,15 @@
       "colorCount": 6,
       "difficultyScore": 0.703,
       "estimate": {
-        "goodScore": 21800,
-        "greatScore": 27800,
-        "movesLeft": 3.7,
-        "nearMissRate": 0.34,
-        "reshufflesPerRun": 0.25,
-        "runs": 400,
-        "stallRate": 0.215,
-        "winRate": 0.553,
-        "winRateWithBoosters": 0.748
+        "goodScore": 27700,
+        "greatScore": 36200,
+        "movesLeft": 3.6,
+        "nearMissRate": 0.323,
+        "reshufflesPerRun": 0.22,
+        "runs": 300,
+        "stallRate": 0.127,
+        "winRate": 0.53,
+        "winRateWithBoosters": 0.663
       },
       "gridMask": [
         "XX.XX.XX",
@@ -2703,7 +2703,7 @@
       ],
       "heldJewels": [],
       "levelId": 30,
-      "moves": 26,
+      "moves": 23,
       "name": "The Enchanted Crown",
       "objectives": [
         {
@@ -2808,14 +2808,14 @@
       "colorCount": 5,
       "difficultyScore": 0.42,
       "estimate": {
-        "goodScore": 11000,
-        "greatScore": 15400,
-        "movesLeft": 9.9,
-        "nearMissRate": 0.06,
+        "goodScore": 13200,
+        "greatScore": 21200,
+        "movesLeft": 10,
+        "nearMissRate": 0.067,
         "reshufflesPerRun": 0.007,
         "runs": 300,
-        "stallRate": 0.113,
-        "winRate": 0.933,
+        "stallRate": 0.123,
+        "winRate": 0.927,
         "winRateWithBoosters": 0.997
       },
       "gridMask": [
@@ -2897,15 +2897,15 @@
       "colorCount": 5,
       "difficultyScore": 0.307,
       "estimate": {
-        "goodScore": 22900,
-        "greatScore": 32000,
-        "movesLeft": 7.6,
-        "nearMissRate": 0.003,
+        "goodScore": 29200,
+        "greatScore": 41600,
+        "movesLeft": 8.6,
+        "nearMissRate": 0.007,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0.05,
-        "winRate": 0.96,
-        "winRateWithBoosters": 0.987
+        "stallRate": 0.037,
+        "winRate": 0.98,
+        "winRateWithBoosters": 0.993
       },
       "gridMask": [
         "XXXXXXXX",
@@ -2983,15 +2983,15 @@
       "colorCount": 6,
       "difficultyScore": 0.792,
       "estimate": {
-        "goodScore": 16400,
-        "greatScore": 20600,
-        "movesLeft": 6,
-        "nearMissRate": 0.15,
+        "goodScore": 19100,
+        "greatScore": 25400,
+        "movesLeft": 6.7,
+        "nearMissRate": 0.117,
         "reshufflesPerRun": 0.06,
         "runs": 300,
-        "stallRate": 0.143,
-        "winRate": 0.74,
-        "winRateWithBoosters": 0.85
+        "stallRate": 0.123,
+        "winRate": 0.757,
+        "winRateWithBoosters": 0.847
       },
       "gridMask": [
         "..XXXX..",
@@ -3005,7 +3005,7 @@
       ],
       "heldJewels": [],
       "levelId": 33,
-      "moves": 22,
+      "moves": 21,
       "name": "Dewdrop Hollow",
       "objectives": [
         {
@@ -3093,15 +3093,15 @@
       "colorCount": 6,
       "difficultyScore": 0.6,
       "estimate": {
-        "goodScore": 14300,
-        "greatScore": 17900,
-        "movesLeft": 5,
-        "nearMissRate": 0.157,
-        "reshufflesPerRun": 0.06,
+        "goodScore": 17700,
+        "greatScore": 23100,
+        "movesLeft": 5.3,
+        "nearMissRate": 0.133,
+        "reshufflesPerRun": 0.05,
         "runs": 300,
-        "stallRate": 0.04,
+        "stallRate": 0.047,
         "winRate": 0.78,
-        "winRateWithBoosters": 0.917
+        "winRateWithBoosters": 0.94
       },
       "gridMask": [
         "XX.XX.XX",
@@ -3115,7 +3115,7 @@
       ],
       "heldJewels": [],
       "levelId": 34,
-      "moves": 21,
+      "moves": 20,
       "name": "Firefly Ferry",
       "objectives": [
         {
@@ -3184,15 +3184,15 @@
       "colorCount": 6,
       "difficultyScore": 0.845,
       "estimate": {
-        "goodScore": 17400,
-        "greatScore": 22500,
+        "goodScore": 20900,
+        "greatScore": 26300,
         "movesLeft": 2.7,
-        "nearMissRate": 0.337,
+        "nearMissRate": 0.237,
         "reshufflesPerRun": 0.08,
         "runs": 300,
-        "stallRate": 0.027,
-        "winRate": 0.5,
-        "winRateWithBoosters": 0.71
+        "stallRate": 0.013,
+        "winRate": 0.477,
+        "winRateWithBoosters": 0.63
       },
       "gridMask": [
         "..XXXX..",
@@ -3206,7 +3206,7 @@
       ],
       "heldJewels": [],
       "levelId": 35,
-      "moves": 18,
+      "moves": 16,
       "name": "The Mossy Stair",
       "objectives": [
         {
@@ -3298,14 +3298,14 @@
       "colorCount": 5,
       "difficultyScore": 0.349,
       "estimate": {
-        "goodScore": 20900,
-        "greatScore": 26100,
-        "movesLeft": 5.4,
-        "nearMissRate": 0.027,
+        "goodScore": 26000,
+        "greatScore": 35100,
+        "movesLeft": 6.8,
+        "nearMissRate": 0.017,
         "reshufflesPerRun": 0.003,
         "runs": 300,
-        "stallRate": 0.007,
-        "winRate": 0.963,
+        "stallRate": 0.003,
+        "winRate": 0.98,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -3358,13 +3358,13 @@
       "colorCount": 5,
       "difficultyScore": 0.256,
       "estimate": {
-        "goodScore": 24600,
-        "greatScore": 30500,
-        "movesLeft": 7.4,
-        "nearMissRate": 0.017,
+        "goodScore": 28500,
+        "greatScore": 38600,
+        "movesLeft": 9,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0.027,
+        "stallRate": 0.02,
         "winRate": 0.97,
         "winRateWithBoosters": 0.987
       },
@@ -3444,15 +3444,15 @@
       "colorCount": 6,
       "difficultyScore": 0.59,
       "estimate": {
-        "goodScore": 14700,
-        "greatScore": 16800,
-        "movesLeft": 6.5,
-        "nearMissRate": 0.143,
-        "reshufflesPerRun": 0.22,
+        "goodScore": 16800,
+        "greatScore": 20400,
+        "movesLeft": 6.8,
+        "nearMissRate": 0.1,
+        "reshufflesPerRun": 0.213,
         "runs": 300,
-        "stallRate": 0.237,
-        "winRate": 0.757,
-        "winRateWithBoosters": 0.883
+        "stallRate": 0.243,
+        "winRate": 0.78,
+        "winRateWithBoosters": 0.907
       },
       "gridMask": [
         "XXX..XXX",
@@ -3466,7 +3466,7 @@
       ],
       "heldJewels": [],
       "levelId": 38,
-      "moves": 23,
+      "moves": 22,
       "name": "Willow Lantern",
       "objectives": [
         {
@@ -3554,15 +3554,15 @@
       "colorCount": 6,
       "difficultyScore": 0.682,
       "estimate": {
-        "goodScore": 16100,
-        "greatScore": 20500,
-        "movesLeft": 5.2,
-        "nearMissRate": 0.117,
-        "reshufflesPerRun": 0.15,
+        "goodScore": 19400,
+        "greatScore": 26000,
+        "movesLeft": 5.5,
+        "nearMissRate": 0.097,
+        "reshufflesPerRun": 0.153,
         "runs": 300,
-        "stallRate": 0.05,
+        "stallRate": 0.043,
         "winRate": 0.84,
-        "winRateWithBoosters": 0.917
+        "winRateWithBoosters": 0.937
       },
       "gridMask": [
         "..XXXX..",
@@ -3576,7 +3576,7 @@
       ],
       "heldJewels": [],
       "levelId": 39,
-      "moves": 21,
+      "moves": 20,
       "name": "Bramble Court",
       "objectives": [
         {
@@ -3669,15 +3669,15 @@
       "colorCount": 6,
       "difficultyScore": 0.855,
       "estimate": {
-        "goodScore": 23400,
-        "greatScore": 29500,
-        "movesLeft": 4.4,
-        "nearMissRate": 0.33,
-        "reshufflesPerRun": 0.19,
+        "goodScore": 29600,
+        "greatScore": 39200,
+        "movesLeft": 4.9,
+        "nearMissRate": 0.287,
+        "reshufflesPerRun": 0.183,
         "runs": 300,
-        "stallRate": 0.193,
-        "winRate": 0.53,
-        "winRateWithBoosters": 0.687
+        "stallRate": 0.15,
+        "winRate": 0.553,
+        "winRateWithBoosters": 0.71
       },
       "gridMask": [
         "XX.XX.XX",
@@ -3691,7 +3691,7 @@
       ],
       "heldJewels": [],
       "levelId": 40,
-      "moves": 27,
+      "moves": 25,
       "name": "Heartroot Hall",
       "objectives": [
         {
@@ -3808,15 +3808,15 @@
       "colorCount": 5,
       "difficultyScore": 0.569,
       "estimate": {
-        "goodScore": 18300,
-        "greatScore": 23000,
-        "movesLeft": 6.2,
-        "nearMissRate": 0.05,
+        "goodScore": 22500,
+        "greatScore": 30000,
+        "movesLeft": 7.2,
+        "nearMissRate": 0.04,
         "reshufflesPerRun": 0.007,
         "runs": 300,
-        "stallRate": 0.023,
-        "winRate": 0.937,
-        "winRateWithBoosters": 0.973
+        "stallRate": 0.02,
+        "winRate": 0.953,
+        "winRateWithBoosters": 0.977
       },
       "gridMask": [
         "XXX..XXX",
@@ -3897,15 +3897,15 @@
       "colorCount": 5,
       "difficultyScore": 0.26,
       "estimate": {
-        "goodScore": 27600,
-        "greatScore": 33500,
-        "movesLeft": 7,
-        "nearMissRate": 0.017,
+        "goodScore": 31100,
+        "greatScore": 38100,
+        "movesLeft": 8.9,
+        "nearMissRate": 0.02,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0.007,
-        "winRate": 0.97,
-        "winRateWithBoosters": 0.993
+        "stallRate": 0.003,
+        "winRate": 0.973,
+        "winRateWithBoosters": 0.983
       },
       "gridMask": [
         "XXXXXXXX",
@@ -3995,15 +3995,15 @@
       "colorCount": 6,
       "difficultyScore": 0.529,
       "estimate": {
-        "goodScore": 13700,
-        "greatScore": 15500,
-        "movesLeft": 4.4,
-        "nearMissRate": 0.107,
-        "reshufflesPerRun": 0.033,
+        "goodScore": 15500,
+        "greatScore": 19200,
+        "movesLeft": 4.9,
+        "nearMissRate": 0.077,
+        "reshufflesPerRun": 0.03,
         "runs": 300,
         "stallRate": 0.057,
-        "winRate": 0.747,
-        "winRateWithBoosters": 0.82
+        "winRate": 0.79,
+        "winRateWithBoosters": 0.847
       },
       "gridMask": [
         "XXXXXX..",
@@ -4105,15 +4105,15 @@
       "colorCount": 6,
       "difficultyScore": 0.567,
       "estimate": {
-        "goodScore": 18100,
-        "greatScore": 22300,
-        "movesLeft": 4.4,
-        "nearMissRate": 0.133,
+        "goodScore": 22100,
+        "greatScore": 28400,
+        "movesLeft": 4.1,
+        "nearMissRate": 0.138,
         "reshufflesPerRun": 0.033,
-        "runs": 300,
-        "stallRate": 0.05,
-        "winRate": 0.84,
-        "winRateWithBoosters": 0.927
+        "runs": 400,
+        "stallRate": 0.03,
+        "winRate": 0.81,
+        "winRateWithBoosters": 0.893
       },
       "gridMask": [
         "XXXXXXXX",
@@ -4127,7 +4127,7 @@
       ],
       "heldJewels": [],
       "levelId": 44,
-      "moves": 19,
+      "moves": 17,
       "name": "Aurora Loom",
       "objectives": [
         {
@@ -4232,15 +4232,15 @@
       "colorCount": 6,
       "difficultyScore": 0.798,
       "estimate": {
-        "goodScore": 17700,
-        "greatScore": 23700,
-        "movesLeft": 2.6,
-        "nearMissRate": 0.327,
+        "goodScore": 22800,
+        "greatScore": 28300,
+        "movesLeft": 2.5,
+        "nearMissRate": 0.23,
         "reshufflesPerRun": 0.05,
         "runs": 300,
-        "stallRate": 0.03,
-        "winRate": 0.487,
-        "winRateWithBoosters": 0.677
+        "stallRate": 0.02,
+        "winRate": 0.503,
+        "winRateWithBoosters": 0.627
       },
       "gridMask": [
         "..XXX...",
@@ -4279,7 +4279,7 @@
         }
       ],
       "levelId": 45,
-      "moves": 17,
+      "moves": 15,
       "name": "The Mirror Stair",
       "objectives": [
         {
@@ -4363,14 +4363,14 @@
       "colorCount": 5,
       "difficultyScore": 0.281,
       "estimate": {
-        "goodScore": 16300,
-        "greatScore": 21200,
-        "movesLeft": 5.5,
-        "nearMissRate": 0.03,
+        "goodScore": 19100,
+        "greatScore": 27300,
+        "movesLeft": 6.4,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
         "runs": 300,
         "stallRate": 0,
-        "winRate": 0.96,
+        "winRate": 0.977,
         "winRateWithBoosters": 0.997
       },
       "gridMask": [
@@ -4423,15 +4423,15 @@
       "colorCount": 5,
       "difficultyScore": 0.267,
       "estimate": {
-        "goodScore": 24800,
-        "greatScore": 31700,
-        "movesLeft": 6.6,
-        "nearMissRate": 0.03,
+        "goodScore": 30500,
+        "greatScore": 37400,
+        "movesLeft": 8.3,
+        "nearMissRate": 0.007,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0.01,
-        "winRate": 0.963,
-        "winRateWithBoosters": 0.98
+        "stallRate": 0.003,
+        "winRate": 0.99,
+        "winRateWithBoosters": 0.993
       },
       "gridMask": [
         "XXXXXXXX",
@@ -4509,15 +4509,15 @@
       "colorCount": 6,
       "difficultyScore": 0.504,
       "estimate": {
-        "goodScore": 13300,
-        "greatScore": 15600,
-        "movesLeft": 5.8,
-        "nearMissRate": 0.143,
-        "reshufflesPerRun": 0.123,
+        "goodScore": 14800,
+        "greatScore": 19000,
+        "movesLeft": 6.4,
+        "nearMissRate": 0.133,
+        "reshufflesPerRun": 0.117,
         "runs": 300,
-        "stallRate": 0.193,
-        "winRate": 0.77,
-        "winRateWithBoosters": 0.92
+        "stallRate": 0.167,
+        "winRate": 0.767,
+        "winRateWithBoosters": 0.857
       },
       "gridMask": [
         ".XXXXXX.",
@@ -4568,7 +4568,7 @@
         }
       ],
       "levelId": 48,
-      "moves": 23,
+      "moves": 22,
       "name": "Frozen Carillon",
       "objectives": [
         {
@@ -4607,15 +4607,15 @@
       "colorCount": 6,
       "difficultyScore": 0.667,
       "estimate": {
-        "goodScore": 18900,
-        "greatScore": 23500,
-        "movesLeft": 4.8,
-        "nearMissRate": 0.133,
-        "reshufflesPerRun": 0.047,
+        "goodScore": 21900,
+        "greatScore": 27600,
+        "movesLeft": 6.2,
+        "nearMissRate": 0.11,
+        "reshufflesPerRun": 0.043,
         "runs": 300,
-        "stallRate": 0.043,
-        "winRate": 0.813,
-        "winRateWithBoosters": 0.91
+        "stallRate": 0.047,
+        "winRate": 0.84,
+        "winRateWithBoosters": 0.933
       },
       "gridMask": [
         "...XXXXX",
@@ -4722,15 +4722,15 @@
       "colorCount": 6,
       "difficultyScore": 0.774,
       "estimate": {
-        "goodScore": 25400,
-        "greatScore": 31600,
-        "movesLeft": 3.4,
-        "nearMissRate": 0.343,
-        "reshufflesPerRun": 0.063,
+        "goodScore": 33000,
+        "greatScore": 42900,
+        "movesLeft": 3.6,
+        "nearMissRate": 0.313,
+        "reshufflesPerRun": 0.06,
         "runs": 300,
-        "stallRate": 0.123,
-        "winRate": 0.573,
-        "winRateWithBoosters": 0.773
+        "stallRate": 0.073,
+        "winRate": 0.543,
+        "winRateWithBoosters": 0.693
       },
       "gridMask": [
         "X..XX..X",
@@ -4793,7 +4793,7 @@
         }
       ],
       "levelId": 50,
-      "moves": 22,
+      "moves": 19,
       "name": "Palace of Echoes",
       "objectives": [
         {
@@ -4866,15 +4866,15 @@
       "colorCount": 5,
       "difficultyScore": 0.452,
       "estimate": {
-        "goodScore": 22200,
-        "greatScore": 29700,
-        "movesLeft": 6,
+        "goodScore": 28100,
+        "greatScore": 37100,
+        "movesLeft": 7.6,
         "nearMissRate": 0.03,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0,
+        "stallRate": 0.007,
         "winRate": 0.967,
-        "winRateWithBoosters": 0.98
+        "winRateWithBoosters": 0.99
       },
       "gridMask": [
         ".XX..XX.",
@@ -4955,15 +4955,15 @@
       "colorCount": 5,
       "difficultyScore": 0.222,
       "estimate": {
-        "goodScore": 24300,
-        "greatScore": 30300,
-        "movesLeft": 6.5,
-        "nearMissRate": 0.027,
+        "goodScore": 28500,
+        "greatScore": 36500,
+        "movesLeft": 8.3,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
         "runs": 300,
         "stallRate": 0.01,
-        "winRate": 0.97,
-        "winRateWithBoosters": 0.983
+        "winRate": 0.983,
+        "winRateWithBoosters": 0.993
       },
       "gridMask": [
         "XXXXXXXX",
@@ -5041,15 +5041,15 @@
       "colorCount": 6,
       "difficultyScore": 0.543,
       "estimate": {
-        "goodScore": 15600,
-        "greatScore": 17300,
-        "movesLeft": 5.6,
-        "nearMissRate": 0.117,
+        "goodScore": 17000,
+        "greatScore": 20700,
+        "movesLeft": 7.2,
+        "nearMissRate": 0.093,
         "reshufflesPerRun": 0.037,
         "runs": 300,
-        "stallRate": 0.22,
-        "winRate": 0.803,
-        "winRateWithBoosters": 0.87
+        "stallRate": 0.19,
+        "winRate": 0.83,
+        "winRateWithBoosters": 0.913
       },
       "gridMask": [
         "XX.XX.XX",
@@ -5163,15 +5163,15 @@
       "colorCount": 6,
       "difficultyScore": 0.631,
       "estimate": {
-        "goodScore": 16600,
-        "greatScore": 21200,
-        "movesLeft": 4.5,
-        "nearMissRate": 0.143,
-        "reshufflesPerRun": 0.057,
-        "runs": 300,
-        "stallRate": 0.053,
-        "winRate": 0.817,
-        "winRateWithBoosters": 0.897
+        "goodScore": 20300,
+        "greatScore": 25800,
+        "movesLeft": 5.1,
+        "nearMissRate": 0.115,
+        "reshufflesPerRun": 0.05,
+        "runs": 400,
+        "stallRate": 0.04,
+        "winRate": 0.84,
+        "winRateWithBoosters": 0.903
       },
       "gridMask": [
         "..XXXX..",
@@ -5234,7 +5234,7 @@
         }
       ],
       "levelId": 54,
-      "moves": 20,
+      "moves": 19,
       "name": "Featherlight Isles",
       "objectives": [
         {
@@ -5278,15 +5278,15 @@
       "colorCount": 6,
       "difficultyScore": 0.668,
       "estimate": {
-        "goodScore": 19500,
-        "greatScore": 23200,
-        "movesLeft": 3,
-        "nearMissRate": 0.293,
-        "reshufflesPerRun": 0.123,
+        "goodScore": 23900,
+        "greatScore": 30300,
+        "movesLeft": 3.3,
+        "nearMissRate": 0.28,
+        "reshufflesPerRun": 0.113,
         "runs": 300,
-        "stallRate": 0.123,
-        "winRate": 0.513,
-        "winRateWithBoosters": 0.66
+        "stallRate": 0.103,
+        "winRate": 0.47,
+        "winRateWithBoosters": 0.693
       },
       "gridMask": [
         "XXXXXXXX",
@@ -5337,7 +5337,7 @@
         }
       ],
       "levelId": 55,
-      "moves": 21,
+      "moves": 19,
       "name": "The Gilded Orrery",
       "objectives": [
         {
@@ -5409,14 +5409,14 @@
       "colorCount": 5,
       "difficultyScore": 0.318,
       "estimate": {
-        "goodScore": 23100,
-        "greatScore": 31800,
-        "movesLeft": 5.4,
-        "nearMissRate": 0.037,
+        "goodScore": 28600,
+        "greatScore": 37700,
+        "movesLeft": 6.7,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
         "runs": 300,
         "stallRate": 0,
-        "winRate": 0.953,
+        "winRate": 0.98,
         "winRateWithBoosters": 0.993
       },
       "gridMask": [
@@ -5469,15 +5469,15 @@
       "colorCount": 5,
       "difficultyScore": 0.279,
       "estimate": {
-        "goodScore": 24700,
-        "greatScore": 30900,
-        "movesLeft": 6.5,
-        "nearMissRate": 0.02,
+        "goodScore": 28300,
+        "greatScore": 36900,
+        "movesLeft": 8.1,
+        "nearMissRate": 0.003,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0.003,
-        "winRate": 0.96,
-        "winRateWithBoosters": 0.983
+        "stallRate": 0.007,
+        "winRate": 0.973,
+        "winRateWithBoosters": 0.997
       },
       "gridMask": [
         "XXXXXXXX",
@@ -5555,15 +5555,15 @@
       "colorCount": 6,
       "difficultyScore": 0.694,
       "estimate": {
-        "goodScore": 16200,
-        "greatScore": 19200,
-        "movesLeft": 6.7,
-        "nearMissRate": 0.147,
-        "reshufflesPerRun": 0.12,
+        "goodScore": 18200,
+        "greatScore": 23700,
+        "movesLeft": 7.3,
+        "nearMissRate": 0.12,
+        "reshufflesPerRun": 0.123,
         "runs": 300,
-        "stallRate": 0.283,
-        "winRate": 0.77,
-        "winRateWithBoosters": 0.893
+        "stallRate": 0.263,
+        "winRate": 0.783,
+        "winRateWithBoosters": 0.897
       },
       "gridMask": [
         "XX.XX.XX",
@@ -5638,7 +5638,7 @@
         }
       ],
       "levelId": 58,
-      "moves": 24,
+      "moves": 23,
       "name": "Skylark Steps",
       "objectives": [
         {
@@ -5677,15 +5677,15 @@
       "colorCount": 6,
       "difficultyScore": 0.828,
       "estimate": {
-        "goodScore": 15100,
-        "greatScore": 18500,
-        "movesLeft": 5.7,
-        "nearMissRate": 0.137,
-        "reshufflesPerRun": 0.173,
+        "goodScore": 17700,
+        "greatScore": 23600,
+        "movesLeft": 5.8,
+        "nearMissRate": 0.15,
+        "reshufflesPerRun": 0.17,
         "runs": 300,
-        "stallRate": 0.107,
-        "winRate": 0.81,
-        "winRateWithBoosters": 0.933
+        "stallRate": 0.097,
+        "winRate": 0.8,
+        "winRateWithBoosters": 0.923
       },
       "gridMask": [
         "...XX...",
@@ -5748,7 +5748,7 @@
         }
       ],
       "levelId": 59,
-      "moves": 23,
+      "moves": 22,
       "name": "Dawn Conservatory",
       "objectives": [
         {
@@ -5792,15 +5792,15 @@
       "colorCount": 6,
       "difficultyScore": 0.714,
       "estimate": {
-        "goodScore": 22500,
-        "greatScore": 27600,
-        "movesLeft": 4.1,
+        "goodScore": 26900,
+        "greatScore": 35300,
+        "movesLeft": 4.5,
         "nearMissRate": 0.29,
-        "reshufflesPerRun": 0.193,
+        "reshufflesPerRun": 0.203,
         "runs": 300,
-        "stallRate": 0.243,
-        "winRate": 0.56,
-        "winRateWithBoosters": 0.723
+        "stallRate": 0.213,
+        "winRate": 0.553,
+        "winRateWithBoosters": 0.753
       },
       "gridMask": [
         "XXX..XXX",
@@ -5839,7 +5839,7 @@
         }
       ],
       "levelId": 60,
-      "moves": 27,
+      "moves": 25,
       "name": "Crown of Moonlight",
       "objectives": [
         {
@@ -5912,15 +5912,15 @@
       "colorCount": 5,
       "difficultyScore": 0.551,
       "estimate": {
-        "goodScore": 17900,
-        "greatScore": 22700,
-        "movesLeft": 5.5,
-        "nearMissRate": 0.053,
+        "goodScore": 21500,
+        "greatScore": 28400,
+        "movesLeft": 6.9,
+        "nearMissRate": 0.023,
         "reshufflesPerRun": 0.003,
         "runs": 300,
-        "stallRate": 0.007,
-        "winRate": 0.947,
-        "winRateWithBoosters": 0.98
+        "stallRate": 0,
+        "winRate": 0.977,
+        "winRateWithBoosters": 0.983
       },
       "gridMask": [
         "...XX...",
@@ -6001,15 +6001,15 @@
       "colorCount": 5,
       "difficultyScore": 0.246,
       "estimate": {
-        "goodScore": 35600,
-        "greatScore": 43100,
-        "movesLeft": 7.7,
-        "nearMissRate": 0.017,
+        "goodScore": 41400,
+        "greatScore": 55400,
+        "movesLeft": 10.3,
+        "nearMissRate": 0.003,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0.013,
-        "winRate": 0.967,
-        "winRateWithBoosters": 0.973
+        "stallRate": 0.007,
+        "winRate": 0.993,
+        "winRateWithBoosters": 0.997
       },
       "gridMask": [
         "XXXXXXXX",
@@ -6111,15 +6111,15 @@
       "colorCount": 6,
       "difficultyScore": 0.519,
       "estimate": {
-        "goodScore": 28500,
-        "greatScore": 33900,
-        "movesLeft": 7.2,
-        "nearMissRate": 0.147,
-        "reshufflesPerRun": 0.017,
-        "runs": 300,
-        "stallRate": 0.137,
-        "winRate": 0.77,
-        "winRateWithBoosters": 0.873
+        "goodScore": 42900,
+        "greatScore": 47500,
+        "movesLeft": 6.4,
+        "nearMissRate": 0.108,
+        "reshufflesPerRun": 0.015,
+        "runs": 400,
+        "stallRate": 0.148,
+        "winRate": 0.81,
+        "winRateWithBoosters": 0.855
       },
       "gridMask": [
         "XXXXXXXX",
@@ -6133,11 +6133,11 @@
       ],
       "heldJewels": [],
       "levelId": 63,
-      "moves": 18,
+      "moves": 15,
       "name": "Golden Thicket",
       "objectives": [
         {
-          "target": 25000,
+          "target": 37500,
           "type": "score"
         },
         {
@@ -6257,15 +6257,15 @@
       "colorCount": 6,
       "difficultyScore": 0.528,
       "estimate": {
-        "goodScore": 23300,
-        "greatScore": 32000,
+        "goodScore": 34900,
+        "greatScore": 44600,
         "movesLeft": 3.7,
-        "nearMissRate": 0.177,
-        "reshufflesPerRun": 0.017,
+        "nearMissRate": 0.183,
+        "reshufflesPerRun": 0.023,
         "runs": 300,
-        "stallRate": 0.02,
-        "winRate": 0.783,
-        "winRateWithBoosters": 0.91
+        "stallRate": 0.013,
+        "winRate": 0.76,
+        "winRateWithBoosters": 0.863
       },
       "gridMask": [
         "..XXX...",
@@ -6279,16 +6279,16 @@
       ],
       "heldJewels": [],
       "levelId": 64,
-      "moves": 16,
+      "moves": 13,
       "name": "Honeybee Hamlet",
       "objectives": [
         {
-          "target": 6500,
+          "target": 7500,
           "type": "score"
         },
         {
           "gem": "pearl",
-          "target": 28,
+          "target": 31,
           "type": "collect"
         },
         {
@@ -6372,15 +6372,15 @@
       "colorCount": 6,
       "difficultyScore": 0.665,
       "estimate": {
-        "goodScore": 24100,
-        "greatScore": 31800,
-        "movesLeft": 2.9,
-        "nearMissRate": 0.41,
-        "reshufflesPerRun": 0.08,
+        "goodScore": 38600,
+        "greatScore": 48200,
+        "movesLeft": 3.2,
+        "nearMissRate": 0.31,
+        "reshufflesPerRun": 0.057,
         "runs": 300,
-        "stallRate": 0.087,
-        "winRate": 0.467,
-        "winRateWithBoosters": 0.65
+        "stallRate": 0.16,
+        "winRate": 0.417,
+        "winRateWithBoosters": 0.503
       },
       "gridMask": [
         "XX.XX.XX",
@@ -6431,16 +6431,16 @@
         }
       ],
       "levelId": 65,
-      "moves": 20,
+      "moves": 17,
       "name": "The Singing Roots",
       "objectives": [
         {
-          "target": 9000,
+          "target": 10000,
           "type": "score"
         },
         {
           "gem": "sapphire",
-          "target": 32,
+          "target": 36,
           "type": "collect"
         },
         {
@@ -6515,14 +6515,14 @@
       "colorCount": 5,
       "difficultyScore": 0.328,
       "estimate": {
-        "goodScore": 22700,
-        "greatScore": 30300,
-        "movesLeft": 5.8,
-        "nearMissRate": 0.02,
+        "goodScore": 27800,
+        "greatScore": 39700,
+        "movesLeft": 7.5,
+        "nearMissRate": 0.01,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0.003,
-        "winRate": 0.973,
+        "stallRate": 0,
+        "winRate": 0.987,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -6575,14 +6575,14 @@
       "colorCount": 6,
       "difficultyScore": 0.371,
       "estimate": {
-        "goodScore": 10000,
-        "greatScore": 12400,
-        "movesLeft": 7.1,
-        "nearMissRate": 0.03,
-        "reshufflesPerRun": 0.03,
+        "goodScore": 11200,
+        "greatScore": 15500,
+        "movesLeft": 7.5,
+        "nearMissRate": 0.027,
+        "reshufflesPerRun": 0.027,
         "runs": 300,
-        "stallRate": 0.037,
-        "winRate": 0.947,
+        "stallRate": 0.033,
+        "winRate": 0.95,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -6637,15 +6637,15 @@
       "colorCount": 6,
       "difficultyScore": 0.57,
       "estimate": {
-        "goodScore": 21100,
-        "greatScore": 28600,
-        "movesLeft": 4,
-        "nearMissRate": 0.137,
-        "reshufflesPerRun": 0.037,
-        "runs": 300,
-        "stallRate": 0.037,
-        "winRate": 0.837,
-        "winRateWithBoosters": 0.95
+        "goodScore": 28800,
+        "greatScore": 38000,
+        "movesLeft": 4.4,
+        "nearMissRate": 0.125,
+        "reshufflesPerRun": 0.03,
+        "runs": 400,
+        "stallRate": 0.015,
+        "winRate": 0.833,
+        "winRateWithBoosters": 0.878
       },
       "gridMask": [
         "...XXXXX",
@@ -6659,7 +6659,7 @@
       ],
       "heldJewels": [],
       "levelId": 68,
-      "moves": 17,
+      "moves": 14,
       "name": "Sunpatch Mill",
       "objectives": [
         {
@@ -6752,15 +6752,15 @@
       "colorCount": 6,
       "difficultyScore": 0.502,
       "estimate": {
-        "goodScore": 15000,
-        "greatScore": 19200,
-        "movesLeft": 5.3,
-        "nearMissRate": 0.177,
-        "reshufflesPerRun": 0.137,
+        "goodScore": 19500,
+        "greatScore": 25400,
+        "movesLeft": 6.7,
+        "nearMissRate": 0.143,
+        "reshufflesPerRun": 0.11,
         "runs": 300,
-        "stallRate": 0.14,
-        "winRate": 0.777,
-        "winRateWithBoosters": 0.877
+        "stallRate": 0.093,
+        "winRate": 0.8,
+        "winRateWithBoosters": 0.863
       },
       "gridMask": [
         ".XXXXXX.",
@@ -6787,7 +6787,7 @@
         }
       ],
       "levelId": 69,
-      "moves": 22,
+      "moves": 21,
       "name": "Amber Undergrowth",
       "objectives": [
         {
@@ -6860,15 +6860,15 @@
       "colorCount": 6,
       "difficultyScore": 0.841,
       "estimate": {
-        "goodScore": 21000,
-        "greatScore": 25700,
-        "movesLeft": 2.8,
-        "nearMissRate": 0.303,
-        "reshufflesPerRun": 0.047,
+        "goodScore": 27900,
+        "greatScore": 37300,
+        "movesLeft": 4.3,
+        "nearMissRate": 0.247,
+        "reshufflesPerRun": 0.04,
         "runs": 300,
-        "stallRate": 0.05,
-        "winRate": 0.573,
-        "winRateWithBoosters": 0.707
+        "stallRate": 0.027,
+        "winRate": 0.57,
+        "winRateWithBoosters": 0.693
       },
       "gridMask": [
         ".XX..XX.",
@@ -6882,7 +6882,7 @@
       ],
       "heldJewels": [],
       "levelId": 70,
-      "moves": 20,
+      "moves": 18,
       "name": "The Elder Tree",
       "objectives": [
         {
@@ -6987,14 +6987,14 @@
       "colorCount": 5,
       "difficultyScore": 0.569,
       "estimate": {
-        "goodScore": 26400,
-        "greatScore": 34400,
-        "movesLeft": 6.1,
-        "nearMissRate": 0.037,
+        "goodScore": 33000,
+        "greatScore": 45400,
+        "movesLeft": 7.3,
+        "nearMissRate": 0.033,
         "reshufflesPerRun": 0,
         "runs": 300,
         "stallRate": 0.007,
-        "winRate": 0.957,
+        "winRate": 0.963,
         "winRateWithBoosters": 0.993
       },
       "gridMask": [
@@ -7088,14 +7088,14 @@
       "colorCount": 6,
       "difficultyScore": 0.351,
       "estimate": {
-        "goodScore": 10200,
-        "greatScore": 13200,
-        "movesLeft": 8.1,
-        "nearMissRate": 0.037,
-        "reshufflesPerRun": 0.013,
+        "goodScore": 13000,
+        "greatScore": 17500,
+        "movesLeft": 8.6,
+        "nearMissRate": 0.03,
+        "reshufflesPerRun": 0.01,
         "runs": 300,
         "stallRate": 0.02,
-        "winRate": 0.943,
+        "winRate": 0.95,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -7150,15 +7150,15 @@
       "colorCount": 6,
       "difficultyScore": 0.582,
       "estimate": {
-        "goodScore": 16900,
-        "greatScore": 20700,
-        "movesLeft": 3.7,
-        "nearMissRate": 0.157,
-        "reshufflesPerRun": 0.027,
+        "goodScore": 21900,
+        "greatScore": 29000,
+        "movesLeft": 4.5,
+        "nearMissRate": 0.13,
+        "reshufflesPerRun": 0.03,
         "runs": 300,
-        "stallRate": 0.01,
+        "stallRate": 0.017,
         "winRate": 0.81,
-        "winRateWithBoosters": 0.93
+        "winRateWithBoosters": 0.937
       },
       "gridMask": [
         "..XXXX..",
@@ -7172,7 +7172,7 @@
       ],
       "heldJewels": [],
       "levelId": 73,
-      "moves": 16,
+      "moves": 15,
       "name": "Frostlace Bridge",
       "objectives": [
         {
@@ -7265,15 +7265,15 @@
       "colorCount": 6,
       "difficultyScore": 0.583,
       "estimate": {
-        "goodScore": 19600,
-        "greatScore": 26100,
-        "movesLeft": 5.3,
-        "nearMissRate": 0.15,
-        "reshufflesPerRun": 0.067,
+        "goodScore": 24200,
+        "greatScore": 32700,
+        "movesLeft": 5.8,
+        "nearMissRate": 0.127,
+        "reshufflesPerRun": 0.063,
         "runs": 300,
-        "stallRate": 0.057,
+        "stallRate": 0.027,
         "winRate": 0.823,
-        "winRateWithBoosters": 0.933
+        "winRateWithBoosters": 0.867
       },
       "gridMask": [
         "XXXXXXXX",
@@ -7312,7 +7312,7 @@
         }
       ],
       "levelId": 74,
-      "moves": 22,
+      "moves": 20,
       "name": "The Blue Cathedral",
       "objectives": [
         {
@@ -7385,15 +7385,15 @@
       "colorCount": 6,
       "difficultyScore": 0.549,
       "estimate": {
-        "goodScore": 25100,
-        "greatScore": 32300,
-        "movesLeft": 2.9,
-        "nearMissRate": 0.36,
+        "goodScore": 38800,
+        "greatScore": 49800,
+        "movesLeft": 3.1,
+        "nearMissRate": 0.287,
         "reshufflesPerRun": 0.007,
         "runs": 300,
         "stallRate": 0.087,
-        "winRate": 0.52,
-        "winRateWithBoosters": 0.713
+        "winRate": 0.507,
+        "winRateWithBoosters": 0.627
       },
       "gridMask": [
         "X..XX..X",
@@ -7432,16 +7432,16 @@
         }
       ],
       "levelId": 75,
-      "moves": 19,
+      "moves": 16,
       "name": "Shiver Lagoon",
       "objectives": [
         {
-          "target": 8500,
+          "target": 9500,
           "type": "score"
         },
         {
           "gem": "pearl",
-          "target": 32,
+          "target": 36,
           "type": "collect"
         },
         {
@@ -7516,14 +7516,14 @@
       "colorCount": 5,
       "difficultyScore": 0.325,
       "estimate": {
-        "goodScore": 22700,
-        "greatScore": 30800,
-        "movesLeft": 5.5,
-        "nearMissRate": 0.037,
+        "goodScore": 29000,
+        "greatScore": 37100,
+        "movesLeft": 7.1,
+        "nearMissRate": 0.02,
         "reshufflesPerRun": 0,
         "runs": 300,
         "stallRate": 0,
-        "winRate": 0.96,
+        "winRate": 0.977,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -7576,13 +7576,13 @@
       "colorCount": 6,
       "difficultyScore": 0.365,
       "estimate": {
-        "goodScore": 10400,
-        "greatScore": 13100,
-        "movesLeft": 6.6,
+        "goodScore": 12500,
+        "greatScore": 17000,
+        "movesLeft": 7.1,
         "nearMissRate": 0.02,
         "reshufflesPerRun": 0.003,
         "runs": 300,
-        "stallRate": 0.023,
+        "stallRate": 0.027,
         "winRate": 0.957,
         "winRateWithBoosters": 0.997
       },
@@ -7638,15 +7638,15 @@
       "colorCount": 6,
       "difficultyScore": 0.63,
       "estimate": {
-        "goodScore": 15000,
-        "greatScore": 19100,
-        "movesLeft": 5.9,
-        "nearMissRate": 0.137,
-        "reshufflesPerRun": 0.1,
-        "runs": 300,
-        "stallRate": 0.09,
-        "winRate": 0.837,
-        "winRateWithBoosters": 0.95
+        "goodScore": 18900,
+        "greatScore": 26900,
+        "movesLeft": 5.6,
+        "nearMissRate": 0.123,
+        "reshufflesPerRun": 0.103,
+        "runs": 400,
+        "stallRate": 0.043,
+        "winRate": 0.835,
+        "winRateWithBoosters": 0.918
       },
       "gridMask": [
         "...XX...",
@@ -7660,7 +7660,7 @@
       ],
       "heldJewels": [],
       "levelId": 78,
-      "moves": 21,
+      "moves": 18,
       "name": "Hall of Facets",
       "objectives": [
         {
@@ -7753,15 +7753,15 @@
       "colorCount": 6,
       "difficultyScore": 0.569,
       "estimate": {
-        "goodScore": 21000,
-        "greatScore": 26300,
+        "goodScore": 31200,
+        "greatScore": 38400,
         "movesLeft": 4.9,
-        "nearMissRate": 0.183,
-        "reshufflesPerRun": 0.163,
+        "nearMissRate": 0.177,
+        "reshufflesPerRun": 0.14,
         "runs": 300,
-        "stallRate": 0.077,
-        "winRate": 0.803,
-        "winRateWithBoosters": 0.92
+        "stallRate": 0.053,
+        "winRate": 0.807,
+        "winRateWithBoosters": 0.91
       },
       "gridMask": [
         "XXX..XXX",
@@ -7775,16 +7775,16 @@
       ],
       "heldJewels": [],
       "levelId": 79,
-      "moves": 18,
+      "moves": 15,
       "name": "Diamond Drift",
       "objectives": [
         {
-          "target": 6500,
+          "target": 7500,
           "type": "score"
         },
         {
           "gem": "amethyst",
-          "target": 28,
+          "target": 31,
           "type": "collect"
         },
         {
@@ -7868,15 +7868,15 @@
       "colorCount": 6,
       "difficultyScore": 0.939,
       "estimate": {
-        "goodScore": 16000,
-        "greatScore": 20700,
-        "movesLeft": 2.9,
-        "nearMissRate": 0.29,
-        "reshufflesPerRun": 0.147,
+        "goodScore": 20300,
+        "greatScore": 25200,
+        "movesLeft": 3.7,
+        "nearMissRate": 0.243,
+        "reshufflesPerRun": 0.113,
         "runs": 300,
-        "stallRate": 0.057,
-        "winRate": 0.563,
-        "winRateWithBoosters": 0.67
+        "stallRate": 0.04,
+        "winRate": 0.56,
+        "winRateWithBoosters": 0.643
       },
       "gridMask": [
         "...XX...",
@@ -7903,7 +7903,7 @@
         }
       ],
       "levelId": 80,
-      "moves": 20,
+      "moves": 18,
       "name": "The Aurora Throne",
       "objectives": [
         {
@@ -7988,15 +7988,15 @@
       "colorCount": 5,
       "difficultyScore": 0.588,
       "estimate": {
-        "goodScore": 25000,
-        "greatScore": 32100,
-        "movesLeft": 5.4,
-        "nearMissRate": 0.023,
+        "goodScore": 31200,
+        "greatScore": 40600,
+        "movesLeft": 6.9,
+        "nearMissRate": 0.027,
         "reshufflesPerRun": 0,
         "runs": 300,
-        "stallRate": 0,
-        "winRate": 0.96,
-        "winRateWithBoosters": 0.98
+        "stallRate": 0.003,
+        "winRate": 0.963,
+        "winRateWithBoosters": 0.987
       },
       "gridMask": [
         "XXXXXX..",
@@ -8089,14 +8089,14 @@
       "colorCount": 6,
       "difficultyScore": 0.347,
       "estimate": {
-        "goodScore": 10800,
-        "greatScore": 14900,
-        "movesLeft": 6.6,
-        "nearMissRate": 0.03,
-        "reshufflesPerRun": 0.01,
+        "goodScore": 13700,
+        "greatScore": 19200,
+        "movesLeft": 7,
+        "nearMissRate": 0.02,
+        "reshufflesPerRun": 0.007,
         "runs": 300,
-        "stallRate": 0.027,
-        "winRate": 0.947,
+        "stallRate": 0.02,
+        "winRate": 0.96,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -8151,15 +8151,15 @@
       "colorCount": 6,
       "difficultyScore": 0.624,
       "estimate": {
-        "goodScore": 18800,
-        "greatScore": 24700,
-        "movesLeft": 4.8,
-        "nearMissRate": 0.17,
+        "goodScore": 22800,
+        "greatScore": 30900,
+        "movesLeft": 5,
+        "nearMissRate": 0.133,
         "reshufflesPerRun": 0.05,
         "runs": 300,
-        "stallRate": 0.027,
-        "winRate": 0.803,
-        "winRateWithBoosters": 0.91
+        "stallRate": 0.017,
+        "winRate": 0.793,
+        "winRateWithBoosters": 0.863
       },
       "gridMask": [
         "..XXX...",
@@ -8173,7 +8173,7 @@
       ],
       "heldJewels": [],
       "levelId": 83,
-      "moves": 19,
+      "moves": 17,
       "name": "Skyglass Tower",
       "objectives": [
         {
@@ -8266,15 +8266,15 @@
       "colorCount": 6,
       "difficultyScore": 0.52,
       "estimate": {
-        "goodScore": 20300,
-        "greatScore": 25400,
-        "movesLeft": 5.1,
-        "nearMissRate": 0.197,
-        "reshufflesPerRun": 0.057,
+        "goodScore": 26900,
+        "greatScore": 34800,
+        "movesLeft": 5.6,
+        "nearMissRate": 0.17,
+        "reshufflesPerRun": 0.033,
         "runs": 300,
-        "stallRate": 0.117,
-        "winRate": 0.787,
-        "winRateWithBoosters": 0.927
+        "stallRate": 0.057,
+        "winRate": 0.78,
+        "winRateWithBoosters": 0.903
       },
       "gridMask": [
         "XX.XX.XX",
@@ -8288,7 +8288,7 @@
       ],
       "heldJewels": [],
       "levelId": 84,
-      "moves": 21,
+      "moves": 18,
       "name": "The Winged Library",
       "objectives": [
         {
@@ -8393,15 +8393,15 @@
       "colorCount": 6,
       "difficultyScore": 0.588,
       "estimate": {
-        "goodScore": 25000,
-        "greatScore": 31800,
-        "movesLeft": 2.7,
-        "nearMissRate": 0.367,
+        "goodScore": 39600,
+        "greatScore": 51000,
+        "movesLeft": 3.2,
+        "nearMissRate": 0.313,
         "reshufflesPerRun": 0.043,
         "runs": 300,
-        "stallRate": 0.043,
-        "winRate": 0.493,
-        "winRateWithBoosters": 0.66
+        "stallRate": 0.06,
+        "winRate": 0.457,
+        "winRateWithBoosters": 0.603
       },
       "gridMask": [
         "XX.XX.XX",
@@ -8440,16 +8440,16 @@
         }
       ],
       "levelId": 85,
-      "moves": 19,
+      "moves": 16,
       "name": "Sunrise Causeway",
       "objectives": [
         {
-          "target": 8500,
+          "target": 9500,
           "type": "score"
         },
         {
           "gem": "citrine",
-          "target": 32,
+          "target": 36,
           "type": "collect"
         },
         {
@@ -8524,14 +8524,14 @@
       "colorCount": 5,
       "difficultyScore": 0.288,
       "estimate": {
-        "goodScore": 13600,
-        "greatScore": 19100,
-        "movesLeft": 5.9,
-        "nearMissRate": 0.023,
+        "goodScore": 17000,
+        "greatScore": 23000,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.013,
         "reshufflesPerRun": 0,
         "runs": 300,
         "stallRate": 0,
-        "winRate": 0.963,
+        "winRate": 0.967,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -8584,14 +8584,14 @@
       "colorCount": 6,
       "difficultyScore": 0.39,
       "estimate": {
-        "goodScore": 9600,
-        "greatScore": 12900,
-        "movesLeft": 5.9,
-        "nearMissRate": 0.05,
+        "goodScore": 11700,
+        "greatScore": 16200,
+        "movesLeft": 6.1,
+        "nearMissRate": 0.047,
         "reshufflesPerRun": 0.007,
         "runs": 300,
         "stallRate": 0.013,
-        "winRate": 0.93,
+        "winRate": 0.933,
         "winRateWithBoosters": 1
       },
       "gridMask": [
@@ -8646,15 +8646,15 @@
       "colorCount": 6,
       "difficultyScore": 0.464,
       "estimate": {
-        "goodScore": 13800,
-        "greatScore": 17000,
-        "movesLeft": 5.1,
+        "goodScore": 15700,
+        "greatScore": 22200,
+        "movesLeft": 5.9,
         "nearMissRate": 0.153,
-        "reshufflesPerRun": 0.13,
+        "reshufflesPerRun": 0.093,
         "runs": 300,
-        "stallRate": 0.117,
-        "winRate": 0.82,
-        "winRateWithBoosters": 0.93
+        "stallRate": 0.077,
+        "winRate": 0.803,
+        "winRateWithBoosters": 0.933
       },
       "gridMask": [
         ".XXXXXX.",
@@ -8668,7 +8668,7 @@
       ],
       "heldJewels": [],
       "levelId": 88,
-      "moves": 22,
+      "moves": 21,
       "name": "The Star Foundry",
       "objectives": [
         {
@@ -8749,15 +8749,15 @@
       "colorCount": 6,
       "difficultyScore": 0.621,
       "estimate": {
-        "goodScore": 16600,
-        "greatScore": 22100,
-        "movesLeft": 4.2,
-        "nearMissRate": 0.15,
-        "reshufflesPerRun": 0.053,
+        "goodScore": 21400,
+        "greatScore": 29100,
+        "movesLeft": 5.2,
+        "nearMissRate": 0.153,
+        "reshufflesPerRun": 0.057,
         "runs": 300,
-        "stallRate": 0.053,
-        "winRate": 0.79,
-        "winRateWithBoosters": 0.877
+        "stallRate": 0.047,
+        "winRate": 0.773,
+        "winRateWithBoosters": 0.873
       },
       "gridMask": [
         ".XX..XX.",
@@ -8771,7 +8771,7 @@
       ],
       "heldJewels": [],
       "levelId": 89,
-      "moves": 18,
+      "moves": 17,
       "name": "Gate of Seven Lights",
       "objectives": [
         {
@@ -8864,15 +8864,15 @@
       "colorCount": 6,
       "difficultyScore": 0.798,
       "estimate": {
-        "goodScore": 36800,
-        "greatScore": 47800,
-        "movesLeft": 2.5,
+        "goodScore": 62100,
+        "greatScore": 76200,
+        "movesLeft": 3.2,
         "nearMissRate": 0.36,
-        "reshufflesPerRun": 0.043,
+        "reshufflesPerRun": 0.04,
         "runs": 300,
-        "stallRate": 0.143,
-        "winRate": 0.563,
-        "winRateWithBoosters": 0.69
+        "stallRate": 0.07,
+        "winRate": 0.517,
+        "winRateWithBoosters": 0.603
       },
       "gridMask": [
         "..XXXX..",
@@ -8911,16 +8911,16 @@
         }
       ],
       "levelId": 90,
-      "moves": 19,
+      "moves": 16,
       "name": "The Eternal Crown",
       "objectives": [
         {
-          "target": 10000,
+          "target": 12000,
           "type": "score"
         },
         {
           "gem": "amethyst",
-          "target": 39,
+          "target": 47,
           "type": "collect"
         },
         {
@@ -9016,7 +9016,7 @@
     "lastMovesFactor": 1.8,
     "movesLeft": 3
   },
-  "revision": 3,
+  "revision": 4,
   "schemaVersion": 1,
   "tuningBucket": "launch"
 }

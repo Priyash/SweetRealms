@@ -8,7 +8,7 @@
       "internalID": "5E1A0011",
       "localizations": [
         {
-          "description": "500 coins",
+          "description": "10,000 coins",
           "displayName": "Pile of Coins",
           "locale": "en_US"
         }
@@ -18,37 +18,52 @@
       "type": "Consumable"
     },
     {
-      "displayPrice": "1.99",
+      "displayPrice": "2.99",
       "familyShareable": false,
       "internalID": "5E1A0012",
       "localizations": [
         {
-          "description": "1,400 coins",
+          "description": "500 diamonds",
           "displayName": "Gem Chest",
           "locale": "en_US"
         }
       ],
-      "productID": "com.priyash.sweetrealms.coins.medium",
+      "productID": "com.priyash.sweetrealms.diamonds.chest",
       "referenceName": "Gem Chest",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "7.99",
+      "familyShareable": false,
+      "internalID": "5E1A0013",
+      "localizations": [
+        {
+          "description": "1,500 diamonds",
+          "displayName": "Royal Bundle",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.priyash.sweetrealms.diamonds.royal",
+      "referenceName": "Royal Bundle",
       "type": "Consumable"
     },
     {
       "displayPrice": "4.99",
       "familyShareable": false,
-      "internalID": "5E1A0013",
+      "internalID": "5E1A0015",
       "localizations": [
         {
-          "description": "3,500 coins",
-          "displayName": "Royal Chest",
+          "description": "3 hours of endless lives, 750 diamonds, 3 Hammers",
+          "displayName": "Value Bundle",
           "locale": "en_US"
         }
       ],
-      "productID": "com.priyash.sweetrealms.coins.large",
-      "referenceName": "Royal Chest",
+      "productID": "com.priyash.sweetrealms.bundle.value",
+      "referenceName": "Value Bundle",
       "type": "Consumable"
     },
     {
-      "displayPrice": "0.99",
+      "displayPrice": "0.49",
       "familyShareable": false,
       "internalID": "5E1A0014",
       "localizations": [

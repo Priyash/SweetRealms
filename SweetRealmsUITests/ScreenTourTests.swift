@@ -39,17 +39,23 @@ final class ScreenTourTests: XCTestCase {
         press("home.shop")
         expect("shop.sheet")
         let before = any("shop.balance").label
-        press("shop.bundle")
-        XCTAssertNotEqual(any("shop.balance").label, before, "The bundle must cost coins.")
+        for card in ["value", "coins.small", "diamonds.chest", "diamonds.royal"] { XCTAssertTrue(app.buttons["shop.\(card)"].waitForExistence(timeout: 5), card) }
+        XCTAssertTrue(any("shop.diamonds").exists)
+        press("shop.balance.more")
         keep("20-shop-featured")
         press("shop.tab.boosters")
-        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] { XCTAssertTrue(app.buttons["shop.booster.\(booster)"].waitForExistence(timeout: 5), booster) }
+        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle", "key", "meteor", "potion"] { XCTAssertTrue(app.buttons["shop.booster.\(booster)"].waitForExistence(timeout: 5), booster) }
         press("shop.booster.hammer")
         keep("21-shop-boosters")
+        press("shop.boosters.more")
+        press("shop.booster.key")
+        keep("21b-shop-more-boosters")
         press("shop.tab.lives")
         keep("22-shop-lives")
         press("shop.tab.bundles")
         XCTAssertTrue(app.buttons["shop.page.terms"].exists && app.buttons["shop.page.privacy"].exists, "A subscription needs its terms and the privacy policy next to it.")
+        press("shop.bundle")
+        XCTAssertNotEqual(any("shop.balance").label, before, "The trio must cost coins.")
         keep("23-shop-pass")
         press("shop.done")
         expect("home.play")
@@ -62,9 +68,34 @@ final class ScreenTourTests: XCTestCase {
         keep("24-inbox")
         press("inbox.claim.daily")
         press("inbox.claim.stars")
+        // The list is longer than the page: it scrolls down to what is on its way, and back.
+        any("inbox.list").swipeUp()
+        any("inbox.list").swipeDown()
+        if app.buttons["inbox.claim.all"].exists { press("inbox.claim.all") }
         XCTAssertTrue(app.staticTexts["Nothing waiting"].waitForExistence(timeout: 6), "Everything collected leaves an empty inbox.")
         press("inbox.close")
         expect("home.play")
+    }
+
+    /// Every button on Home opens its own place and nothing else.
+    func testEveryHomeButtonOpensItsOwnPlace() {
+        for (button, place) in [("home.profile", "profile.name"), ("home.pass", "shop.sheet"), ("home.quests", "atlas.quests.sheet"), ("home.achievements", "achievements.page"), ("home.lives", "shop.sheet")] {
+            launch("--uitesting-campaign-progress")
+            press(button)
+            let opened = any(place).waitForExistence(timeout: 8)
+            if !opened { print("WRONG PLACE after \(button): " + ["profile.name", "shop.sheet", "atlas.quests.sheet", "achievements.page", "atlas.powerUps.sheet", "collection.gallery", "settings.screen"].filter { any($0).exists }.joined(separator: ", ")) }
+            if !opened, button == "home.profile" {
+                // Which part of the avatar answers, and with what?
+                for (x, y) in [(0.5, 0.2), (0.5, 0.8), (0.2, 0.5), (0.8, 0.5)] {
+                    launch("--uitesting-campaign-progress")
+                    guard app.buttons[button].waitForExistence(timeout: 8) else { continue }
+                    app.buttons[button].coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+                    print("WRONG PLACE part \(x) \(y): profile \(any("profile.name").waitForExistence(timeout: 4)) shop \(any("shop.sheet").exists)")
+                }
+            }
+            XCTAssertTrue(opened, "\(button) must open \(place)")
+            if let tab = ["home.pass": "bundles", "home.lives": "lives"][button] { XCTAssertTrue(app.buttons["shop.tab.\(tab)"].isSelected, "\(button) must open the shop at \(tab)") }
+        }
     }
 
     func testProfileQuestsPowersAndEventsOpenAndClose() {
@@ -84,6 +115,12 @@ final class ScreenTourTests: XCTestCase {
         press("home.events")
         expect("events.sheet")
         press("events.close")
+        press("home.achievements")
+        expect("achievements.page")
+        keep("27-achievements")
+        press("menu.collection")
+        expect("collection.gallery")
+        press("collection.close")
         press("home.lives")
         expect("shop.sheet")
         press("shop.done")
@@ -99,7 +136,7 @@ final class ScreenTourTests: XCTestCase {
             let row = app.buttons[id], before = row.value as? String
             press(id)
             let changed = expectation(for: NSPredicate(format: "value != %@", before ?? ""), evaluatedWith: row)
-            wait(for: [changed], timeout: 5)
+            wait(for: [changed], timeout: 40)   // a busy simulator can stall for half a minute
             press(id)
         }
         press("settings.tile.language")
@@ -138,7 +175,10 @@ final class ScreenTourTests: XCTestCase {
         expect("atlas.journey")
         XCTAssertTrue(app.buttons["campaign.level.34"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["campaign.level.3"].exists)
-        XCTAssertTrue(app.buttons["campaign.level.34"].isHittable, "The map must open at the player's own level.")
+        let own = app.buttons["campaign.level.34"]
+        for _ in 0..<8 where !own.isHittable { Thread.sleep(forTimeInterval: 0.5) }   // the map is still sliding in
+        if !own.isHittable { print("NOT REACHABLE campaign.level.34 at \(own.frame)\n\(app.debugDescription)") }
+        XCTAssertTrue(own.isHittable, "The map must open at the player's own level.")
         keep("28-second-journey")
         press("Earlier journey")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 8))

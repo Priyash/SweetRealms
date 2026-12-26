@@ -11,10 +11,15 @@ struct PlayerBackup: Codable, Equatable {
     var discoveries: Set<String> = []
     var name = ""
     var coins = 0
+    var diamonds: Int?
     var boosters: [String: Int] = [:]
     /// Every installation that has already taken part. One that is missing here is new, and only a
     /// new one receives the coins and boosters, so the same coins never count twice.
     var installs: Set<String> = []
+    /// How often each power gem was made. Missing in copies from before it was counted.
+    var made: [String: Int]?
+    /// Quests whose prize was collected, so another phone does not pay them again.
+    var quests: Set<String>?
 
     /// Two phones, one player: the best of both. Coins and boosters are those of the phone that saves.
     func merged(with other: PlayerBackup) -> PlayerBackup {
@@ -24,6 +29,8 @@ struct PlayerBackup: Codable, Equatable {
         all.bests.merge(other.bests, uniquingKeysWith: max)
         all.discoveries.formUnion(other.discoveries)
         all.installs.formUnion(other.installs)
+        all.made = (made ?? [:]).merging(other.made ?? [:], uniquingKeysWith: max)
+        all.quests = (quests ?? []).union(other.quests ?? [])
         if all.name.isEmpty { all.name = other.name }
         return all
     }

@@ -162,6 +162,12 @@ final class GameAudioManager: ObservableObject {
         play(gemCount >= 5 ? .matchFive : (gemCount == 4 ? .matchFour : .matchThree), step: cascade, pan: pan)
     }
 
+    /// A rare reward. Each tier adds one more, higher chime to the fanfare.
+    func playReward(_ event: GameAudioEvent, tier: Int) {
+        play(event)
+        for step in 1..<max(1, min(3, tier)) { play(.cascade, step: 2 + step * 2, pan: 0) }
+    }
+
     func playCascade(_ step: Int) { play(.cascade, step: step, pan: 0) }
 
     /// The powers that fire in one wave, named by `GemPower.rawValue`.

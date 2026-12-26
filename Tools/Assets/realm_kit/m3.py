@@ -1,0 +1,3 @@
+from m1 import *; from restore import restore
+D=L('D_nobadge'); b=(448,772,690,970); i=crop(D,b); q=hsv(i); a=((q[...,2].astype(np.float32)-196)/30).clip(0,1); m=nd.binary_fill_holes(nd.binary_closing(a>.5,iterations=7)); H,W=m.shape; Y,X=np.mgrid[0:H,0:W]; ball=((X-236)/178.)**2+((Y-196)/178.)**2<1; m&=(Y<326)|ball; m|=ball&(Y<372); m=nd.binary_opening(m,iterations=5); save('ItemWrapped',i,crisp(big(cv2.GaussianBlur(m.astype(np.float32),(0,0),1.4),.1),.3,.7))
+r=restore(cv2.imread('rock.png'),'/tmp/up2/RealESRGAN_x4plus_anime_6B.pth'); r=cv2.resize(r,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA); cv2.imwrite('rock2.png',r)

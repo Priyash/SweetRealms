@@ -9,6 +9,7 @@ struct PendingPurchaseGrant: Identifiable, Equatable {
     let transactionID: String
     let coins: Int
     let lives: Int
+    var diamonds = 0, hammers = 0, endlessHours = 0
     var id: String { transactionID }
 }
 
@@ -22,16 +23,17 @@ final class StoreManager: ObservableObject {
 
     static let productIDs: [String] = [
         "com.priyash.sweetrealms.coins.small",
-        "com.priyash.sweetrealms.coins.medium",
-        "com.priyash.sweetrealms.coins.large",
+        "com.priyash.sweetrealms.diamonds.chest",
+        "com.priyash.sweetrealms.diamonds.royal",
+        "com.priyash.sweetrealms.bundle.value",
         "com.priyash.sweetrealms.lives.pack",
         "com.priyash.sweetrealms.premium.monthly",
         "com.priyash.sweetrealms.premium.yearly"
     ]
 
     private struct PurchaseGrant: Codable {
-        let coins: Int
-        let lives: Int
+        var coins = 0, lives = 0
+        var diamonds: Int?, hammers: Int?, endlessHours: Int?
     }
 
     private struct PurchaseGrantLedger: Codable {
@@ -93,7 +95,7 @@ final class StoreManager: ObservableObject {
             await refreshEntitlements()
             message = isPremium
                 ? "Your Royal Pass is active."
-                : "No active Royal Pass was found for this Apple Account. Coins and lives are delivered when you buy them, so there is nothing to restore."
+                : "No active Royal Pass was found for this Apple Account. Coins, diamonds and lives are delivered when you buy them, so there is nothing to restore."
         } catch StoreKitError.userCancelled {
         } catch { message = "We couldn't restore purchases right now." }
     }
@@ -121,11 +123,12 @@ final class StoreManager: ObservableObject {
 
         let grant: PurchaseGrant
         switch transaction.productID {
-        case "com.priyash.sweetrealms.coins.small": grant = PurchaseGrant(coins: 500, lives: 0)
-        case "com.priyash.sweetrealms.coins.medium": grant = PurchaseGrant(coins: 1400, lives: 0)
-        case "com.priyash.sweetrealms.coins.large": grant = PurchaseGrant(coins: 3500, lives: 0)
-        case "com.priyash.sweetrealms.lives.pack": grant = PurchaseGrant(coins: 0, lives: 5)
-        default: grant = PurchaseGrant(coins: 0, lives: 0)
+        case "com.priyash.sweetrealms.coins.small": grant = PurchaseGrant(coins: 10_000)
+        case "com.priyash.sweetrealms.diamonds.chest": grant = PurchaseGrant(diamonds: 500)
+        case "com.priyash.sweetrealms.diamonds.royal": grant = PurchaseGrant(diamonds: 1_500)
+        case "com.priyash.sweetrealms.bundle.value": grant = PurchaseGrant(diamonds: ValueBundle.diamonds, hammers: ValueBundle.hammers, endlessHours: ValueBundle.endlessHours)
+        case "com.priyash.sweetrealms.lives.pack": grant = PurchaseGrant(lives: 5)
+        default: grant = PurchaseGrant()
         }
 
         grantLedger.grantsByTransaction[key] = grant
@@ -137,7 +140,7 @@ final class StoreManager: ObservableObject {
     /// has already received stays, because spent coins cannot be taken back fairly on a device.
     private func withdraw(_ key: String) {
         guard !grantLedger.consumedTransactionIDs.contains(key) else { return }
-        grantLedger.grantsByTransaction[key] = PurchaseGrant(coins: 0, lives: 0)
+        grantLedger.grantsByTransaction[key] = PurchaseGrant()
         grantLedger.consumedTransactionIDs.insert(key)
         persistGrantLedger()
         refreshPendingGrants()
@@ -155,8 +158,9 @@ final class StoreManager: ObservableObject {
     private func refreshPendingGrants() {
         pendingGrants = grantLedger.grantsByTransaction
             .filter { !grantLedger.consumedTransactionIDs.contains($0.key) }
-            .map { PendingPurchaseGrant(transactionID: $0.key, coins: $0.value.coins, lives: $0.value.lives) }
-            .filter { $0.coins > 0 || $0.lives > 0 }
+            .map { PendingPurchaseGrant(transactionID: $0.key, coins: $0.value.coins, lives: $0.value.lives, diamonds: $0.value.diamonds ?? 0,
+                                        hammers: $0.value.hammers ?? 0, endlessHours: $0.value.endlessHours ?? 0) }
+            .filter { $0.coins > 0 || $0.lives > 0 || $0.diamonds > 0 || $0.hammers > 0 || $0.endlessHours > 0 }
             .sorted { $0.transactionID < $1.transactionID }
     }
 

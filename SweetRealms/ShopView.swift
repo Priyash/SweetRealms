@@ -2,9 +2,9 @@ import SpriteKit
 import StoreKit
 import SwiftUI
 
-/// The market stall from the approved shop picture. Every card is a real App Store product or a
-/// real in-game trade; money prices always come from StoreKit. Positions are measured on the
-/// 1848 × 3100 stall.
+/// The owner's shop painting with live words, prices and buttons on it. Every card is a real App
+/// Store product or a real trade inside the game; money prices always come from StoreKit.
+/// Positions are the painting's own, 1848 x 3112. See Tools/Assets/shop_picture.
 struct ShopView: View {
     enum Tab: String, CaseIterable, Identifiable {
         case featured, lives, boosters, bundles
@@ -12,10 +12,19 @@ struct ShopView: View {
         var title: String { rawValue.capitalized }
         var art: String {
             switch self {
-            case .featured: return "WinStar"
-            case .lives: return "CurrencyHeart"
+            case .featured: return "ShopTabStar"
+            case .lives: return "ShopTabHeart"
             case .boosters: return "BoosterRockets"
-            case .bundles: return "PageGift"
+            case .bundles: return "ShopTabGift"
+            }
+        }
+        /// Middle and width of the tab in the painting.
+        var place: (x: CGFloat, width: CGFloat) {
+            switch self {
+            case .featured: return (374, 397)
+            case .lives: return (761, 347)
+            case .boosters: return (1_138, 346)
+            case .bundles: return (1_520, 348)
             }
         }
     }
@@ -31,21 +40,27 @@ struct ShopView: View {
     @State private var tab: Tab
     @State private var bagged: Booster?
     @State private var refusals = 0
+    /// How far the boosters are pulled up, in points.
+    @State private var scrolled: CGFloat = 0
     @State private var note: String?
     @State private var breathing = false
-    @State private var hop = false
-    @State private var knownCoins: Int?
+    /// The card a plus button points at.
+    @State private var pointedAt: String?
+    @State private var known: (coins: Int, diamonds: Int)?
 
-    static let art = CGSize(width: 1_848, height: 3_100)
+    static let art = CGSize(width: 1_848, height: 3_112)
+    /// The painting goes on above and below the part that holds the shop.
+    private static let above: CGFloat = 420, below: CGFloat = 780
     private var isCalm: Bool { CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) }
 
     init(opensAt tab: Tab = .featured) { _tab = State(initialValue: tab) }
 
     var body: some View {
         ZStack {
-            PageBackdrop(level: game.level, dim: 0.30)
+            Color(red: 0.19, green: 0.10, blue: 0.29).ignoresSafeArea()
             VStack(spacing: 0) {
                 GeometryReader { geometry in stall(geometry.size) }
+                    .zIndex(-1)
                     .overlay(alignment: .bottom) {
                         if let note {
                             Text(note).storyLettering(16, color: StoryPalette.gold).padding(.horizontal, 20).frame(height: 40)
@@ -59,12 +74,12 @@ struct ShopView: View {
                     page("Terms", LegalLinks.terms)
                     page("Privacy", LegalLinks.privacy)
                 }
-                .font(StoryFont.label(17)).foregroundStyle(.white).frame(minHeight: 40)
+                .font(StoryFont.label(16)).foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 2, y: 1).frame(minHeight: 36)
                 Text(tab == .bundles
                      ? "The Royal Pass is a subscription. It renews at the same price and length until you cancel, which you can do any time in your Apple Account up to 24 hours before it renews."
                      : "Purchases are processed securely by Apple. Prices and availability are supplied by the App Store.")
-                    .font(.caption2).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
-                    .padding(.horizontal, 24).padding(.bottom, 6)
+                    .font(.caption2).foregroundStyle(.white.opacity(0.9)).shadow(color: .black.opacity(0.7), radius: 2, y: 1).multilineTextAlignment(.center)
+                    .padding(.horizontal, 24).padding(.bottom, 4)
             }
         }
         .task { await store.loadProducts() }
@@ -73,12 +88,9 @@ struct ShopView: View {
             try? await Task.sleep(for: .seconds(2.2))
             withAnimation { note = nil }
         }
-        .task { await invite() }
-        .onChange(of: game.coins, initial: true) { _, coins in
-            // Coins that arrive while the stall is open are poured in.
-            if let knownCoins, coins >= knownCoins + 300 { stage.shower(width: Self.art.width, coins: 26); GameHaptics.impact(.heavy); GameAudioManager.shared.play(.reward) }
-            knownCoins = coins
-        }
+        .task { await sparkle() }
+        .onChange(of: game.coins, initial: true) { _, _ in welcome() }
+        .onChange(of: game.diamonds) { _, _ in welcome() }
         .onChange(of: consentManager.canRequestAds, initial: true) { _, canRequestAds in
             guard canRequestAds else { return }
             Task { await rewardedAds.startIfConsentAllowsAds() }
@@ -95,31 +107,41 @@ struct ShopView: View {
         }
     }
 
+    /// Treasure that arrives while the shop is open is poured in.
+    private func welcome() {
+        defer { known = (game.coins, game.diamonds) }
+        guard let known, game.coins >= known.coins + 6_000 || game.diamonds >= known.diamonds + 100 else { return }
+        stage.shower(width: Self.art.width, coins: 26)
+        GameHaptics.impact(.heavy)
+        GameAudioManager.shared.play(.reward)
+    }
+
     /// A page that opens in the browser. Nothing is shown for one that has not been published.
     @ViewBuilder private func page(_ title: String, _ link: URL?) -> some View {
         if let link { Button(title) { openURL(link) }.accessibilityIdentifier("shop.page.\(title.lowercased())") }
     }
 
-    /// The chest hops and spills a few gems now and then, so the offer feels alive.
-    private func invite() async {
+    /// The open chest breathes out a few gems now and then.
+    private func sparkle() async {
         guard !isCalm else { return }
-        try? await Task.sleep(for: .seconds(1.1))
+        try? await Task.sleep(for: .seconds(1.2))
         while !Task.isCancelled {
-            if tab == .featured {
-                withAnimation(.spring(response: 0.20, dampingFraction: 0.45)) { hop = true }
-                stage.burst(x: 500, y: 1_330, gems: 6, coins: 2, scale: 52, power: 0.74, film: .amethyst)
-                try? await Task.sleep(for: .milliseconds(170))
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.36)) { hop = false }
-            }
-            try? await Task.sleep(for: .seconds(4.6))
+            if tab == .featured { stage.burst(x: 610, y: 1_290, gems: 5, coins: 0, scale: 44, power: 0.62, film: .amethyst) }
+            try? await Task.sleep(for: .seconds(5.2))
         }
     }
 
     private func stall(_ size: CGSize) -> some View {
-        let width = min(640, size.width + 14, (size.height - 4) * Self.art.width / Self.art.height), unit = width / Self.art.width, height = Self.art.height * unit
+        let unit = min(size.width / Self.art.width, size.height / Self.art.height), width = Self.art.width * unit, height = Self.art.height * unit
         let origin = CGPoint(x: (size.width - width) / 2, y: max(0, (size.height - height) / 2))
         return ZStack(alignment: .topLeading) {
-            shelves(PageGrid(unit: unit)).frame(width: width, height: height, alignment: .topLeading).modifier(PageArrival()).offset(x: origin.x, y: origin.y)
+            if origin.x > 1 {   // a screen wider than the painting: its own colours, out of focus
+                Image("ShopScene").resizable().frame(width: size.width * 1.2, height: (Self.art.height + Self.above + Self.below) * unit)
+                    .blur(radius: 26).offset(x: -size.width * 0.1, y: origin.y - Self.above * unit).accessibilityHidden(true)
+            }
+            Image("ShopScene").resizable().frame(width: width, height: (Self.art.height + Self.above + Self.below) * unit)
+                .offset(x: origin.x, y: origin.y - Self.above * unit).accessibilityHidden(true)
+            shelves(PageGrid(unit: unit)).frame(width: width, height: height, alignment: .topLeading).offset(x: origin.x, y: origin.y)
             SpriteView(scene: stage, preferredFramesPerSecond: 60, options: [.allowsTransparency, .ignoresSiblingOrder]).allowsHitTesting(false).accessibilityHidden(true)
         }
         .onAppear { fit(size, unit: unit, origin: origin) }
@@ -129,22 +151,18 @@ struct ShopView: View {
     private func fit(_ size: CGSize, unit: CGFloat, origin: CGPoint) {
         stage.scaleMode = .resizeFill
         stage.isCalm = isCalm
-        stage.glints = [CGPoint(x: 330, y: 230), CGPoint(x: 430, y: 200), CGPoint(x: 420, y: 1_290), CGPoint(x: 620, y: 1_350), CGPoint(x: 360, y: 2_190), CGPoint(x: 930, y: 2_170), CGPoint(x: 1_480, y: 2_180)]
+        stage.glints = [CGPoint(x: 428, y: 260), CGPoint(x: 520, y: 220), CGPoint(x: 640, y: 250), CGPoint(x: 1_330, y: 150), CGPoint(x: 470, y: 1_250), CGPoint(x: 620, y: 1_330), CGPoint(x: 230, y: 1_570), CGPoint(x: 350, y: 2_120), CGPoint(x: 935, y: 2_090), CGPoint(x: 1_500, y: 2_080)]
         stage.fit(size, unit: unit, width: Self.art.width, height: Self.art.height, shelf: 2_990, origin: origin)
     }
 
     @ViewBuilder private func shelves(_ grid: PageGrid) -> some View {
         let unit = grid.unit
         ZStack(alignment: .topLeading) {
-            Image("ShopStall").resizable().frame(width: Self.art.width * unit, height: Self.art.height * unit).shadow(color: .black.opacity(0.45), radius: 16, y: 10).accessibilityHidden(true)
-            Image("ShopBanner").resizable().scaledToFit().frame(width: 1_110 * unit).shadow(color: .black.opacity(0.4), radius: 6, y: 5).position(grid.point(924, 432)).accessibilityHidden(true)
-            ArcLettering(text: "Shop", size: 180 * unit, rise: 12 * unit, isCalm: isCalm).accessibilityLabel("Shop").accessibilityAddTraits(.isHeader).position(grid.point(924, 408))
-            StoryCurrencyPill(icon: "CurrencyCoin", value: game.coins.formatted()).scaleEffect(1.08).position(grid.point(1_240, 116))
-                .accessibilityLabel("\(game.coins) coins").accessibilityIdentifier("shop.balance")
-            AssetCloseButton(label: "Done", identifier: "shop.done", action: { dismiss() }).position(grid.point(1_652, 124))
-            ForEach(Array(Tab.allCases.enumerated()), id: \.element) { index, item in
-                tabButton(item, unit: unit).position(grid.point(306 + CGFloat(index) * 412, 800))
-            }
+            AssetCloseButton(label: "Done", identifier: "shop.done", action: { dismiss() }).position(grid.point(130, 150))
+            counter(game.coins, art: "CurrencyCoin", from: 706, to: 1_261, jewel: 158, id: "shop.balance", name: "coins", unit: unit) { point(at: "coins.small") }.position(grid.point(983, 192))
+            counter(game.diamonds, art: "CurrencyDiamond", from: 1_283, to: 1_818, jewel: 182, id: "shop.diamonds", name: "diamonds", unit: unit) { point(at: "diamonds.chest") }.position(grid.point(1_550, 192))
+            headline("Shop", 176, rim: Color(red: 0.27, green: 0.04, blue: 0.32), unit: unit).rotationEffect(.degrees(1.5)).accessibilityAddTraits(.isHeader).position(grid.point(934, 460))
+            ForEach(Tab.allCases) { item in tabButton(item, unit: unit).position(grid.point(item.place.x, 786)) }
             switch tab {
             case .featured: featured(grid)
             case .lives: lifeOffers(grid)
@@ -154,10 +172,45 @@ struct ShopView: View {
         }
     }
 
+    /// A balance with a plus that leads to the pack which fills it.
+    private func counter(_ amount: Int, art: String, from: CGFloat, to: CGFloat, jewel: CGFloat, id: String, name: String, unit: CGFloat, more: @escaping () -> Void) -> some View {
+        let width: CGFloat = to - from, middle: CGFloat = 92 * unit
+        let bar = CGSize(width: (width - jewel * 0.5) * unit, height: 144 * unit), barX: CGFloat = (width + jewel * 0.5) / 2 * unit
+        let textWidth: CGFloat = (width - jewel - 160) * unit, textX: CGFloat = (jewel + (width - jewel - 150) / 2) * unit
+        let jewelSide: CGFloat = jewel * unit, plusX: CGFloat = (width - 74) * unit
+        return ZStack(alignment: .topLeading) {
+            counterBar(unit).frame(width: bar.width, height: bar.height).position(x: barX, y: middle)
+            Text(amount.brief).font(StoryFont.price(86 * unit)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+                .shadow(color: .black.opacity(0.5), radius: 1, y: 1).contentTransition(.numericText(countsDown: false)).animation(.easeOut(duration: 0.4), value: amount)
+                .frame(width: textWidth).position(x: textX, y: middle)
+                .accessibilityLabel("\(amount) \(name)").accessibilityIdentifier(id)
+            Image(art).resizable().scaledToFit().frame(width: jewelSide, height: jewelSide).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                .scaleEffect(breathing ? 1.04 : 0.98).position(x: jewelSide / 2, y: middle).accessibilityHidden(true)
+            Button(action: more) {
+                Image("ShopPlus").resizable().scaledToFit().frame(width: 128 * unit, height: 128 * unit).frame(width: 190 * unit, height: 200 * unit).contentShape(Rectangle())
+            }
+            .buttonStyle(StoryPressStyle()).accessibilityLabel("Get more \(name)").accessibilityIdentifier("\(id).more").position(x: plusX, y: middle)
+        }
+        .frame(width: width * unit, height: 184 * unit)
+    }
+
+    private func counterBar(_ unit: CGFloat) -> some View {
+        let gold = LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.62), Color(red: 0.96, green: 0.70, blue: 0.34)], startPoint: .top, endPoint: .bottom)
+        let plum = LinearGradient(colors: [Color(red: 0.36, green: 0.09, blue: 0.38), Color(red: 0.25, green: 0.05, blue: 0.29)], startPoint: .top, endPoint: .bottom)
+        return Capsule().fill(gold).overlay { Capsule().inset(by: 11 * unit).fill(plum) }.shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+    }
+
+    private func point(at pack: String) {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.7)) { tab = .featured }
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.42).delay(0.12)) { pointedAt = pack }
+        Task { try? await Task.sleep(for: .milliseconds(620)); withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pointedAt = nil } }
+    }
+
     /// Balances aside, a refusal always says exactly what is missing.
-    private func refuse(_ cost: Int) {
+    private func refuse(_ cost: Int, diamonds: Bool = false) {
         GameHaptics.impact(.light)
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { note = game.coins < cost ? "You need \(cost - game.coins) more coins" : "Your bag is full" }
+        let short = cost - (diamonds ? game.diamonds : game.coins)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { note = short > 0 ? "You need \(short.formatted()) more \(diamonds ? "diamonds" : "coins")" : "Your bag is full" }
         refusals += 1
     }
 
@@ -169,12 +222,11 @@ struct ShopView: View {
         } label: {
             ZStack {
                 Image(isOn ? "ShopTabCellOn" : "ShopTabCell").resizable()
-                Image(item.art).resizable().scaledToFit().frame(width: 158 * unit, height: 150 * unit).shadow(color: .black.opacity(0.4), radius: 4, y: 3)
-                    .scaleEffect(isOn ? (breathing ? 1.16 : 1.06) : 0.94).offset(y: -30 * unit)
-                Text(item.title).storyLettering(66 * unit).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 20 * unit).offset(y: 84 * unit)
+                Image(item.art).resizable().scaledToFit().frame(width: 164 * unit, height: 166 * unit)
+                    .scaleEffect(isOn ? (breathing ? 1.10 : 1.02) : 1).offset(y: -36 * unit)
+                words(item.title, 66, unit: unit).offset(y: 72 * unit)
             }
-            .frame(width: 396 * unit, height: 280 * unit)
-            .scaleEffect(isOn ? 1.03 : 1)
+            .frame(width: item.place.width * unit, height: 271 * unit)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
@@ -185,129 +237,179 @@ struct ShopView: View {
 
     // MARK: Parts
 
-    /// The cream card. It is drawn rather than stretched, so its edge is equally fine at every size.
-    private func cream(_ width: CGFloat, _ height: CGFloat, unit: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 62 * unit, style: .continuous)
-        let paper = LinearGradient(colors: [Color(red: 1, green: 0.985, blue: 0.90), Color(red: 1, green: 0.94, blue: 0.82), Color(red: 1, green: 0.84, blue: 0.69)], startPoint: .top, endPoint: .bottom)
-        return shape.fill(paper)
-            .overlay(shape.strokeBorder(Color(red: 0.86, green: 0.62, blue: 0.44).opacity(0.8), lineWidth: 3 * unit))
-            .overlay(shape.inset(by: 5 * unit).strokeBorder(LinearGradient(colors: [.white, .white.opacity(0.55)], startPoint: .top, endPoint: .bottom), lineWidth: 10 * unit))
-            .frame(width: width * unit, height: height * unit)
-            .shadow(color: .black.opacity(0.4), radius: 6, y: 5)
+    private static let ink = Color(red: 0.24, green: 0.05, blue: 0.12), plum = Color(red: 0.27, green: 0.06, blue: 0.27), leaf = Color(red: 0.07, green: 0.29, blue: 0.04)
+
+    /// White lettering with a dark edge, as on the painting's tabs and buttons.
+    private func words(_ text: String, _ size: CGFloat, rim: Color = Color(red: 0.20, green: 0.03, blue: 0.27), unit: CGFloat) -> some View {
+        let points: CGFloat = size * unit
+        let edge: CGFloat = points * 0.045, near: CGFloat = points * 0.05, far: CGFloat = points * 0.10, drop: CGFloat = points * 0.06
+        let firm: Color = rim.opacity(0.85), soft: Color = rim.opacity(0.6)
+        let label: some View = Text(text).font(StoryFont.price(points)).foregroundStyle(Color.white).lineLimit(1).minimumScaleFactor(0.6)
+        return label
+            .shadow(color: rim, radius: 0, y: edge)
+            .shadow(color: firm, radius: near)
+            .shadow(color: soft, radius: far, y: drop)
     }
+    private func headline(_ text: String, _ size: CGFloat, rim: Color, unit: CGFloat) -> some View { PaintedHeadline(text: text, points: size * unit, rim: rim) }
+    private func inked(_ text: String, _ size: CGFloat, color: Color = ink, unit: CGFloat) -> some View {
+        Text(text).font(StoryFont.price(size * unit)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6).shadow(color: .white.opacity(0.5), radius: 2 * unit)
+    }
+
+    private func cream(_ width: CGFloat, _ height: CGFloat, unit: CGFloat) -> some View { CreamCard(width: width, height: height, unit: unit) }
 
     private func pill<Label: View>(_ width: CGFloat, _ height: CGFloat, unit: CGFloat, @ViewBuilder label: () -> Label) -> some View {
-        label().frame(width: width * unit, height: height * unit).background { Image("WinNext").resizable().shadow(color: .black.opacity(0.35), radius: 4, y: 3) }
+        label().frame(width: width * unit, height: height * unit).background { Image(width > 600 ? "ShopPillWide" : "ShopPill").resizable().shadow(color: .black.opacity(0.35), radius: 3, y: 2) }
     }
 
-    private func price(_ coins: Int, size: CGFloat, unit: CGFloat) -> some View {
+    private func price(_ price: GameSession.Price, size: CGFloat, unit: CGFloat) -> some View {
         HStack(spacing: 12 * unit) {
-            Image("CurrencyCoin").resizable().scaledToFit().frame(width: size * 1.05 * unit, height: size * 1.05 * unit)
-            Text("\(coins)").storyLettering(size * unit, rim: Self.leaf).lineLimit(1)
+            Image(price.art).resizable().scaledToFit().frame(width: size * 1.05 * unit, height: size * 1.05 * unit)
+            words(price.amount.formatted(), size, rim: Self.leaf, unit: unit)
         }
     }
 
-    private static let leaf = Color(red: 0.10, green: 0.34, blue: 0.05)
-
     private func money(_ price: String?, size: CGFloat, unit: CGFloat) -> some View {
-        Text(price ?? "Unavailable").storyLettering((price == nil ? size * 0.74 : size) * unit, rim: Self.leaf).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 30 * unit)
+        words(price ?? "Unavailable", price == nil ? size * 0.74 : size, rim: Self.leaf, unit: unit).padding(.horizontal, 26 * unit)
     }
 
     // MARK: Featured
 
     @ViewBuilder private func featured(_ grid: PageGrid) -> some View {
-        valueBundle(grid.unit).modifier(DealtIn(order: 0)).position(grid.point(924, 1_452))
-        ForEach(Array(Self.packs.enumerated()), id: \.element.id) { index, pack in
-            coinCard(pack, column: index, unit: grid.unit).modifier(DealtIn(order: index + 1)).position(grid.point(370 + CGFloat(index) * 554, 2_412))
-        }
+        valueBundle(grid.unit).position(grid.point(934, 1_459))
+        ForEach(Self.packs, id: \.id) { pack in goods(pack, unit: grid.unit).position(grid.point(pack.x, 2_424)) }
     }
 
-    private struct Pack: Identifiable { let id: String; let name: String; let coins: Int; let art: String }
-    private static let packs = [Pack(id: "coins.small", name: "Pile of Coins", coins: 500, art: "ShopCoins"), Pack(id: "coins.medium", name: "Gem Chest", coins: 1_400, art: "ShopGems"),
-                                Pack(id: "coins.large", name: "Royal Chest", coins: 3_500, art: "ShopRoyal")]
+    /// One real App Store product: its picture, what it gives, and StoreKit's own price.
+    private struct Pack { let id: String, name: String, amount: Int, unitArt: String, unitName: String, art: String, artSize: CGSize, x: CGFloat, width: CGFloat }
+    private static let packs = [
+        Pack(id: "coins.small", name: "Pile of Coins", amount: 10_000, unitArt: "CurrencyCoin", unitName: "coins", art: "ShopCoinHeap", artSize: CGSize(width: 427, height: 314), x: 358, width: 568),
+        Pack(id: "diamonds.chest", name: "Gem Chest", amount: 500, unitArt: "CurrencyDiamond", unitName: "diamonds", art: "ShopGemBox", artSize: CGSize(width: 406, height: 322), x: 930, width: 560),
+        Pack(id: "diamonds.royal", name: "Royal Bundle", amount: 1_500, unitArt: "CurrencyDiamond", unitName: "diamonds", art: "ShopCrownChest", artSize: CGSize(width: 399, height: 357), x: 1_501, width: 562)
+    ]
 
+    /// The painted offer: endless lives, diamonds and hammers for one App Store price.
     private func valueBundle(_ unit: CGFloat) -> some View {
-        Button {
-            guard game.buyValueBundle() else { refuse(Booster.bundleCost); return }
-            GameHaptics.impact(.heavy)
-            stage.burst(x: 520, y: 1_330, gems: 18, coins: 8, scale: 54, power: 1.12)
-            withAnimation(.spring(response: 0.18, dampingFraction: 0.4)) { hop = true }
-            Task { try? await Task.sleep(for: .milliseconds(200)); withAnimation(.spring(response: 0.5, dampingFraction: 0.35)) { hop = false } }
-        } label: {
-            ZStack(alignment: .topLeading) {
-                Image("ShopHeroCard").resizable().shadow(color: Color.pink.opacity(breathing ? 0.65 : 0.25), radius: breathing ? 15 : 6)
-                Image("FXRays").resizable().frame(width: 940 * unit, height: 940 * unit).blendMode(.plusLighter).opacity(0.7).rotationEffect(.degrees(breathing ? 12 : -12)).position(x: 470 * unit, y: 470 * unit)
-                Image("ShopBigChest").resizable().scaledToFit().frame(width: 830 * unit).shadow(color: Color(red: 0.16, green: 0.02, blue: 0.30).opacity(0.6), radius: 9, y: 7)
-                    .scaleEffect(x: hop ? 0.95 : 1, y: hop ? 1.09 : 1, anchor: .bottom).offset(y: hop ? -34 * unit : 0).position(x: 446 * unit, y: 506 * unit)
-                bundleWords(unit)
-            }
-            .frame(width: 1_704 * unit, height: 988 * unit)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("Value Bundle: three each of Hammer, Blast Bomb and Twin Rockets for \(Booster.bundleCost) coins")
-        .accessibilityIdentifier("shop.bundle")
-    }
-
-    private func bundleWords(_ unit: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            Text("Value Bundle").pageTitle(128 * unit).position(x: 1_214 * unit, y: 156 * unit)
-            Image("ShopDealRibbon").resizable().scaledToFit().frame(width: 700 * unit).shadow(color: .black.opacity(0.35), radius: 4, y: 3).position(x: 1_214 * unit, y: 318 * unit)
-            Text("Best Deal!").storyLettering(82 * unit, rim: Color(red: 0.48, green: 0.02, blue: 0.08)).position(x: 1_214 * unit, y: 300 * unit)
-            HStack(spacing: 26 * unit) {
-                ForEach(Array(Booster.bundle.enumerated()), id: \.element) { index, booster in
-                    Image(booster.artName).resizable().scaledToFit().frame(width: 216 * unit, height: 216 * unit).shadow(color: .black.opacity(0.4), radius: 5, y: 4)
-                        .overlay(alignment: .bottomTrailing) { Text("×\(Booster.packSize)").storyLettering(90 * unit) }
-                        .offset(y: (breathing == index.isMultiple(of: 2) ? -9 : 9) * unit)
-                }
-            }
-            .position(x: 1_232 * unit, y: 546 * unit)
-            pill(760, 214, unit: unit) { price(Booster.bundleCost, size: 116, unit: unit) }.scaleEffect(breathing ? 1.035 : 1).position(x: 1_196 * unit, y: 818 * unit)
-        }
-    }
-
-    /// One real App Store coin pack. The whole card is the button; its price comes from StoreKit.
-    private func coinCard(_ pack: Pack, column: Int, unit: CGFloat) -> some View {
-        let item = product(pack.id)
+        let item = product("bundle.value")
         return Button {
-            stage.burst(x: 370 + CGFloat(column) * 554, y: 2_200, gems: column == 0 ? 0 : 5, coins: column == 1 ? 3 : 7, scale: 44, power: 0.8, film: column == 1 ? .amethyst : nil)
+            stage.burst(x: 600, y: 1_300, gems: 18, coins: 6, scale: 52, power: 1.1)
+            GameHaptics.impact(.medium)
             if let item { buy(item) }
         } label: {
             ZStack(alignment: .topLeading) {
-                cream(530, 822, unit: unit)
-                Image(pack.art).resizable().scaledToFit().frame(width: 460 * unit, height: 370 * unit).shadow(color: Color(red: 0.40, green: 0.16, blue: 0.05).opacity(0.5), radius: 6, y: 6)
-                    .offset(y: (breathing == column.isMultiple(of: 2) ? -7 : 7) * unit).position(x: 265 * unit, y: 214 * unit)
-                Text(pack.name).pageLabel(74 * unit).minimumScaleFactor(0.6).frame(width: 480 * unit).position(x: 265 * unit, y: 458 * unit)
-                HStack(spacing: 12 * unit) {
-                    Image("CurrencyCoin").resizable().scaledToFit().frame(width: 96 * unit, height: 96 * unit)
-                    Text(pack.coins.formatted()).pageLabel(104 * unit)
-                }
-                .position(x: 265 * unit, y: 566 * unit)
-                pill(448, 156, unit: unit) { money(item?.displayPrice, size: 80, unit: unit) }.position(x: 265 * unit, y: 704 * unit)
+                Image("ShopOffer").resizable().shadow(color: Color(red: 1, green: 0.72, blue: 0.35).opacity(breathing ? 0.75 : 0.30), radius: breathing ? 13 : 5)
+                headline("Value Bundle", 134, rim: Color(red: 0.32, green: 0.07, blue: 0.50), unit: unit).position(x: 1_217 * unit, y: 166 * unit)
+                Image("ShopDealRibbon").resizable().scaledToFit().frame(width: 725 * unit).shadow(color: .black.opacity(0.3), radius: 3, y: 3).position(x: 1_228 * unit, y: 332 * unit)
+                headline("Best Deal!", 94, rim: Color(red: 0.66, green: 0.16, blue: 0.16), unit: unit).position(x: 1_236 * unit, y: 316 * unit)
+                gift("ShopEndlessHeart", 191, at: CGPoint(x: 954, y: 546), "\(ValueBundle.endlessHours)h", CGPoint(x: 998, y: 640), order: 0, unit: unit)
+                gift("CurrencyDiamond", 196, at: CGPoint(x: 1_219, y: 540), "×\(ValueBundle.diamonds)", CGPoint(x: 1_232, y: 640), order: 1, unit: unit)
+                gift("BoosterMallet", 209, at: CGPoint(x: 1_476, y: 552), "×\(ValueBundle.hammers)", CGPoint(x: 1_540, y: 640), order: 2, unit: unit)
+                pill(752, 208, unit: unit) { money(item?.displayPrice, size: 116, unit: unit) }.scaleEffect(breathing ? 1.03 : 1).position(x: 1_018 * unit, y: 830 * unit)
             }
-            .frame(width: 530 * unit, height: 822 * unit)
+            .frame(width: 1_744 * unit, height: 1_002 * unit)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
         .disabled(item == nil)
-        .accessibilityLabel("Buy \(pack.name), \(pack.coins) coins, \(item?.displayPrice ?? "Unavailable")")
+        .accessibilityLabel("Buy Value Bundle: \(ValueBundle.endlessHours) hours of endless lives, \(ValueBundle.diamonds) diamonds and \(ValueBundle.hammers) Hammers, \(item?.displayPrice ?? "Unavailable")")
+        .accessibilityIdentifier("shop.value")
+    }
+
+    private func gift(_ art: String, _ width: CGFloat, at spot: CGPoint, _ count: String, _ countSpot: CGPoint, order: Int, unit: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Image(art).resizable().scaledToFit().frame(width: width * unit).shadow(color: Color(red: 0.25, green: 0.12, blue: 0.62).opacity(0.55), radius: 4, x: 2, y: 3)
+                .offset(y: (breathing == order.isMultiple(of: 2) ? -7 : 7) * unit).position(x: spot.x * unit, y: spot.y * unit)
+            headline(count, 96, rim: Color(red: 0.31, green: 0.10, blue: 0.56), unit: unit).position(x: countSpot.x * unit, y: countSpot.y * unit)
+        }
+        .frame(width: 1_744 * unit, height: 1_002 * unit, alignment: .topLeading)
+    }
+
+    /// One of the three cream cards. The whole card is the button.
+    private func goods(_ pack: Pack, unit: CGFloat) -> some View {
+        let item = product(pack.id), isCoins = pack.unitArt == "CurrencyCoin"
+        return Button {
+            stage.burst(x: pack.x, y: 2_180, gems: isCoins ? 0 : 7, coins: isCoins ? 8 : 0, scale: 42, power: 0.8, film: isCoins ? nil : .amethyst)
+            if let item { buy(item) }
+        } label: {
+            ZStack(alignment: .topLeading) {
+                Image("ShopCard").resizable().shadow(color: Color(red: 0.12, green: 0, blue: 0.20).opacity(0.5), radius: 4, y: 3)
+                Image(pack.art).resizable().frame(width: pack.artSize.width * unit, height: pack.artSize.height * unit)
+                    .offset(y: (breathing == isCoins ? -5 : 5) * unit).position(x: pack.width / 2 * unit, y: 200 * unit)
+                inked(pack.name, 82, unit: unit).frame(width: (pack.width - 50) * unit).position(x: pack.width / 2 * unit, y: 420 * unit)
+                HStack(spacing: 18 * unit) {
+                    Image(pack.unitArt).resizable().scaledToFit().frame(width: 116 * unit, height: 116 * unit)
+                    inked(pack.amount.formatted(), 92, color: Self.plum, unit: unit)
+                }
+                .position(x: pack.width / 2 * unit, y: 556 * unit)
+                pill(486, 174, unit: unit) { money(item?.displayPrice, size: 86, unit: unit) }.position(x: pack.width / 2 * unit, y: 729 * unit)
+            }
+            .frame(width: pack.width * unit, height: 876 * unit)
+            .scaleEffect(pointedAt == pack.id ? 1.07 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .disabled(item == nil)
+        .accessibilityLabel("Buy \(pack.name), \(pack.amount) \(pack.unitName), \(item?.displayPrice ?? "Unavailable")")
         .accessibilityIdentifier("shop.\(pack.id)")
     }
 
     // MARK: Boosters
 
+    /// The shelves hold nine at a time; the rest is a pull or a tap on the golden arrow away.
+    private static let boosterWindow = CGRect(x: 40, y: 952, width: 1_768, height: 1_912)
+
     private func boosters(_ grid: PageGrid) -> some View {
-        ForEach(Array(Booster.allCases.enumerated()), id: \.element) { index, booster in
-            boosterCard(booster, index: index, unit: grid.unit).modifier(DealtIn(order: index))
-                .position(grid.point(370 + CGFloat(index % 3) * 554, 1_276 + CGFloat(index / 3) * 626))
+        let unit = grid.unit, window = Self.boosterWindow, rows = (Booster.allCases.count + 2) / 3
+        let length: CGFloat = 1_270 + CGFloat(rows - 1) * 624 + 340 - window.minY, isDown = scrolled > (length - window.height) * unit * 0.5
+        return ScrollViewReader { shelf in
+            ScrollView(.vertical) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(Booster.allCases.enumerated()), id: \.element) { index, booster in
+                        boosterCard(booster, index: index, unit: unit).modifier(DealtIn(order: index))
+                            .position(x: (362 + CGFloat(index % 3) * 571 - window.minX) * unit, y: (1_270 + CGFloat(index / 3) * 624 - window.minY) * unit)
+                    }
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 1).id("top")
+                        Spacer(minLength: 0)
+                        Color.clear.frame(height: 1).id("bottom")
+                    }
+                    .allowsHitTesting(false)
+                }
+                .frame(width: window.width * unit, height: length * unit)
+            }
+            .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, now in scrolled = now }
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(isDown ? 0.1 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 16)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(isDown ? 1 : 0.1)], startPoint: .top, endPoint: .bottom).frame(height: 16)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                Button {
+                    GameHaptics.impact(.light)
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.86)) { shelf.scrollTo(isDown ? "top" : "bottom", anchor: isDown ? .top : .bottom) }
+                } label: {
+                    Image("GardenPageArrow").resizable().scaledToFit().frame(width: 150 * unit, height: 150 * unit).rotationEffect(.degrees(isDown ? -90 : 90))
+                        .shadow(color: .black.opacity(0.5), radius: 3, y: 2).offset(y: (breathing ? 10 : -6) * unit)
+                        .frame(width: GameTheme.target, height: GameTheme.target).contentShape(Rectangle())
+                }
+                .buttonStyle(StoryPressStyle())
+                .offset(y: 100 * unit)
+                .accessibilityLabel(isDown ? "Back to the first boosters" : "More boosters")
+                .accessibilityIdentifier("shop.boosters.more")
+            }
+            .frame(width: window.width * unit, height: window.height * unit)
         }
+        .position(grid.point(window.midX, window.midY))
+        .onDisappear { scrolled = 0 }
     }
 
     private func boosterCard(_ booster: Booster, index: Int, unit: CGFloat) -> some View {
-        let affordable = game.coins >= booster.packCost
+        let cost = game.price(booster.packCost), affordable = game.canAfford(cost)
         return Button {
             guard game.buyPack(of: booster) else { refuse(booster.packCost); return }
-            stage.burst(x: 370 + CGFloat(index % 3) * 554, y: 1_160 + CGFloat(index / 3) * 626, gems: 8, coins: 0, scale: 44, power: 0.9)
+            stage.burst(x: 362 + CGFloat(index % 3) * 571, y: 1_160 + CGFloat(index / 3) * 626 - scrolled / unit, gems: 8, coins: 0, scale: 44, power: 0.9)
             GameHaptics.impact(.medium)
             withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { bagged = booster }
             Task { try? await Task.sleep(for: .milliseconds(420)); withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { bagged = nil } }
@@ -316,43 +418,59 @@ struct ShopView: View {
                 cream(530, 600, unit: unit)
                 Image(booster.artName).resizable().scaledToFit().frame(width: 270 * unit, height: 254 * unit)
                     .shadow(color: Color(red: 0.30, green: 0.02, blue: 0.40).opacity(0.5), radius: 8 * unit, y: 8 * unit)
-                    .overlay(alignment: .bottomTrailing) { Text("×\(Booster.packSize)").storyLettering(90 * unit) }
+                    .overlay(alignment: .bottomTrailing) { words("×\(Booster.packSize)", 90, unit: unit) }
                     .scaleEffect(bagged == booster ? 1.25 : 1).rotationEffect(.degrees(bagged == booster ? 8 : 0))
                     .position(x: 265 * unit, y: 166 * unit)
-                Text(booster.title).pageLabel(68 * unit).minimumScaleFactor(0.6).frame(width: 480 * unit).position(x: 265 * unit, y: 344 * unit)
-                pill(430, 150, unit: unit) { price(booster.packCost, size: 82, unit: unit) }.saturation(affordable ? 1 : 0.35).position(x: 265 * unit, y: 484 * unit)
+                inked(booster.title, 72, unit: unit).frame(width: 490 * unit).position(x: 265 * unit, y: 344 * unit)
+                pill(456, 160, unit: unit) { price(cost, size: 82, unit: unit) }.saturation(affordable ? 1 : 0.35).position(x: 265 * unit, y: 484 * unit)
             }
             .frame(width: 530 * unit, height: 600 * unit)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("\(Booster.packSize) \(booster.title) for \(booster.packCost) coins. \(booster.detail)")
+        .accessibilityLabel("\(Booster.packSize) \(booster.title) for \(cost.amount) \(cost.name). \(booster.detail)")
         .accessibilityIdentifier("shop.booster.\(booster.rawValue)")
     }
 
     // MARK: Lives
 
     @ViewBuilder private func lifeOffers(_ grid: PageGrid) -> some View {
-        let unit = grid.unit, elixir = product("lives.pack")
+        let unit = grid.unit, elixir = product("lives.pack"), showsAds = RewardedAdAdapter.isConfigured
         offer(art: "CurrencyHeart", title: "Life Elixir", detail: "Five more lives", unit: unit) {
-            Button { if let elixir { buy(elixir) } } label: { pill(480, 170, unit: unit) { money(elixir?.displayPrice, size: 84, unit: unit) }.contentShape(Capsule()) }
+            Button { if let elixir { buy(elixir) } } label: { pill(486, 174, unit: unit) { money(elixir?.displayPrice, size: 84, unit: unit) }.contentShape(Capsule()) }
                 .buttonStyle(StoryPressStyle()).disabled(elixir == nil).saturation(elixir == nil ? 0.3 : 1)
                 .accessibilityLabel("Buy Life Elixir, \(elixir?.displayPrice ?? "Unavailable")")
         }
-        .modifier(DealtIn(order: 0)).position(grid.point(924, 1_190))
-        if RewardedAdAdapter.isConfigured { freeLife(unit).modifier(DealtIn(order: 1)).position(grid.point(924, 1_650)) }
-        Image("NavFriends").resizable().scaledToFit().frame(width: 740 * unit).shadow(color: Color.purple.opacity(0.7), radius: 16, y: 6).offset(y: (breathing ? -8 : 8) * unit).position(grid.point(924, 2_270)).accessibilityHidden(true)
-        Text("Lives come back by themselves, too.").font(StoryFont.label(68 * unit)).foregroundStyle(.white).position(grid.point(924, 2_690))
-        #if DEBUG
-        Text("Development uses Google test ads. Replace test IDs before release.")
-            .font(.system(size: 9)).foregroundStyle(.white.opacity(0.7)).position(grid.point(924, 2_780))
-        #endif
+        .modifier(DealtIn(order: 0)).position(grid.point(934, 1_160))
+        offer(art: "ShopTabHeart", title: "Full Hearts", detail: game.lives >= game.maxLives ? "Your hearts are full" : "Back to \(game.maxLives) lives now", unit: unit) {
+            trade(GameSession.refillDiamonds, isOpen: game.lives < game.maxLives, name: "Fill your hearts", id: "refill", unit: unit) { game.refillLives() }
+        }
+        .modifier(DealtIn(order: 1)).position(grid.point(934, 1_566))
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            offer(art: "ShopEndlessHeart", title: "Endless Lives", detail: game.hasEndlessLives ? "\(game.endlessSeconds.countdown) left" : "\(GameSession.endlessHours) hours without losing one", unit: unit) {
+                trade(GameSession.endlessDiamonds, isOpen: true, name: "\(GameSession.endlessHours) hours of endless lives", id: "endless", unit: unit) { game.buyEndlessLives() }
+            }
+        }
+        .modifier(DealtIn(order: 2)).position(grid.point(934, 1_972))
+        if showsAds { freeLife(unit).modifier(DealtIn(order: 3)).position(grid.point(934, 2_378)) } else {
+            Image("NavFriends").resizable().scaledToFit().frame(width: 560 * unit).shadow(color: Color.purple.opacity(0.7), radius: 16, y: 6).offset(y: (breathing ? -8 : 8) * unit).position(grid.point(934, 2_450)).accessibilityHidden(true)
+        }
+        words("Lives come back by themselves, too.", 68, unit: unit).position(grid.point(934, 2_790))
+    }
+
+    /// A trade for diamonds. When there are too few, it says how many are missing.
+    private func trade(_ cost: Int, isOpen: Bool, name: String, id: String, unit: CGFloat, action: @escaping () -> Bool) -> some View {
+        Button {
+            if action() { stage.burst(x: 1_480, y: 1_600, gems: 10, coins: 0, scale: 40, power: 0.9, film: .amethyst); GameHaptics.impact(.medium) } else { refuse(cost, diamonds: true) }
+        } label: { pill(486, 174, unit: unit) { price(.diamonds(cost), size: 86, unit: unit) }.contentShape(Capsule()) }
+            .buttonStyle(StoryPressStyle()).disabled(!isOpen).saturation(isOpen ? 1 : 0.25)
+            .accessibilityLabel("\(name) for \(cost) diamonds").accessibilityIdentifier("shop.\(id)")
     }
 
     private func freeLife(_ unit: CGFloat) -> some View {
-        offer(art: "PageGift", title: "One free life", detail: rewardedAds.isReady() ? "Watch a short ad" : "No ad to show just now", unit: unit) {
+        offer(art: "ShopTabGift", title: "One free life", detail: rewardedAds.isReady() ? "Watch a short ad" : "No ad to show just now", unit: unit) {
             Button { rewardedAds.showRewardedAd { Task { @MainActor in game.grantRewardedLife() } } } label: {
-                pill(480, 170, unit: unit) { Text("Watch").storyLettering(84 * unit, rim: Self.leaf) }.contentShape(Capsule())
+                pill(486, 174, unit: unit) { words("Watch", 84, rim: Self.leaf, unit: unit) }.contentShape(Capsule())
             }
             .buttonStyle(StoryPressStyle())
             .disabled(!rewardedAds.isReady() || game.lives >= game.maxLives)
@@ -364,17 +482,17 @@ struct ShopView: View {
 
     private func offer<Trade: View>(art: String, title: String, detail: String, unit: CGFloat, @ViewBuilder trade: () -> Trade) -> some View {
         HStack(spacing: 34 * unit) {
-            Image(art).resizable().scaledToFit().frame(width: 270 * unit, height: 270 * unit).shadow(color: .black.opacity(0.3), radius: 5, y: 5).scaleEffect(breathing ? 1.06 : 0.97)
+            Image(art).resizable().scaledToFit().frame(width: 240 * unit, height: 240 * unit).shadow(color: .black.opacity(0.3), radius: 5, y: 5).scaleEffect(breathing ? 1.06 : 0.97)
             VStack(alignment: .leading, spacing: 4 * unit) {
-                Text(title).pageLabel(96 * unit).minimumScaleFactor(0.7)
-                Text(detail).pageLabel(62 * unit).minimumScaleFactor(0.7)
+                inked(title, 98, unit: unit)
+                inked(detail, 62, color: Self.plum, unit: unit)
             }
             Spacer(minLength: 0)
             trade()
         }
         .padding(.horizontal, 60 * unit)
-        .frame(width: 1_640 * unit, height: 420 * unit)
-        .background { cream(1_640, 420, unit: unit) }
+        .frame(width: 1_690 * unit, height: 380 * unit)
+        .background { cream(1_690, 380, unit: unit) }
     }
 
     // MARK: Bundles
@@ -382,27 +500,27 @@ struct ShopView: View {
     @ViewBuilder private func passes(_ grid: PageGrid) -> some View {
         let unit = grid.unit, plans = store.products.filter { $0.id.contains("premium") }
         ZStack(alignment: .topLeading) {
-            Image("ShopHeroCard").resizable().shadow(color: Color.pink.opacity(breathing ? 0.6 : 0.25), radius: breathing ? 14 : 6)
-            Image("FXRays").resizable().frame(width: 860 * unit, height: 860 * unit).blendMode(.plusLighter).opacity(0.7).rotationEffect(.degrees(breathing ? 12 : -12)).position(x: 440 * unit, y: 480 * unit)
-            Image("ShopRoyal").resizable().scaledToFit().frame(width: 700 * unit).shadow(color: .black.opacity(0.4), radius: 9, y: 7).offset(y: (breathing ? -9 : 9) * unit).position(x: 440 * unit, y: 490 * unit)
+            Image("ShopOfferPlain").resizable().shadow(color: Color(red: 1, green: 0.72, blue: 0.35).opacity(breathing ? 0.75 : 0.30), radius: breathing ? 13 : 5)
+            Image("FXRays").resizable().frame(width: 880 * unit, height: 880 * unit).blendMode(.plusLighter).opacity(0.5).rotationEffect(.degrees(breathing ? 12 : -12)).position(x: 480 * unit, y: 490 * unit)
+            Image("RoyalCrown").resizable().scaledToFit().frame(width: 660 * unit).shadow(color: .black.opacity(0.4), radius: 9, y: 7).offset(y: (breathing ? -9 : 9) * unit).position(x: 480 * unit, y: 500 * unit)
             VStack(spacing: 22 * unit) {
-                Text("Royal Pass").pageTitle(142 * unit)
+                headline("Royal Pass", 150, rim: Color(red: 0.32, green: 0.07, blue: 0.50), unit: unit)
                 if store.isPremium {
                     Label("Active", systemImage: "checkmark.seal.fill").font(StoryFont.title(84 * unit)).foregroundStyle(StoryPalette.gold)
                 } else {
                     Text("Play longer, earn more, every single day.").storyLettering(66 * unit).lineLimit(2).multilineTextAlignment(.center)
                 }
             }
-            .frame(width: 800 * unit).position(x: 1_206 * unit, y: 480 * unit)
+            .frame(width: 800 * unit).position(x: 1_226 * unit, y: 500 * unit)
         }
-        .frame(width: 1_704 * unit, height: 988 * unit).modifier(DealtIn(order: 0)).position(grid.point(924, 1_452))
-        perk("CurrencyHeart", "8 lives", "instead of 5", unit: unit).modifier(DealtIn(order: 1)).position(grid.point(504, 2_130))
-        perk("CurrencyCoin", "Double coins", "in every daily treasure", unit: unit).modifier(DealtIn(order: 2)).position(grid.point(1_344, 2_130))
+        .frame(width: 1_744 * unit, height: 1_002 * unit).position(grid.point(934, 1_459))
+        perk("CurrencyHeart", "8 lives", "instead of 5", unit: unit).modifier(DealtIn(order: 1)).position(grid.point(512, 2_076))
+        perk("CurrencyCoin", "Double coins", "in every daily treasure", unit: unit).modifier(DealtIn(order: 2)).position(grid.point(1_356, 2_076))
         if store.isPremium, let link = LegalLinks.manageSubscription {
             Button { openURL(link) } label: {
-                pill(900, 210, unit: unit) { Text("Manage Pass").storyLettering(92 * unit, rim: Self.leaf) }.contentShape(Capsule())
+                pill(900, 190, unit: unit) { words("Manage Pass", 92, rim: Self.leaf, unit: unit) }.contentShape(Capsule())
             }
-            .buttonStyle(StoryPressStyle()).accessibilityIdentifier("shop.pass.manage").position(grid.point(924, 2_560))
+            .buttonStyle(StoryPressStyle()).accessibilityIdentifier("shop.pass.manage").position(grid.point(934, 2_320))
         }
         if !store.isPremium {
             HStack(alignment: .bottom, spacing: 40 * unit) {
@@ -412,14 +530,44 @@ struct ShopView: View {
                     ForEach(plans) { product in plan(product.displayPrice, name: product.displayName, term: product.id.hasSuffix("yearly") ? "a year" : "a month", unit: unit) { buy(product) } }
                 }
             }
-            .position(grid.point(924, 2_560))
+            .position(grid.point(934, 2_320))
         }
+        boosterTrio(unit).modifier(DealtIn(order: 3)).position(grid.point(934, 2_654))
+    }
+
+    /// Three packs of boosters for less than they cost apart, paid with coins.
+    private func boosterTrio(_ unit: CGFloat) -> some View {
+        Button {
+            guard game.buyBoosterTrio() else { refuse(Booster.bundleCost); return }
+            GameHaptics.impact(.heavy)
+            stage.burst(x: 520, y: 2_600, gems: 14, coins: 8, scale: 46, power: 1.0)
+        } label: {
+            HStack(spacing: 6 * unit) {
+                ForEach(Booster.bundle) { booster in
+                    Image(booster.artName).resizable().scaledToFit().frame(width: 214 * unit, height: 214 * unit).shadow(color: .black.opacity(0.35), radius: 4, y: 4)
+                        .overlay(alignment: .bottomTrailing) { words("×\(Booster.packSize)", 78, unit: unit) }
+                }
+                Spacer(minLength: 0)
+                VStack(spacing: 10 * unit) {
+                    inked("Booster Trio", 88, unit: unit)
+                    pill(560, 172, unit: unit) { price(game.price(Booster.bundleCost), size: 88, unit: unit) }
+                }
+                .frame(width: 760 * unit)
+            }
+            .padding(.leading, 60 * unit)
+            .frame(width: 1_690 * unit, height: 368 * unit)
+            .background { cream(1_690, 368, unit: unit) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("Booster Trio: three each of Hammer, Bomb and Line Blaster for \(game.price(Booster.bundleCost).amount) \(game.price(Booster.bundleCost).name)")
+        .accessibilityIdentifier("shop.bundle")
     }
 
     private func plan(_ price: String?, name: String, term: String, unit: CGFloat, action: @escaping () -> Void) -> some View {
-        VStack(spacing: 10 * unit) {
-            Text(name).pageTitle(70 * unit).minimumScaleFactor(0.6)
-            Button(action: action) { pill(760, 210, unit: unit) { money(price.map { "\($0) \(term)" }, size: 92, unit: unit) }.contentShape(Capsule()) }
+        VStack(spacing: 2 * unit) {
+            words(name, 74, unit: unit)
+            Button(action: action) { pill(760, 172, unit: unit) { money(price.map { "\($0) \(term)" }, size: 84, unit: unit) }.contentShape(Capsule()) }
                 .buttonStyle(StoryPressStyle()).disabled(price == nil).saturation(price == nil ? 0.3 : 1)
                 .accessibilityLabel("Subscribe to \(name), \(price.map { "\($0) \(term)" } ?? "Unavailable")")
         }
@@ -427,16 +575,16 @@ struct ShopView: View {
 
     private func perk(_ art: String, _ title: String, _ detail: String, unit: CGFloat) -> some View {
         HStack(spacing: 28 * unit) {
-            Image(art).resizable().scaledToFit().frame(width: 180 * unit, height: 180 * unit).scaleEffect(breathing ? 1.05 : 0.97)
+            Image(art).resizable().scaledToFit().frame(width: 160 * unit, height: 160 * unit).scaleEffect(breathing ? 1.05 : 0.97)
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).pageLabel(90 * unit)
-                Text(detail).pageLabel(56 * unit).minimumScaleFactor(0.7)
+                inked(title, 88, unit: unit)
+                inked(detail, 60, color: Self.plum, unit: unit)
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 48 * unit)
-        .frame(width: 800 * unit, height: 300 * unit)
-        .background { cream(800, 300, unit: unit) }
+        .frame(width: 810 * unit, height: 214 * unit)
+        .background { cream(810, 214, unit: unit) }
         .accessibilityElement(children: .combine)
     }
 

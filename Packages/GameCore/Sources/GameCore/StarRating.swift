@@ -44,7 +44,7 @@ extension LevelConfig {
 /// Coins for a win. The first win pays most and every new star pays once, so going back for a
 /// better result is worth it and repeating an easy level for coins is not.
 public enum VictoryReward {
-    public static let firstWin = 80, perNewStar = 15, replay = 10, realmFinale = 200
+    public static let firstWin = 1_600, perNewStar = 300, replay = 200, realmFinale = 4_000
 
     public static func coins(earned stars: Int, before: Int, isFirstWin: Bool, isFinale: Bool) -> Int {
         let new = max(0, stars - before) * perNewStar

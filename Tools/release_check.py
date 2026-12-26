@@ -49,10 +49,10 @@ def main() -> int:
     except Exception:
         broken.append("Privacy manifest is not a property list")
     expect(not re.search(r"systemUptime|mach_absolute_time|creationDate|modificationDate|volumeAvailableCapacity", code), "No API is used that the privacy manifest does not explain", "An API is used that needs a reason in the privacy manifest")
-    shop = set(re.findall(r'"(com\.priyash\.sweetrealms\.(?:coins|lives|premium)\.\w+)"', (app / "StoreManager.swift").read_text()))
+    shop = set(re.findall(r'"(com\.priyash\.sweetrealms\.(?:coins|diamonds|bundle|lives|premium)\.\w+)"', (app / "StoreManager.swift").read_text()))
     test = json.loads((ROOT / "SweetRealms.storekit").read_text())
     offered = {p["productID"] for p in test["products"]} | {s["productID"] for g in test["subscriptionGroups"] for s in g["subscriptions"]}
-    expect(shop == offered and len(shop) == 6, "The six products match the StoreKit test file", f"Products differ from the StoreKit test file: {sorted(shop ^ offered)}")
+    expect(shop == offered and len(shop) == 7, "The seven products match the StoreKit test file", f"Products differ from the StoreKit test file: {sorted(shop ^ offered)}")
     sound = subprocess.run([sys.executable, str(ROOT / "Tools/Audio/validate_audio_pack.py")], capture_output=True, text=True)
     expect(sound.returncode == 0, "Every sound is in the app", "Sounds: " + sound.stdout.strip())
     listing = json.loads((ROOT / "Docs/AppStore/listing.json").read_text())

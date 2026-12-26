@@ -144,11 +144,16 @@ struct RealmMasterStage: View {
                 shown = next
             }
         }
+        .accessibilityHidden(true)
+        // Its sparks fly further than its place; what is spoken stays with the place.
+        .overlay {
+            Color.clear.contentShape(Rectangle())
+                .accessibilityElement()
+                .accessibilityLabel("\(master.name), \(master.title)")
+                .accessibilityValue("\(Int((health * 100).rounded(.up))) percent heart left")
+                .accessibilityIdentifier("game.master")
+        }
         .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(master.name), \(master.title)")
-        .accessibilityValue("\(Int((health * 100).rounded(.up))) percent heart left")
-        .accessibilityIdentifier("game.master")
     }
 
     /// The bar loses its colour at once; a pale trace of what went follows a moment later.

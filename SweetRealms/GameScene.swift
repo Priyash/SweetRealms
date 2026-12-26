@@ -62,6 +62,10 @@ final class GameScene: SKScene {
     private var openingSwap: Set<GridPoint> = []
     /// The named pair whose blast is the next to play, and where the player put it.
     private var openingCombo: (combo: PowerCombo, point: GridPoint)?
+    /// Extra colour over the board's own effects.
+    private let bloom = ColorBloom()
+    /// When a key's rays or falling meteors reach each cell of the wave that is about to play.
+    private var openingPlan: BoardVFX.PowerPlan?
     /// The tier of an Overdrive whose heart wave is the next to play.
     private var heartWave: Int?
     /// Power gems planted for the rest of this turn come out of Overdrive's crest.
@@ -96,6 +100,7 @@ final class GameScene: SKScene {
         scaleMode = .resizeFill
         physicsWorld.gravity = CGVector(dx: 0, dy: -7.5)
         vfx.attach(to: self)
+        bloom.attach(to: self)
         RealmArt.warmUp()
         vfx.onShove = { [weak self] center, radius, strength in
             guard let self, self.boardRect.width > 0, !self.reduceMotionEnabled else { return }
@@ -140,6 +145,8 @@ final class GameScene: SKScene {
         let renderBoard = boardSnapshot ?? session.engine.board
         let renderBlockers = blockerSnapshot ?? session.engine.blockers
         vfx.debris.setBounds(boardRect, cell: cell)
+        bloom.field.setBounds(boardRect, cell: cell)
+        bloom.isCalm = reduceMotionEnabled
 
         // Keep static geometry and keyed gem/blocker nodes alive across checkpoints.
         // Only short-lived feedback and hint nodes are replaced.
@@ -372,6 +379,7 @@ final class GameScene: SKScene {
         guard !isPaused else { return }
         pace(currentTime)
         vfx.debris.advance(elapsed)
+        bloom.field.advance(elapsed)
         advanceJewels(elapsed)
         glint(currentTime)
     }
@@ -663,7 +671,7 @@ final class GameScene: SKScene {
         for child in node.children where child !== vfx.layer && child !== vfx.debris.layer { cancelActionsRecursively(in: child) }
     }
 
-    private func removeTransientEffects() { vfx.clear() }
+    private func removeTransientEffects() { vfx.clear(); bloom.clear() }
 
     @discardableResult
     private func beginTurnAnimation() -> UInt64 {
@@ -679,6 +687,7 @@ final class GameScene: SKScene {
         isCrowning = false
         heartWave = nil
         openingCombo = nil
+        openingPlan = nil
         drawBoard()
         isAnimatingTurn = false
         onTurnAnimationSettled?()
@@ -715,8 +724,12 @@ final class GameScene: SKScene {
         guard result.isValid else { finishTurnAnimation(generation: generation); return false }
         GameHaptics.impact(.heavy)
         GameAudioManager.shared.play(booster == .hammer ? .hammer : .cascade, pan: pan(of: [point]))
-        let swing = vfx.wield(booster.artName, at: vfxBoard.center(point), board: vfxBoard, strikes: booster == .hammer)
-        if booster == .hammer {
+        let swing = booster == .meteor ? 0 : vfx.wield(booster.artName, at: vfxBoard.center(point), board: vfxBoard, strikes: booster == .hammer)
+        if booster == .meteor {
+            openingPlan = vfx.meteors(result.impacts, targets: result.events.first { $0.phase == .matchCleared }?.affected ?? [], board: vfxBoard)
+            for impact in openingPlan?.landings(of: result.impacts) ?? [] { bloom.power(at: vfxBoard.center(impact.point), time: impact.time, reach: 5, board: vfxBoard) }
+            playResolutionEvents(result.events, generation: generation)
+        } else if booster == .hammer {
             openingStrike = (point, swing)
             playResolutionEvents(result.events, generation: generation)
         } else {
@@ -877,7 +890,13 @@ final class GameScene: SKScene {
                 openingActivations = [SpecialActivation(point: GridPoint(row: GameEngine.size, column: 3), power: .butterfly,
                                                         targets: (result.events.first?.affected ?? []).sorted { ($0.column, $0.row) < ($1.column, $1.row) })]
                 playResolutionEvents(result.events, generation: generation)
-            case .gift:
+            case .key:
+                let wave = result.events.prefix { $0.phase != .matchCleared }
+                openingPlan = vfx.turnKey((wave.flatMap(\.lockChanges).map(\.point) + (result.events.first { $0.phase == .cascadeStarted }?.affected ?? []))
+                    .sorted { ($0.row, $0.column) < ($1.row, $1.column) }, board: vfxBoard)
+                bloom.confetti(board: vfxBoard, delay: 0.62)
+                playResolutionEvents(result.events, generation: generation)
+            case .gift, .potion:
                 let opens = vfx.wield(booster.artName, at: vfxBoard.middle, board: vfxBoard, strikes: false)
                 advanceResolutionEvents(result.events, index: 0, generation: generation, after: opens)
             default:
@@ -936,6 +955,7 @@ final class GameScene: SKScene {
             case .heartlightOverdrive: GameAudioManager.shared.playReward(.overdrive, tier: reward.tier)
             }
             GameHaptics.impact(.heavy)
+            if reward.kind != .heartlightJewel { bloom.confetti(board: vfxBoard, delay: 0.46) }
             let hold = vfx.present(reward, board: vfxBoard, multiplier: RareMatchRules.overdriveMultiplier(tier: reward.tier))
             if reward.kind == .prismaticSurge {
                 // Reveal the planted power-ups as their comets land.
@@ -1008,9 +1028,10 @@ final class GameScene: SKScene {
         let area = vfxBoard, cell = area.cell, targets = cleared.affected, before = cleared.board
         let activations = openingActivations + events.flatMap(\.specialActivations)
         openingActivations = []
-        let heart = heartWave, named = openingCombo
+        let heart = heartWave, named = openingCombo, prepared = openingPlan, isForced = heart != nil || prepared != nil
         heartWave = nil
         openingCombo = nil
+        openingPlan = nil
 
         guard !reduceMotionEnabled else {
             GameAudioManager.shared.playMatch(gemCount: targets.count, cascade: opening.cascadeIndex)
@@ -1036,6 +1057,12 @@ final class GameScene: SKScene {
             GameAudioManager.shared.playPowers(Set(activations.map(\.power.rawValue)).union([GemPower.heartlight.rawValue]))
             GameHaptics.impact(.heavy)
             plan = vfx.heartWave(tier: heart, activations: activations, targets: targets, board: area)
+        } else if let prepared {
+            if !activations.isEmpty { GameAudioManager.shared.playPowers(Set(activations.map(\.power.rawValue))) }
+            plan = activations.isEmpty ? prepared : vfx.activate(activations, targets: targets, board: area, wave: prepared)
+            // Anything the key or the rocks set off without touching it goes last.
+            let late = prepared.hits.values.map(\.time).max() ?? 0.2
+            for point in targets where plan.hits[point] == nil { plan.hit(point, at: late + 0.06, .match) }
         } else if !activations.isEmpty {
             let powers = Set(activations.map(\.power))
             GameAudioManager.shared.playPowers(Set(powers.map(\.rawValue)))
@@ -1044,7 +1071,7 @@ final class GameScene: SKScene {
         }
         openingSwap = []
         let births = newPowers(on: settled.board)
-        if activations.isEmpty && heart == nil {
+        if activations.isEmpty && !isForced {
             let struck = openingStrike
             let merging = births.reduce(into: [GridPoint: CGPoint]()) { found, birth in
                 for point in connected(to: birth.key, kind: birth.value.kind, within: targets, board: before) { found[point] = area.center(birth.key) }
@@ -1092,6 +1119,16 @@ final class GameScene: SKScene {
                      clears: plan.hits.filter { targets.contains($0.key) }.mapValues(\.time),
                      openings: openings.filter { cleared.blockers[$0.key] == nil }, holds: plan.holds)
 
+        // Colour rides on the same timing and changes nothing else.
+        bloom.wave(targets.compactMap { point in
+            guard let gem = before[point.row][point.column], let hit = plan.hits[point] else { return nil }
+            if case .merge = hit.style { return nil }
+            return (gem.kind, area.center(point), hit.time)
+        }, cascade: opening.cascadeIndex, isPowered: !activations.isEmpty || isForced, board: area)
+        for activation in activations where activation.point.row < GameEngine.size && activation.power != .butterfly {
+            bloom.power(at: area.center(activation.point), time: (plan.fuses[activation.point] ?? 0) + 0.45, reach: activation.power == .heartlight ? 9 : 6, board: area)
+        }
+
         // 3. Everything that happens on the way is timed from the same plan.
         let first = plan.hits.values.map(\.time).min() ?? 0
         let score = targets.reduce(0) { $0 + (before[$1.row][$1.column] == nil ? 0 : 60) } * max(1, opening.cascadeIndex)
@@ -1103,13 +1140,14 @@ final class GameScene: SKScene {
             vfx.points(score, at: vfx.centroid(centres), tint: tint, board: area)
             var feet: [Int: CGPoint] = [:]
             for point in targets { let spot = area.center(point); if spot.y < feet[point.column]?.y ?? .infinity { feet[point.column] = spot } }
-            vfx.celebrate(activations.isEmpty && heart == nil ? centres : [], columns: feet, cascade: opening.cascadeIndex, board: area)
+            vfx.celebrate(activations.isEmpty && !isForced ? centres : [], columns: feet, cascade: opening.cascadeIndex, board: area)
         }
         // Words wait until the force of a power-up has passed, so they never cover it.
-        vfx.after(activations.isEmpty && heart == nil ? first : (plan.hits.values.map(\.time).max() ?? first) + 0.12) { [weak self] _ in
+        vfx.after(activations.isEmpty && !isForced ? first : (plan.hits.values.map(\.time).max() ?? first) + 0.12) { [weak self] _ in
             guard let self, generation == self.animationGeneration, !self.isPlayingFinale else { return }
-            if let named { vfx.salute(named.combo, at: area.center(named.point), board: area); return }
-            self.showMatchCallout(gemCount: targets.count, cascade: opening.cascadeIndex, clearOf: activations.isEmpty && heart == nil ? nil : vfx.centroid(centres))
+            if let named { self.bloom.confetti(board: area); vfx.salute(named.combo, at: area.center(named.point), board: area); return }
+            guard !targets.isEmpty else { return }
+            self.showMatchCallout(gemCount: targets.count, cascade: opening.cascadeIndex, clearOf: activations.isEmpty && !isForced ? nil : vfx.centroid(centres))
         }
         for (time, changes) in Dictionary(grouping: events.flatMap(\.blockerChanges), by: { openings[$0.point] ?? first }) {
             vfx.after(time) { [weak self] _ in
@@ -1417,7 +1455,7 @@ final class GameScene: SKScene {
     }
 }
 
-private extension GridPoint {
+extension GridPoint {
     static func neighbours(of point: GridPoint) -> [GridPoint] {
         [(-1, 0), (1, 0), (0, -1), (0, 1)]
             .map { GridPoint(row: point.row + $0.0, column: point.column + $0.1) }

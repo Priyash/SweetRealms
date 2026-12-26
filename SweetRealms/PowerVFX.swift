@@ -24,6 +24,8 @@ extension BoardVFX {
             hits[point] = Hit(time: time, style: style)
         }
 
+        func landings(of points: [GridPoint]) -> [(point: GridPoint, time: TimeInterval)] { points.compactMap { point in hits[point].map { (point, $0.time) } } }
+
         /// The whole board waits for the end of the show: first the power-up, then the fall.
         mutating func wait(for end: TimeInterval) {
             settles = max(end, hits.values.map(\.time).max() ?? 0)
@@ -755,6 +757,106 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
         }
         for index in 0..<4 { after(lock + 0.3 + Double(index) * 0.10) { $0.butterfly(from: centre, index: index, board: board) } }
         return 1.44
+    }
+
+    // MARK: Golden Key and Meteor Shower
+
+    /// The key rises, turns in the air with a click, and sends one ray of gold to everything that is shut.
+    func turnKey(_ targets: [GridPoint], board: Board) -> PowerPlan {
+        var plan = PowerPlan()
+        let heart = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.4), side = board.cell * 3.1, click = 0.62
+        for (index, point) in targets.enumerated() {
+            let goal = board.center(point), launch = click + 0.05 + Double(index % 12) * 0.035
+            let lands = reduceMotion ? 0.1 : launch + 0.20 + 0.02 * Double(hypot(goal.x - heart.x, goal.y - heart.y) / board.cell)
+            plan.hit(point, at: lands, .match)
+            guard !reduceMotion else { continue }
+            let ray = sprite("SolidSpark", at: heart, tint: Self.gold, size: board.cell * 1.3)
+            ray.zPosition = 8
+            ray.alpha = 0
+            ray.zRotation = atan2(goal.y - heart.y, goal.x - heart.x)
+            ray.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02), easeIn(.move(to: goal, duration: lands - launch)), .removeFromParent()]))
+            for step in 1...4 {
+                let t = CGFloat(step) / 5
+                debris.burst(.dust, at: CGPoint(x: heart.x + (goal.x - heart.x) * t, y: heart.y + (goal.y - heart.y) * t), count: 1, speed: 0.3...1.5, size: 0.4...0.8, tint: Self.gold, delay: launch + (lands - launch) * Double(t.squareRoot()))
+            }
+            ring(at: goal, tint: Self.gold, size: board.cell * 2.1, duration: 0.30, delay: lands)
+            debris.burst(.spark, at: goal, count: 7, speed: 7...14, size: 0.35...0.6, tint: Self.gold, delay: lands)
+            debris.burst(.star, at: goal, count: 1, speed: 3...7, size: 0.26...0.38, lift: 5, delay: lands)
+        }
+        plan.wait(for: (plan.hits.values.map(\.time).max() ?? click) + 0.18)
+        guard !reduceMotion else { return plan }
+        let key = sprite("BoosterKey", at: CGPoint(x: heart.x, y: heart.y - board.cell * 1.6), tint: nil, size: side, additive: false)
+        key.zPosition = 9
+        key.setScale(0.1)
+        key.zRotation = 0.5
+        key.run(.sequence([
+            .group([easeOut(.scale(to: 1.08, duration: 0.24)), easeOut(.move(to: heart, duration: 0.28)), .rotate(toAngle: 0.15, duration: 0.28)]),
+            .rotate(toAngle: 0.35, duration: 0.10), easeIn(.rotate(toAngle: -1.35, duration: 0.24)),
+            .scale(to: 1.22, duration: 0.07), .scale(to: 1.05, duration: 0.08), .wait(forDuration: 0.30),
+            .group([.scale(to: 1.6, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
+        ]))
+        for index in 0..<6 { debris.burst(.dust, at: heart, count: 3, speed: 1...4, size: 0.35...0.7, spread: 0.9, tint: index.isMultiple(of: 2) ? Self.gold : Self.rose, delay: 0.10 + Double(index) * 0.07) }
+        after(click) { vfx in
+            vfx.flash("FXRays", at: heart, tint: Self.gold, size: board.cell * 9, duration: 0.85, grow: 1.2, spin: 0.8)
+            vfx.ring(at: heart, tint: Self.gold, size: board.cell * 4.4, duration: 0.36)
+            vfx.debris.burst(.star, at: heart, count: 10, speed: 7...15, size: 0.28...0.48, lift: 5)
+            vfx.debris.burst(.spark, at: heart, count: 18, speed: 10...22, size: 0.4...0.8, tint: Self.gold)
+            vfx.shake(board.cell * 0.14)
+        }
+        return plan
+    }
+
+    /// Rocks from the night sky, each with its own fire behind it. The board shakes under every one.
+    func meteors(_ impacts: [GridPoint], targets: Set<GridPoint>, board: Board) -> PowerPlan {
+        var plan = PowerPlan()
+        let flight = 0.46, cell = board.cell
+        for (index, point) in impacts.enumerated() {
+            let goal = board.center(point), launch = 0.08 + Double(index) * 0.17, lands = reduceMotion ? 0.1 : launch + flight
+            for target in [point] + GridPoint.neighbours(of: point) where targets.contains(target) { plan.hit(target, at: lands + (target == point ? 0 : 0.05), .blast(goal)) }
+            guard !reduceMotion else { continue }
+            let from = CGPoint(x: goal.x + cell * 6.2, y: goal.y + cell * 7.4), lean = atan2(goal.y - from.y, goal.x - from.x)
+            // A shadow on the board says where it will come down.
+            let mark = sprite("FXGlow", at: goal, tint: Self.ember, size: cell * 2.4)
+            mark.zPosition = 4
+            mark.alpha = 0
+            mark.run(.sequence([.wait(forDuration: max(0, launch - 0.08)), .fadeAlpha(to: 0.9, duration: 0.10), .repeat(.sequence([.scale(to: 0.75, duration: 0.08), .scale(to: 1, duration: 0.08)]), count: 3), .removeFromParent()]))
+            let rock = sprite("MeteorRock", at: from, tint: nil, size: cell * 1.5, additive: false)
+            rock.zPosition = 9
+            rock.alpha = 0
+            rock.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02), .group([easeIn(.move(to: goal, duration: flight)), .rotate(byAngle: -5, duration: flight), .scale(to: 0.92, duration: flight)]), .removeFromParent()]))
+            let tail = sprite("FXGlow", at: from, tint: Self.ember, size: cell * 2.6)
+            tail.zPosition = 8
+            tail.alpha = 0
+            tail.run(.sequence([.wait(forDuration: launch), .fadeAlpha(to: 0.95, duration: 0.03), easeIn(.move(to: goal, duration: flight)), .removeFromParent()]))
+            for step in 1..<10 {
+                let share = CGFloat(step) / 10, way = share * share, spot = CGPoint(x: from.x + (goal.x - from.x) * way, y: from.y + (goal.y - from.y) * way)
+                guard board.rect.insetBy(dx: -cell * 1.5, dy: -cell * 1.5).contains(spot) else { continue }
+                let time = launch + flight * Double(share)
+                debris.burst(.fire, at: spot, count: 2, speed: 1...4, size: 1.0...1.6, aim: lean + .pi, cone: 0.6, spread: 0.12, delay: time)
+                debris.burst(.spark, at: spot, count: 2, speed: 6...13, size: 0.3...0.65, aim: lean + .pi, cone: 0.9, tint: step.isMultiple(of: 2) ? Self.gold : Self.rose, delay: time)
+            }
+            after(lands) { vfx in
+                vfx.explode(at: goal, board: board, power: index == 0 ? 1.15 : 0.9)
+            }
+        }
+        plan.wait(for: (plan.hits.values.map(\.time).max() ?? 0) + 0.34)
+        return plan
+    }
+
+    private static let ember = UIColor(red: 1, green: 0.45, blue: 0.12, alpha: 1)
+
+    /// One landing: a white flash, fire, smoke, sparks, and a wave through the jewels around it.
+    private func explode(at position: CGPoint, board: Board, power: CGFloat) {
+        let cell = board.cell
+        flash("FXGlow", at: position, tint: .white, size: cell * 3.4 * power, duration: 0.18, grow: 1.3)
+        ring(at: position, tint: Self.ember, size: cell * 4.2 * power, duration: 0.34)
+        debris.burst(.fire, at: position, count: 5, speed: 3...8, size: 1.3...2.1)
+        debris.burst(.smoke, at: position, count: 3, speed: 2...5, size: 1.1...1.7, delay: 0.08)
+        debris.burst(.spark, at: position, count: 14, speed: 10...24, size: 0.4...0.85, tint: Self.gold)
+        debris.burst(.stone, at: position, count: 5, speed: 6...15, size: 0.18...0.36, lift: 6, tint: UIColor(red: 0.62, green: 0.25, blue: 0.95, alpha: 1))
+        debris.burst(.star, at: position, count: 3, speed: 6...13, size: 0.26...0.42, lift: 6)
+        onShove?(position, 2.8 * power, 11)
+        shake(cell * 0.15 * power)
     }
 
     // MARK: Named pairs

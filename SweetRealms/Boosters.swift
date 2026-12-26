@@ -2,15 +2,15 @@ import GameCore
 
 /// Help the player can buy with coins during a level.
 enum Booster: String, CaseIterable, Identifiable {
-    case hammer, rockets, blast, prism, swarm, wand, gift, crate, shuffle
+    case hammer, rockets, blast, prism, swarm, wand, gift, crate, shuffle, key, meteor, potion
 
     var id: String { rawValue }
 
     /// True when the player picks a jewel; the others act on the whole board.
     var needsTarget: Bool {
         switch self {
-        case .hammer, .blast, .rockets, .wand: return true
-        case .swarm, .gift, .prism, .shuffle, .crate: return false
+        case .hammer, .blast, .rockets, .wand, .meteor: return true
+        case .swarm, .gift, .prism, .shuffle, .crate, .key, .potion: return false
         }
     }
 
@@ -25,6 +25,9 @@ enum Booster: String, CaseIterable, Identifiable {
         case .prism: return "Color Bomb"
         case .shuffle: return "Shuffle"
         case .crate: return "Extra Moves"
+        case .key: return "Golden Key"
+        case .meteor: return "Meteor Shower"
+        case .potion: return "Heart Potion"
         }
     }
 
@@ -39,6 +42,9 @@ enum Booster: String, CaseIterable, Identifiable {
         case .prism: return "Clears the most common colour."
         case .shuffle: return "Mixes every free jewel."
         case .crate: return "Adds five more moves."
+        case .key: return "Opens every lock and cracks every obstacle."
+        case .meteor: return "Five meteors fall. You aim the first."
+        case .potion: return "Starts Heartlight Overdrive at once."
         }
     }
 
@@ -53,6 +59,9 @@ enum Booster: String, CaseIterable, Identifiable {
         case .prism: return "PrismaticSurge"
         case .shuffle: return "BoosterShuffle"
         case .crate: return "BoosterCrate"
+        case .key: return "BoosterKey"
+        case .meteor: return "BoosterMeteor"
+        case .potion: return "BoosterPotion"
         }
     }
 
@@ -67,6 +76,9 @@ enum Booster: String, CaseIterable, Identifiable {
         case .swarm: return 3_600
         case .gift: return 4_000
         case .wand: return 4_800
+        case .key: return 3_400
+        case .meteor: return 4_400
+        case .potion: return 5_000
         }
     }
 

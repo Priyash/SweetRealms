@@ -45,6 +45,7 @@ public enum RareMatchRules {
     public static let butterflyCascades = 4
     public static let butterflyTargets = 3
     public static let swarmTargets = 7
+    public static let meteors = 5
     public static let overdriveDuration = 3
 
     public static func surgeCharge(forCreated power: GemPower) -> Int {

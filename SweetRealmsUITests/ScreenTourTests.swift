@@ -44,9 +44,12 @@ final class ScreenTourTests: XCTestCase {
         press("shop.balance.more")
         keep("20-shop-featured")
         press("shop.tab.boosters")
-        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] { XCTAssertTrue(app.buttons["shop.booster.\(booster)"].waitForExistence(timeout: 5), booster) }
+        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle", "key", "meteor", "potion"] { XCTAssertTrue(app.buttons["shop.booster.\(booster)"].waitForExistence(timeout: 5), booster) }
         press("shop.booster.hammer")
         keep("21-shop-boosters")
+        press("shop.boosters.more")
+        press("shop.booster.key")
+        keep("21b-shop-more-boosters")
         press("shop.tab.lives")
         keep("22-shop-lives")
         press("shop.tab.bundles")

@@ -9,13 +9,13 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Boards](Boards) | 20 |
 | [Companions](Companions) | 4 |
 | [Debris](Debris) | 22 |
-| [FX](FX) | 26 |
+| [FX](FX) | 33 |
 | [Game](Game) | 11 |
 | [Garden](Garden) | 20 |
 | [Gems](Gems) | 6 |
 | [Menu](Menu) | 30 |
 | [Play](Play) | 16 |
-| [PowerUps](PowerUps) | 16 |
+| [PowerUps](PowerUps) | 20 |
 | [Realm](Realm) | 24 |
 | [Result](Result) | 25 |
 | [Rules](Rules) | 21 |

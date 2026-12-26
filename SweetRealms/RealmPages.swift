@@ -50,7 +50,7 @@ struct PowerEntry: Identifiable {
         PowerEntry(id: "combo.colorStorm", art: "ComboColorStorm", title: "Color Storm", detail: "Swap a Color Bomb or Rainbow Gem with another one. Clears the whole board.", rule: "RuleColorStorm", made: "Swap 2")
     ]
     /// The boosters, in the order of the owner's painting.
-    static let bought: [PowerEntry] = ([.wand, .hammer, .blast, .shuffle, .crate, .rockets, .prism, .swarm, .gift] as [Booster]).map {
+    static let bought: [PowerEntry] = ([.wand, .hammer, .blast, .shuffle, .crate, .rockets, .prism, .swarm, .gift, .key, .meteor, .potion] as [Booster]).map {
         PowerEntry(id: "booster.\($0.rawValue)", art: $0.artName, title: $0.title, detail: $0.detail, rule: "RuleBooster\($0.rawValue.capitalized)")
     }
 }

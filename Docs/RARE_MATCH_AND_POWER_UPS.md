@@ -19,7 +19,10 @@ Every power in a wave gets its own stage. Columns wait until the last effect has
 ## Rare rewards
 
 - **Prismatic Surge.** Big matches and cascades charge a 100-point meter, at most 60 points per turn. A full meter opens a galaxy over the board and plants three to five power jewels.
-- **Heartlight Overdrive.** Three or more power-ups in one turn start a score multiplier (x2, x3, x4) for three moves.
+- **Heartlight Overdrive.** Three or more power-ups in one turn start a score multiplier (x2, x3, x4) for three moves. When it starts, and each time it climbs a tier, a heart of light clears its shape, new jewels fall in, and one to three power jewels are planted.
+- **Named pairs.** Lightning with a Blast Gem is a Cross Blast (three rows, three columns). Two of Color Bomb or Rainbow Gem are a Color Storm (the whole board).
+
+`ColorBloom.swift` adds colour over all of this: sprinkles, bubbles, rainbow rings and confetti in a particle field of its own. It is timed by the same plan and changes no rule.
 
 ## Blockers
 
@@ -48,17 +51,20 @@ Levels 8, 12, 14, 17, 19, 21, 23, 26, 28 and 30 use locks, and so do most levels
 
 ## Boosters
 
-| Booster | Effect | Coins |
+| Booster | Effect | Coins for one |
 |---|---|---|
-| Hammer | Breaks one jewel, or one layer of a lock or obstacle | 90 |
-| Blast Bomb | 3 x 3 blast; breaks the lock it is aimed at | 130 |
-| Twin Rockets | Row and column; breaks the lock it is aimed at | 150 |
-| Magic Wand | Turns a free jewel into a prism | 240 |
-| Butterfly Swarm | Seven butterflies go where the goal needs them | 180 |
-| Surprise Gift | Hides a star, a bomb and a butterfly | 200 |
-| Prism | Clears the most common colour | 160 |
-| Moves Crate | Five more moves | 140 |
-| Shuffle | Mixes every free jewel | 60 |
+| Hammer | Breaks any one jewel | 1,800 |
+| Bomb | Explodes a 3 × 3 area | 2,600 |
+| Line Blaster | Clears a row and a column | 3,000 |
+| Rainbow Wand | Turns a jewel into a Color Bomb | 4,800 |
+| Butterfly Swarm | Seven butterflies help where it matters | 3,600 |
+| Surprise Gift | Hides three power-ups on the board | 4,000 |
+| Color Bomb | Clears the most common colour | 3,200 |
+| Shuffle | Mixes every free jewel | 1,200 |
+| Extra Moves | Adds five more moves | 2,800 |
+| Golden Key | Opens every lock and cracks every obstacle | 3,400 |
+| Meteor Shower | Five meteors fall. You aim the first | 4,400 |
+| Heart Potion | Starts Heartlight Overdrive at once | 5,000 |
 
 The shop sells packs of three for the price of two and a half, and a Value Bundle (three hammers, three bombs, three pairs of rockets) for a quarter less than those packs.
 

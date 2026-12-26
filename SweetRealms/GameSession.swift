@@ -271,6 +271,16 @@ final class GameSession: ObservableObject {
         case .wand:
             guard let point else { return TurnResult() }
             result = engine.enchant(at: point)
+        case .meteor:
+            guard let point else { return TurnResult() }
+            result = engine.meteorShower(at: point)
+        case .key:
+            result = engine.turnKey()
+            guard result.isValid else { toast = "Nothing is locked here. Your key is safe."; return result }
+            GameAudioManager.shared.play(.starAward)
+        case .potion:
+            GameAudioManager.shared.play(.starAward)
+            result = engine.pourOverdrive()
         case .swarm:
             GameAudioManager.shared.play(.prism)
             result = engine.releaseSwarm()

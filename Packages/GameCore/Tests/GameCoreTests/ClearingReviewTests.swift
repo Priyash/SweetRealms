@@ -324,4 +324,63 @@ final class ClearingReviewTests: XCTestCase {
             } else { XCTAssertNil(result.combo, "\(a) + \(b)") }
         } }
     }
+
+    // MARK: Golden Key, Meteor Shower, Heart Potion
+
+    private func plainBoard() -> [[Gem?]] { (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } } }
+
+    func testTheKeyOpensEveryLockAndHitsEveryObstacleOnce() throws {
+        let held: [GridPoint: JewelLock] = [GridPoint(row: 1, column: 1): JewelLock(kind: .chain, layers: 2), GridPoint(row: 6, column: 5): JewelLock(kind: .ice, layers: 1)]
+        var board = plainBoard()
+        let stones = [GridPoint(row: 3, column: 3): 2, GridPoint(row: 4, column: 6): 1]
+        for point in stones.keys { board[point.row][point.column] = nil }
+        var engine = GameEngine(seedBoard: board, blockers: stones, locks: held, seed: 3)
+        let result = engine.turnKey()
+        XCTAssertTrue(result.isValid)
+        XCTAssertTrue(engine.locks.isEmpty)
+        XCTAssertEqual(result.locksOpened, 2)
+        XCTAssertEqual(engine.blockers, [GridPoint(row: 3, column: 3): 1])
+        XCTAssertEqual(Set(result.events.flatMap(\.lockChanges).map(\.point)), Set(held.keys))
+        XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+        XCTAssertEqual(result.events.last?.board, engine.board)
+    }
+
+    func testTheKeyOpensLocksWithoutTouchingTheJewels() {
+        let held = [GridPoint(row: 1, column: 1): JewelLock(kind: .chain, layers: 1)]
+        var engine = GameEngine(seedBoard: plainBoard(), locks: held, seed: 3)
+        let before = engine.board, result = engine.turnKey()
+        XCTAssertTrue(result.isValid); XCTAssertTrue(engine.locks.isEmpty); XCTAssertEqual(engine.board, before)
+        XCTAssertFalse(engine.turnKey().isValid, "With nothing shut the key is not used up.")
+    }
+
+    func testMeteorsFallApartAndTheFirstWhereThePlayerPoints() {
+        for seed in 1...12 {
+            var engine = GameEngine(seedBoard: plainBoard(), seed: UInt64(seed))
+            let aim = GridPoint(row: seed % 8, column: (seed * 3) % 8), result = engine.meteorShower(at: aim)
+            XCTAssertTrue(result.isValid)
+            XCTAssertEqual(result.impacts.first, aim)
+            XCTAssertEqual(result.impacts.count, RareMatchRules.meteors)
+            let cleared = result.events.first { $0.phase == .matchCleared }?.affected ?? []
+            for (index, impact) in result.impacts.enumerated() {
+                XCTAssertTrue(cleared.contains(impact))
+                for other in result.impacts[(index + 1)...] { XCTAssertGreaterThan(abs(other.row - impact.row) + abs(other.column - impact.column), 2) }
+            }
+            XCTAssertTrue(engine.board.joined().allSatisfy { $0 != nil })
+        }
+        var engine = GameEngine(seedBoard: plainBoard(), seed: 1)
+        XCTAssertFalse(engine.meteorShower(at: GridPoint(row: 9, column: 0)).isValid)
+    }
+
+    func testThePotionStartsOverdriveAndClimbsATierEachTime() {
+        var engine = GameEngine(seedBoard: plainBoard(), seed: 9)
+        for tier in [1, 2, 3, 3] {
+            let result = engine.pourOverdrive()
+            XCTAssertTrue(result.isValid)
+            XCTAssertEqual(engine.overdriveTier, tier)
+            XCTAssertEqual(engine.overdriveMovesRemaining, RareMatchRules.overdriveDuration)
+            XCTAssertEqual(result.events.first?.rareReward?.tier, tier)
+            XCTAssertTrue(RareMatchRules.overdriveHeart(tier: tier).isSubset(of: result.cleared))
+            XCTAssertEqual(result.events.last?.board, engine.board)
+        }
+    }
 }

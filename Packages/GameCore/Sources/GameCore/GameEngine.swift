@@ -190,6 +190,8 @@ public struct TurnResult {
     public var overdriveBonus = 0
     /// Power-ups that fired this turn, across all cascades.
     public var powerChain = 0
+    /// Where a Meteor Shower comes down, in the order the meteors fall.
+    public var impacts: [GridPoint] = []
     /// The named pair the player swapped together, if it was one.
     public var combo: PowerCombo?
     public var events: [TurnEvent] = []
@@ -1424,6 +1426,64 @@ public struct GameEngine: Codable {
         let targets = butterflyTargets(count, avoiding: [], salt: generator.next())
         guard !targets.isEmpty else { return TurnResult() }
         return resolve(seeds: Set(targets), anchor: nil, original: board, isPowered: true)
+    }
+
+    /// The Golden Key: every lock on the board falls open and every obstacle takes one hit.
+    /// The jewels that were held stay where they are, free to move.
+    public mutating func turnKey() -> TurnResult {
+        let held = locks, obstacles = Set(blockers.keys)
+        guard !held.isEmpty || !obstacles.isEmpty else { return TurnResult() }
+        locks = [:]
+        let changes = held.keys.sorted { ($0.row, $0.column) < ($1.row, $1.column) }.map { LockChange(point: $0, kind: held[$0]?.kind ?? .chain, remainingLayers: 0) }
+        var result: TurnResult
+        if obstacles.isEmpty {
+            result = TurnResult(isValid: true)
+            result.cascades = 1
+            result.boardPlayable = isPlayable
+            for phase in [TurnEventPhase.cascadeStarted, .matchCleared, .gemsSpawned, .turnCompleted] {
+                result.events.append(TurnEvent(phase: phase, cascadeIndex: 1, affected: [], board: board, blockers: blockers))
+            }
+        } else {
+            result = resolve(seeds: obstacles, anchor: nil, original: board, isPowered: true)
+        }
+        if !changes.isEmpty, let index = result.events.firstIndex(where: { $0.phase == .matchCleared }) {
+            let clear = result.events[index]
+            result.events.insert(TurnEvent(phase: .blockersDamaged, cascadeIndex: clear.cascadeIndex, affected: [], board: clear.board, blockers: clear.blockers,
+                                           lockChanges: changes, locks: [:]), at: index)
+        }
+        result.locksOpened += changes.count
+        result.score += changes.count * LockRules.scorePerOpening
+        return result
+    }
+
+    /// Five meteors. The first comes down where the player points, the others where they help
+    /// most, never on top of each other. Each clears its cell and the four beside it.
+    public mutating func meteorShower(at point: GridPoint) -> TurnResult {
+        guard Self.isInside(point), !voids.contains(point), blockers[point] != nil || board[point.row][point.column] != nil else { return TurnResult() }
+        var impacts = [point]
+        for next in butterflyTargets(Self.size * Self.size, avoiding: [point], salt: generator.next()) where impacts.count < RareMatchRules.meteors {
+            if impacts.allSatisfy({ abs($0.row - next.row) + abs($0.column - next.column) > 2 }) { impacts.append(next) }
+        }
+        let seeds = Set(impacts.flatMap { [$0] + Self.neighbors(of: $0) }).filter { blockers[$0] != nil || board[$0.row][$0.column] != nil }
+        var result = resolve(seeds: seeds, anchor: nil, original: board, isPowered: true)
+        result.impacts = impacts
+        return result
+    }
+
+    /// The Heart Potion: Heartlight Overdrive begins at once, or climbs a tier when it is already running.
+    public mutating func pourOverdrive() -> TurnResult {
+        let tier = min(3, overdriveTier + 1), middle = GridPoint(row: 3, column: 3)
+        var result = TurnResult(isValid: true)
+        result.cascades = 1
+        overdriveTier = tier
+        overdriveMovesRemaining = RareMatchRules.overdriveDuration
+        let reward = RareReward(kind: .heartlightOverdrive, tier: tier, points: [middle])
+        result.rareRewards.append(reward)
+        result.events.append(TurnEvent(phase: .rareReward, cascadeIndex: 1, affected: [middle], board: board, blockers: blockers, rareReward: reward))
+        result.boardPlayable = isPlayable
+        releaseOverdriveHeart(tier: tier, cascade: 0, into: &result)
+        result.events.append(TurnEvent(phase: .turnCompleted, cascadeIndex: 1, affected: [], board: board, blockers: blockers, locks: locks))
+        return result
     }
 
     /// Turns one jewel into a prism, ready to be swapped.

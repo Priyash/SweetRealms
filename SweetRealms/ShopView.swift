@@ -40,6 +40,8 @@ struct ShopView: View {
     @State private var tab: Tab
     @State private var bagged: Booster?
     @State private var refusals = 0
+    /// How far the boosters are pulled up, in points.
+    @State private var scrolled: CGFloat = 0
     @State private var note: String?
     @State private var breathing = false
     /// The card a plus button points at.
@@ -352,18 +354,62 @@ struct ShopView: View {
 
     // MARK: Boosters
 
+    /// The shelves hold nine at a time; the rest is a pull or a tap on the golden arrow away.
+    private static let boosterWindow = CGRect(x: 40, y: 952, width: 1_768, height: 1_912)
+
     private func boosters(_ grid: PageGrid) -> some View {
-        ForEach(Array(Booster.allCases.enumerated()), id: \.element) { index, booster in
-            boosterCard(booster, index: index, unit: grid.unit).modifier(DealtIn(order: index))
-                .position(grid.point(362 + CGFloat(index % 3) * 571, 1_270 + CGFloat(index / 3) * 624))
+        let unit = grid.unit, window = Self.boosterWindow, rows = (Booster.allCases.count + 2) / 3
+        let length: CGFloat = 1_270 + CGFloat(rows - 1) * 624 + 340 - window.minY, isDown = scrolled > (length - window.height) * unit * 0.5
+        return ScrollViewReader { shelf in
+            ScrollView(.vertical) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(Booster.allCases.enumerated()), id: \.element) { index, booster in
+                        boosterCard(booster, index: index, unit: unit).modifier(DealtIn(order: index))
+                            .position(x: (362 + CGFloat(index % 3) * 571 - window.minX) * unit, y: (1_270 + CGFloat(index / 3) * 624 - window.minY) * unit)
+                    }
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 1).id("top")
+                        Spacer(minLength: 0)
+                        Color.clear.frame(height: 1).id("bottom")
+                    }
+                    .allowsHitTesting(false)
+                }
+                .frame(width: window.width * unit, height: length * unit)
+            }
+            .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, now in scrolled = now }
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(isDown ? 0.1 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 16)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(isDown ? 1 : 0.1)], startPoint: .top, endPoint: .bottom).frame(height: 16)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                Button {
+                    GameHaptics.impact(.light)
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.86)) { shelf.scrollTo(isDown ? "top" : "bottom", anchor: isDown ? .top : .bottom) }
+                } label: {
+                    Image("GardenPageArrow").resizable().scaledToFit().frame(width: 150 * unit, height: 150 * unit).rotationEffect(.degrees(isDown ? -90 : 90))
+                        .shadow(color: .black.opacity(0.5), radius: 3, y: 2).offset(y: (breathing ? 10 : -6) * unit)
+                        .frame(width: GameTheme.target, height: GameTheme.target).contentShape(Rectangle())
+                }
+                .buttonStyle(StoryPressStyle())
+                .offset(y: 100 * unit)
+                .accessibilityLabel(isDown ? "Back to the first boosters" : "More boosters")
+                .accessibilityIdentifier("shop.boosters.more")
+            }
+            .frame(width: window.width * unit, height: window.height * unit)
         }
+        .position(grid.point(window.midX, window.midY))
+        .onDisappear { scrolled = 0 }
     }
 
     private func boosterCard(_ booster: Booster, index: Int, unit: CGFloat) -> some View {
         let cost = game.price(booster.packCost), affordable = game.canAfford(cost)
         return Button {
             guard game.buyPack(of: booster) else { refuse(booster.packCost); return }
-            stage.burst(x: 362 + CGFloat(index % 3) * 571, y: 1_160 + CGFloat(index / 3) * 626, gems: 8, coins: 0, scale: 44, power: 0.9)
+            stage.burst(x: 362 + CGFloat(index % 3) * 571, y: 1_160 + CGFloat(index / 3) * 626 - scrolled / unit, gems: 8, coins: 0, scale: 44, power: 0.9)
             GameHaptics.impact(.medium)
             withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { bagged = booster }
             Task { try? await Task.sleep(for: .milliseconds(420)); withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { bagged = nil } }

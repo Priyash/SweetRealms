@@ -1151,4 +1151,36 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(session.timesMade(cross), 2)
         XCTAssertEqual(GameSession(defaults: defaults).timesMade(cross), 2, "The count survives a restart.")
     }
+
+    // MARK: The three newest boosters
+
+    func testNewBoostersWorkFromTheBagAndTheKeyIsKeptWhenNothingIsShut() {
+        XCTAssertEqual(PowerEntry.bought.count % Paging.perPage, 0, "No half-empty page of power-ups.")
+        XCTAssertEqual(PowerEntry.bought.count, Booster.allCases.count)
+        let defaults = UserDefaults(suiteName: "new.boosters")!
+        defaults.removePersistentDomain(forName: "new.boosters")
+        defaults.set(["key": 1, "meteor": 1, "potion": 1], forKey: "sr.boosterStock.v1")
+        let session = GameSession(defaults: defaults)
+        if session.locksRemaining + session.blockersRemaining == 0 {
+            XCTAssertFalse(session.use(.key).isValid)
+            XCTAssertEqual(session.stock(of: .key), 1, "A key that opens nothing is not spent.")
+        }
+        XCTAssertTrue(session.use(.potion).isValid)
+        XCTAssertEqual(session.stock(of: .potion), 0)
+        XCTAssertGreaterThan(session.engine.overdriveTier, 0)
+        guard session.status == .playing, let target = (0..<8).flatMap({ row in (0..<8).map { GridPoint(row: row, column: $0) } }).first(where: { session.engine.board[$0.row][$0.column] != nil && session.engine.locks[$0] == nil }) else { return }
+        XCTAssertFalse(session.use(.meteor).isValid, "It has to be aimed.")
+        XCTAssertTrue(session.use(.meteor, at: target).isValid)
+        XCTAssertEqual(session.stock(of: .meteor), 0)
+    }
+
+    func testKeyAndMeteorsReachEveryCellBeforeAnythingFalls() {
+        let board = BoardVFX.Board(rect: CGRect(x: 0, y: 0, width: 320, height: 320), cell: 40), impacts = [GridPoint(row: 1, column: 1), GridPoint(row: 5, column: 6)]
+        let cells = Set(impacts.flatMap { [$0] + GridPoint.neighbours(of: $0) })
+        for plan in [BoardVFX().meteors(impacts, targets: cells, board: board), BoardVFX().turnKey(Array(cells), board: board)] {
+            XCTAssertEqual(Set(plan.hits.keys), cells)
+            for column in 0..<GameEngine.size { XCTAssertGreaterThan(plan.holds[column] ?? 0, plan.hits.values.map(\.time).max() ?? 9) }
+            XCTAssertLessThan(plan.settles, 2.4)
+        }
+    }
 }

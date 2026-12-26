@@ -48,6 +48,8 @@ struct PlayLayout: Equatable {
     /// The open tray, and a round button in it.
     var chestTray: CGSize { CGSize(width: width, height: min(width * Self.chestArt.height / Self.chestArt.width, tray + gap - 2 + dip)) }
     var chestMedallion: CGFloat { max(GameTheme.target, chestTray.height * 58 / Self.chestArt.height) }
+    /// A tray with many boosters makes them smaller, never below a comfortable touch.
+    func chestMedallion(among count: Int) -> CGFloat { max(GameTheme.target, min(chestMedallion, width * 384 / Self.chestArt.width / CGFloat(max(1, count)) - 2)) }
     /// The board in the safe area, from its top left.
     var boardFrame: CGRect { CGRect(x: (width - board) / 2, y: header + gap, width: board, height: board) }
 }

@@ -270,16 +270,15 @@ struct VictoryPage: View {
 
     private var wonArtifact: (art: String, name: String)? { game.victoryMilestoneTitle != nil && game.objectives.count < 3 ? game.artifactOfLevel : nil }
 
-    /// The landmark in its golden frame, with light turning behind it.
+    /// The landmark in its golden frame, with light turning behind it. Its name stands under the panel.
     private func unveiled(_ artifact: (art: String, name: String), _ grid: PanelGrid) -> some View {
-        let unit = grid.unit, side: CGFloat = 210 * unit
+        let unit = grid.unit, side: CGFloat = 152 * unit
         return ZStack {
             Image("FXGlow").resizable().frame(width: side * 2.1, height: side * 2.1).blendMode(.plusLighter)
             Image("FXRays").resizable().frame(width: side * 2.0, height: side * 2.0).colorMultiply(Color(red: 1, green: 0.84, blue: 0.44)).blendMode(.plusLighter).rotationEffect(.degrees(turning ? 360 : 0))
             QuestPicture(art: artifact.art, isScene: true, side: side).shadow(color: Color(red: 1, green: 0.80, blue: 0.30), radius: 16)
-            Text(artifact.name).pageTitle(30 * unit).minimumScaleFactor(0.6).frame(width: side * 1.5).offset(y: side * 0.64)
         }
-        .position(grid.point(239, 250)).allowsHitTesting(false).accessibilityHidden(true)
+        .position(grid.point(239, 243)).allowsHitTesting(false).accessibilityHidden(true)
     }
 
     private func score(_ unit: CGFloat) -> some View {
@@ -369,7 +368,7 @@ struct VictoryPage: View {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.55, dampingFraction: 0.58)) { unveiling = .shown }
-            stage.burst(x: 239, y: 250, gems: 14, coins: 0, scale: 15, power: 1.1)
+            stage.burst(x: 239, y: 243, gems: 14, coins: 0, scale: 15, power: 1.1)
             GameAudioManager.shared.play(.reward)
             GameHaptics.impact(.heavy)
             try? await Task.sleep(for: .milliseconds(1_500))

@@ -87,7 +87,7 @@ struct RealmMasterStage: View {
 
     var body: some View {
         let place = layout.masterFrame, health = game.masterHealth, side = place.height
-        HStack(alignment: .center, spacing: 4) {
+        HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .trailing, spacing: side * 0.03) {
                 Text(master.name).storyLettering(min(24, side * 0.25))
                 heart(health).frame(height: min(26, side * 0.30))
@@ -96,8 +96,8 @@ struct RealmMasterStage: View {
             .opacity(game.selectedBooster?.needsTarget == true ? 0 : 1)
             // Taller than the strip: the shelf stands before the legs.
             CastView(master.member, base: game.status == .won ? .cheer : .idle, tall: 1.50, sunk: 0.31, hits: hits, force: force, arrives: true, answers: false, plenty: 18, frameRate: PowerSaving.boardFrameRate(savesPower))
-                .frame(width: side * 1.30, height: side)
-                .padding(.trailing, layout.width * 0.03)
+                .frame(width: side * 1.34, height: side)
+                .padding(.trailing, layout.width * 0.01)
         }
         .frame(width: layout.width, height: side)
         .onAppear { shown = health }

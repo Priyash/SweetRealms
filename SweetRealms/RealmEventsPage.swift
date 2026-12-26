@@ -219,7 +219,7 @@ struct RealmInboxPage: View {
         HStack {
             // Hoot brings the letters.
             CastView(.hoot, plenty: 8).frame(width: 58, height: 52).padding(.leading, 2)
-            heading("Ready to collect")
+            heading("Ready")
             Spacer(minLength: 0)
             if game.waitingRewardCount > 1 {
                 Button {

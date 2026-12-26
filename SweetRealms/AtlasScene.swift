@@ -543,7 +543,7 @@ final class AtlasScene: SKScene {
 
     private func buildDelights() {
         // Friends who live in the later realms wait beside their own path.
-        for (character, place, height) in [(CastMember.petal, CGPoint(x: 382, y: 262), CGFloat(66)), (.nova, CGPoint(x: 58, y: 330), 72), (.skye, CGPoint(x: 380, y: 968), 72), (.pip, CGPoint(x: 376, y: 1770), 76), (.hoot, CGPoint(x: 62, y: 1690), 66)] {
+        for (character, place, height) in [(CastMember.petal, CGPoint(x: 382, y: 262), CGFloat(66)), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 380, y: 968), 72), (.pip, CGPoint(x: 376, y: 1770), 76), (.hoot, CGPoint(x: 62, y: 1690), 66)] {
             let friend = CastNode(character, height: height)
             friend.plenty = 7
             friend.xScale = place.x > AtlasWorld.width / 2 ? -1 : 1

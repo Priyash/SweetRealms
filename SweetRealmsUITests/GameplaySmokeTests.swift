@@ -317,6 +317,7 @@ final class GameplaySmokeTests: XCTestCase {
         let oakheart = app.buttons["collection.master.oakheart"]
         XCTAssertTrue(oakheart.waitForExistence(timeout: 6))
         XCTAssertEqual(oakheart.value as? String, "Found")
+        for friend in ["spark", "petal", "nova", "skye", "wizard"] { XCTAssertTrue(app.buttons["collection.companion.\(friend)"].exists, friend) }
         attachVisualPreview(of: app, named: "33-companions")
     }
 

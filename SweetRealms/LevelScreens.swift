@@ -59,7 +59,7 @@ struct LevelStartCard: View {
     private var master: RealmMaster? { game.masterOfLevel }
     private var cast: [CastScene.Place] {
         let friends = CastMember.friends(of: realm)
-        return [.init(member: .spark, x: 0.5, tall: 0.96)] + (friends.count > 1 ? [.init(member: friends[0], x: 0.13, tall: 0.66), .init(member: friends[1], x: 0.87, tall: 0.66, turned: true)] : [.init(member: friends[0], x: 0.86, tall: 0.70, turned: true)])
+        return [.init(member: .spark, x: 0.5, tall: 0.96)] + (friends.count > 1 ? [.init(member: friends[0], x: 0.17, tall: 0.62, sunk: -0.34), .init(member: friends[1], x: 0.83, tall: 0.62, sunk: -0.34, turned: true)] : [.init(member: friends[0], x: 0.83, tall: 0.66, sunk: -0.30, turned: true)])
     }
     private var bill: Int { chosen.reduce(0) { $0 + $1.cost } }
 

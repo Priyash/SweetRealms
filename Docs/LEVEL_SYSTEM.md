@@ -23,7 +23,7 @@ The boss level that ends each stretch of a kingdom belongs to its master: Oakhea
 
 A master beaten for the first time leaves boosters in the Inbox, once per level: Golden Keys from Oakheart, Heart Potions from Glacira, Meteor Showers from Astrion; one on the first journey, two on the second, three on the third. It joins the Companions in the Collection and smiles on the map. Code: `RealmMaster.swift`.
 
-Each master is a puppet of about twenty parts, every part with its own mesh (`RealmMasterMotion.swift`): hair, crown, antlers, crystals, sun and planet follow the head on springs, arms and brows act, eyes blink. `RealmMasterScene.swift` plays the moods: looking about, laughing, showing its magic, hurt, friend. The companions and the Home fox turn at their joints in the same way (`Companion.swift`, `ResultLife.swift`). Tests make sure that no pose folds a mesh. With Reduce Motion everybody holds still.
+See [The cast](CAST.md) for how the characters live.
 
 Win bands for the simulated average player, first try, no boosters: lesson 92–100 %, warm-up and relief 86–99 %, standard 64–84 %, gatekeeper 36–52 %, boss 42–58 %.
 

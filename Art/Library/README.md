@@ -7,15 +7,13 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Atlas](Atlas) | 10 |
 | [Blockers](Blockers) | 13 |
 | [Boards](Boards) | 20 |
-| [Companions](Companions) | 10 |
+| [Cast](Cast) | 41 |
+| [CastMagic](CastMagic) | 11 |
 | [Debris](Debris) | 22 |
 | [FX](FX) | 33 |
 | [Game](Game) | 11 |
 | [Garden](Garden) | 20 |
 | [Gems](Gems) | 6 |
-| [MasterAstrion](MasterAstrion) | 21 |
-| [MasterGlacira](MasterGlacira) | 18 |
-| [MasterOakheart](MasterOakheart) | 20 |
 | [Menu](Menu) | 30 |
 | [Play](Play) | 16 |
 | [PowerUps](PowerUps) | 20 |

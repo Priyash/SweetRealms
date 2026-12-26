@@ -17,6 +17,7 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 - [Engineering roadmap](Docs/ENGINEERING_ROADMAP.md) — confirmed architecture risks and phased correctness, event-driven animation and rendering work.
 - **[Play it on your iPhone](Docs/PLAY_ON_YOUR_IPHONE.md)**
 - [Scoring and progression](Docs/SCORING_AND_PROGRESSION.md) — points, stars, rewards, streaks and signing in.
+- [The cast](Docs/CAST.md) — the fox, the Realm Masters and the friends of each kingdom.
 - [Level system](Docs/LEVEL_SYSTEM.md) — difficulty curve, level format, simulator, balancer and board shapes.
 - [Level authoring guide](Docs/LEVEL_AUTHORING_GUIDE.md) — level design constraints and validation checklist.
 - [Player satisfaction framework](Docs/PLAYER_SATISFACTION_FRAMEWORK.md) — immediate, mastery, progression and optional social satisfaction, with design checks and ethical measurement.

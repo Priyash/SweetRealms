@@ -15,15 +15,38 @@ extension BoardVFX {
         var fuses: [GridPoint: TimeInterval] = [:]
         /// When the last effect leaves each column. Nothing new falls in before that.
         var holds: [Int: TimeInterval] = [:]
+        /// When every fire has burnt out. Only then do the jewels above come down.
+        var settles: TimeInterval = 0
 
         mutating func hit(_ point: GridPoint, at time: TimeInterval, _ style: ClearStyle) {
             holds[point.column] = max(holds[point.column] ?? 0, time)
             if let known = hits[point], known.time <= time { return }
             hits[point] = Hit(time: time, style: style)
         }
+
+        /// The whole board waits for the end of the show: first the power-up, then the fall.
+        mutating func wait(for end: TimeInterval) {
+            settles = max(end, hits.values.map(\.time).max() ?? 0)
+            for column in 0..<GameEngine.size { holds[column] = max(holds[column] ?? 0, settles) }
+        }
     }
 
-    func activate(_ activations: [SpecialActivation], targets: Set<GridPoint>, board: Board) -> PowerPlan {
+    /// How long a power-up is seen, from its first spark until its light has gone.
+    static func show(of power: GemPower) -> TimeInterval {
+        switch power {
+        case .none: return 0
+        case .row, .column: return 0.96
+        case .bomb: return 0.96
+        case .star: return 1.02
+        case .butterfly: return 0.40
+        case .swirl, .prism: return 0.60
+        case .heartlight: return 1.66
+        }
+    }
+
+    /// `origins` are the gems the player set off. Every other power gem waits until the force of one before it arrives,
+    /// so a chain runs through the board in the order it really happens.
+    func activate(_ activations: [SpecialActivation], origins: Set<GridPoint> = [], targets: Set<GridPoint>, board: Board) -> PowerPlan {
         var plan = PowerPlan()
         guard !reduceMotion else {
             for activation in activations.prefix(8) {
@@ -34,12 +57,21 @@ extension BoardVFX {
         }
         let shown = activations.filter { $0.power != .none }
         // Every power-up that fires is shown, however many there are.
-        let staged = shown
-        let spacing = staged.count > 8 ? 0.55 / Double(staged.count) : staged.count > 4 ? 0.09 : 0.16
-        for (index, activation) in staged.enumerated() {
-            let delay = Double(index) * spacing
+        let led = shown.filter { origins.contains($0.point) }, leaders = led.isEmpty ? shown : led
+        let spacing = leaders.count > 8 ? 0.55 / Double(leaders.count) : leaders.count > 4 ? 0.09 : leaders.count == 2 && !led.isEmpty ? 0 : 0.16
+        var starts: [TimeInterval?] = shown.map { activation in leaders.firstIndex { $0.point == activation.point && $0.power == activation.power }.map { Double($0) * spacing } }
+        var waiting = Set(shown.indices), latest = 0.0, ends = 0.0
+        while !waiting.isEmpty {
+            // Whoever is reached first goes next. One that nothing reaches follows the last.
+            for index in waiting where starts[index] == nil { starts[index] = plan.hits[shown[index].point]?.time }
+            let index = waiting.min { (starts[$0] ?? .infinity, $0) < (starts[$1] ?? .infinity, $1) }!
+            let activation = shown[index], delay = starts[index] ?? latest + 0.16
+            waiting.remove(index)
+            // A leader's time is fixed; a follower's may still move while others fire.
+            for other in waiting where !leaders.contains(where: { $0.point == shown[other].point }) { starts[other] = nil }
+            latest = max(latest, delay)
+            ends = max(ends, delay + Self.show(of: activation.power))
             plan.fuses[activation.point] = delay
-            plan.holds[min(max(activation.point.column, 0), GameEngine.size - 1)] = max(plan.holds[activation.point.column] ?? 0, delay)
             switch activation.power {
             case .none: break
             case .row: rocket(from: activation.point, horizontal: true, targets: targets, board: board, delay: delay, plan: &plan)
@@ -51,6 +83,19 @@ extension BoardVFX {
             case .swirl: swirl(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             case .prism: prism(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             }
+        }
+        // Two blasts swapped together make one larger blast.
+        let blasts: [GemPower] = [.bomb, .heartlight]
+        if led.count == 2, led.allSatisfy({ blasts.contains($0.power) }) {
+            let heavy = led.contains { $0.power == .heartlight }, middle = CGPoint(x: (board.center(led[0].point).x + board.center(led[1].point).x) / 2, y: (board.center(led[0].point).y + board.center(led[1].point).y) / 2)
+            let bang = (heavy ? 1.08 : 0.46) + 0.10
+            after(bang) { vfx in vfx.explode(at: middle, reach: heavy ? 2.1 : 1.6, board: board) }
+            for target in targets where plan.hits[target] == nil {
+                let spot = board.center(target), far = hypot(spot.x - middle.x, spot.y - middle.y) / board.cell
+                guard far < (heavy ? 5.2 : 3.8) else { continue }
+                plan.hit(target, at: bang + 0.035 * Double(far), .blast(middle))
+            }
+            ends = max(ends, bang + 0.62)
         }
         // Combined power-ups clear whole extra lines; show the force that does it.
         let size = GameEngine.size
@@ -70,6 +115,7 @@ extension BoardVFX {
             }
             plan.hit(target, at: (near?.value.time ?? 0.14) + 0.04, .match)
         }
+        plan.wait(for: max(ends, (plan.hits.values.map(\.time).max() ?? 0) + 0.16))
         return plan
     }
 
@@ -542,7 +588,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
 
     private func heartlightForged(_ reward: RareReward, board: Board) -> TimeInterval {
         let focus = centroid(reward.points.map(board.center))
-        callout("HEARTLIGHT JEWEL", tint: Self.rose, board: board, size: 0.44, hold: 0.70, clearOf: focus)
+        callout("HEARTLIGHT GEM", tint: Self.rose, board: board, size: 0.44, hold: 0.70, clearOf: focus)
         guard !reduceMotion else { return 0.10 }
         veil(board, strength: 0.38, hold: 0.62)
         for (index, point) in reward.points.enumerated() {
@@ -604,7 +650,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             star.run(.sequence([.wait(forDuration: Double(index % 6) * 0.07), .fadeIn(withDuration: 0.1),
                                 easeIn(.follow(path, asOffset: false, orientToPath: false, duration: 0.55)), .removeFromParent()]))
         }
-        let core = sprite("PrismaticSurge", at: board.middle, tint: nil, size: board.cell * 2.2, additive: false)
+        let core = sprite("OverdriveEmblem", at: board.middle, tint: nil, size: board.cell * 2.6, additive: false)
         core.zPosition = 7
         core.setScale(0.05)
         core.run(.sequence([
@@ -612,7 +658,6 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             .repeat(.sequence([.scale(to: 1.18, duration: 0.10), .scale(to: 1.02, duration: 0.10)]), count: max(1, reward.points.count)),
             .group([.scale(to: 2.6, duration: 0.24), .fadeOut(withDuration: 0.24)]), .removeFromParent()
         ]))
-        core.run(.rotate(byAngle: -6, duration: landing))
 
         for (index, point) in reward.points.enumerated() {
             let end = board.center(point), tint = Self.spectrum[(index * 2) % Self.spectrum.count], launch = first + Double(index) * 0.16
@@ -667,7 +712,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
                 .group([.fadeOut(withDuration: 0.30), .scale(to: 1.7, duration: 0.30)]), .removeFromParent()
             ]))
         }
-        let crest = sprite("OverdriveEmblem", at: centre, tint: nil, size: board.cell * 3.6, additive: false)
+        let crest = sprite("HeartlightOverdrive", at: centre, tint: nil, size: board.cell * (3.4 + 0.4 * CGFloat(tier)), additive: false)
         crest.zPosition = 7
         crest.setScale(0.05)
         crest.run(.sequence([

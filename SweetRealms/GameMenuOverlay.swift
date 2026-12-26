@@ -167,10 +167,7 @@ struct GameSettingsOverlay: View {
     }
 
     @ViewBuilder private var helpPage: some View {
-        SettingsFactRow(title: "Lightning Gem", value: "Match 4", icon: "LightningGem", detail: "Four in a line. It clears the whole row or column.")
-        SettingsFactRow(title: "Blast Gem", value: "L", icon: "BoosterBomb", detail: "Lines that cross. It clears everything around it.")
-        SettingsFactRow(title: "Wrapped Gem", value: "Square", icon: "HeartlightWrappedJewel", detail: "Four in a square. It shatters a wide circle and cracks obstacles twice.")
-        SettingsFactRow(title: "Color Bomb", value: "Match 5", icon: "PrismaticSurge", detail: "Five in a line. Swap it to clear one colour, or to give that colour another power-up's magic.")
+        ForEach(PowerEntry.made) { SettingsFactRow(title: $0.title, value: $0.made, icon: $0.art, detail: $0.detail) }
         StoryButton(title: "Restore Purchases", icon: "NavShop", identifier: "settings.restorePurchases", style: .amber, height: 50) {
             Task { await store.restore() }
         }

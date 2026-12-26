@@ -815,45 +815,37 @@ public struct GameEngine: Codable {
         return cells
     }
 
+    /// What two power gems clear together. `second` is where the player's finger went, and the force is centred there;
+    /// `a` lies at `second` after the swap and `b` at `first`. Every pair keeps the reach of both its halves:
+    /// lines run the whole board, blasts are round, and a blast on a line makes the line three wide.
     private func comboArea(_ first: GridPoint, _ second: GridPoint, _ a: GemPower, _ b: GemPower) -> Set<GridPoint> {
-        var points = Set<GridPoint>()
-        let center = GridPoint(row: (first.row + second.row) / 2, column: (first.column + second.column) / 2)
-        if (a == .row && b == .column) || (a == .column && b == .row) {
-            for col in 0..<Self.size { points.insert(GridPoint(row: center.row, column: col)) }
-            for row in 0..<Self.size { points.insert(GridPoint(row: row, column: center.column)) }
-        } else if a != .heartlight && b != .heartlight && a != .butterfly && b != .butterfly && (a == .star || b == .star) {
-            for offset in -1...1 {
-                for line in 0..<Self.size {
-                    points.insert(GridPoint(row: center.row + offset, column: line))
-                    points.insert(GridPoint(row: line, column: center.column + offset))
-                }
-            }
-            points = points.filter(Self.isInside)
-        } else if a == .heartlight || b == .heartlight {
-            points.formUnion(Self.blast(around: center, radius: 3, trimmingCorners: true))
-        } else if a == .bomb || b == .bomb {
-            for row in max(0, center.row - 2)...min(Self.size - 1, center.row + 2) {
-                for col in max(0, center.column - 2)...min(Self.size - 1, center.column + 2) {
-                    points.insert(GridPoint(row: row, column: col))
-                }
-            }
-        } else if a == .column && b == .column {
-            for col in max(0, center.column - 1)...min(Self.size - 1, center.column + 1) {
-                for row in 0..<Self.size { points.insert(GridPoint(row: row, column: col)) }
-            }
+        var points: Set<GridPoint> = [first, second]
+        let pair = [a, b], center = second, line = 0..<Self.size
+        func rows(_ row: Int, wide: Int) { for near in (row - wide)...(row + wide) { points.formUnion(line.map { GridPoint(row: near, column: $0) }) } }
+        func columns(_ column: Int, wide: Int) { for near in (column - wide)...(column + wide) { points.formUnion(line.map { GridPoint(row: $0, column: near) }) } }
+        let lines = pair.contains(.row) || pair.contains(.column) || pair.contains(.star)
+        if pair.contains(.heartlight) {
+            // The largest blast. A line gem sends it across the board; two of them leave no corner standing.
+            points.formUnion(Self.blast(around: center, radius: 3, trimmingCorners: a != b))
+            if pair.contains(.row) || pair.contains(.star) { rows(center.row, wide: 1) }
+            if pair.contains(.column) || pair.contains(.star) { columns(center.column, wide: 1) }
+        } else if pair.contains(.star) || (pair.contains(.bomb) && lines) {
+            rows(center.row, wide: 1)
+            columns(center.column, wide: 1)
+        } else if pair.contains(.bomb) {
+            points.formUnion(Self.blast(around: center, radius: 2, trimmingCorners: false))
         } else if a == .row && b == .row {
-            for row in max(0, center.row - 1)...min(Self.size - 1, center.row + 1) {
-                for col in 0..<Self.size { points.insert(GridPoint(row: row, column: col)) }
-            }
+            rows(center.row, wide: 1)
+        } else if a == .column && b == .column {
+            columns(center.column, wide: 1)
+        } else if lines {
+            // One of each: a clean cross through the two gems.
+            rows(a == .row ? second.row : first.row, wide: 0)
+            columns(a == .column ? second.column : first.column, wide: 0)
         } else {
-            for row in max(0, center.row - 1)...min(Self.size - 1, center.row + 1) {
-                for col in max(0, center.column - 1)...min(Self.size - 1, center.column + 1) {
-                    points.insert(GridPoint(row: row, column: col))
-                }
-            }
+            points.formUnion(Self.blast(around: center, radius: 1, trimmingCorners: false))
         }
-        points.insert(first); points.insert(second)
-        return points
+        return points.filter(Self.isInside)
     }
 
     /// `isPowered` marks a booster, which opens chains and briars like a power jewel.

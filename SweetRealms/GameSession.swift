@@ -470,7 +470,7 @@ final class GameSession: ObservableObject {
     /// Counted since this counter exists; a piece found earlier counts as one.
     func timesMade(_ id: String) -> Int { max(madeCounts[id] ?? 0, hasDiscovered(id) ? 1 : 0) }
 
-    func timesMade(_ entry: PowerEntry) -> Int { timesMade(entry.id) + (entry.twin.map { timesMade($0) } ?? 0) }
+    func timesMade(_ entry: PowerEntry) -> Int { timesMade(entry.id) }
 
     private func countMade(_ result: TurnResult) {
         var made = result.rareRewards.map { "reward.\($0.kind.rawValue)" }
@@ -983,9 +983,9 @@ final class GameSession: ObservableObject {
         } else if level == 1 && moves == definition.moves {
             offer(CoachTip(id: "swap", text: "Slide a jewel to line up three of a kind."))
         } else if level == 2 {
-            offer(CoachTip(id: "four", text: "Line up four and you forge a Lightning Gem. Try it!", art: "LightningGem"))
+            offer(CoachTip(id: "four", text: "Line up four and you make a Lightning gem. Try it!", art: "LightningGem"))
         } else if level == 3 {
-            offer(CoachTip(id: "square", text: "Make a 2 by 2 square for a Wrapped Gem.", art: "HeartlightWrappedJewel"))
+            offer(CoachTip(id: "square", text: "Make a 2 by 2 square for a Heartlight Gem.", art: "HeartlightWrappedJewel"))
         }
     }
 
@@ -993,10 +993,10 @@ final class GameSession: ObservableObject {
         coachTip = nil
         guard status == .playing else { return }
         switch result.createdPower {
-        case .row, .column: offer(CoachTip(id: "made.rocket", text: "A Lightning Gem! Match it to clear its whole line.", art: "LightningGem"))
+        case .row, .column: offer(CoachTip(id: "made.rocket", text: result.createdPower == .row ? "Row Lightning! Match it to clear its whole row." : "Column Lightning! Match it to clear its whole column.", art: result.createdPower == .row ? "LightningRow" : "LightningColumn"))
         case .bomb: offer(CoachTip(id: "made.bomb", text: "A Blast Gem! Match it to blast everything around it.", art: "BoosterBomb"))
         case .prism: offer(CoachTip(id: "made.prism", text: "A Color Bomb! Swap it with any jewel to clear that colour.", art: "PrismaticSurge"))
-        case .heartlight: offer(CoachTip(id: "made.heartlight", text: "A Wrapped Gem! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
+        case .heartlight: offer(CoachTip(id: "made.heartlight", text: "A Heartlight Gem! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
         case .star: offer(CoachTip(id: "made.star", text: "A Star Gem! Match it to clear a row and a column at once.", art: "StarCrystal"))
         case .swirl: offer(CoachTip(id: "made.swirl", text: "A Rainbow Gem! Match it and two whole colours are pulled in.", art: "SwirlOrb"))
         case .butterfly, .none:
@@ -1010,7 +1010,7 @@ final class GameSession: ObservableObject {
                 offer(CoachTip(id: honey ? "honey.spread" : "moss.grew", text: honey ? "The honey spread! Match beside it to stop it." : "The moss grew back. Keep cutting it.",
                                art: honey ? "HoneyBlocker" : "MossBlocker"))
             } else if surgeProgress > 0.6 {
-                offer(CoachTip(id: "surge", text: "The rainbow bar is nearly full. A big match will release a Prismatic Surge!", art: "PrismaticSurge"))
+                offer(CoachTip(id: "surge", text: "The rainbow bar is nearly full. A big match will release a Prismatic Surge!", art: "OverdriveEmblem"))
             }
         }
     }

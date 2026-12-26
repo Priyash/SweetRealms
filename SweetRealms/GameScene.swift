@@ -58,6 +58,8 @@ final class GameScene: SKScene {
     /// Power-ups fired by a booster rather than by a jewel on the board.
     private var openingActivations: [SpecialActivation] = []
     private var openingStrike: (point: GridPoint, time: TimeInterval)?
+    /// The two gems the player swapped, for the first wave of a turn.
+    private var openingSwap: Set<GridPoint> = []
     private var isPlayingFinale = false
 
     private struct DyingJewel {
@@ -890,6 +892,7 @@ final class GameScene: SKScene {
         let event = events[index]
         switch event.phase {
         case .swapCommitted:
+            openingSwap = event.affected
             let launchArguments = ProcessInfo.processInfo.arguments
             let holdsTurnForUITest = launchArguments.contains("--uitesting-trigger-turn") ||
                 launchArguments.contains("--uitesting-win-after-turn")
@@ -910,6 +913,7 @@ final class GameScene: SKScene {
             // Waves consume these together; one on its own is only a checkpoint.
             advanceResolutionEvents(events, index: index + 1, generation: generation, after: 0)
         case .powersPlanted:
+            openingSwap = []   // planted gems all fire together
             playPlanting(event, events: events, index: index, generation: generation)
         case .rareReward:
             guard let reward = event.rareReward else {
@@ -918,8 +922,8 @@ final class GameScene: SKScene {
             }
             switch reward.kind {
             case .heartlightJewel: GameAudioManager.shared.play(.wrappedJewel)
-            case .prismaticSurge: GameAudioManager.shared.play(.surge)
-            case .heartlightOverdrive: GameAudioManager.shared.play(.overdrive)
+            case .prismaticSurge: GameAudioManager.shared.playReward(.surge, tier: reward.tier)
+            case .heartlightOverdrive: GameAudioManager.shared.playReward(.overdrive, tier: reward.tier)
             }
             GameHaptics.impact(.heavy)
             let hold = vfx.present(reward, board: vfxBoard, multiplier: RareMatchRules.overdriveMultiplier(tier: reward.tier))
@@ -1011,12 +1015,12 @@ final class GameScene: SKScene {
             let powers = Set(activations.map(\.power))
             GameAudioManager.shared.playPowers(Set(powers.map(\.rawValue)))
             GameHaptics.impact(activations.count > 1 || powers.contains(.heartlight) ? .heavy : .medium)
-            plan = vfx.activate(activations, targets: targets, board: area)
+            plan = vfx.activate(activations, origins: openingSwap, targets: targets, board: area)
         }
+        openingSwap = []
         let births = newPowers(on: settled.board)
         if activations.isEmpty {
             let struck = openingStrike
-            openingStrike = nil
             let merging = births.reduce(into: [GridPoint: CGPoint]()) { found, birth in
                 for point in connected(to: birth.key, kind: birth.value.kind, within: targets, board: before) { found[point] = area.center(birth.key) }
             }
@@ -1027,6 +1031,8 @@ final class GameScene: SKScene {
                 else { plan.hit(point, at: 0.13 + min(0.10, Double(order) * 0.014), .match) }
             }
         }
+        // A hammer's dust settles before anything falls, too.
+        if let swung = openingStrike { plan.wait(for: swung.time + 0.26) }
         openingStrike = nil
         let energy = min(1.35, 1 + CGFloat(opening.cascadeIndex - 1) * 0.10)
 

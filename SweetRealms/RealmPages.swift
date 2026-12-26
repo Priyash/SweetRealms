@@ -26,22 +26,23 @@ struct PowerEntry: Identifiable {
     let detail: String
     /// What to match and what it does, drawn with the board's own jewels. The words are read out by VoiceOver.
     let rule: String
-    /// Another piece that counts as this one: the Lightning Gem strikes a row or a column.
-    var twin: String?
+    /// How it is earned, in a word or two.
+    var made = ""
     /// The booster this card sells, if it is one.
     var booster: Booster? { Booster.allCases.first { "booster.\($0.rawValue)" == id } }
 
     /// Made on the board. The wording follows the rules in `GameEngine`.
     static let made: [PowerEntry] = [
-        PowerEntry(id: "power.swirl", art: "SwirlOrb", title: "Rainbow Gem", detail: "Match 5 with a line crossing it. Clears two colours.", rule: "RuleSwirl"),
-        PowerEntry(id: "power.star", art: "StarCrystal", title: "Star Gem", detail: "Match in a T or plus. Clears a row and a column.", rule: "RuleStar"),
-        PowerEntry(id: "power.row", art: "LightningGem", title: "Lightning Gem", detail: "Match 4 in a line. Clears the whole row or column.", rule: "RuleRow", twin: "power.column"),
-        PowerEntry(id: "power.bomb", art: "BoosterBomb", title: "Blast Gem", detail: "Match in an L. Explodes a 3×3 area.", rule: "RuleBomb"),
-        PowerEntry(id: "power.heartlight", art: "HeartlightWrappedJewel", title: "Wrapped Gem", detail: "Match a 2×2 square. A wide double blast.", rule: "RuleHeartlight"),
-        PowerEntry(id: "power.prism", art: "PrismaticSurge", title: "Color Bomb", detail: "Match 5 in a line. Clears one colour.", rule: "RulePrism"),
-        PowerEntry(id: "power.butterfly", art: "ButterflyJewel", title: "Butterfly", detail: "Chain 4 cascades. Flies to 3 jewels you need.", rule: "RuleButterfly"),
-        PowerEntry(id: "reward.prismaticSurge", art: "OverdriveEmblem", title: "Prismatic Surge", detail: "Fill the rainbow bar. Plants power gems.", rule: "RuleSurge"),
-        PowerEntry(id: "reward.heartlightOverdrive", art: "HeartlightOverdrive", title: "Overdrive", detail: "Fire 3 power gems in one turn. Multiplies score.", rule: "RuleOverdrive")
+        PowerEntry(id: "power.swirl", art: "SwirlOrb", title: "Rainbow Gem", detail: "Match 5 with a line crossing it. Clears two colours.", rule: "RuleSwirl", made: "5 + line"),
+        PowerEntry(id: "power.star", art: "StarCrystal", title: "Star Gem", detail: "Match in a T or plus. Clears a row and a column.", rule: "RuleStar", made: "T or +"),
+        PowerEntry(id: "power.row", art: "LightningRow", title: "Row Lightning", detail: "Match 4 across. Clears the whole row.", rule: "RuleRow", made: "4 across"),
+        PowerEntry(id: "power.column", art: "LightningColumn", title: "Column Lightning", detail: "Match 4 down. Clears the whole column.", rule: "RuleColumn", made: "4 down"),
+        PowerEntry(id: "power.bomb", art: "BoosterBomb", title: "Blast Gem", detail: "Match in an L. Explodes a 3×3 area.", rule: "RuleBomb", made: "L shape"),
+        PowerEntry(id: "power.prism", art: "PrismaticSurge", title: "Color Bomb", detail: "Match 5 in a line. Clears one colour.", rule: "RulePrism", made: "5 in a line"),
+        PowerEntry(id: "power.heartlight", art: "HeartlightWrappedJewel", title: "Heartlight Gem", detail: "Match a 2×2 square. A wide blast that cracks obstacles twice.", rule: "RuleHeartlight", made: "2 × 2"),
+        PowerEntry(id: "power.butterfly", art: "ButterflyJewel", title: "Butterfly", detail: "Chain 4 cascades. Flies to 3 jewels you need.", rule: "RuleButterfly", made: "4 cascades"),
+        PowerEntry(id: "reward.prismaticSurge", art: "OverdriveEmblem", title: "Prismatic Surge", detail: "Big matches and cascades fill the rainbow bar. It plants 3, 4, then 5 power gems.", rule: "RuleSurge", made: "Rainbow bar"),
+        PowerEntry(id: "reward.heartlightOverdrive", art: "HeartlightOverdrive", title: "Heartlight Overdrive", detail: "Fire 3 power gems in one turn. The score counts double, triple, then four times.", rule: "RuleOverdrive", made: "3 in a turn")
     ]
     /// The boosters, in the order of the owner's painting.
     static let bought: [PowerEntry] = ([.wand, .hammer, .blast, .shuffle, .crate, .rockets, .prism, .swarm, .gift] as [Booster]).map {

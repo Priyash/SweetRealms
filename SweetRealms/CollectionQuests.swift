@@ -47,7 +47,7 @@ extension CollectionFamily {
     var cover: [String] {
         switch self {
         case .gems: return [GemKind.sapphire.artName, GemKind.emerald.artName, GemKind.ruby.artName]
-        case .powers: return ["LightningGem", "BoosterBomb", "SwirlOrb"]
+        case .powers: return ["LightningRow", "BoosterBomb", "SwirlOrb"]
         case .obstacles: return [BlockerKind.moss.artName, BlockerKind.crate.artName, BlockerKind.blossom.artName]
         case .locks: return [LockKind.vine.artName, LockKind.honey.artName, LockKind.chain.artName]
         case .artifacts: return ["Landmark20"]
@@ -270,7 +270,7 @@ extension DailyChallenge.Goal {
         case .powers: return "LightningGem"
         case .blockers: return "IceBlocker"
         case .cascades: return "StarCrystal"
-        case .surges: return "PrismaticSurge"
+        case .surges: return "OverdriveEmblem"
         case .wins: return "NodeStar"
         }
     }

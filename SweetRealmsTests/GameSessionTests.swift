@@ -983,14 +983,17 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(cards.first { $0.id == "badge.crystal" }?.progress, "12/20")
     }
 
-    func testTheLightningGemCountsBothDirections() {
+    func testEveryPowerGemHasItsOwnCardAndCount() {
         let defaults = UserDefaults(suiteName: "made.lightning")!
         defaults.removePersistentDomain(forName: "made.lightning")
         let session = GameSession(defaults: defaults)
         var copy = PlayerBackup(highestLevel: 2)
         copy.made = ["power.row": 2, "power.column": 3]
         session.absorb(copy)
-        XCTAssertEqual(session.timesMade(PowerEntry.made.first { $0.id == "power.row" }!), 5)
+        XCTAssertEqual(session.timesMade(PowerEntry.made.first { $0.id == "power.row" }!), 2)
+        XCTAssertEqual(session.timesMade(PowerEntry.made.first { $0.id == "power.column" }!), 3)
+        XCTAssertEqual(Set(PowerEntry.made.map(\.title)).count, PowerEntry.made.count)
+        XCTAssertEqual(Set(PowerEntry.made.map(\.art)).count, PowerEntry.made.count, "No two power gems share a picture.")
     }
 
     // MARK: The living result panels
@@ -1080,7 +1083,34 @@ final class GameSessionTests: XCTestCase {
             XCTAssertNotNil(first, "\(kind.displayName) is in the Collection but on no board.")
         }
         XCTAssertEqual(PowerEntry.bought.count, Booster.allCases.count, "Every booster is on the Power-Ups page.")
-        let powers = Set(([.row, .column, .prism, .bomb, .heartlight, .star, .butterfly, .swirl] as [GemPower]).map { "power.\($0)" }), shown = Set(PowerEntry.made.flatMap { [$0.id] + ($0.twin.map { [$0] } ?? []) })
+        let powers = Set(([.row, .column, .prism, .bomb, .heartlight, .star, .butterfly, .swirl] as [GemPower]).map { "power.\($0)" }), shown = Set(PowerEntry.made.map(\.id))
         XCTAssertTrue(powers.isSubset(of: shown), "Missing on the Power Gems page: \(powers.subtracting(shown).sorted())")
+    }
+
+    // MARK: First the power-up, then the fall
+
+    func testNothingFallsUntilThePowerUpIsOver() {
+        let board = BoardVFX.Board(rect: CGRect(x: 0, y: 0, width: 320, height: 320), cell: 40)
+        for power in [GemPower.row, .column, .bomb, .heartlight, .star, .prism, .swirl] {
+            let point = GridPoint(row: 4, column: 4), cells = Set((0..<8).flatMap { [GridPoint(row: 4, column: $0), GridPoint(row: $0, column: 4), GridPoint(row: 3 + $0 % 3, column: 3 + $0 / 3)] })
+            let plan = BoardVFX().activate([SpecialActivation(point: point, power: power)], origins: [point], targets: cells, board: board)
+            let last = plan.hits.values.map(\.time).max() ?? 0
+            XCTAssertEqual(Set(plan.hits.keys), cells, "\(power) reaches every cell it clears.")
+            for column in 0..<GameEngine.size { XCTAssertGreaterThan(plan.holds[column] ?? 0, last + 0.1, "\(power): column \(column) waits for the end.") }
+            XCTAssertLessThan(plan.settles, 2.6, "\(power) does not keep the player waiting.")
+        }
+    }
+
+    func testAChainRunsInTheOrderTheForceArrives() {
+        // Set off at the bottom right; the gem at the top left is the last to be reached.
+        let board = BoardVFX.Board(rect: CGRect(x: 0, y: 0, width: 320, height: 320), cell: 40)
+        let first = GridPoint(row: 6, column: 6), second = GridPoint(row: 6, column: 1), third = GridPoint(row: 1, column: 1)
+        let cells = Set((0..<8).flatMap { [GridPoint(row: 6, column: $0), GridPoint(row: $0, column: 1)] }).union((0...2).flatMap { row in (0...2).map { GridPoint(row: row, column: $0) } })
+        let plan = BoardVFX().activate([SpecialActivation(point: third, power: .bomb), SpecialActivation(point: second, power: .column), SpecialActivation(point: first, power: .row)],
+                                       origins: [first], targets: cells, board: board)
+        XCTAssertEqual(plan.fuses[first], 0)
+        XCTAssertGreaterThan(plan.fuses[second] ?? 0, 0.3, "The second waits until the first reaches it.")
+        XCTAssertGreaterThan(plan.fuses[third] ?? 0, (plan.fuses[second] ?? 0) + 0.3)
+        XCTAssertGreaterThan(plan.settles, (plan.fuses[third] ?? 0) + 0.9)
     }
 }

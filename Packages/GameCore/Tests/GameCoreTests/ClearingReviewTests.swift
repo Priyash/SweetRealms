@@ -213,4 +213,57 @@ final class ClearingReviewTests: XCTestCase {
     private func rank(_ move: (GridPoint, GridPoint), _ engine: GameEngine) -> Int {
         [move.0, move.1].filter { engine.board[$0.row][$0.column]?.power != GemPower.none }.count
     }
+
+    // MARK: What two power gems clear together
+
+    private func pairCells(_ a: GemPower, _ b: GemPower, from first: GridPoint, to second: GridPoint) -> Set<GridPoint> {
+        var board = (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } }
+        board[first.row][first.column] = Gem(kind: .ruby, power: a)
+        board[second.row][second.column] = Gem(kind: .pearl, power: b)
+        var engine = GameEngine(seedBoard: board, seed: 7)
+        let result = engine.swap(first, second)
+        return result.events.first { $0.phase == .matchCleared }?.affected ?? []
+    }
+
+    func testABlastOnALineMakesACrossThreeWide() {
+        for line in [GemPower.row, .column] {
+            for (first, second) in [(GridPoint(row: 4, column: 3), GridPoint(row: 4, column: 4)), (GridPoint(row: 3, column: 4), GridPoint(row: 4, column: 4))] {
+                for (a, b) in [(line, GemPower.bomb), (GemPower.bomb, line)] {
+                    let cells = pairCells(a, b, from: first, to: second)
+                    for near in 3...5 {
+                        for far in 0..<8 {
+                            XCTAssertTrue(cells.contains(GridPoint(row: near, column: far)), "\(a) + \(b) must clear row \(near).")
+                            XCTAssertTrue(cells.contains(GridPoint(row: far, column: near)), "\(a) + \(b) must clear column \(near).")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testRowAndColumnMakeOneCleanCrossWhicheverWayTheyAreSwapped() {
+        for (a, b) in [(GemPower.row, GemPower.column), (.column, .row)] {
+            for (first, second) in [(GridPoint(row: 4, column: 3), GridPoint(row: 4, column: 4)), (GridPoint(row: 4, column: 4), GridPoint(row: 4, column: 3)),
+                                    (GridPoint(row: 3, column: 4), GridPoint(row: 4, column: 4)), (GridPoint(row: 4, column: 4), GridPoint(row: 3, column: 4))] {
+                let cells = pairCells(a, b, from: first, to: second), row = a == .row ? second : first, column = a == .column ? second : first
+                let cross = Set((0..<8).flatMap { [GridPoint(row: row.row, column: $0), GridPoint(row: $0, column: column.column)] }).union([first, second])
+                XCTAssertEqual(cells, cross, "\(a) + \(b) from \(first) to \(second)")
+            }
+        }
+    }
+
+    func testTwoBlastsAreCentredWhereTheFingerWent() {
+        let cells = pairCells(.bomb, .bomb, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        for row in 2...6 { for column in 2...6 { XCTAssertTrue(cells.contains(GridPoint(row: row, column: column))) } }
+        XCTAssertFalse(cells.contains(GridPoint(row: 4, column: 7)))
+    }
+
+    func testTheHeartlightKeepsTheReachOfItsPartner() {
+        let alone = pairCells(.heartlight, .bomb, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        let withRow = pairCells(.heartlight, .row, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        let twice = pairCells(.heartlight, .heartlight, from: GridPoint(row: 4, column: 3), to: GridPoint(row: 4, column: 4))
+        XCTAssertTrue((0..<8).allSatisfy { withRow.contains(GridPoint(row: 4, column: $0)) })
+        XCTAssertGreaterThan(withRow.count, alone.count)
+        XCTAssertGreaterThan(twice.count, alone.count)
+    }
 }

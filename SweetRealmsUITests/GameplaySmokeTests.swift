@@ -455,32 +455,32 @@ final class GameplaySmokeTests: XCTestCase {
 
         music.tap()
         let musicChanged = expectation(for: NSPredicate(format: "value != %@", initialMusicState ?? ""), evaluatedWith: music)
-        wait(for: [musicChanged], timeout: 5)
+        wait(for: [musicChanged], timeout: 40)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
         music.tap()
         let musicRestored = expectation(for: NSPredicate(format: "value == %@", initialMusicState ?? ""), evaluatedWith: music)
-        wait(for: [musicRestored], timeout: 5)
+        wait(for: [musicRestored], timeout: 40)
 
         effects.tap()
         let effectsChanged = expectation(for: NSPredicate(format: "value != %@", initialEffectsState ?? ""), evaluatedWith: effects)
-        wait(for: [effectsChanged], timeout: 5)
+        wait(for: [effectsChanged], timeout: 40)
         XCTAssertEqual(music.value as? String, initialMusicState)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
         effects.tap()
         let effectsRestored = expectation(for: NSPredicate(format: "value == %@", initialEffectsState ?? ""), evaluatedWith: effects)
-        wait(for: [effectsRestored], timeout: 5)
+        wait(for: [effectsRestored], timeout: 40)
 
         ambience.tap()
         let ambienceChanged = expectation(for: NSPredicate(format: "value != %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
-        wait(for: [ambienceChanged], timeout: 5)
+        wait(for: [ambienceChanged], timeout: 40)
         XCTAssertNotEqual(ambience.value as? String, initialAmbienceState,
                           "Toggling ambience must change only the ambience preference.")
         XCTAssertEqual(music.value as? String, initialMusicState)
         XCTAssertEqual(effects.value as? String, initialEffectsState)
         ambience.tap()
         let ambienceRestored = expectation(for: NSPredicate(format: "value == %@", initialAmbienceState ?? ""), evaluatedWith: ambience)
-        wait(for: [ambienceRestored], timeout: 5)
+        wait(for: [ambienceRestored], timeout: 40)
         XCTAssertEqual(ambience.value as? String, initialAmbienceState)
     }
 

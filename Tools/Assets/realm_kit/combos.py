@@ -18,7 +18,7 @@ def save(folder, n, i):
 S = 512
 # Cross Blast: arrows all four ways, the Blast Gem, and the Lightning Gem in front of it.
 c = np.zeros((S, S, 4), np.float32); row, col = fit(R('LightningRow'), S), fit(R('LightningColumn'), S)
-mid = np.zeros((S, S), np.float32); mid[:] = 1; mid[S // 2 - 84:S // 2 + 84] = 0; mid[:, S // 2 - 84:S // 2 + 84] = 0; cv2.circle(mid, (S // 2, S // 2), 138, 1, -1, cv2.LINE_AA)
+d0 = np.abs(np.mgrid[:S, :S] - S / 2); lo, hi = d0.min(0), d0.max(0); mid = 1 - (((hi >= 158) & (lo < 84)) | ((hi >= 120) & (lo < 34))).astype(np.float32)  # heads and shafts only
 for s in (row, col): lay(c, s * (1 - mid[..., None]) * (s[..., 2:3] >= s[..., :1]), S / 2, S / 2)
 b, l = fit(R('BoosterBomb'), 330, 330), fit(R('LightningGem'), 188, 188)
 shadow(c, b, S / 2, S / 2); lay(c, b, S / 2, S / 2); shadow(c, l, 344, 348, 7); lay(c, l, 344, 348); save('PowerUps', 'ComboCrossBlast', c); cross = c

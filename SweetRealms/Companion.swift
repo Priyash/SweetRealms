@@ -47,6 +47,21 @@ enum CompanionCharacter: String, CaseIterable {
         case .dragon: return UIColor(red: 0.72, green: 0.54, blue: 0.86, alpha: 1)
         }
     }
+    /// What can turn by itself: an ear, a paw, a tail. It hinges at `pivot`, reaches to `tip`, and `width` is half its breadth
+    /// as a share of its length.
+    struct Joint {
+        enum Kind { case ear, paw, tail, wing }
+        let kind: Kind, pivot: CGPoint, tip: CGPoint, width: CGFloat
+        init(_ kind: Kind, _ px: CGFloat, _ py: CGFloat, _ tx: CGFloat, _ ty: CGFloat, _ width: CGFloat) { self.kind = kind; pivot = CGPoint(x: px, y: py); tip = CGPoint(x: tx, y: ty); self.width = width }
+    }
+    var joints: [Joint] {
+        switch self {
+        case .spark: return [Joint(.ear, 0.37, 0.70, 0.15, 0.91, 0.42), Joint(.ear, 0.33, 0.60, 0.03, 0.72, 0.30), Joint(.ear, 0.69, 0.83, 0.67, 0.95, 0.45), Joint(.paw, 0.75, 0.41, 0.97, 0.57, 0.34), Joint(.wing, 0.36, 0.36, 0.02, 0.50, 0.34), Joint(.wing, 0.36, 0.30, 0.07, 0.20, 0.30)]
+        case .dragon: return [Joint(.tail, 0.27, 0.22, 0.03, 0.19, 0.55), Joint(.wing, 0.30, 0.56, 0.05, 0.90, 0.36), Joint(.wing, 0.70, 0.56, 0.96, 0.88, 0.36), Joint(.wing, 0.30, 0.47, 0.13, 0.33, 0.50), Joint(.wing, 0.70, 0.47, 0.84, 0.33, 0.50)]
+        case .pair: return [Joint(.ear, 0.24, 0.76, 0.10, 0.90, 0.46), Joint(.ear, 0.25, 0.63, 0.03, 0.68, 0.34), Joint(.ear, 0.545, 0.85, 0.52, 0.99, 0.42), Joint(.ear, 0.675, 0.64, 0.765, 0.81, 0.34), Joint(.ear, 0.80, 0.62, 0.93, 0.80, 0.34),
+                            Joint(.wing, 0.31, 0.39, 0.02, 0.54, 0.38), Joint(.wing, 0.85, 0.40, 0.98, 0.58, 0.40), Joint(.tail, 0.27, 0.22, 0.16, 0.16, 0.45)]
+        }
+    }
     /// Vertical band of the wings, and where the head begins.
     var wingBand: ClosedRange<CGFloat> { self == .dragon ? 0.32...0.92 : 0.18...0.62 }
     var neck: CGFloat { self == .dragon ? 0.52 : 0.46 }
@@ -60,7 +75,7 @@ enum CompanionEmotion: Equatable {
 /// beats, hops and blinks all come from one small deformation grid.
 @MainActor
 final class CompanionNode: SKNode {
-    private static let columns = 6, rows = 7
+    static let columns = 16, rows = 16
     private static let rest: [SIMD2<Float>] = (0...rows).flatMap { row in
         (0...columns).map { SIMD2(Float($0) / Float(columns), Float(row) / Float(rows)) }
     }
@@ -76,6 +91,7 @@ final class CompanionNode: SKNode {
     private var lastTouched: TimeInterval = 0
     private var hop: CGFloat = 0
     private var pose = Pose()
+    private lazy var turns = [CGFloat](repeating: 0, count: character.joints.count)
     /// The home and atlas companions doze off when nobody plays; the board one stays alert.
     var canSleep = true
     var isAnimated = true
@@ -160,9 +176,54 @@ final class CompanionNode: SKNode {
         pose.squash += (target.squash - pose.squash) * follow
         pose.lean += (target.lean - pose.lean) * follow
         hop += (bounce - hop) * 0.5
+        for (index, joint) in character.joints.enumerated() {
+            let aim = Self.turn(of: joint, index: index, feeling: emotion, at: t) - pose.tilt * 0.5
+            turns[index] += (aim - turns[index]) * (joint.kind == .tail ? 0.14 : 0.30)
+        }
         body.position.y = hop * height
         apply(pose)
         updateLids(time)
+    }
+
+    /// How far a joint is turned: a slow sway, now and then a quick double flick of an ear, and what the feeling adds.
+    nonisolated static func turn(of joint: CompanionCharacter.Joint, index: Int, feeling: CompanionEmotion, at t: CGFloat) -> CGFloat {
+        let up: CGFloat = joint.tip.x < joint.pivot.x ? -1 : 1, i = CGFloat(index)
+        let into = (t + i * 1.7).truncatingRemainder(dividingBy: 4.3 + i * 0.6), flick = into < 0.55 ? sin(into / 0.55 * 4 * .pi) * (1 - into / 0.55) : 0
+        switch joint.kind {
+        case .ear:
+            let mood: CGFloat
+            switch feeling {
+            case .happy: mood = 0.09 * sin(t * 8 + i)
+            case .cheer: mood = 0.12 * sin(t * 12.8 + i * 0.6)
+            case .surprised: mood = up * 0.10
+            case .worried: mood = up * -0.17 + 0.02 * sin(t * 25)
+            case .sleepy: mood = up * -0.12
+            case .idle: mood = 0.15 * flick
+            }
+            return 0.030 * sin(t * 1.4 + i * 0.8) + mood
+        case .paw:
+            return feeling == .happy || feeling == .cheer ? 0.05 + 0.17 * sin(t * 9) : feeling == .sleepy || feeling == .worried ? -0.10 : 0.055 * sin(t * 1.9) + 0.10 * flick
+        case .tail:
+            return feeling == .happy || feeling == .cheer ? 0.15 * sin(t * 7.5) : 0.085 * sin(t * 1.6) + 0.03 * sin(t * 3.9)
+        case .wing:
+            return up * (feeling == .cheer ? 0.13 * sin(t * 24) : feeling == .happy ? 0.11 * sin(t * 13) : feeling == .sleepy ? -0.05 : 0.055 * sin(t * 3.2 - 0.5) + 0.02 * sin(t * 1.1 + i))
+        }
+    }
+
+    /// Turns whatever hinges at a joint, and leaves the rest of the painting where it is.
+    nonisolated static func stir(_ point: CGPoint, joints: [CompanionCharacter.Joint], turns: [CGFloat]) -> CGPoint {
+        func smooth(_ a: CGFloat, _ b: CGFloat, _ x: CGFloat) -> CGFloat { let t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+        var move = CGPoint.zero
+        for (joint, angle) in zip(joints, turns) {
+            let ax = joint.tip.x - joint.pivot.x, ay = joint.tip.y - joint.pivot.y, length = hypot(ax, ay), x = point.x - joint.pivot.x, y = point.y - joint.pivot.y
+            let along = (x * ax + y * ay) / (length * length), beside = abs(x * ay - y * ax) / (length * length)
+            let hold = smooth(0, 0.85, along) * (1 - smooth(joint.width, joint.width * 2.2, beside)) * (1 - smooth(1.25, 1.9, along))
+            guard hold > 0 else { continue }
+            let turned = angle * hold
+            move.x += x * cos(turned) - y * sin(turned) - x
+            move.y += x * sin(turned) + y * cos(turned) - y
+        }
+        return CGPoint(x: point.x + move.x, y: point.y + move.y)
     }
 
     /// Bends one point of the painting. Pure, so the shape can be tested.
@@ -188,8 +249,10 @@ final class CompanionNode: SKNode {
     }
 
     private func apply(_ pose: Pose) {
+        let joints = character.joints
         let moved = Self.rest.map { point -> SIMD2<Float> in
-            let bent = Self.bend(CGFloat(point.x), CGFloat(point.y), pose: pose, neck: character.neck, wings: character.wingBand)
+            let stirred = Self.stir(CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)), joints: joints, turns: turns)
+            let bent = Self.bend(stirred.x, stirred.y, pose: pose, neck: character.neck, wings: character.wingBand)
             return SIMD2(Float(bent.x), Float(bent.y))
         }
         body.warpGeometry = SKWarpGeometryGrid(columns: Self.columns, rows: Self.rows, sourcePositions: Self.rest, destinationPositions: moved)

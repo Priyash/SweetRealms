@@ -56,13 +56,31 @@ final class RealmMasterTests: XCTestCase {
         XCTAssertEqual(after.filter { $0.id.hasPrefix("master.") && $0.isFound }.map(\.title), ["Oakheart"])
     }
 
+    /// Every part of every master has its picture and its place, in all faces.
+    func testEveryPartOfTheMastersHasItsPlace() {
+        for master in RealmMaster.allCases {
+            for part in RealmMasterScene.order(of: master) { XCTAssertNotNil(RealmMasterParts.place[RealmMasterScene.art(of: master, part: part)], "\(master) \(part)") }
+            for face in ["EyesProud", "EyesShut", "EyesHurt", "EyesFriend", "MouthProud", "MouthHurt", "MouthFriend"] { XCTAssertNotNil(RealmMasterParts.place["M" + master.name + face]) }
+            XCTAssertNotNil(RealmMasterParts.still[master.rawValue])
+        }
+    }
+
     func testBendingNeverFoldsAMaster() {
-        for pose in [RealmMasterScene.Pose(), .init(breath: 1.9, sway: 0.05, squash: 0.05), .init(breath: -1, sway: -0.14, squash: -0.17, lean: 0.10), .init(breath: 1, sway: 0.15, squash: 0.03, lean: -0.10)] {
-            for row in 0..<7 {
-                for column in 0..<6 {
-                    let u = CGFloat(column) / 6, v = CGFloat(row) / 7
-                    XCTAssertLessThan(RealmMasterScene.bend(u, v, pose: pose).x, RealmMasterScene.bend(u + 1.0 / 6, v, pose: pose).x)
-                    XCTAssertLessThan(RealmMasterScene.bend(u, v, pose: pose).y, RealmMasterScene.bend(u, v + 1.0 / 7, pose: pose).y)
+        let poses = [RealmMasterPose(), RealmMasterPose(breath: 1.7, squash: 0.06, tilt: 0.12, turn: 1, nod: 1, left: 0.25, right: 0.4, brow: 1, frown: -0.62, talk: 1, drag: 0.34, bounce: 0.9, wind: 3.4, spin: 1, orbit: 4),
+                     RealmMasterPose(breath: -1, squash: -0.15, lean: 0.12, tilt: -0.15, turn: -1, nod: -0.4, left: -0.2, right: -0.3, brow: -0.3, frown: 0.3, talk: 0, drag: -0.34, bounce: -0.9, wind: 2.2, spin: 5, orbit: 1)]
+        for master in RealmMaster.allCases {
+            for part in RealmMasterScene.order(of: master) {
+                guard let place = RealmMasterParts.place[RealmMasterScene.art(of: master, part: part)] else { continue }
+                for pose in poses {
+                    for moment in [CGFloat(0.3), 1.1, 2.9, 7.7] {
+                        func at(_ c: Int, _ r: Int) -> CGPoint { RealmMasterMotion.move(CGPoint(x: place.minX + place.width * CGFloat(c) / 9, y: place.minY + place.height * CGFloat(r) / 9), part: part, of: master, pose: pose, time: moment) }
+                        for r in 0..<9 {
+                            for c in 0..<9 {
+                                let a = at(c, r), b = at(c + 1, r), d = at(c, r + 1)
+                                XCTAssertGreaterThan((b.x - a.x) * (d.y - a.y) - (d.x - a.x) * (b.y - a.y), 0, "\(master) \(part) cell \(c) \(r)")
+                            }
+                        }
+                    }
                 }
             }
         }

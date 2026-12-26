@@ -44,4 +44,25 @@ final class CompanionTests: XCTestCase {
     func testEveryRealmHasItsOwnFriend() {
         XCTAssertEqual(Set(AtlasRealm.allCases.map(CompanionCharacter.forRealm)).count, AtlasRealm.allCases.count)
     }
+
+    /// Ears, paws and tails turn without tearing or folding the painting, in every feeling.
+    func testJointsNeverFoldThePainting() {
+        let feelings: [CompanionEmotion] = [.idle, .happy, .cheer, .surprised, .worried, .sleepy]
+        for character in CompanionCharacter.allCases {
+            let joints = character.joints, columns = CompanionNode.columns, rows = CompanionNode.rows
+            for feeling in feelings {
+                for moment in stride(from: CGFloat(0), to: 12, by: 0.37) {
+                    let turns = joints.enumerated().map { CompanionNode.turn(of: $0.element, index: $0.offset, feeling: feeling, at: moment) }
+                    XCTAssertLessThan(turns.map(abs).max() ?? 0, 0.25)
+                    func at(_ c: Int, _ r: Int) -> CGPoint { CompanionNode.stir(CGPoint(x: CGFloat(c) / CGFloat(columns), y: CGFloat(r) / CGFloat(rows)), joints: joints, turns: turns) }
+                    for r in 0..<rows {
+                        for c in 0..<columns {
+                            let a = at(c, r), b = at(c + 1, r), d = at(c, r + 1)
+                            XCTAssertGreaterThan((b.x - a.x) * (d.y - a.y) - (d.x - a.x) * (b.y - a.y), 0, "\(character) \(feeling) at \(moment), cell \(c) \(r)")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

@@ -28,6 +28,8 @@ struct PowerEntry: Identifiable {
     let rule: String
     /// How it is earned, in a word or two.
     var made = ""
+    /// The name on a small card. The full name stands in the close-up and is read by VoiceOver.
+    var label: String { title.hasPrefix("Heartlight O") ? "Overdrive" : title }
     /// The booster this card sells, if it is one.
     var booster: Booster? { Booster.allCases.first { "booster.\($0.rawValue)" == id } }
 
@@ -42,7 +44,7 @@ struct PowerEntry: Identifiable {
         PowerEntry(id: "power.heartlight", art: "HeartlightWrappedJewel", title: "Heartlight Gem", detail: "Match a 2×2 square. A wide blast that cracks obstacles twice.", rule: "RuleHeartlight", made: "2 × 2"),
         PowerEntry(id: "power.butterfly", art: "ButterflyJewel", title: "Butterfly", detail: "Chain 4 cascades. Flies to 3 jewels you need.", rule: "RuleButterfly", made: "4 cascades"),
         PowerEntry(id: "reward.prismaticSurge", art: "OverdriveEmblem", title: "Prismatic Surge", detail: "Big matches and cascades fill the rainbow bar. It plants 3, 4, then 5 power gems.", rule: "RuleSurge", made: "Rainbow bar"),
-        PowerEntry(id: "reward.heartlightOverdrive", art: "HeartlightOverdrive", title: "Heartlight Overdrive", detail: "Fire 3 power gems in one turn. The score counts double, triple, then four times.", rule: "RuleOverdrive", made: "3 in a turn")
+        PowerEntry(id: "reward.heartlightOverdrive", art: "HeartlightOverdrive", title: "Heartlight Overdrive", detail: "Fire 3 power gems in one turn. A heart of light clears the middle of the board, plants power gems and multiplies the score.", rule: "RuleOverdrive", made: "3 in a turn")
     ]
     /// The boosters, in the order of the owner's painting.
     static let bought: [PowerEntry] = ([.wand, .hammer, .blast, .shuffle, .crate, .rockets, .prism, .swarm, .gift] as [Booster]).map {

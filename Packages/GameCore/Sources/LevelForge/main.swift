@@ -13,6 +13,14 @@ func row(_ level: LevelConfig) -> String {
 }
 let header = "| Level | Role | New | Shape | Colours | Goals | Target | Score | Par | Moves | Wins | With boosters | Left | Reshuffles | Near miss | Stalls |\n|" + String(repeating: "---|", count: 16)
 
+/// The same goal, larger. Scores stay round numbers.
+func grown(_ goal: LevelGoal, by share: Double) -> LevelGoal {
+    guard goal.type == .score || goal.type == .collect else { return goal }
+    let round: Double = goal.type == .score ? 500 : 1
+    let target = Int((Double(goal.target) * share / round).rounded(.up) * round)
+    return LevelGoal(type: goal.type, gem: goal.gem, target: target)
+}
+
 switch arguments.first {
 case "calibrate":
     for sheet in DifficultyModel.calibration(runs: number(1, 300)) { print(sheet) }
@@ -74,6 +82,33 @@ case "levers":
     print("square board, obstacles in the middle:", wins(moved([(2, 2), (2, 5), (3, 3), (3, 4), (4, 2), (4, 5), (5, 3), (5, 4), (1, 3), (1, 4)])))
     print("square board, obstacles at the edge:", wins(moved([(0, 1), (0, 6), (2, 0), (2, 7), (5, 0), (5, 7), (7, 1), (7, 6), (7, 3), (0, 4)])))
     print("no pity rule:", wins(base, pity: nil))
+case "moves":
+    // After a rule changed how strong the player is: gives every level back its measured win rate by
+    // changing its moves, and its goals where moves are not enough. Boards and obstacles stay. LevelForge moves FILE.json [runs] [only these levels]
+    var catalog = try LevelCatalog.decode(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
+    for index in catalog.levels.indices {
+        let was = catalog.levels[index], runs = number(2, 400), band = DifficultyCurve.winBand(for: was.role)
+        let goal = min(band.upperBound, max(band.lowerBound, was.estimate?.winRate ?? 0.8))
+        if arguments.count > 3, !arguments[3...].contains("\(was.levelId)") { continue }
+        var best = was, measured = LevelValidator.estimate(was, runs: runs, pity: catalog.pity), trial = was
+        best.estimate = measured
+        for step in 0..<8 where measured.winRate > min(goal + 0.03, band.upperBound - 0.005) {
+            // Three moves at most; after that the goals grow by a tenth at a time.
+            if step < 3 && trial.moves > 12 { trial.moves -= 1 } else {
+                let more = 1 + Double(max(1, step - 2)) * 0.1
+                trial.objectives = was.objectives.map { grown($0, by: more) }
+            }
+            measured = LevelValidator.estimate(trial, runs: runs, pity: catalog.pity)
+            trial.estimate = measured
+            // Inside the role's band first, then as close to the old rate as possible.
+            func miss(_ rate: Double) -> Double { abs(rate - goal) + (band.contains(rate) ? 0 : 1) }
+            if miss(measured.winRate) < miss(best.estimate?.winRate ?? 1) { best = trial }
+        }
+        catalog.levels[index] = best
+        print(was.levelId, "moves \(was.moves) -> \(best.moves)", was.objectives.map(\.target) == best.objectives.map(\.target) ? "" : "goals \(was.objectives.map(\.target)) -> \(best.objectives.map(\.target))", "wins \(Int(goal * 100)) -> \(Int((best.estimate?.winRate ?? 0) * 100))")
+    }
+    print("problems:", LevelValidator.problems(in: catalog), "\nfrustration:", LevelValidator.frustrations(in: catalog.levels))
+    try catalog.encoded().write(to: URL(fileURLWithPath: arguments[1]))
 case "stars":
     // Measures the star scores of every level and changes nothing else: LevelForge stars FILE.json [runs]
     var catalog = try LevelCatalog.decode(Data(contentsOf: URL(fileURLWithPath: arguments[1])))

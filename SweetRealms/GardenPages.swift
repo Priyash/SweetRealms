@@ -103,7 +103,7 @@ struct PowersPage: View {
                     .shadow(color: Color(red: 0.86, green: 0.52, blue: 1).opacity(0.95), radius: 11 * unit)
                     .offset(y: (foot - 68 - side * 0.44 + lift) * unit)
                 Image("PanelLabel").resizable().frame(width: 306 * unit, height: 74 * unit).shadow(color: .black.opacity(0.4), radius: 6 * unit, y: 5 * unit)
-                    .overlay { Text(entry.title).font(StoryFont.price(39 * unit)).foregroundStyle(Color(red: 0.20, green: 0.05, blue: 0.10)).lineLimit(1).minimumScaleFactor(0.6).frame(width: 232 * unit) }
+                    .overlay { Text(entry.label).font(StoryFont.price(39 * unit)).foregroundStyle(Color(red: 0.20, green: 0.05, blue: 0.10)).lineLimit(1).minimumScaleFactor(0.6).frame(width: 232 * unit) }
                     .offset(y: foot * unit)
                 CountBadge(text: "x\(count)", width: 122 * unit).offset(x: 74 * unit, y: (foot - 74) * unit)
             }

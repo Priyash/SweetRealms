@@ -12,7 +12,8 @@ public enum RareRewardKind: String, Codable, Equatable {
     case heartlightJewel
     /// The surge meter filled and transformed jewels into power-ups.
     case prismaticSurge
-    /// Three or more power-ups fired in one turn: score multiplier for a few moves.
+    /// Three or more power-ups fired in one turn: a heart-shaped wave clears jewels, plants
+    /// power gems where it passed (once per tier), and multiplies the score for a few moves.
     case heartlightOverdrive
 }
 
@@ -79,4 +80,24 @@ public enum RareMatchRules {
 
     /// Tier 1 doubles score, tier 2 triples it, tier 3 quadruples it.
     public static func overdriveMultiplier(tier: Int) -> Int { 1 + min(3, max(0, tier)) }
+
+    /// The cells Overdrive's heart of light clears. A higher tier makes a larger heart.
+    public static func overdriveHeart(tier: Int) -> Set<GridPoint> {
+        let rows: [String]
+        switch min(3, max(1, tier)) {
+        case 1: rows = ["........", "........", "..X..X..", "..XXXX..", "..XXXX..", "...XX...", "........", "........"]
+        case 2: rows = ["........", ".XX..XX.", ".XXXXXX.", ".XXXXXX.", "..XXXX..", "...XX...", "........", "........"]
+        default: rows = [".XX..XX.", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", ".XXXXXX.", "..XXXX..", "...XX...", "........"]
+        }
+        var cells = Set<GridPoint>()
+        for (row, line) in rows.enumerated() {
+            for (column, mark) in line.enumerated() where mark == "X" { cells.insert(GridPoint(row: row, column: column)) }
+        }
+        return cells
+    }
+
+    /// The power gems Overdrive leaves where its heart has passed: a Blast Gem, then a Star, then a Heartlight as well.
+    public static func overdriveGifts(tier: Int) -> [GemPower] {
+        Array([GemPower.bomb, .star, .heartlight].prefix(min(3, max(1, tier))))
+    }
 }

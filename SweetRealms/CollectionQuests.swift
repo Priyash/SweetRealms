@@ -29,7 +29,7 @@ extension CollectionFamily {
         case .obstacles:
             return BlockerKind.allCases.map { CollectionEntry(id: "blocker.\($0.rawValue)", art: $0.artName, title: $0.displayName, detail: $0.rule, isFound: game.hasDiscovered("blocker.\($0.rawValue)")) }
         case .powers:
-            return PowerEntry.made.map { CollectionEntry(id: $0.id, art: $0.art, title: $0.title, detail: $0.detail, isFound: game.timesMade($0) > 0, rule: $0.rule) }
+            return PowerEntry.made.map { CollectionEntry(id: $0.id, art: $0.art, title: $0.label, detail: $0.detail, isFound: game.timesMade($0) > 0, rule: $0.rule) }
         case .artifacts:
             return Landmark.all.map { level, name in
                 let found = game.completedCampaignLevels >= level

@@ -1113,4 +1113,24 @@ final class GameSessionTests: XCTestCase {
         XCTAssertGreaterThan(plan.fuses[third] ?? 0, (plan.fuses[second] ?? 0) + 0.3)
         XCTAssertGreaterThan(plan.settles, (plan.fuses[third] ?? 0) + 0.9)
     }
+
+    func testAShortLastRowStandsInTheMiddle() {
+        XCTAssertEqual((0..<6).map { Paging.indent($0, of: 6) }, [0, 0, 0, 0, 0, 0])
+        XCTAssertEqual((0..<4).map { Paging.indent($0, of: 4) }, [0, 0, 0, 1])
+        XCTAssertEqual((0..<2).map { Paging.indent($0, of: 2) }, [0.5, 0.5])
+    }
+
+    func testOverdrivesHeartOpensFromItsMiddleAndThenLetsJewelsFall() {
+        let board = BoardVFX.Board(rect: CGRect(x: 0, y: 0, width: 320, height: 320), cell: 40)
+        for tier in 1...3 {
+            let heart = RareMatchRules.overdriveHeart(tier: tier), bomb = heart.max { ($0.row, $0.column) < ($1.row, $1.column) }!
+            let plan = BoardVFX().heartWave(tier: tier, activations: [SpecialActivation(point: bomb, power: .bomb)], targets: heart, board: board)
+            XCTAssertEqual(Set(plan.hits.keys), heart)
+            let times = heart.compactMap { plan.hits[$0]?.time }
+            XCTAssertGreaterThan((times.max() ?? 0) - (times.min() ?? 0), 0.12, "The wave travels; it is not one flash.")
+            XCTAssertEqual(plan.fuses[bomb] ?? 0, plan.hits[bomb]?.time ?? 9, accuracy: 0.5, "A power gem goes off as the wave reaches it.")
+            XCTAssertGreaterThan(plan.fuses[bomb] ?? 0, 0.1)
+            for column in 0..<GameEngine.size { XCTAssertGreaterThan(plan.holds[column] ?? 0, times.max() ?? 9) }
+        }
+    }
 }

@@ -425,15 +425,24 @@ struct PanelShelf<Item: Identifiable, Cell: View>: View {
         let first = number * Paging.perPage, last = min(items.count, first + Paging.perPage)
         return ZStack {
             ForEach(Array(items[first..<last].enumerated()), id: \.element.id) { index, item in
-                cell(item, index).modifier(DealtIn(order: index)).position(place(index))
+                cell(item, index).modifier(DealtIn(order: index)).position(spot(index, of: last - first))
             }
         }
+    }
+
+    /// A short last row stands in the middle of its panel.
+    private func spot(_ index: Int, of count: Int) -> CGPoint {
+        let point = place(index)
+        return CGPoint(x: point.x + Paging.indent(index, of: count) * (place(1).x - place(0).x), y: point.y)
     }
 }
 
 enum Paging {
     static let perPage = 6
+    static let across = 3
     static func pages(_ count: Int) -> Int { max(1, (count + perPage - 1) / perPage) }
+    /// How many cards' width a card moves to the right so that a row of one or two is centred.
+    static func indent(_ index: Int, of count: Int) -> CGFloat { CGFloat(across - min(across, count - index / across * across)) / 2 }
 }
 
 struct PanelArrow: View {

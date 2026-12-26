@@ -266,4 +266,45 @@ final class ClearingReviewTests: XCTestCase {
         XCTAssertGreaterThan(withRow.count, alone.count)
         XCTAssertGreaterThan(twice.count, alone.count)
     }
+
+    // MARK: Overdrive
+
+    private func chain(_ links: Int) -> (result: TurnResult, engine: GameEngine) {
+        var board = (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } }
+        // A row sets off a column, which sets off more rows further up.
+        board[7][7] = Gem(kind: .ruby, power: .row)
+        board[7][0] = Gem(kind: .pearl, power: .column)
+        for link in 0..<max(0, links - 2) { board[link * 2][0] = Gem(kind: .citrine, power: .row) }
+        var engine = GameEngine(seedBoard: board, seed: 5)
+        let result = engine.swap(GridPoint(row: 7, column: 7), GridPoint(row: 7, column: 6))
+        return (result, engine)
+    }
+
+    func testOverdriveClearsAHeartAndLeavesPowerGemsInIt() throws {
+        for (links, tier) in [(3, 1), (4, 2)] {
+            let (result, engine) = chain(links)
+            let index = try XCTUnwrap(result.events.firstIndex { $0.rareReward?.kind == .heartlightOverdrive }), reward = try XCTUnwrap(result.events[index].rareReward)
+            XCTAssertEqual(reward.tier, tier)
+            let after = result.events[(index + 1)...], heart = RareMatchRules.overdriveHeart(tier: tier)
+            let cleared = try XCTUnwrap(after.first { $0.phase == .matchCleared })
+            XCTAssertTrue(heart.isSubset(of: cleared.affected), "The whole heart clears.")
+            XCTAssertTrue(after.contains { $0.phase == .gemsSpawned }, "New jewels fall into it.")
+            let gifts = try XCTUnwrap(after.last { $0.phase == .powersPlanted && $0.specialActivations.map(\.power) == RareMatchRules.overdriveGifts(tier: tier) })
+            XCTAssertTrue(gifts.specialActivations.allSatisfy { heart.contains($0.point) })
+            for gift in gifts.specialActivations { XCTAssertEqual(engine.board[gift.point.row][gift.point.column]?.power, gift.power, "It is still there for the next move.") }
+            XCTAssertTrue(engine.board.joined().allSatisfy { $0 != nil })
+            XCTAssertEqual(result.events.last?.phase, .turnCompleted)
+            XCTAssertEqual(result.events.last?.board, engine.board)
+        }
+    }
+
+    func testTwoPowerGemsAreNotYetAnOverdrive() {
+        XCTAssertFalse(chain(2).result.events.contains { $0.rareReward?.kind == .heartlightOverdrive })
+    }
+
+    func testHigherTiersMakeLargerHearts() {
+        let sizes = (1...3).map { RareMatchRules.overdriveHeart(tier: $0).count }
+        XCTAssertEqual(sizes, sizes.sorted()); XCTAssertEqual(Set(sizes).count, 3)
+        for tier in 1...3 { for cell in RareMatchRules.overdriveHeart(tier: tier) { XCTAssertTrue(RareMatchRules.overdriveHeart(tier: tier).contains(GridPoint(row: cell.row, column: 7 - cell.column))) } }
+    }
 }

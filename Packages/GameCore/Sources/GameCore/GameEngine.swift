@@ -705,6 +705,9 @@ public struct GameEngine: Codable {
         result.powerChain = activations.count
         let tier = RareMatchRules.overdriveTier(forChain: activations.count)
         if tier > 0 {
+            // The heart is released when Overdrive starts and each time it climbs a tier. Extending
+            // it only adds moves, so one Overdrive cannot go on feeding the next.
+            let climbs = tier > overdriveTier
             overdriveTier = max(overdriveTier, tier)
             overdriveMovesRemaining = RareMatchRules.overdriveDuration
             let reward = RareReward(kind: .heartlightOverdrive, tier: overdriveTier,
@@ -714,6 +717,7 @@ public struct GameEngine: Codable {
                 phase: .rareReward, cascadeIndex: cascade, affected: Set(reward.points),
                 board: board, blockers: blockers, rareReward: reward
             ))
+            if climbs { releaseOverdriveHeart(tier: overdriveTier, cascade: cascade, into: &result) }
         }
 
         if cascade >= RareMatchRules.butterflyCascades, let point = plantButterfly() {
@@ -741,6 +745,35 @@ public struct GameEngine: Codable {
             result.events.append(TurnEvent(phase: closing.phase, cascadeIndex: closing.cascadeIndex,
                                            affected: closing.affected, board: board, blockers: blockers))
         }
+    }
+
+    /// Overdrive's heart of light: it clears its shape, sets off the power gems inside,
+    /// lets new jewels fall, and leaves power gems where it passed.
+    private mutating func releaseOverdriveHeart(tier: Int, cascade: Int, into result: inout TurnResult) {
+        let heart = RareMatchRules.overdriveHeart(tier: tier)
+        let seeds = heart.filter { board[$0.row][$0.column] != nil || blockers[$0] != nil }
+        guard !seeds.isEmpty else { return }
+        let round = resolve(seeds: seeds, anchor: nil, original: board, isPowered: true, after: cascade)
+        result.score += round.score
+        result.cleared.formUnion(round.cleared)
+        result.collected.merge(round.collected, uniquingKeysWith: +)
+        result.blockersCleared += round.blockersCleared
+        result.locksOpened += round.locksOpened
+        result.resolutionLimitReached = result.resolutionLimitReached || round.resolutionLimitReached
+        result.boardPlayable = round.boardPlayable
+        result.events.append(contentsOf: round.events.dropLast())
+
+        let order: (GridPoint, GridPoint) -> Bool = { ($0.row, $0.column) < ($1.row, $1.column) }
+        let plain = heart.filter { board[$0.row][$0.column]?.power == GemPower.none && locks[$0] == nil }.sorted(by: order)
+        var planted: [SpecialActivation] = []
+        for (point, power) in zip(plain.shuffled(using: &generator), RareMatchRules.overdriveGifts(tier: tier)) {
+            guard let gem = board[point.row][point.column] else { continue }
+            board[point.row][point.column] = Gem(kind: gem.kind, power: power, id: gem.id)
+            planted.append(SpecialActivation(point: point, power: power))
+        }
+        guard !planted.isEmpty else { return }
+        result.events.append(TurnEvent(phase: .powersPlanted, cascadeIndex: max(1, cascade), affected: [], board: board, blockers: blockers,
+                                       specialActivations: planted, locks: locks))
     }
 
     private mutating func plantButterfly() -> GridPoint? {
@@ -851,11 +884,13 @@ public struct GameEngine: Codable {
     /// `isPowered` marks a booster, which opens chains and briars like a power jewel.
     /// `charge` is a power fired from a cell without a jewel, such as an obstacle.
     private mutating func resolve(seeds: Set<GridPoint>, anchor: GridPoint?, original: [[Gem?]],
-                                  isPowered: Bool = false, charge: SpecialActivation? = nil) -> TurnResult {
+                                  isPowered: Bool = false, charge: SpecialActivation? = nil, after earlier: Int = 0) -> TurnResult {
         var result = TurnResult(isValid: true)
         var pending = seeds
-        var chain = 0
-        while !pending.isEmpty && chain < resolutionWaveLimit {
+        // A wave that follows others in the same turn goes on counting where they stopped.
+        var chain = earlier
+        let first = earlier + 1
+        while !pending.isEmpty && chain < earlier + resolutionWaveLimit {
             chain += 1
             result.cascades = chain
             result.events.append(TurnEvent(
@@ -869,8 +904,8 @@ public struct GameEngine: Codable {
                 guard let gem = board[point.row][point.column], gem.power != .none else { return nil }
                 return SpecialActivation(point: point, power: gem.power, targets: flights[point] ?? [])
             }.sorted { ($0.point.row, $0.point.column) < ($1.point.row, $1.point.column) }
-            if chain == 1, let charge { activations.insert(charge, at: 0) }
-            let powered = !activations.isEmpty || (isPowered && chain == 1)
+            if chain == first, let charge { activations.insert(charge, at: 0) }
+            let powered = !activations.isEmpty || (isPowered && chain == first)
             if !activations.isEmpty {
                 result.events.append(TurnEvent(
                     phase: .specialActivated, cascadeIndex: chain,

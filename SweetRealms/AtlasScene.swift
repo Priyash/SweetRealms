@@ -543,9 +543,10 @@ final class AtlasScene: SKScene {
 
     private func buildDelights() {
         // Friends who live in the later realms wait beside their own path.
-        for (character, place, height) in [(CastMember.petal, CGPoint(x: 382, y: 262), CGFloat(66)), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 380, y: 968), 72), (.pip, CGPoint(x: 376, y: 1770), 76), (.hoot, CGPoint(x: 62, y: 1690), 66)] {
+        for (character, place, height) in [(CastMember.petal, CGPoint(x: 382, y: 262), CGFloat(66)), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 376, y: 1770), 76), (.hoot, CGPoint(x: 62, y: 1690), 66)] {
             let friend = CastNode(character, height: height)
             friend.plenty = 7
+            if character == .skye { friend.base = .leap }  // on the wing before the waterfall
             friend.xScale = place.x > AtlasWorld.width / 2 ? -1 : 1
             friend.isAnimated = motionEnabled
             friend.position = CGPoint(x: 0, y: -height / 2)
@@ -557,6 +558,7 @@ final class AtlasScene: SKScene {
             companions.append(friend)
             guard motionEnabled else { continue }
             perch.run(.repeatForever(.sequence([ease(.moveBy(x: 0, y: 6, duration: 1.6)), ease(.moveBy(x: 0, y: -6, duration: 1.6))])))
+            if character == .skye { perch.run(.repeatForever(.sequence([ease(.moveBy(x: -30, y: 14, duration: 2.7)), ease(.moveBy(x: 30, y: -14, duration: 3.1))]))) }
         }
         let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(402, 324, .emerald), (106, 468, .emerald), (402, 636, .emerald), (106, 974, .crystal), (402, 1224, .crystal), (106, 1606, .celestial), (34, 1774, .celestial), (106, 1976, .celestial)]
         for (index, place) in lanterns.enumerated() {

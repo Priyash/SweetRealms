@@ -141,7 +141,6 @@ private struct ResultClose: View {
 /// One goal of the level: the board's own picture on a cream tile. Winning ticks it off, losing says how much is left.
 private struct ResultGoal: View {
     let art: String
-    var isScene = false
     let count: String
     let isDone: Bool
     let unit: CGFloat
@@ -149,11 +148,7 @@ private struct ResultGoal: View {
     var body: some View {
         let tile = RoundedRectangle(cornerRadius: 12 * unit, style: .continuous)
         VStack(spacing: 0) {
-            if isScene {
-                QuestPicture(art: art, isScene: true, side: 38 * unit).frame(height: 40 * unit)
-            } else {
-                Image(art).resizable().scaledToFit().frame(width: 44 * unit, height: 40 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
-            }
+            Image(art).resizable().scaledToFit().frame(width: 44 * unit, height: 40 * unit).shadow(color: Color(red: 0.4, green: 0.16, blue: 0.12).opacity(0.45), radius: 3, y: 2)
             Text(count).font(StoryFont.price(19 * unit)).padding(.horizontal, 3 * unit).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(width: 66 * unit, height: 66 * unit)
@@ -192,9 +187,6 @@ struct VictoryPage: View {
     @State private var isUp = false
     @State private var countedScore = 0
     @State private var goalsShown = 0
-    /// A landmark won at this level comes up large, is admired, and settles into its tile.
-    private enum Unveiling { case hidden, shown, kept }
-    @State private var unveiling = Unveiling.hidden
     @State private var sways = false
     @State private var turning = false
 
@@ -219,7 +211,6 @@ struct VictoryPage: View {
                 score(grid.unit).position(grid.point(240, 328))
                 goals(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(239, 408))
                 stars(grid)
-                if let artifact = wonArtifact, unveiling == .shown { unveiled(artifact, grid).transition(.asymmetric(insertion: .scale(scale: 0.05).combined(with: .opacity), removal: .scale(scale: 0.18, anchor: UnitPoint(x: 0.72, y: 0.75)).combined(with: .opacity))) }
                 ResultButtons(frame: .won, grid: grid, title: "Next Level", label: "NEXT LEVEL", identifier: "result.continue", glows: sways, action: onContinue, round: ("Replay level", "result.replay", onReplay))
                 ResultClose(frame: .won, grid: grid, action: onMap)
             } below: { unit in if let note { ribbon(note.words, id: note.id, unit) } }
@@ -268,19 +259,6 @@ struct VictoryPage: View {
             .position(grid.point(fox.place.x, fox.place.y))
     }
 
-    private var wonArtifact: (art: String, name: String)? { game.victoryMilestoneTitle != nil && game.objectives.count < 3 ? game.artifactOfLevel : nil }
-
-    /// The landmark in its golden frame, with light turning behind it. Its name stands under the panel.
-    private func unveiled(_ artifact: (art: String, name: String), _ grid: PanelGrid) -> some View {
-        let unit = grid.unit, side: CGFloat = 152 * unit
-        return ZStack {
-            Image("FXGlow").resizable().frame(width: side * 2.1, height: side * 2.1).blendMode(.plusLighter)
-            Image("FXRays").resizable().frame(width: side * 2.0, height: side * 2.0).colorMultiply(Color(red: 1, green: 0.84, blue: 0.44)).blendMode(.plusLighter).rotationEffect(.degrees(turning ? 360 : 0))
-            QuestPicture(art: artifact.art, isScene: true, side: side).shadow(color: Color(red: 1, green: 0.80, blue: 0.30), radius: 16)
-        }
-        .position(grid.point(239, 243)).allowsHitTesting(false).accessibilityHidden(true)
-    }
-
     private func score(_ unit: CGFloat) -> some View {
         VStack(spacing: -3 * unit) {
             Text("Level \(game.level) Score").font(StoryFont.price(17 * unit)).foregroundStyle(resultInk)
@@ -297,10 +275,6 @@ struct VictoryPage: View {
             ResultGoal(art: "NodeStar", count: game.targetScore.short, isDone: goalsShown > 0, unit: unit)
             ForEach(Array(game.objectives.enumerated()), id: \.offset) { index, objective in
                 ResultGoal(art: objective.art, count: "\(game.total(of: objective))", isDone: goalsShown > index + 1, unit: unit)
-            }
-            if let artifact = wonArtifact, unveiling == .kept || isCalm {
-                ResultGoal(art: artifact.art, isScene: true, count: "Artifact", isDone: true, unit: unit)
-                    .transition(.scale(scale: 0.2).combined(with: .opacity))
             }
         }
         .accessibilityElement(children: .ignore)
@@ -363,19 +337,6 @@ struct VictoryPage: View {
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.26, dampingFraction: 0.5)) { goalsShown = step }
             GameHaptics.impact(.light)
-        }
-        if wonArtifact != nil {
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.58)) { unveiling = .shown }
-            stage.burst(x: 239, y: 243, gems: 14, coins: 0, scale: 15, power: 1.1)
-            GameAudioManager.shared.play(.reward)
-            GameHaptics.impact(.heavy)
-            try? await Task.sleep(for: .milliseconds(1_500))
-            guard !Task.isCancelled else { return }
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.70)) { unveiling = .kept }
-            try? await Task.sleep(for: .milliseconds(260))
-            stage.sparkle(x: 330, y: 408, count: 20)
         }
         withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) { sways = true }
     }

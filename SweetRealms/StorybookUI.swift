@@ -154,7 +154,16 @@ struct StoryPanel<Content: View>: View {
     /// Spoken title, when it differs from the painted one.
     var titleLabel: String?
     var showsClose = true
+    /// Living light around the leaves, and treasure that leaps from a prize when it is collected.
+    var stage: PageStageScene?
     @ViewBuilder let content: () -> Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(PowerSaving.key) private var saving = false
+
+    private static var beds: [MoteField.Bed] {
+        [MoteField.Bed(middle: CGPoint(x: 78, y: 330), reach: 110), MoteField.Bed(middle: CGPoint(x: 1_006, y: 340), reach: 100),
+         MoteField.Bed(middle: CGPoint(x: 120, y: 1_520), reach: 130), MoteField.Bed(middle: CGPoint(x: 950, y: 1_510), reach: 140)]
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -185,7 +194,20 @@ struct StoryPanel<Content: View>: View {
                         .accessibilityIdentifier(closeIdentifier)
                         .position(grid.point(980, 239))
                 }
+                if let stage {
+                    SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
+                        .frame(width: width, height: width * PageGrid.ratio).allowsHitTesting(false).accessibilityHidden(true)
+                        .onAppear {
+                            stage.scaleMode = .resizeFill
+                            stage.isCalm = CalmPreference.isCalm(reduceMotion: reduceMotion, saving: saving)
+                            stage.bushes = Self.beds
+                            stage.glints = [CGPoint(x: 541, y: 96), CGPoint(x: 541, y: 1_610), CGPoint(x: 1_000, y: 1_420)]
+                            stage.fit(CGSize(width: width, height: width * PageGrid.ratio), unit: grid.unit, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
+                        }
+                }
             }
+            .coordinateSpace(name: PrizeStage.space)
+            .environment(\.prizeStage, stage.map { PrizeStage(scene: $0, unit: grid.unit) })
             .frame(width: width, height: width * PageGrid.ratio)
             .modifier(PageArrival())
             .frame(maxWidth: .infinity, maxHeight: .infinity)

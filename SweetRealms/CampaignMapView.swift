@@ -516,12 +516,13 @@ private enum AtlasDockDestination: String, Identifiable, Equatable {
 /// Today's goals, on the painted page.
 struct AtlasDockInfoSheet: View {
     @EnvironmentObject private var game: GameSession
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 618))
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }) {
+            StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }, stage: stage) {
                 GildedScroll {
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 7) {

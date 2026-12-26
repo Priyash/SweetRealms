@@ -116,6 +116,26 @@ extension GameSession {
 
 // MARK: Rows
 
+/// The panel's living layer, so a row can throw its prize from where its button is.
+struct PrizeStage {
+    static let space = "story.panel"
+    let scene: PageStageScene
+    let unit: CGFloat
+
+    @MainActor func burst(from frame: CGRect, coins: Int, diamonds: Int) {
+        scene.burst(x: frame.midX / unit, y: frame.midY / unit, gems: diamonds > 0 ? 9 : 5, coins: min(14, 6 + coins / 300), scale: 36, power: 1)
+    }
+}
+
+private struct PrizeStageKey: EnvironmentKey { static let defaultValue: PrizeStage? = nil }
+
+extension EnvironmentValues {
+    var prizeStage: PrizeStage? {
+        get { self[PrizeStageKey.self] }
+        set { self[PrizeStageKey.self] = newValue }
+    }
+}
+
 /// A list that shows it goes on: a golden bar beside it, and an edge that fades while more waits below.
 struct GildedScroll<Content: View>: View {
     @ViewBuilder let content: () -> Content
@@ -199,6 +219,7 @@ struct QuestRow: View {
     let identifier: String
     let onClaim: () -> Void
 
+    @Environment(\.prizeStage) private var prizeStage
     private var isReady: Bool { progress >= target && !isClaimed }
 
     var body: some View {
@@ -218,12 +239,19 @@ struct QuestRow: View {
                 }
             }
             if isReady {
-                Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { onClaim() } } label: {
-                    Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 78, height: 44).background { PaintedPill(art: "MenuPillGreen") }
-                }
+                GeometryReader { place in
+                    Button {
+                        prizeStage?.burst(from: place.frame(in: .named(PrizeStage.space)), coins: coins, diamonds: diamonds)
+                        GameHaptics.impact(.heavy)
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { onClaim() }
+                    } label: {
+                        Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 78, height: 44).background { PaintedPill(art: "MenuPillGreen") }
+                    }
                 .buttonStyle(StoryPressStyle())
                 .accessibilityLabel("Collect \(coins) coins\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")
                 .accessibilityIdentifier(identifier)
+                }
+                .frame(width: 78, height: 44)
             } else if isClaimed {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 27)).foregroundStyle(Color(red: 0.20, green: 0.62, blue: 0.12)).accessibilityLabel("Collected")
             }

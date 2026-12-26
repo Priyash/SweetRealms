@@ -1064,4 +1064,23 @@ final class GameSessionTests: XCTestCase {
         session.collectEverything()
         XCTAssertEqual(session.waitingRewardCount, 0)
     }
+
+    // MARK: What the screens show is what the board plays
+
+    func testEveryPieceOnTheScreensIsMetOnTheBoard() {
+        let levels = (1...GameSession.campaignLength).map { LevelDesign.definition(for: $0) }
+        for kind in BlockerKind.allCases {
+            let first = levels.firstIndex { level in kind == .ice ? level.blockers.keys.contains { level.blockerKinds[$0] == nil || level.blockerKinds[$0] == .ice } : level.blockerKinds.values.contains(kind) }
+            print("MET blocker \(kind.rawValue): level \(first.map { String($0 + 1) } ?? "never")")
+            XCTAssertNotNil(first, "\(kind.displayName) is in the Collection but on no board.")
+        }
+        for kind in LockKind.allCases {
+            let first = levels.firstIndex { $0.locks.values.contains { $0.kind == kind } }
+            print("MET lock \(kind.rawValue): level \(first.map { String($0 + 1) } ?? "never")")
+            XCTAssertNotNil(first, "\(kind.displayName) is in the Collection but on no board.")
+        }
+        XCTAssertEqual(PowerEntry.bought.count, Booster.allCases.count, "Every booster is on the Power-Ups page.")
+        let powers = Set(([.row, .column, .prism, .bomb, .heartlight, .star, .butterfly, .swirl] as [GemPower]).map { "power.\($0)" }), shown = Set(PowerEntry.made.flatMap { [$0.id] + ($0.twin.map { [$0] } ?? []) })
+        XCTAssertTrue(powers.isSubset(of: shown), "Missing on the Power Gems page: \(powers.subtracting(shown).sorted())")
+    }
 }

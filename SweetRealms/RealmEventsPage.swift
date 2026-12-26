@@ -177,12 +177,13 @@ private struct EventPlate: View {
 /// collected today. The list scrolls and says so.
 struct RealmInboxPage: View {
     @EnvironmentObject private var game: GameSession
+    @State private var stage = PageStageScene(size: CGSize(width: 390, height: 618))
     let onClose: () -> Void
 
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            StoryPanel(title: "Inbox", closeLabel: "Close inbox", closeIdentifier: "inbox.close", onClose: onClose) {
+            StoryPanel(title: "Inbox", closeLabel: "Close inbox", closeIdentifier: "inbox.close", onClose: onClose, stage: stage) {
                 GildedScroll {
                     VStack(alignment: .leading, spacing: 9) {
                         if game.waitingRewardCount == 0 { empty } else { ready }
@@ -219,7 +220,11 @@ struct RealmInboxPage: View {
             heading("Ready to collect")
             Spacer(minLength: 0)
             if game.waitingRewardCount > 1 {
-                Button { withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { game.collectEverything() } } label: {
+                Button {
+                    stage.burst(x: 541, y: 560, gems: 16, coins: 22, scale: 36, power: 1.25)
+                    GameHaptics.impact(.heavy)
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { game.collectEverything() }
+                } label: {
                     Text("Collect all").storyLettering(15, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 104, height: 44).background { PaintedPill(art: "MenuPillGreen") }
                 }
                 .buttonStyle(StoryPressStyle()).accessibilityLabel("Collect all \(game.waitingRewardCount) rewards").accessibilityIdentifier("inbox.claim.all")

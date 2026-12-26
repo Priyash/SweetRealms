@@ -304,13 +304,15 @@ struct RealmMasterStage: View {
     private func heart(_ health: Double) -> some View {
         GeometryReader { room in
             let tall = room.size.height, bar = tall * 0.66, inner = room.size.width - tall * 0.5
+            // The start of the bar lies under the heart, so it is counted from the heart's edge: the last bit stays in sight.
+            let hidden = tall * 0.70, length = { (share: Double) -> CGFloat in share <= 0 ? 0 : hidden + max(9, (inner - hidden) * share) }
             ZStack(alignment: .leading) {
                 ZStack(alignment: .leading) {
                     Capsule().fill(GameTheme.night.opacity(0.82))
-                    Capsule().fill(.white.opacity(0.85)).frame(width: max(bar, inner * shown)).padding(2.5).animation(.easeOut(duration: 0.5).delay(0.35), value: shown).opacity(shown > 0 ? 1 : 0)
+                    Capsule().fill(.white.opacity(0.85)).frame(width: length(shown)).padding(2.5).animation(.easeOut(duration: 0.5).delay(0.35), value: shown).opacity(shown > 0 ? 1 : 0)
                     Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.52, blue: 0.62), Color(red: 0.90, green: 0.06, blue: 0.30)], startPoint: .top, endPoint: .bottom))
                         .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.45)).frame(height: bar * 0.20).padding(.horizontal, bar * 0.4).padding(.top, bar * 0.10) }
-                        .frame(width: max(bar, inner * shown)).padding(2.5).opacity(shown > 0 ? 1 : 0)
+                        .frame(width: length(shown)).padding(2.5).opacity(shown > 0 ? 1 : 0)
                         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: shown)
                     Capsule().stroke(GameTheme.gold, lineWidth: 1.8)
                 }

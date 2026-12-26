@@ -57,12 +57,12 @@ extension CollectionFamily {
 
     fileprivate var questTitle: String {
         switch self {
-        case .gems: return "Match every kind of jewel"
-        case .powers: return "Make every power gem"
-        case .obstacles: return "Clear every kind of obstacle"
-        case .locks: return "Open every kind of lock"
-        case .artifacts: return "Restore every artifact"
-        case .companions: return "Meet every companion"
+        case .gems: return "All jewels"
+        case .powers: return "All power gems"
+        case .obstacles: return "All obstacles"
+        case .locks: return "All locks"
+        case .artifacts: return "All artifacts"
+        case .companions: return "All companions"
         }
     }
 }
@@ -73,7 +73,7 @@ extension GameSession {
     var artifactQuests: [RealmQuest] {
         Landmark.all.map { level, name in
             let id = "artifact.\(level)"
-            return RealmQuest(id: id, title: "Restore the \(name)", art: "Landmark\(level)", isScene: true, progress: min(level, completedCampaignLevels), target: level, coins: Self.artifactCoins, isClaimed: claimedQuests.contains(id))
+            return RealmQuest(id: id, title: name, art: "Landmark\(level)", isScene: true, progress: min(level, completedCampaignLevels), target: level, coins: Self.artifactCoins, isClaimed: claimedQuests.contains(id))
         }
     }
 
@@ -202,7 +202,7 @@ struct QuestRow: View {
     private var isReady: Bool { progress >= target && !isClaimed }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             QuestPicture(art: art, isScene: isScene)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).pageLabel(17).minimumScaleFactor(0.65).accessibilityIdentifier(identifier.isEmpty ? "" : identifier + ".title")

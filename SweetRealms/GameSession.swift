@@ -475,6 +475,7 @@ final class GameSession: ObservableObject {
     private func countMade(_ result: TurnResult) {
         var made = result.rareRewards.map { "reward.\($0.kind.rawValue)" }
         if result.createdPower != GemPower.none { made.append("power.\(result.createdPower)") }
+        if let combo = result.combo { made.append("combo.\(combo.rawValue)") }
         guard !made.isEmpty else { return }
         for id in made { madeCounts[id] = min(99_999, (madeCounts[id] ?? 0) + 1) }
         defaults.set(madeCounts, forKey: Self.madeCountsKey)
@@ -486,13 +487,14 @@ final class GameSession: ObservableObject {
         defaults.set(discoveries.sorted(), forKey: Self.discoveriesKey)
     }
 
-    private func discoverBoard(after result: TurnResult? = nil) {
+    func discoverBoard(after result: TurnResult? = nil) {
         var found = Set(engine.locks.values.map { "lock.\($0.kind.rawValue)" })
         for point in engine.blockers.keys { found.insert("blocker.\((engine.blockerKinds[point] ?? .ice).rawValue)") }
         for gem in engine.board.joined() { if let gem, gem.power != GemPower.none { found.insert("power.\(gem.power)") } }
         if let result {
             countMade(result)
             if result.createdPower != GemPower.none { found.insert("power.\(result.createdPower)") }
+            if let combo = result.combo { found.insert("combo.\(combo.rawValue)") }
             for reward in result.rareRewards { found.insert("reward.\(reward.kind.rawValue)") }
             for (kind, count) in result.collected where count > 0 { found.insert("jewel.\(kind)") }
         }
@@ -994,8 +996,8 @@ final class GameSession: ObservableObject {
         guard status == .playing else { return }
         switch result.createdPower {
         case .row, .column: offer(CoachTip(id: "made.rocket", text: result.createdPower == .row ? "Row Lightning! Match it to clear its whole row." : "Column Lightning! Match it to clear its whole column.", art: result.createdPower == .row ? "LightningRow" : "LightningColumn"))
-        case .bomb: offer(CoachTip(id: "made.bomb", text: "A Blast Gem! Match it to blast everything around it.", art: "BoosterBomb"))
-        case .prism: offer(CoachTip(id: "made.prism", text: "A Color Bomb! Swap it with any jewel to clear that colour.", art: "PrismaticSurge"))
+        case .bomb: offer(CoachTip(id: "made.bomb", text: "A Blast Gem! Match it, or swap it with a Lightning Gem for a Cross Blast.", art: "BoosterBomb"))
+        case .prism: offer(CoachTip(id: "made.prism", text: "A Color Bomb! Swap it with any jewel to clear that colour. Two together make a Color Storm.", art: "PrismaticSurge"))
         case .heartlight: offer(CoachTip(id: "made.heartlight", text: "A Heartlight Gem! Swap it with another power jewel for a huge combo.", art: "HeartlightWrappedJewel"))
         case .star: offer(CoachTip(id: "made.star", text: "A Star Gem! Match it to clear a row and a column at once.", art: "StarCrystal"))
         case .swirl: offer(CoachTip(id: "made.swirl", text: "A Rainbow Gem! Match it and two whole colours are pulled in.", art: "SwirlOrb"))

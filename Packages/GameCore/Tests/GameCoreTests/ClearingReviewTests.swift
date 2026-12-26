@@ -307,4 +307,21 @@ final class ClearingReviewTests: XCTestCase {
         XCTAssertEqual(sizes, sizes.sorted()); XCTAssertEqual(Set(sizes).count, 3)
         for tier in 1...3 { for cell in RareMatchRules.overdriveHeart(tier: tier) { XCTAssertTrue(RareMatchRules.overdriveHeart(tier: tier).contains(GridPoint(row: cell.row, column: 7 - cell.column))) } }
     }
+
+    // MARK: Named pairs
+
+    func testNamedPairsAreRecognisedAndClearWhatTheirCardsSay() {
+        let everywhere: Set<GemPower> = [.prism, .swirl], lines: Set<GemPower> = [.row, .column]
+        for a in powers + [.none] { for b in powers + [.none] {
+            var board = (0..<8).map { row in (0..<8).map { column in Gem(kind: GemKind.allCases[(row * 2 + column) % 6]) as Gem? } }
+            board[4][3] = Gem(kind: .ruby, power: a); board[4][4] = Gem(kind: .pearl, power: b)
+            var engine = GameEngine(seedBoard: board, seed: 7)
+            let result = engine.swap(GridPoint(row: 4, column: 3), GridPoint(row: 4, column: 4)), cleared = result.events.first { $0.phase == .matchCleared }?.affected ?? []
+            if everywhere.contains(a), everywhere.contains(b) {
+                XCTAssertEqual(result.combo, .colorStorm); XCTAssertEqual(cleared.count, 64)
+            } else if (a == .bomb && lines.contains(b)) || (b == .bomb && lines.contains(a)) {
+                XCTAssertEqual(result.combo, .crossBlast); XCTAssertGreaterThanOrEqual(cleared.count, 39)
+            } else { XCTAssertNil(result.combo, "\(a) + \(b)") }
+        } }
+    }
 }

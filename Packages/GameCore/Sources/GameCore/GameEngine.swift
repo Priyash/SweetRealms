@@ -190,8 +190,24 @@ public struct TurnResult {
     public var overdriveBonus = 0
     /// Power-ups that fired this turn, across all cascades.
     public var powerChain = 0
+    /// The named pair the player swapped together, if it was one.
+    public var combo: PowerCombo?
     public var events: [TurnEvent] = []
     public init(isValid: Bool = false) { self.isValid = isValid }
+}
+
+/// Two power gems swapped together that have a name and a card of their own.
+/// What they clear is decided in `GameEngine.swap`; this only recognises them.
+public enum PowerCombo: String, Codable, CaseIterable {
+    /// A Row or Column Lightning with a Blast Gem: three rows and three columns.
+    case crossBlast
+    /// Two colour stones, Color Bomb or Rainbow Gem: the whole board.
+    case colorStorm
+
+    public init?(_ first: GemPower, _ second: GemPower) {
+        let pair = Set([first, second]), lines: Set<GemPower> = [.row, .column], colours: Set<GemPower> = [.prism, .swirl]
+        if pair.isSubset(of: colours) { self = .colorStorm } else if pair.contains(.bomb), !pair.isDisjoint(with: lines) { self = .crossBlast } else { return nil }
+    }
 }
 
 public enum FinaleRules {
@@ -516,6 +532,7 @@ public struct GameEngine: Codable {
                     blockers: swappedBlockers, specialActivations: planted
                 ), at: forcedActivations.isEmpty ? 1 : 2)
             }
+            result.combo = PowerCombo(firstGem.power, secondGem.power)
             applyRareMatchRules(to: &result)
             evolveBlockers(in: &result)
             return result

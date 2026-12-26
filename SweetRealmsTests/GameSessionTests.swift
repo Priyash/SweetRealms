@@ -1133,4 +1133,22 @@ final class GameSessionTests: XCTestCase {
             for column in 0..<GameEngine.size { XCTAssertGreaterThan(plan.holds[column] ?? 0, times.max() ?? 9) }
         }
     }
+
+    func testPowerGemsFillTheirPagesAndNamedPairsAreCounted() {
+        XCTAssertEqual(PowerEntry.made.count % Paging.perPage, 0, "No half-empty page.")
+        for combo in PowerCombo.allCases {
+            let entry = PowerEntry.made.first { $0.id == "combo.\(combo.rawValue)" }
+            XCTAssertNotNil(entry, "\(combo) has a card.")
+        }
+        let defaults = UserDefaults(suiteName: "made.combo")!
+        defaults.removePersistentDomain(forName: "made.combo")
+        let session = GameSession(defaults: defaults), cross = PowerEntry.made.first { $0.id == "combo.crossBlast" }!
+        XCTAssertEqual(session.timesMade(cross), 0)
+        var played = TurnResult(isValid: true)
+        played.combo = .crossBlast
+        session.discoverBoard(after: played)
+        session.discoverBoard(after: played)
+        XCTAssertEqual(session.timesMade(cross), 2)
+        XCTAssertEqual(GameSession(defaults: defaults).timesMade(cross), 2, "The count survives a restart.")
+    }
 }

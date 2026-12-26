@@ -33,7 +33,8 @@ struct PowerEntry: Identifiable {
     /// The booster this card sells, if it is one.
     var booster: Booster? { Booster.allCases.first { "booster.\($0.rawValue)" == id } }
 
-    /// Made on the board. The wording follows the rules in `GameEngine`.
+    /// Made on the board: the power gems, the two rare rewards, and the two pairs with a name.
+    /// The wording follows the rules in `GameEngine`.
     static let made: [PowerEntry] = [
         PowerEntry(id: "power.swirl", art: "SwirlOrb", title: "Rainbow Gem", detail: "Match 5 with a line crossing it. Clears two colours.", rule: "RuleSwirl", made: "5 + line"),
         PowerEntry(id: "power.star", art: "StarCrystal", title: "Star Gem", detail: "Match in a T or plus. Clears a row and a column.", rule: "RuleStar", made: "T or +"),
@@ -44,7 +45,9 @@ struct PowerEntry: Identifiable {
         PowerEntry(id: "power.heartlight", art: "HeartlightWrappedJewel", title: "Heartlight Gem", detail: "Match a 2×2 square. A wide blast that cracks obstacles twice.", rule: "RuleHeartlight", made: "2 × 2"),
         PowerEntry(id: "power.butterfly", art: "ButterflyJewel", title: "Butterfly", detail: "Chain 4 cascades. Flies to 3 jewels you need.", rule: "RuleButterfly", made: "4 cascades"),
         PowerEntry(id: "reward.prismaticSurge", art: "OverdriveEmblem", title: "Prismatic Surge", detail: "Big matches and cascades fill the rainbow bar. It plants 3, 4, then 5 power gems.", rule: "RuleSurge", made: "Rainbow bar"),
-        PowerEntry(id: "reward.heartlightOverdrive", art: "HeartlightOverdrive", title: "Heartlight Overdrive", detail: "Fire 3 power gems in one turn. A heart of light clears the middle of the board, plants power gems and multiplies the score.", rule: "RuleOverdrive", made: "3 in a turn")
+        PowerEntry(id: "reward.heartlightOverdrive", art: "HeartlightOverdrive", title: "Heartlight Overdrive", detail: "Fire 3 power gems in one turn. A heart of light clears the middle of the board, plants power gems and multiplies the score.", rule: "RuleOverdrive", made: "3 in a turn"),
+        PowerEntry(id: "combo.crossBlast", art: "ComboCrossBlast", title: "Cross Blast", detail: "Swap a Lightning Gem with a Blast Gem. Clears three rows and three columns.", rule: "RuleCrossBlast", made: "Swap 2"),
+        PowerEntry(id: "combo.colorStorm", art: "ComboColorStorm", title: "Color Storm", detail: "Swap a Color Bomb or Rainbow Gem with another one. Clears the whole board.", rule: "RuleColorStorm", made: "Swap 2")
     ]
     /// The boosters, in the order of the owner's painting.
     static let bought: [PowerEntry] = ([.wand, .hammer, .blast, .shuffle, .crate, .rockets, .prism, .swarm, .gift] as [Booster]).map {

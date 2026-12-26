@@ -757,6 +757,29 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
         return 1.44
     }
 
+    // MARK: Named pairs
+
+    /// Once the blast has passed, the pair shows its emblem and its name, and leaves in a shower of stars.
+    func salute(_ combo: PowerCombo, at position: CGPoint, board: Board) {
+        let storm = combo == .colorStorm, half = board.cell * 1.3
+        let spot = CGPoint(x: min(board.rect.maxX - half, max(board.rect.minX + half, position.x)), y: min(board.rect.maxY - half, max(board.rect.minY + half, position.y)))
+        callout(storm ? "COLOR STORM!" : "CROSS BLAST!", tint: storm ? Self.spectrum[4] : Self.gold, board: board, size: 0.50, hold: 0.75, clearOf: spot)
+        guard !reduceMotion else { return }
+        let emblem = sprite(storm ? "ComboColorStorm" : "ComboCrossBlast", at: spot, tint: nil, size: board.cell * 2.5, additive: false)
+        emblem.zPosition = 8
+        emblem.setScale(0.1)
+        emblem.run(.sequence([
+            easeOut(.scale(to: 1.18, duration: 0.16)), .scale(to: 0.96, duration: 0.08), .scale(to: 1, duration: 0.06), .wait(forDuration: 0.34),
+            .group([.scale(to: 1.5, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
+        ]))
+        flash("FXRays", at: spot, tint: storm ? Self.spectrum[4] : Self.gold, size: board.cell * 6, duration: 0.7, grow: 1.1, spin: 0.6)
+        after(0.62) { vfx in
+            vfx.ring(at: spot, tint: Self.gold, size: board.cell * 3.4, duration: 0.32)
+            vfx.debris.burst(.star, at: spot, count: 9, speed: 6...14, size: 0.24...0.42, lift: 5)
+            for index in 0..<6 { vfx.debris.burst(.spark, at: spot, count: 3, speed: 9...17, size: 0.35...0.65, tint: storm ? Self.spectrum[index % Self.spectrum.count] : Self.gold) }
+        }
+    }
+
     // MARK: Overdrive's heart wave
 
     /// Cut heart crystals. They tumble, bounce on the frame and settle like any other splinter.

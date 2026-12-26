@@ -60,6 +60,8 @@ final class GameScene: SKScene {
     private var openingStrike: (point: GridPoint, time: TimeInterval)?
     /// The two gems the player swapped, for the first wave of a turn.
     private var openingSwap: Set<GridPoint> = []
+    /// The named pair whose blast is the next to play, and where the player put it.
+    private var openingCombo: (combo: PowerCombo, point: GridPoint)?
     /// The tier of an Overdrive whose heart wave is the next to play.
     private var heartWave: Int?
     /// Power gems planted for the rest of this turn come out of Overdrive's crest.
@@ -676,6 +678,7 @@ final class GameScene: SKScene {
         isPlayingFinale = false
         isCrowning = false
         heartWave = nil
+        openingCombo = nil
         drawBoard()
         isAnimatingTurn = false
         onTurnAnimationSettled?()
@@ -825,6 +828,7 @@ final class GameScene: SKScene {
         // result overlay waits for the board to settle.
         let generation = beginTurnAnimation()
         let result = session.swap(first, second)
+        openingCombo = result.combo.map { ($0, second) }
         GameAudioManager.shared.play(result.isValid ? .swap : .invalidMove)
         GameHaptics.impact(result.isValid ? (result.cascades > 1 ? .medium : .light) : .rigid)
         animateSwap(from: first, to: second, returning: !result.isValid, generation: generation) { [weak self] in
@@ -1004,8 +1008,9 @@ final class GameScene: SKScene {
         let area = vfxBoard, cell = area.cell, targets = cleared.affected, before = cleared.board
         let activations = openingActivations + events.flatMap(\.specialActivations)
         openingActivations = []
-        let heart = heartWave
+        let heart = heartWave, named = openingCombo
         heartWave = nil
+        openingCombo = nil
 
         guard !reduceMotionEnabled else {
             GameAudioManager.shared.playMatch(gemCount: targets.count, cascade: opening.cascadeIndex)
@@ -1103,6 +1108,7 @@ final class GameScene: SKScene {
         // Words wait until the force of a power-up has passed, so they never cover it.
         vfx.after(activations.isEmpty && heart == nil ? first : (plan.hits.values.map(\.time).max() ?? first) + 0.12) { [weak self] _ in
             guard let self, generation == self.animationGeneration, !self.isPlayingFinale else { return }
+            if let named { vfx.salute(named.combo, at: area.center(named.point), board: area); return }
             self.showMatchCallout(gemCount: targets.count, cascade: opening.cascadeIndex, clearOf: activations.isEmpty && heart == nil ? nil : vfx.centroid(centres))
         }
         for (time, changes) in Dictionary(grouping: events.flatMap(\.blockerChanges), by: { openings[$0.point] ?? first }) {

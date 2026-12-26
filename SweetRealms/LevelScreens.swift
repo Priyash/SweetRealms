@@ -72,10 +72,10 @@ struct LevelStartCard: View {
                     LevelCardFrame(unit: unit).offset(y: top * unit)
                     Text("Level \(game.level)").pageTitle(96 * unit).position(grid.point(710, top + 126))
                         .accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 10 * unit) {
+                    HStack(spacing: 34 * unit) {
                         ForEach(0..<3, id: \.self) { index in
                             Image(index < game.stars(for: game.level) ? "WinStar" : "WinStarEmpty").resizable().scaledToFit()
-                                .frame(width: (index == 1 ? 290 : 236) * unit, height: (index == 1 ? 290 : 236) * unit)
+                                .frame(width: (index == 1 ? 236 : 194) * unit, height: (index == 1 ? 236 : 194) * unit)
                                 .offset(y: (index == 1 ? -16 : 12) * unit)
                         }
                     }

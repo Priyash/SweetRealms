@@ -59,6 +59,9 @@ struct RealmEventsPage: View {
                 stage.glints = Self.rows.flatMap { [CGPoint(x: 210, y: $0 - 60), CGPoint(x: 880, y: $0 - 70)] }
                 stage.fit(size, unit: grid.unit, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
             }
+            .onChange(of: size) { _, size in
+                stage.fit(size, unit: size.width / PageGrid.width, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
+            }
     }
 
     private func plate(_ event: RealmEvent, at date: Date, row: Int, unit: CGFloat) -> some View {

@@ -68,7 +68,7 @@ struct LevelStartCard: View {
             StoryPalette.night.opacity(0.66).ignoresSafeArea()
             GeometryReader { geometry in
                 let total = LevelCardFrame.art.height + Self.headroom + 60
-                let unit = min(520 / LevelCardFrame.art.width, (geometry.size.width - 8) / LevelCardFrame.art.width, (geometry.size.height - 16) / total)
+                let unit = max(0.001, min(520 / LevelCardFrame.art.width, (geometry.size.width - 8) / LevelCardFrame.art.width, (geometry.size.height - 16) / total))
                 let grid = PageGrid(unit: unit), top = Self.headroom
                 ZStack(alignment: .topLeading) {
                     PageHalo(lights: [(point: CGPoint(x: 540, y: 300), reach: 330, tint: StoryPalette.accent(for: realm))], unit: LevelCardFrame.art.width * unit / 1_080).opacity(0.7)

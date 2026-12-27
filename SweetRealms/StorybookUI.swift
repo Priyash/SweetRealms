@@ -168,7 +168,7 @@ struct StoryPanel<Content: View>: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let width = min(560, geometry.size.width - 8, (geometry.size.height - 24) / PageGrid.ratio)
+            let width = max(1, min(560, geometry.size.width - 8, (geometry.size.height - 24) / PageGrid.ratio))
             let grid = PageGrid(unit: width / PageGrid.width)
             ZStack(alignment: .topLeading) {
                 Image(showsClose ? "MenuPanelSettings" : "MenuPanelPlain")
@@ -204,6 +204,9 @@ struct StoryPanel<Content: View>: View {
                             stage.bushes = Self.beds
                             stage.glints = [CGPoint(x: 541, y: 96), CGPoint(x: 541, y: 1_610), CGPoint(x: 1_000, y: 1_420)]
                             stage.fit(CGSize(width: width, height: width * PageGrid.ratio), unit: grid.unit, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
+                        }
+                        .onChange(of: width) { _, width in
+                            stage.fit(CGSize(width: width, height: width * PageGrid.ratio), unit: width / PageGrid.width, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
                         }
                 }
             }

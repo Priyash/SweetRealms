@@ -66,9 +66,10 @@ struct ContentView: View {
                     }
                     .frame(width: layout.width, height: layout.stage)
                     .overlay(alignment: .top) {
-                        if !showingHome, !showingLevelStart, let master = game.masterOfLevel {
+                        // Win and loss belong to the fox alone.
+                        if !showingHome, !showingLevelStart, !isShowingResult, let master = game.masterOfLevel {
                             RealmMasterStage(game: game, master: master, layout: layout).id(game.level).offset(y: layout.masterFrame.minY - layout.header)
-                        } else if !showingHome, !showingLevelStart, let friend = CastMember.friend(for: game.level, met: game.friendsMet) {
+                        } else if !showingHome, !showingLevelStart, !isShowingResult, let friend = CastMember.friend(for: game.level, met: game.friendsMet) {
                             RealmFriendStage(member: friend, layout: layout, act: companionMood, moment: companionMoment).id(game.level).offset(y: layout.masterFrame.minY - layout.header)
                         }
                     }

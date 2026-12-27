@@ -220,7 +220,7 @@ struct DailyRewardPage: View {
             PageBackdrop(level: game.level)
             StoryPanel(title: "Daily Reward", closeLabel: "Close daily reward", closeIdentifier: "daily.close", onClose: onClose, stage: stage) {
                 GeometryReader { room in
-                    let gap: CGFloat = 7, wide = (room.size.width - gap * 3) / 4, tall = min(wide * 1.55, (room.size.height * 0.72 - gap) / 2)
+                    let gap: CGFloat = 7, wide = (room.size.width - gap * 3) / 4, tall = min(wide * 1.9, (room.size.height * 0.72 - gap) / 2)
                     VStack(spacing: 0) {
                         VStack(spacing: gap) {
                             HStack(spacing: gap) { ForEach(1...4, id: \.self) { card($0, wide, tall) } }

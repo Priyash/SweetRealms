@@ -421,7 +421,9 @@ struct ContentView: View {
         // The realm lights up with the board.
         if !result.rareRewards.isEmpty { backdrop.pulse(1) } else if result.cascades >= 3 || result.powerChain > 1 { backdrop.pulse(0.6) } else if result.createdPower != .none { backdrop.pulse(0.3) }
         if !result.rareRewards.isEmpty { companionMood = result.rareRewards.contains { $0.kind == .heartlightJewel } && result.rareRewards.count == 1 ? .surprised : .cheer }
-        else if result.cascades >= 3 || result.powerChain > 0 { companionMood = .cheer }
+        // A power gem goes off: the friend beside the board throws its own magic with it.
+        else if result.powerChain > 0 { companionMood = .magic }
+        else if result.cascades >= 3 { companionMood = .cheer }
         else if game.moves <= 5 && game.status == .playing { companionMood = .worried }
         else if result.createdPower != .none { companionMood = .magic } else if result.cleared.count >= 5 { companionMood = .laugh }
         else { return }
@@ -567,7 +569,10 @@ struct ContentView: View {
         guard !scene.isTurnAnimating else { return }
         // Out of coins and stock: go straight to the shelf that sells them.
         guard game.canUse(booster) else { shopTab = .boosters; showingShop = true; return }
-        if booster.needsTarget { game.select(booster) } else { scene.performBoardBooster(booster, session: game) }
+        if booster.needsTarget { game.select(booster); return }
+        scene.performBoardBooster(booster, session: game)
+        companionMood = .magic
+        companionMoment += 1
     }
 
     private func keepPlaying() {

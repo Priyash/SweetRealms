@@ -178,7 +178,7 @@ final class MenuBarStage: SKScene {
         sparks.floor = art == .play ? 40 : 60
         if let potion = figures.first(where: { $0.place.thing == .potion }) { sparks.flask = .init(middle: CGPoint(x: potion.node.position.x + 2, y: potion.node.position.y - 38), radius: 76, surface: potion.node.position.y - 12) }
         lay()
-        move(0)
+        placeFigures(after: 0)
     }
 
     private struct Part { let name: String, art: String, side: CGFloat, z: CGFloat, x: CGFloat, y: CGFloat }
@@ -289,7 +289,7 @@ final class MenuBarStage: SKScene {
 
     func tick(_ elapsed: TimeInterval) {
         build()
-        guard isAnimated else { move(0); return }
+        guard isAnimated else { placeFigures(after: 0); return }
         let dt = CGFloat(elapsed)
         life += dt
         feed -= dt
@@ -319,11 +319,11 @@ final class MenuBarStage: SKScene {
             if Int.random(in: 0...5) == 0 { sparks.add(.init(kind: .glint, home: 0, place: CGPoint(x: .random(in: 0.08...0.92) * art.size.width, y: Bool.random() ? 34 : art.size.height * 0.80), speed: CGVector(dx: 0, dy: 0), size: .random(in: 30...56), hue: 4, lasts: 0.7, spin: 1.4)) }
         }
         sparks.advance(dt)
-        move(dt)
+        placeFigures(after: dt)
         show()
     }
 
-    private func move(_ dt: CGFloat) {
+    private func placeFigures(after dt: CGFloat) {
         for (index, figure) in figures.enumerated() {
             figure.press.advance(dt)
             figure.hop.advance(dt)

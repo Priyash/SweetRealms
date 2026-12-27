@@ -42,10 +42,12 @@ final class PlayLayoutTests: XCTestCase {
     func testDockKeepsComfortableTargets() {
         for (name, size) in phones {
             let layout = PlayLayout(size: size)
-            XCTAssertGreaterThanOrEqual(layout.medallion, name.contains("SE") ? 60 : name.contains("mini") ? 65 : 68, name)
+            XCTAssertGreaterThanOrEqual(layout.shelfCell, 58, "\(name): a finger's room round each ring")
+            XCTAssertGreaterThanOrEqual(layout.medallion, 48, name)
             XCTAssertLessThan(layout.medallion, layout.shelfCell, name)
-            XCTAssertGreaterThanOrEqual(layout.menuSide, GameTheme.target, name)
-            XCTAssertLessThanOrEqual(layout.shelfCell * (CGFloat(BoosterShelf.room + 1) + PlayLayout.menuShare), size.width - GameTheme.edge * 2 + 0.01, name)
+            XCTAssertLessThanOrEqual(layout.shelfHeight, layout.tray, name)
+            let places = MenuBarArt.play.places
+            for (left, right) in zip(places, places.dropFirst()) { XCTAssertGreaterThanOrEqual((right.middle.x - left.middle.x) * layout.medallion / 200, layout.shelfCell - 1, "Touches never overlap.") }
         }
     }
 
@@ -62,25 +64,20 @@ final class PlayLayoutTests: XCTestCase {
         }
     }
 
-    func testEveryBoosterHasAPlaceInTheChest() {
+    func testEveryBoosterHasAPlaceInTheBag() {
         XCTAssertEqual(Set(Booster.aimed + Booster.instant), Set(Booster.allCases))
         XCTAssertEqual(Booster.aimed.count + Booster.instant.count, Booster.allCases.count)
     }
 
-    func testShelfSuitsTheLevel() {
-        let none: (Booster) -> Int = { _ in 0 }
-        XCTAssertEqual(BoosterShelf(locks: 0, obstacles: 0, collects: false, stock: none).boosters, [.hammer, .rockets, .blast])
-        XCTAssertEqual(BoosterShelf(locks: 0, obstacles: 4, collects: false, stock: none).boosters, [.hammer, .rockets, .blast])
-        XCTAssertEqual(BoosterShelf(locks: 5, obstacles: 0, collects: true, stock: none).boosters, [.hammer, .rockets, .prism])
-        XCTAssertTrue(BoosterShelf(locks: 0, obstacles: 0, collects: false, stock: { $0 == .gift ? 2 : 0 }).boosters.contains(.gift), "What the player owns comes first")
-    }
-
-    func testBoosterFromTheChestStaysAtHand() {
-        var shelf = BoosterShelf(locks: 0, obstacles: 4, collects: false, stock: { _ in 0 })
+    func testTheHornIsAlwaysAtHandAndTheOrbKeepsWhatThePlayerTook() {
+        var shelf = BoosterShelf()
+        XCTAssertEqual(shelf.boosters, [.rockets, .blast])
         shelf.bring(.wand)
-        XCTAssertEqual(shelf.boosters, [.hammer, .rockets, .wand])
+        XCTAssertEqual(shelf.boosters, [.rockets, .wand])
+        shelf.bring(.rockets)
+        XCTAssertEqual(shelf.boosters, [.rockets, .wand])
         shelf.bring(.hammer)
-        XCTAssertEqual(shelf.boosters, [.hammer, .rockets, .wand])
+        XCTAssertEqual(shelf.orb, .hammer)
     }
 
     func testLargeWindowsStayInsideTheirBounds() {

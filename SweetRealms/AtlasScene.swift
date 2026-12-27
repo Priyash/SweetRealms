@@ -67,7 +67,7 @@ final class AtlasScene: SKScene {
     private var lastUpdate: TimeInterval = 0
     private var isBuilt = false
     private var pendingUnlock: Int?
-    private var companions: [CompanionNode] = []
+    private var companions: [CastNode] = []
     private var delights: [Delight] = []
     private var props: [SKNode] = []
     private var culledCamera: CGFloat = -.infinity
@@ -490,6 +490,19 @@ final class AtlasScene: SKScene {
                 ])))
             }
         }
+        // A Realm Master stands behind the last level of its kingdom, and smiles once it has been won.
+        if let master = RealmMaster.guarding(level + progress.firstNumber - 1) {
+            let texture = RealmArt.texture(master.art((progress.stars[level] ?? 0) > 0 ? .friend : .proud)), tall = AtlasWorld.nodeSize(of: level) * 1.36
+            let figure = SKSpriteNode(texture: texture)
+            figure.size = CGSize(width: tall * texture.size().width / max(1, texture.size().height), height: tall)
+            figure.anchorPoint = CGPoint(x: 0.5, y: 0)
+            figure.position = CGPoint(x: 0, y: face.y + width * 0.14)
+            figure.zPosition = 0.005
+            node.addChild(figure)
+            if motionEnabled {
+                figure.run(.repeatForever(.sequence([ease(.scaleY(to: 1.035, duration: 1.1)), ease(.scaleY(to: 1, duration: 1.1))])))
+            }
+        }
         if isCurrent && motionEnabled {
             coin.run(.repeatForever(.sequence([
                 ease(.scale(to: 1.05, duration: 0.8)), ease(.scale(to: 1, duration: 0.8))
@@ -530,8 +543,12 @@ final class AtlasScene: SKScene {
 
     private func buildDelights() {
         // Friends who live in the later realms wait beside their own path.
-        for (character, place, height) in [(CompanionCharacter.dragon, CGPoint(x: 380, y: 968), CGFloat(76)), (.pair, CGPoint(x: 380, y: 1770), 74)] {
-            let friend = CompanionNode(character, height: height)
+        for (character, place, height) in [(CastMember.petal, CGPoint(x: 382, y: 262), CGFloat(66)), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 376, y: 1770), 76), (.hoot, CGPoint(x: 62, y: 1690), 66)] {
+            let friend = CastNode(character, height: height)
+            friend.plenty = 7
+            friend.room = 0.6
+            if character == .skye { friend.base = .leap }  // on the wing before the waterfall
+            friend.xScale = place.x > AtlasWorld.width / 2 ? -1 : 1
             friend.isAnimated = motionEnabled
             friend.position = CGPoint(x: 0, y: -height / 2)
             let perch = SKNode()
@@ -542,6 +559,7 @@ final class AtlasScene: SKScene {
             companions.append(friend)
             guard motionEnabled else { continue }
             perch.run(.repeatForever(.sequence([ease(.moveBy(x: 0, y: 6, duration: 1.6)), ease(.moveBy(x: 0, y: -6, duration: 1.6))])))
+            if character == .skye { perch.run(.repeatForever(.sequence([ease(.moveBy(x: -30, y: 14, duration: 2.7)), ease(.moveBy(x: 30, y: -14, duration: 3.1))]))) }
         }
         let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(402, 324, .emerald), (106, 468, .emerald), (402, 636, .emerald), (106, 974, .crystal), (402, 1224, .crystal), (106, 1606, .celestial), (34, 1774, .celestial), (106, 1976, .celestial)]
         for (index, place) in lanterns.enumerated() {
@@ -605,7 +623,7 @@ final class AtlasScene: SKScene {
         let realm = shownRealm ?? .emerald, tint = Self.mood(of: realm).light
         for friend in companions {
             guard let holder = friend.parent, distance(holder.position, place) < 62 else { continue }
-            friend.feel([.happy, .cheer, .surprised].randomElement() ?? .happy)
+            friend.greet()
             GameHaptics.impact(.light)
             return
         }
@@ -733,13 +751,14 @@ final class AtlasScene: SKScene {
         curtain.zPosition = 62
         addChild(curtain)
         curtain.run(.sequence([.wait(forDuration: 3), .removeFromParent()]))
-        for (index, friend) in companions.enumerated() where index == here.rawValue - 1 || index == 2 { friend.feel(.happy, for: 2.4) }
+        for friend in companions where friend.member.realm == nil || friend.member.realm == here { friend.feel(.cheer, for: 2.4) }
     }
 
     // MARK: Spark
 
     private func buildSpark() {
-        let sprite = CompanionNode(.spark, height: 72)
+        let sprite = CastNode(.spark, height: 74)
+        sprite.plenty = 10
         sprite.name = "spark.body"
         sprite.isAnimated = motionEnabled
         sprite.position = CGPoint(x: 0, y: -34)
@@ -919,7 +938,8 @@ final class AtlasScene: SKScene {
         lastCamera = camera
         applyParallax(time: currentTime)
         updateMood()
-        for friend in companions where !friend.isHidden { friend.tick(currentTime) }
+        let reach = size.height / max(0.1, worldScale) / 2 + 130
+        for friend in companions where abs((friend.parent?.position.y ?? 0) - camera) < reach { friend.tick(currentTime) }
     }
 
     private func applyParallax(time: TimeInterval) {

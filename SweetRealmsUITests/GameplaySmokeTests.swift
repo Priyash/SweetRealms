@@ -279,6 +279,48 @@ final class GameplaySmokeTests: XCTestCase {
         attachVisualPreview(of: app, named: "01-home-gameplay")
     }
 
+    /// Every tenth level belongs to the master of its kingdom, who stands under the board and never in the way.
+    func testRealmMasterWaitsOnTheLastLevelOfItsKingdom() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-master")
+        let board = app.descendants(matching: .any)["game.board"].firstMatch, master = app.descendants(matching: .any)["game.master"].firstMatch
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+        XCTAssertTrue(master.waitForExistence(timeout: 8))
+        XCTAssertEqual(master.label, "Oakheart, Master of the Emerald Kingdom")
+        XCTAssertEqual(master.value as? String, "100 percent heart left")
+        XCTAssertGreaterThan(master.frame.minY, board.frame.maxY - 14)
+        XCTAssertTrue(app.buttons["booster.bag"].isHittable)
+        attachVisualPreview(of: app, named: "31-realm-master")
+    }
+
+    /// The masters beaten so far leave a gift in the Inbox and stand among the friends.
+    func testBeatenMastersGiveAGiftAndJoinTheCompanions() {
+        let app = XCUIApplication()
+        launchApp(app, scenario: "--uitesting-second-journey")
+        let inbox = app.buttons["home.inbox"]
+        XCTAssertTrue(inbox.waitForExistence(timeout: 10))
+        inbox.tap()
+        let gift = app.buttons["inbox.claim.master.10"], list = app.descendants(matching: .any)["inbox.list"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 8))
+        for _ in 0..<14 where !(gift.exists && gift.isHittable) { list.swipeUp(velocity: .slow) }
+        XCTAssertTrue(gift.isHittable)
+        attachVisualPreview(of: app, named: "32-master-gift")
+        gift.tap()
+        XCTAssertTrue(gift.waitForNonExistence(timeout: 6), "A gift is given once.")
+        app.buttons["inbox.close"].tap()
+        let collection = app.buttons["home.collection"]
+        XCTAssertTrue(collection.waitForExistence(timeout: 6))
+        collection.tap()
+        let friends = app.buttons["collection.family.companions"]
+        XCTAssertTrue(friends.waitForExistence(timeout: 8))
+        friends.tap()
+        let oakheart = app.buttons["collection.master.oakheart"]
+        XCTAssertTrue(oakheart.waitForExistence(timeout: 6))
+        XCTAssertEqual(oakheart.value as? String, "Found")
+        for friend in ["spark", "petal", "nova", "skye", "wizard"] { XCTAssertTrue(app.buttons["collection.companion.\(friend)"].exists, friend) }
+        attachVisualPreview(of: app, named: "33-companions")
+    }
+
     func testWinResultCanAdvanceToNextLevel() {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-win")
@@ -540,16 +582,17 @@ final class GameplaySmokeTests: XCTestCase {
         launchApp(app)
 
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["booster.hammer"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["booster.hammer"].isHittable, "The hammer always lies on the shelf.")
-        app.buttons["booster.chest"].tap()
-        XCTAssertTrue(app.buttons["booster.chest.close"].waitForExistence(timeout: 4))
-        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle"] {
-            assertReachable(app.buttons["booster.\(booster)"].firstMatch, "\(booster) in the chest", in: app)
+        XCTAssertTrue(app.buttons["booster.rockets"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["booster.rockets"].isHittable, "The horn is always at hand.")
+        XCTAssertTrue(app.buttons["booster.blast"].isHittable, "The Star Bomb floats in the orb.")
+        app.buttons["booster.bag"].tap()
+        XCTAssertTrue(app.buttons["booster.bag.close"].waitForExistence(timeout: 4))
+        for booster in ["hammer", "rockets", "blast", "prism", "swarm", "wand", "gift", "crate", "shuffle", "key", "meteor", "potion"] {
+            assertReachable(app.buttons["booster.\(booster)"].firstMatch, "\(booster) in the bag", in: app)
         }
-        attachVisualPreview(of: app, named: "03b-booster-chest")
-        app.buttons["booster.chest.close"].tap()
-        XCTAssertTrue(app.buttons["booster.chest"].waitForExistence(timeout: 4))
+        attachVisualPreview(of: app, named: "03b-booster-bag")
+        app.buttons["booster.bag.close"].tap()
+        XCTAssertTrue(app.buttons["booster.bag"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["game.hint"].exists)
         attachVisualPreview(of: app, named: "03-board-and-boosters")
     }
@@ -572,7 +615,7 @@ final class GameplaySmokeTests: XCTestCase {
 
         XCTAssertTrue(app.buttons["game.menu.open"].waitForExistence(timeout: 10))
         XCTAssertTrue(board.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+        XCTAssertTrue(app.buttons["booster.rockets"].exists)
         XCTAssertTrue(app.buttons["game.hint"].exists)
     }
 
@@ -588,7 +631,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["game.menu.open"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["game.moves"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].exists)
-        XCTAssertTrue(app.buttons["booster.hammer"].exists)
+        XCTAssertTrue(app.buttons["booster.rockets"].exists)
     }
 
     func testRestartLevelReturnsToPlay() {

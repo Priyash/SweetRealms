@@ -1,4 +1,4 @@
-"""The two power-gem pairs that have a card of their own: Cross Blast and Color Storm. Emblems and rule pictures, built from the game's own board art."""
+"""The two power-gem pairs that have a card of their own: Cross Blast and Color Storm. Their rule pictures, built from the game's own board art."""
 import cv2, numpy as np, os, glob, json, math
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../SweetRealms/Assets.xcassets/')
 def R(n):
@@ -15,19 +15,8 @@ def shadow(d, s, cx, cy, r=9, k=.55):
 def save(folder, n, i):
     a = i[..., 3:]; o = np.dstack([np.where(a > 1e-3, i[..., :3] / np.maximum(a, 1e-3), 0), a]).clip(0, 1); p = f'{A}{folder}/{n}.imageset'; os.makedirs(p, exist_ok=True)
     cv2.imwrite(f'{p}/{n}.png', (o * 255).round().astype(np.uint8)); json.dump({'images': [{'filename': f'{n}.png', 'idiom': 'universal'}], 'info': {'author': 'xcode', 'version': 1}}, open(f'{p}/Contents.json', 'w'), indent=2)
-S = 512
-# Cross Blast: arrows all four ways, the Blast Gem, and the Lightning Gem in front of it.
-c = np.zeros((S, S, 4), np.float32); row, col = fit(R('LightningRow'), S), fit(R('LightningColumn'), S)
-d0 = np.abs(np.mgrid[:S, :S] - S / 2); lo, hi = d0.min(0), d0.max(0); mid = 1 - (((hi >= 158) & (lo < 84)) | ((hi >= 120) & (lo < 34))).astype(np.float32)  # heads and shafts only
-for s in (row, col): lay(c, s * (1 - mid[..., None]) * (s[..., 2:3] >= s[..., :1]), S / 2, S / 2)
-b, l = fit(R('BoosterBomb'), 330, 330), fit(R('LightningGem'), 188, 188)
-shadow(c, b, S / 2, S / 2); lay(c, b, S / 2, S / 2); shadow(c, l, 344, 348, 7); lay(c, l, 344, 348); save('PowerUps', 'ComboCrossBlast', c); cross = c
-# Color Storm: the Rainbow Gem and the Color Bomb, turning into each other.
-c = np.zeros((S, S, 4), np.float32); s, p = fit(R('SwirlOrb'), 330, 330), fit(R('PrismaticSurge'), 300, 300)
-star = R('ChunkStar1')
-shadow(c, s, 188, 190); lay(c, s, 188, 190); shadow(c, p, 334, 336, 10, .7); lay(c, p, 334, 336)
-for x, y, w in ((404, 112, 86), (460, 176, 50), (106, 398, 86), (58, 330, 50)): t = fit(star, w, w); shadow(c, t, x, y, 5); lay(c, t, x, y)
-save('PowerUps', 'ComboColorStorm', c); storm = c
+# The emblems are the owner's own, cut by ../shop_picture/effects_sheet.py.
+cross, storm = R('ComboCrossBlast'), R('ComboColorStorm')
 # Rule pictures. An unlit board is put together from the unlit cells of the Star Gem's picture.
 base = R('RuleStar'); u = 1008 / 900; P = 73.6 * u; X0, Y0 = 30 * u, 30 * u; G = 475.5 * u
 def cell(i, r, q, x0): x, y = round(x0 + q * P), round(Y0 + r * P); n = round(P); return i[y:y + n, x:x + n]
@@ -46,13 +35,10 @@ def beam(d, r=None, q=None):
     else: x, y = at(r, 2, 1)
     lay(d, m.astype(np.float32), x, y, 1, .72)
 o = pic0.copy(); lit(o, R('LightningRow'), 2, 1.5 - .5, 0, 1.5); lit(o, R('BoosterBomb'), 2, 2.05); [beam(o, r=i) for i in (1, 2, 3)]; [beam(o, q=i) for i in (1, 2, 3)]
-x, y = at(2, 2, 1); lay(o, fit(cross, P * 2.3), x, y); save('Rules', 'RuleCrossBlast', o)
+x, y = at(2, 2, 1); lay(o, fit(cross, P * 3.6), x, y); save('Rules', 'RuleCrossBlast', o)
 o = pic0.copy(); lit(o, R('SwirlOrb'), 2, 1); lit(o, R('PrismaticSurge'), 2, 2.05); spark = R('FXSpark'); hues = [(.5, .3, 1), (.2, .75, 1), (.5, 1, .4), (1, .75, .25), (1, .4, .8)]
 x, y = at(2, 2, 1); m = np.zeros(o.shape[:2], np.float32); cv2.rectangle(m, (round(start + 20 * u), round(18 * u)), (round(start + 382 * u), round(405 * u)), 1, -1)
 v = np.zeros_like(o); lay(v, fit(R('SurgeVortex'), P * 6.2), x, y); o[..., :3] = np.clip(o[..., :3] + v[..., :3] * m[..., None] * .8, 0, 1)
 for r in range(5):
     for q in range(5): X, Y = at(r, q, 1); t = fit(spark, P * 1.35) * np.float32([*hues[(r + q) % 5], 1]); lay(o, t, X, Y, 1, 1.0)
-lay(o, fit(storm, P * 2.5), x, y); save('Rules', 'RuleColorStorm', o)
-if __name__ == '__main__':
-    bg = lambda i: (i[..., :3] + (1 - i[..., 3:]) * np.float32((.35, .16, .24)))
-    cv2.imwrite('/tmp/x.jpg', (np.vstack([np.hstack([bg(cross), bg(storm)])[:, :1008], bg(R('RuleCrossBlast')), bg(R('RuleColorStorm'))]) * 255).astype(np.uint8))
+lay(o, fit(storm, P * 4.4), x, y); save('Rules', 'RuleColorStorm', o)

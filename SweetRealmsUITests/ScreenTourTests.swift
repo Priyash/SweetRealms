@@ -34,6 +34,42 @@ final class ScreenTourTests: XCTestCase {
         add(picture)
     }
 
+    /// Takes each of the twelve boosters out of the bag and uses it on the board, and looks into the treasure chest.
+    func testEveryBoosterWorksFromTheBagOnTheBoard() {
+        launch("--uitesting-full-bag")
+        expect("game.board")
+        press("game.shop")
+        expect("shop.sheet")
+        press("shop.done")
+        func owned(_ id: String) -> Int { Int(((app.buttons[id].firstMatch.value as? String) ?? "").split(separator: " ").first ?? "") ?? -1 }
+        for (booster, isAimed) in [("hammer", true), ("rockets", true), ("blast", true), ("wand", true), ("meteor", true), ("prism", false), ("swarm", false), ("gift", false), ("crate", false), ("shuffle", false), ("potion", false)] {
+            let id = "booster.\(booster)"
+            press("booster.bag")
+            expect(id)
+            let before = owned(id)
+            XCTAssertGreaterThan(before, 0, booster)
+            press(id)
+            if isAimed {
+                XCTAssertTrue(app.buttons["booster.bag"].waitForExistence(timeout: 6))
+                any("game.board").coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.56)).tap()
+            }
+            // The board plays it out; then the bag shows one less.
+            var after = before
+            for _ in 0..<8 where after == before {
+                Thread.sleep(forTimeInterval: 2)
+                if app.buttons["booster.bag.close"].firstMatch.exists { press("booster.bag.close") }
+                press("booster.bag")
+                expect(id)
+                after = owned(id)
+                press("booster.bag.close")
+            }
+            XCTAssertEqual(after, before - 1, "\(booster) was not used")
+            if booster == "prism" { keep("32-play-after-boosters") }
+            Thread.sleep(forTimeInterval: 3)
+        }
+        expect("game.board")
+    }
+
     func testShopSellsForCoinsOnEveryShelf() {
         launch("--uitesting-campaign-progress")
         press("home.shop")

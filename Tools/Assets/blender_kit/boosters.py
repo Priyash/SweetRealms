@@ -31,7 +31,7 @@ def puffed(outline, h, material, colour=None, rings=60, centre=(0, 0), power=2.2
     for side in (1, -1):
         base = len(v)
         for k in range(rings):
-            q = math.cos(math.pi / 2 * k / (rings - 1)); z = h * (1 - q ** power) ** (1 / power)
+            q = max(0, math.cos(math.pi / 2 * k / (rings - 1))); z = h * (1 - q ** power) ** (1 / power)
             v += [(cx + (x - cx) * q, cy + (y - cy) * q, side * z) for x, y in outline]
         for k in range(rings - 1):
             for i in range(n):

@@ -1,12 +1,12 @@
 {
- "images": [
-  {
-   "filename": "PrismaticSurge.png",
-   "idiom": "universal"
+  "images": [
+    {
+      "idiom": "universal",
+      "filename": "PrismaticSurge.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
   }
- ],
- "info": {
-  "author": "xcode",
-  "version": 1
- }
 }

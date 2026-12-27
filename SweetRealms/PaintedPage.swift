@@ -87,15 +87,18 @@ struct PaintedPage<Content: View>: View {
     let closeLabel: String
     let closeIdentifier: String
     let onClose: () -> Void
+    /// Friends who look over the panel; every page has its own number.
+    var guests: Int?
     @ViewBuilder let content: (PageGrid) -> Content
 
     var body: some View {
         GeometryReader { geometry in
             let size = painting.size, ratio = size.height / size.width
-            let width = min(560, geometry.size.width - 8, (geometry.size.height - 24) / ratio)
+            let width = max(1, min(560, geometry.size.width - 8, (geometry.size.height - 24) / ratio))
             let grid = PageGrid(unit: width / size.width), glow = width / PageGrid.width
             ZStack(alignment: .topLeading) {
                 PageHalo(lights: painting.lights, unit: glow)
+                if let guests { PanelGuests(turn: guests, width: width) }
                 Image(painting.art)
                     .resizable()
                     .frame(width: width, height: width * ratio)

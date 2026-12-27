@@ -1,12 +1,1 @@
-{
- "images": [
-  {
-   "filename": "StarCrystal.png",
-   "idiom": "universal"
-  }
- ],
- "info": {
-  "author": "xcode",
-  "version": 1
- }
-}
+{"images": [{"idiom": "universal", "filename": "StarCrystal.png"}], "info": {"author": "xcode", "version": 1}}

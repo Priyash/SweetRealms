@@ -102,6 +102,8 @@ final class PageStageScene: SKScene {
 
     /// `width` is the page's width in its own units; `shelf` is where fallen things come to rest.
     func fit(_ size: CGSize, unit: CGFloat, width: CGFloat, height: CGFloat, shelf: CGFloat, origin: CGPoint) {
+        // While a page opens it can be measured as nothing, or less. There is no stage to set then; the next measure sets it.
+        guard size.width > 0, size.height > 0, unit > 0, width > 0, unit.isFinite, size.width.isFinite, size.height.isFinite else { return }
         self.size = size
         self.unit = unit
         self.shelf = shelf

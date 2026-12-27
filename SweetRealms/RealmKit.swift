@@ -126,6 +126,7 @@ struct PanelPage<Content: View, Footer: View>: View {
             GardenBlossoms(frame: frame, sways: sways)
             GardenCrystals(frame: frame, foot: frame.menuTop + 12 * frame.unit, sways: sways)
             panel(grid).scaleEffect(isOpen || isCalm ? 1 : 0.9).opacity(isOpen || isCalm ? 1 : 0)
+            GardenGuests(turn: title.count, frame: frame, tall: footerRoom > 0 ? 72 : 82, isHigh: footerRoom > 0)
             if footerRoom > 0 { footer(frame, frame.menuTop - footerRoom * frame.unit / 2 - 2) }
             SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height)
@@ -576,7 +577,7 @@ struct PanelSpotlight<Foot: View>: View {
         } else {
             ZStack {
                 Image("FXRays").resizable().frame(width: 230 * unit, height: 230 * unit).blendMode(.plusLighter).opacity(0.8).rotationEffect(.degrees(turning ? 24 : -24))
-                if isKnown { Image(art).resizable().scaledToFit().shadow(color: Color(red: 0.36, green: 0.10, blue: 0.14).opacity(0.6), radius: 6, y: 7) } else {
+                if isKnown, let member = CastMember.living(in: art) { CastView(member, tall: 0.98, arrives: true) } else if isKnown { Image(art).resizable().scaledToFit().shadow(color: Color(red: 0.36, green: 0.10, blue: 0.14).opacity(0.6), radius: 6, y: 7) } else {
                     Image(art).renderingMode(.template).resizable().scaledToFit().foregroundStyle(Color(red: 0.45, green: 0.24, blue: 0.14).opacity(0.42))
                 }
             }

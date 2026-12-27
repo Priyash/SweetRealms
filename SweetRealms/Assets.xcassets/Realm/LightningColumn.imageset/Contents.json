@@ -1,12 +1,1 @@
-{
- "images": [
-  {
-   "filename": "LightningColumn.png",
-   "idiom": "universal"
-  }
- ],
- "info": {
-  "author": "xcode",
-  "version": 1
- }
-}
+{"images": [{"idiom": "universal", "filename": "LightningColumn.png"}], "info": {"author": "xcode", "version": 1}}

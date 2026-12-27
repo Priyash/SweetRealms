@@ -56,8 +56,8 @@ enum GameTheme {
 /// Every picture the play screen draws.
 enum GameArt: String, CaseIterable {
     case header = "MagicHeader", bouquet = "MagicBouquet", gardenLeft = "MagicGardenLeft", gardenRight = "MagicGardenRight", board = "BoardPanel"
-    case menu = "MagicGear", boosterDisc = "MagicDisc", countBadge = "MagicBadge", addBadge = "ButtonPlus"
-    case shelf = "BoosterShelf", shelfGlow = "BoosterShelfGlow", chest = "BoosterChest", chestTray = "BoosterTray", chestTrayGlow = "BoosterTrayGlow", close = "StoryClose"
+    case boosterDisc = "MagicDisc", countBadge = "MagicBadge", addBadge = "ButtonPlus"
+    case chestTray = "BoosterTray", chestTrayGlow = "BoosterTrayGlow", close = "StoryClose"
     case surge = "OverdriveEmblem", overdrive = "HeartlightOverdrive"
     case star = "WinStar", starEmpty = "WinStarEmpty", check = "CollectCheck", hint = "BoosterStarWand", coin = "CurrencyCoin"
     case bokeh = "BokehDisc"

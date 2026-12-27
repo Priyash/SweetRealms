@@ -20,7 +20,7 @@ struct RealmEventsPage: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            PaintedPage(painting: .gameMenu, title: "Events", closeLabel: "Close events", closeIdentifier: "events.close", onClose: onClose) { grid in
+            PaintedPage(painting: .gameMenu, title: "Events", closeLabel: "Close events", closeIdentifier: "events.close", onClose: onClose, guests: 0) { grid in
                 TimelineView(.periodic(from: .now, by: 30)) { timeline in plates(at: timeline.date, grid: grid) }
                 sparkle(grid)
             }
@@ -58,6 +58,9 @@ struct RealmEventsPage: View {
                 stage.isCalm = isCalm
                 stage.glints = Self.rows.flatMap { [CGPoint(x: 210, y: $0 - 60), CGPoint(x: 880, y: $0 - 70)] }
                 stage.fit(size, unit: grid.unit, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
+            }
+            .onChange(of: size) { _, size in
+                stage.fit(size, unit: size.width / PageGrid.width, width: PageGrid.width, height: PageGrid.height, shelf: 1_560, origin: .zero)
             }
     }
 
@@ -183,7 +186,7 @@ struct RealmInboxPage: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            StoryPanel(title: "Inbox", closeLabel: "Close inbox", closeIdentifier: "inbox.close", onClose: onClose, stage: stage) {
+            StoryPanel(title: "Inbox", closeLabel: "Close inbox", closeIdentifier: "inbox.close", onClose: onClose, stage: stage, guests: 1) {
                 GildedScroll {
                     VStack(alignment: .leading, spacing: 9) {
                         if game.waitingRewardCount == 0 { empty } else { ready }
@@ -205,7 +208,7 @@ struct RealmInboxPage: View {
 
     private var empty: some View {
         HStack(spacing: 12) {
-            Image("NavInbox").resizable().scaledToFit().frame(width: 62).saturation(0.6)
+            CastView(.hoot, plenty: 8, room: 0.35).frame(width: 74, height: 70)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nothing waiting").pageLabel(20)
                 Text("Rewards arrive here when a quest or an event is done.").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -217,7 +220,9 @@ struct RealmInboxPage: View {
 
     @ViewBuilder private var ready: some View {
         HStack {
-            heading("Ready to collect")
+            // Hoot brings the letters.
+            CastView(.hoot, plenty: 8, room: 0.35).frame(width: 58, height: 52).padding(.leading, 2)
+            heading("Ready")
             Spacer(minLength: 0)
             if game.waitingRewardCount > 1 {
                 Button {
@@ -243,7 +248,7 @@ struct RealmInboxPage: View {
             letter(event.kind.emblem, event.kind.title, coins: event.kind.rewardCoins, id: event.id) { game.claimEvent(event.id) }
         }
         ForEach(game.readyQuests) { quest in
-            letter(quest.art, quest.title, isScene: quest.isScene, coins: quest.coins, diamonds: quest.diamonds, id: quest.id) { game.claimQuest(quest.id) }
+            letter(quest.art, quest.title, isScene: quest.isScene, coins: quest.coins, diamonds: quest.diamonds, gift: quest.gift, id: quest.id) { game.claimQuest(quest.id) }
         }
     }
 
@@ -260,6 +265,9 @@ struct RealmInboxPage: View {
         if let artifact = game.artifactQuests.first(where: { !$0.isComplete }) {
             way(artifact.title, artifact.art, artifact.progress, artifact.target, coins: artifact.coins, isScene: true)
         }
+        if let master = game.masterQuests.first(where: { !$0.isComplete }) {
+            way(master.title, master.art, master.progress, master.target, coins: 0, gift: master.gift)
+        }
     }
 
     @ViewBuilder private var collected: some View {
@@ -271,12 +279,12 @@ struct RealmInboxPage: View {
         }
     }
 
-    private func letter(_ art: String, _ title: String, isScene: Bool = false, coins: Int, diamonds: Int = 0, id: String, claim: @escaping () -> Void) -> some View {
-        QuestRow(title: title, art: art, isScene: isScene, progress: 1, target: 1, coins: coins, diamonds: diamonds, identifier: "inbox.claim.\(id)", onClaim: claim)
+    private func letter(_ art: String, _ title: String, isScene: Bool = false, coins: Int, diamonds: Int = 0, gift: BoosterGift? = nil, id: String, claim: @escaping () -> Void) -> some View {
+        QuestRow(title: title, art: art, isScene: isScene, progress: 1, target: 1, coins: coins, diamonds: diamonds, gift: gift, identifier: "inbox.claim.\(id)", onClaim: claim)
     }
 
-    private func way(_ title: String, _ art: String, _ progress: Int, _ target: Int, coins: Int, diamonds: Int = 0, isScene: Bool = false) -> some View {
-        QuestRow(title: title, art: art, isScene: isScene, progress: progress, target: target, coins: coins, diamonds: diamonds, identifier: "") {}
-            .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(progress) of \(target), pays \(coins) coins")
+    private func way(_ title: String, _ art: String, _ progress: Int, _ target: Int, coins: Int, diamonds: Int = 0, gift: BoosterGift? = nil, isScene: Bool = false) -> some View {
+        QuestRow(title: title, art: art, isScene: isScene, progress: progress, target: target, coins: coins, diamonds: diamonds, gift: gift, identifier: "") {}
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(progress) of \(target), pays \(gift?.spoken ?? "\(coins) coins")")
     }
 }

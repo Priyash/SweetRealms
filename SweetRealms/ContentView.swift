@@ -16,7 +16,7 @@ struct ContentView: View {
     @State private var isShowingResult = false
     @State private var rareReward: RareReward?
     @State private var sparkIdlePhase = false
-    @State private var companionMood: CompanionEmotion = .idle
+    @State private var companionMood: CastMember.Act = .idle
     @State private var companionMoment = 0
     @StateObject private var game = GameSession()
     @State private var showingShop = false
@@ -63,9 +63,16 @@ struct ContentView: View {
                             .offset(y: -(layout.board + layout.gap) / 2 + layout.board * 0.012)
                     }
                     .frame(width: layout.width, height: layout.stage)
+                    .overlay(alignment: .top) {
+                        if !showingHome, !showingLevelStart, let master = game.masterOfLevel {
+                            RealmMasterStage(game: game, master: master, layout: layout).id(game.level).offset(y: layout.masterFrame.minY - layout.header)
+                        } else if !showingHome, !showingLevelStart {
+                            RealmFriendStage(member: .friend(for: game.level), layout: layout, act: companionMood, moment: companionMoment).id(game.level).offset(y: layout.masterFrame.minY - layout.header)
+                        }
+                    }
                     // The board must not answer for a page that covers it.
                     .accessibilityHidden(isPlayCovered)
-                    BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu)
+                    BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu, onShop: { if !scene.isTurnAnimating { showingShop = true } })
                         .zIndex(1)
                 }
                 // Nor may anything under Home or a menu take a touch meant for what lies over it.
@@ -252,6 +259,11 @@ struct ContentView: View {
                 if testArguments.contains("--uitesting-second-journey") {
                     game.absorb(PlayerBackup(highestLevel: 34, stars: Dictionary(uniqueKeysWithValues: (1...33).map { ($0, 2) })))
                 }
+                if testArguments.contains("--uitesting-master") {
+                    game.absorb(PlayerBackup(highestLevel: 10))
+                    game.selectLevel(10)
+                }
+                if testArguments.contains("--uitesting-full-bag") { game.configureFullBagForUITesting() }
                 if testArguments.contains("--uitesting-trigger-turn") {
                     game.configurePlayableTurnForUITesting(levelNumber: 1)
                 }
@@ -401,7 +413,7 @@ struct ContentView: View {
 
     private func showHint() {
         if let move = game.hint() { scene.showHint(move) } else { scene.drawBoard() }
-        companionMood = .happy
+        companionMood = .magic
         companionMoment += 1
     }
 
@@ -410,9 +422,11 @@ struct ContentView: View {
         // The realm lights up with the board.
         if !result.rareRewards.isEmpty { backdrop.pulse(1) } else if result.cascades >= 3 || result.powerChain > 1 { backdrop.pulse(0.6) } else if result.createdPower != .none { backdrop.pulse(0.3) }
         if !result.rareRewards.isEmpty { companionMood = result.rareRewards.contains { $0.kind == .heartlightJewel } && result.rareRewards.count == 1 ? .surprised : .cheer }
-        else if result.cascades >= 3 || result.powerChain > 0 { companionMood = .cheer }
+        // A power gem goes off: the friend beside the board throws its own magic with it.
+        else if result.powerChain > 0 { companionMood = .magic }
+        else if result.cascades >= 3 { companionMood = .cheer }
         else if game.moves <= 5 && game.status == .playing { companionMood = .worried }
-        else if result.createdPower != .none || result.cleared.count >= 4 { companionMood = .happy }
+        else if result.createdPower != .none { companionMood = .magic } else if result.cleared.count >= 5 { companionMood = .laugh }
         else { return }
         companionMoment += 1
     }
@@ -556,7 +570,10 @@ struct ContentView: View {
         guard !scene.isTurnAnimating else { return }
         // Out of coins and stock: go straight to the shelf that sells them.
         guard game.canUse(booster) else { shopTab = .boosters; showingShop = true; return }
-        if booster.needsTarget { game.select(booster) } else { scene.performBoardBooster(booster, session: game) }
+        if booster.needsTarget { game.select(booster); return }
+        scene.performBoardBooster(booster, session: game)
+        companionMood = .magic
+        companionMoment += 1
     }
 
     private func keepPlaying() {

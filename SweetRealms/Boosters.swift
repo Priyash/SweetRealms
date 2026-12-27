@@ -54,7 +54,7 @@ enum Booster: String, CaseIterable, Identifiable {
         case .blast: return "BoosterBlast"
         case .rockets: return "BoosterRockets"
         case .wand: return "BoosterStarWand"
-        case .swarm: return "ButterflyJewel"
+        case .swarm: return "BoosterSwarm"
         case .gift: return "BoosterGift"
         case .prism: return "PrismaticSurge"
         case .shuffle: return "BoosterShuffle"

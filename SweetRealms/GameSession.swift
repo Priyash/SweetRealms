@@ -370,6 +370,12 @@ final class GameSession: ObservableObject {
         return true
     }
 
+    /// Boosters won, not bought. The bag holds 99 of each.
+    func receive(_ gift: BoosterGift) {
+        boosterStock[gift.booster] = min(99, stock(of: gift.booster) + gift.count)
+        persistBoosterStock()
+    }
+
     /// Three of each explosive booster for less than the packs cost apart.
     @discardableResult
     func buyBoosterTrio() -> Bool {
@@ -706,6 +712,14 @@ final class GameSession: ObservableObject {
         blockersRemaining = testEngine.blockers.count
         locksRemaining = testEngine.locks.count
         persistProgress()
+    }
+
+    /// Two of every booster on a level that no booster can finish.
+    func configureFullBagForUITesting() {
+        configurePlayableTurnForUITesting(levelNumber: 1)
+        addCoins(900_000)
+        for booster in Booster.allCases { buyPack(of: booster) }
+        score = -9_000_000
     }
 
     func configureReadyToWinForUITesting(levelNumber: Int) {
@@ -1052,11 +1066,12 @@ final class GameSession: ObservableObject {
         levelStars[level] = max(before, earned)
         persistLevelStars()
         recordBest()
-        if victoryNote == nil { victoryNote = nextJoy }
+        if victoryNote == nil || (before == 0 && masterOfLevel != nil) { victoryNote = nextJoy }
     }
 
     /// What is worth looking forward to, once this level has given all its stars.
     private var nextJoy: String? {
+        if let master = masterOfLevel, masterQuests.contains(where: { $0.id == "master.\(level)" && !$0.isClaimed }) { return "\(master.name)'s gift is waiting in your Inbox!" }
         if starChestsWaiting > 0 { return "A star chest is waiting in your Inbox!" }
         for ahead in 1...4 {
             if let idea = LevelDesign.definition(for: level + ahead).config.introduces?.teaser { return "Level \(level + ahead) brings \(idea)" }

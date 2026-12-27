@@ -166,6 +166,10 @@ jobs:
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
+      - name: Say why the app quit, if it did
+        if: failure() && matrix.device == 'iPhone 18 Pro Max'
+        run: python3 Tools/ci_crash_report.py
+
       - name: Export visual preview screenshots
         if: always() && matrix.device == 'iPhone 18 Pro Max' && steps.gameplay-ui-tests.outcome != 'cancelled'
         timeout-minutes: 5

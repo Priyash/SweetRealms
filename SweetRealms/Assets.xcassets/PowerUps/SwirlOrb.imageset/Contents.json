@@ -1,12 +1,1 @@
-{
- "images": [
-  {
-   "filename": "SwirlOrb.png",
-   "idiom": "universal"
-  }
- ],
- "info": {
-  "author": "xcode",
-  "version": 1
- }
-}
+{"images": [{"idiom": "universal", "filename": "SwirlOrb.png"}], "info": {"author": "xcode", "version": 1}}

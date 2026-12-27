@@ -942,6 +942,21 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(stage.treasureCount, 0)
     }
 
+    func testAPageThatIsStillOpeningCannotStopTheGame() {
+        // A page can be measured as nothing, or less, for a moment. That once closed the app.
+        let stage = PageStageScene(size: CGSize(width: 390, height: 760))
+        for wide in [CGFloat(-8), 0, .nan, .infinity] {
+            stage.fit(CGSize(width: wide, height: wide * 1.5), unit: wide / 1_080, width: 1_080, height: 1_620, shelf: 1_560, origin: .zero)
+            stage.burst(x: 620, y: 900, gems: 3, coins: 2)
+            stage.update(1)
+        }
+        stage.fit(CGSize(width: 385, height: 580), unit: 0.35, width: 1_080, height: 1_620, shelf: 1_560, origin: .zero)
+        stage.burst(x: 620, y: 900, gems: 3, coins: 2)
+        XCTAssertGreaterThan(stage.treasureCount, 0)
+        for frame in 0..<(60 * 14) { stage.update(2 + Double(frame) / 60) }
+        XCTAssertEqual(stage.treasureCount, 0)
+    }
+
     func testCollectionCountsOnlyRealDiscoveries() {
         XCTAssertEqual(CollectionFamily.allCases.map(\.title), ["Bloom", "Crystals", "Elixirs", "Artifacts", "Companions", "Relics"])
         XCTAssertEqual(Set(PowerEntry.bought.compactMap(\.booster)), Set(Booster.allCases), "Every booster has its stone.")

@@ -18,7 +18,7 @@ struct HomeScreen: View {
 
     @State private var arrived = false
     @State private var sways = false
-    @State private var cheers = false
+    @State private var greetings = 0
     @State private var showsProfile = false
     @State private var asksToRestart = false
 
@@ -64,7 +64,7 @@ struct HomeScreen: View {
                 }
                 .accessibilityHidden(true)
             GardenBlossoms(frame: frame, sways: sways)
-            friend(width: fox, ground: ground, unit: unit)
+            friend(width: fox, ground: ground, unit: unit, frame: frame)
             GardenCrystals(frame: frame, foot: frame.menuTop + 14 * unit, sways: sways, left: "GardenPetalsLeft")
             SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height).allowsHitTesting(false).accessibilityHidden(true)
@@ -125,26 +125,26 @@ struct HomeScreen: View {
     }
 
     /// The fox breathes, sways and hops when he is greeted. He sits on his rock, so both share one ground.
-    private func friend(width: CGFloat, ground: CGFloat, unit: CGFloat) -> some View {
+    private func friend(width: CGFloat, ground: CGFloat, unit: CGFloat, frame: GardenFrame) -> some View {
         let tall: CGFloat = width * 1_023 / 1_118, rock: CGFloat = width * 0.90
-        let stretch: CGFloat = cheers ? 1.05 : sways ? 1.018 : 0.992, squash: CGFloat = cheers ? 0.97 : sways ? 0.994 : 1.006
         return ZStack(alignment: .topLeading) {
             Image("HomeRock").resizable().frame(width: rock, height: rock * 380 / 876).position(x: width * 0.66, y: ground + 4 * unit).accessibilityHidden(true)
+            // Spark himself in all his poses, and on the far rock whoever lives in this kingdom.
+            let wide = frame.size.width, small: CGFloat = 104 * unit, guest = CastMember.company(at: game.level, turn: 0, count: 1)[0]
+            Image("HomeRock").resizable().frame(width: 104 * unit, height: 104 * unit * 380 / 876).scaleEffect(x: -1).position(x: wide - 58 * unit, y: ground + 2 * unit).accessibilityHidden(true)
+            CastView([.init(member: .spark, x: (width / 2 + 4 * unit) / wide, tall: 1.04), .init(member: guest, x: 1 - 58 * unit / wide, tall: small * guest.stature / tall, sunk: 0.02, turned: true)], greets: greetings, answers: false)
+                .frame(width: wide, height: tall)
+                .offset(x: arrived || reduceMotion ? 0 : -320)
+                .position(x: wide / 2, y: ground - tall / 2 + 12 * unit)
+                .allowsHitTesting(false).accessibilityHidden(true)
             Button {
                 GameHaptics.impact(.light)
                 stage.sparkle(x: 150, y: (ground - 90 * unit) / unit, count: 20)
-                withAnimation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.45)) { cheers = true }
-                withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.4).delay(0.24)) { cheers = false }
+                greetings += 1
             } label: {
-                Image("HomeFox").resizable().frame(width: width, height: tall)
-                    .scaleEffect(x: squash, y: stretch, anchor: .bottom)
-                    .rotationEffect(.degrees(cheers ? -4 : sways ? 0.9 : -0.9), anchor: .bottom)
-                    .shadow(color: Color(red: 0.12, green: 0.02, blue: 0.24).opacity(0.5), radius: 10, y: 8)
-                    .contentShape(Rectangle())
+                Color.clear.frame(width: width, height: tall).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .offset(y: cheers ? -14 * unit : 0)
-            .offset(x: arrived || reduceMotion ? 0 : -320)
             .accessibilityLabel("Say hello to the fox")
             .accessibilityIdentifier("home.companion")
             .position(x: width / 2 + 4 * unit, y: ground - tall / 2 + 12 * unit)

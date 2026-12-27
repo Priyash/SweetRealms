@@ -1,12 +1,1 @@
-{
-  "images": [
-    {
-      "filename": "ComboColorStorm.png",
-      "idiom": "universal"
-    }
-  ],
-  "info": {
-    "author": "xcode",
-    "version": 1
-  }
-}
+{"images": [{"idiom": "universal", "filename": "ComboColorStorm.png"}], "info": {"author": "xcode", "version": 1}}

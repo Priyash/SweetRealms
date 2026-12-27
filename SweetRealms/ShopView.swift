@@ -453,7 +453,7 @@ struct ShopView: View {
         }
         .modifier(DealtIn(order: 2)).position(grid.point(934, 1_972))
         if showsAds { freeLife(unit).modifier(DealtIn(order: 3)).position(grid.point(934, 2_378)) } else {
-            Image("NavFriends").resizable().scaledToFit().frame(width: 560 * unit).shadow(color: Color.purple.opacity(0.7), radius: 16, y: 6).offset(y: (breathing ? -8 : 8) * unit).position(grid.point(934, 2_450)).accessibilityHidden(true)
+            CastView([.init(member: .spark, x: 0.33, tall: 0.92), .init(member: .nova, x: 0.72, tall: 0.80, turned: true)], arrives: true, plenty: 14).frame(width: 760 * unit, height: 440 * unit).position(grid.point(934, 2_450)).accessibilityHidden(true)
         }
         words("Lives come back by themselves, too.", 68, unit: unit).position(grid.point(934, 2_790))
     }

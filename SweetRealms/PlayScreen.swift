@@ -6,15 +6,15 @@ import UIKit
 /// iPhone from 16 to 18 Pro Max can be checked in a unit test.
 ///
 /// Header, board and dock share the height, with the board in the exact middle between the
-/// other two. The dock holds one shelf: the menu, three boosters and the chest with all nine.
-/// The chest's tray opens into the dock and the gap above it, so it never covers the board.
+/// other two. The dock holds the gold bar: the menu, the Line Blaster, the bag with every booster, the orb and the
+/// treasure chest. The bag's tray opens into the dock and the gap above it, so it never covers the board.
 struct PlayLayout: Equatable {
     /// The header painting's own grid; the file may be any size.
     static let headerArt = CGSize(width: 2_304, height: 735)
     /// The shelf's painting, and the open tray with the points it is measured in.
-    static let shelfArt = CGSize(width: 1_320, height: 372), chestArt = CGSize(width: 440, height: 250)
-    /// The menu button's place, as a share of a booster's.
-    static let menuShare: CGFloat = 0.84
+    static let shelfArt = MenuBarArt.play.size, chestArt = CGSize(width: 440, height: 250)
+    /// The leaves at both ends of the bar may leave the screen, so that its rings are larger.
+    static let bleed: CGFloat = 1.05
     /// Room for the Surge meter above the board, and the same below it.
     static let smallestGap: CGFloat = 26
 
@@ -34,8 +34,9 @@ struct PlayLayout: Equatable {
         header = min(height * 0.17, (width - 10) * Self.headerArt.height / Self.headerArt.width)
         let left = height - header - (width - 8) - Self.smallestGap * 2
         tray = min((min(104, (width - GameTheme.edge * 2) / 5) + 3) * 2, max(GameTheme.target * 2 + 20, left))
-        shelfCell = min(110, (width - GameTheme.edge * 2) / (CGFloat(BoosterShelf.room + 1) + Self.menuShare))
-        medallion = max(GameTheme.target, min(shelfCell - 6, tray - 24))
+        let unit = min(tray / Self.shelfArt.height, min(640, width) * Self.bleed / Self.shelfArt.width)
+        shelfCell = 240 * unit
+        medallion = 200 * unit
         stage = max(1, height - header - tray)
         board = max(1, min(width - 8, stage - 12))
     }
@@ -43,13 +44,18 @@ struct PlayLayout: Equatable {
     var headerWidth: CGFloat { header * Self.headerArt.width / Self.headerArt.height }
     /// Free height above the board, and the same again below it.
     var gap: CGFloat { (stage - board) / 2 }
-    var menuSide: CGFloat { max(GameTheme.target, medallion * 0.78) }
-    var shelfHeight: CGFloat { min(tray, width * Self.shelfArt.height / Self.shelfArt.width) }
+    var shelfHeight: CGFloat { medallion / 200 * Self.shelfArt.height }
+    var shelfWidth: CGFloat { medallion / 200 * Self.shelfArt.width }
     /// The open tray, and a round button in it.
     var chestTray: CGSize { CGSize(width: width, height: min(width * Self.chestArt.height / Self.chestArt.width, tray + gap - 2 + dip)) }
     var chestMedallion: CGFloat { max(GameTheme.target, chestTray.height * 58 / Self.chestArt.height) }
     /// A tray with many boosters makes them smaller, never below a comfortable touch.
     func chestMedallion(among count: Int) -> CGFloat { max(GameTheme.target, min(chestMedallion, width * 384 / Self.chestArt.width / CGFloat(max(1, count)) - 2)) }
+    /// The free strip under the board, down to the back of the shelf: where a Realm Master stands.
+    var masterFrame: CGRect {
+        let top = header + gap + board * 0.985, floor = header + stage + (tray - shelfHeight) / 2 + shelfHeight * 0.21
+        return CGRect(x: 0, y: top, width: width, height: max(1, floor - top))
+    }
     /// The board in the safe area, from its top left.
     var boardFrame: CGRect { CGRect(x: (width - board) / 2, y: header + gap, width: board, height: board) }
 }
@@ -60,7 +66,7 @@ struct PlayHeader: View {
     @ObservedObject var game: GameSession
     let layout: PlayLayout
     let realm: AtlasRealm
-    let mood: CompanionEmotion
+    let mood: CastMember.Act
     let moment: Int
     let onHint: () -> Void
 
@@ -107,10 +113,10 @@ struct PlayHeader: View {
         .accessibilityIdentifier("game.moves")
     }
 
-    /// The realm's friend looks out of the ring; asking it shows a move.
+    /// Spark looks out of the ring; asking it shows a move.
     private func portrait(_ unit: CGFloat) -> some View {
         Button(action: onHint) {
-            CompanionView(character: .forRealm(realm), mood: mood, moment: moment, canSleep: false, frameRate: PowerSaving.backdropFrameRate)
+            CastView(.spark, tall: 0.98, act: mood, moment: moment, hasWhims: false, answers: false, plenty: 12, room: 0.22, frameRate: PowerSaving.backdropFrameRate)
                 .frame(width: 580 * unit, height: 600 * unit)
                 .allowsHitTesting(false)
                 .mask(alignment: .bottom) {
@@ -127,7 +133,7 @@ struct PlayHeader: View {
         }
         .buttonStyle(StoryPressStyle())
         .accessibilityLabel("Show a move hint")
-        .accessibilityHint("\(CompanionCharacter.forRealm(realm).name) points out a move.")
+        .accessibilityHint("Spark points out a move.")
         .accessibilityIdentifier("game.hint")
     }
 

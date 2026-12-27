@@ -1,12 +1,12 @@
 {
- "images": [
-  {
-   "filename": "BoosterMallet.png",
-   "idiom": "universal"
+  "images": [
+    {
+      "idiom": "universal",
+      "filename": "BoosterMallet.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
   }
- ],
- "info": {
-  "author": "xcode",
-  "version": 1
- }
 }

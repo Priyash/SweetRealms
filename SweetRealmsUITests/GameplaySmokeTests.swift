@@ -372,6 +372,10 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(firstLevel.label.contains("3 stars"))
         XCTAssertEqual(app.staticTexts["campaign.restoration.chapter.1"].label, "4/4 LANDMARKS RESTORED")
         XCTAssertEqual(app.staticTexts["campaign.restoration.chapter.2"].label, "0/4 LANDMARKS RESTORED")
+        let map = app.scrollViews["campaign.map.scroll"].firstMatch, play = app.buttons["campaign.map.playCurrent"]
+        for _ in 0..<4 { map.swipeUp() }
+        XCTAssertLessThan(firstLevel.frame.maxY, play.frame.minY + 6, "Level 1 can stand clear of the Play button.")
+        XCTAssertTrue(firstLevel.isHittable)
     }
 
     func testLossWithNoLivesRoutesToTreasureShop() {

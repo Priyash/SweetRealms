@@ -231,6 +231,18 @@ final class AtlasScene: SKScene {
         planes.land.zPosition = -50 + CGFloat(realm.rawValue)
         world.addChild(planes.land)
         landNodes.append((planes.land, geometry.landBottom...geometry.landTop))
+        if realm == .emerald {
+            // Below the first level the land stands mirrored in dark water, where the menu lies over it.
+            let mirror = SKSpriteNode(texture: planes.land.texture)
+            mirror.size = planes.land.size
+            mirror.anchorPoint = planes.land.anchorPoint
+            mirror.yScale = -1
+            mirror.position = CGPoint(x: AtlasWorld.width / 2, y: geometry.landBottom + 3)
+            mirror.zPosition = planes.land.zPosition + 0.7
+            mirror.color = UIColor(red: 0.05, green: 0.20, blue: 0.24, alpha: 1)
+            mirror.colorBlendFactor = 0.35
+            world.addChild(mirror)
+        }
 
         guard motionEnabled, progress.highestUnlocked >= realm.levels.lowerBound else { return }
         let area = CGSize(width: AtlasWorld.width, height: landHeight)

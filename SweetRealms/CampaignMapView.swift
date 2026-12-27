@@ -70,7 +70,8 @@ struct CampaignMapView: View {
     /// Leaves the map for another place.
     var onGo: (RealmPlace) -> Void = { _ in }
 
-    private let bottomInset: CGFloat = 34
+    /// Room below the road, so that level 1 can stand clear of the Play button and the menu.
+    private var bottomInset: CGFloat { furthest.index > 0 ? 164 : 118 }
 
     var body: some View {
         GeometryReader { viewport in

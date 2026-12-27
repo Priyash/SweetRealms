@@ -141,6 +141,9 @@ final class HomeAtlasTests: XCTestCase {
         XCTAssertEqual(game.friendsMet, [.petal])
         XCTAssertEqual(CastMember.met(in: defaults.string(forKey: CastMember.metKey) ?? ""), [.petal])
         XCTAssertEqual(game.friendQuests.first { $0.id == "friend.nova" }?.progress, 4)
+        XCTAssertEqual(game.friendToMeet, .petal, "The map introduces the friend once.")
+        game.greetFriends()
+        XCTAssertNil(game.friendToMeet)
         let coins = game.coins
         XCTAssertTrue(game.claimQuest("friend.petal"))
         XCTAssertEqual(game.coins, coins + GameSession.friendCoins)
@@ -167,6 +170,21 @@ final class HomeAtlasTests: XCTestCase {
             XCTAssertLessThan(right[3].maxY, plan.play.minY, "\(size) places and button")
             XCTAssertLessThanOrEqual(plan.play.maxY + plan.row, frame.menuTop, "\(size) menu")
         }
+    }
+
+    /// On the map a friend sleeps in its bubble; the finished quest breaks it, and nothing is left behind.
+    func testABubbleOnTheMapBreaksAndTheFriendIsFree() {
+        @MainActor func count(_ node: SKNode) -> Int { 1 + node.children.reduce(0) { $0 + count($1) } }
+        let scene = AtlasScene(size: CGSize(width: 440, height: 956))
+        scene.configure(AtlasProgress(currentLevel: 12, highestUnlocked: 12, met: [.petal, .nova], quests: [.skye: "9/9", .pip: "0/6", .hoot: "0/15"]))
+        scene.didMove(to: SKView())
+        XCTAssertEqual(scene.sleepers, [.skye, .pip, .hoot])
+        let before = count(scene)
+        scene.free(.skye)
+        scene.free(.petal)
+        for tick in 0..<240 { scene.update(1 + Double(tick) / 60) }
+        XCTAssertEqual(scene.sleepers, [.pip, .hoot])
+        XCTAssertLessThan(count(scene), before + 40)
     }
 
     func testTheFoxHasTheResultAndCollectionPagesToHimself() {

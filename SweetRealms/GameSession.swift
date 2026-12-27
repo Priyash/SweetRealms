@@ -1105,6 +1105,11 @@ final class GameSession: ObservableObject {
         return stars == 1 ? "1 more star to the next chest" : "\(stars) more stars to the next chest"
     }
 
+    /// The friend whose quest is done and whom the player has not met on the map yet: the latest, if there are several.
+    var friendToMeet: CastMember? { friendsMet.last { !friendsGreeted.contains($0) } }
+    private var friendsGreeted: [CastMember] { CastMember.met(in: defaults.string(forKey: "sr.friendsGreeted") ?? "") }
+    func greetFriends() { defaults.set(friendsMet.map(\.rawValue).joined(separator: ","), forKey: "sr.friendsGreeted") }
+
     /// The pages that show friends read this list.
     private func noteFriends() {
         let list = friendsMet.map(\.rawValue).joined(separator: ",")

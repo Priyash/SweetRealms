@@ -87,3 +87,9 @@ def bulb(c):
 def zed(c): c.move_to(24, 26); [c.line_to(*p) for p in ((112, 26), (112, 46), (60, 106), (114, 106), (114, 130), (20, 130), (20, 110), (72, 50), (24, 50))]; c.close_path(); fat(c, lin(20, 130, (.72, .92, 1), (.34, .58, 1)), (.14, .12, .55), 12)
 sign('FoxBang', 176, 176, bang); sign('FoxAsk', 180, 186, ask); sign('FoxBulb', 180, 176, bulb); sign('FoxZed', 136, 150, zed)
 json.dump(BOX, open('/tmp/fx/box.json', 'w')); print(BOX)
+# the crystal bubble in which a friend sleeps on the map until its quest is done
+def ball(c):
+    g = C.RadialGradient(210, 250, 60, 210, 210, 200); [g.add_color_stop_rgba(*k) for k in ((0, .70, .86, 1, .06), (.62, .62, .74, 1, .16), (.86, .74, .62, 1, .42), (.97, .96, .86, 1, .92), (1, 1, 1, 1, 0))]; c.arc(210, 210, 200, 0, 7); c.set_source(g); c.fill()
+    for a0, a1, col, w in ((3.5, 4.5, (1, 1, 1, .85), 15), (4.62, 4.80, (1, 1, 1, .8), 13), (.35, 1.15, (.60, 1, 1, .55), 10), (1.3, 1.9, (1, .66, .96, .5), 9)): c.new_path(); c.arc(210, 210, 172, a0, a1); c.set_line_width(w); c.set_line_cap(C.LINE_CAP_ROUND); c.set_source_rgba(*col); c.stroke()
+    c.save(); c.translate(132, 112); c.rotate(-.7); c.scale(40, 21); c.arc(0, 0, 1, 0, 7); c.restore(); c.set_source_rgba(1, 1, 1, .72); c.fill()
+sign('FriendBubble', 420, 420, ball)

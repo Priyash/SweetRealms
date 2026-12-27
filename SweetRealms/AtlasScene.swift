@@ -9,6 +9,9 @@ struct AtlasProgress: Equatable {
     var stars: [Int: Int] = [:]
     /// Added to the number on every medallion, for the second and later walks.
     var firstNumber = 1
+    /// Animals that are friends already, and the stars that are won and needed for the others.
+    var met: Set<CastMember> = Set(CastMember.animals)
+    var quests: [CastMember: String] = [:]
 }
 
 /// Renders the living world map behind a transparent SwiftUI scroll view.
@@ -44,6 +47,8 @@ final class AtlasScene: SKScene {
         let rise: CGFloat
     }
 
+    /// A finger on a friend who still sleeps in its bubble.
+    var onSleeper: ((CastMember) -> Void)?
     var onMilestone: (() -> Void)?
     /// Fires when the camera settles into another realm, so sound and titles can follow.
     var onRealmEntered: ((AtlasRealm) -> Void)?
@@ -68,6 +73,10 @@ final class AtlasScene: SKScene {
     private var isBuilt = false
     private var pendingUnlock: Int?
     private var companions: [CastNode] = []
+    /// The crystal bubbles of those who are not free yet.
+    private var bubbles: [CastMember: SKNode] = [:]
+    /// Where each animal lives, and how tall it stands there.
+    static let homes: [(member: CastMember, place: CGPoint, height: CGFloat)] = [(.petal, CGPoint(x: 382, y: 262), 66), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 376, y: 1_770), 76), (.hoot, CGPoint(x: 62, y: 1_690), 66)]
     private var delights: [Delight] = []
     private var props: [SKNode] = []
     private var culledCamera: CGFloat = -.infinity
@@ -168,6 +177,7 @@ final class AtlasScene: SKScene {
         medallions.removeAll()
         beads.removeAll()
         companions.removeAll()
+        bubbles.removeAll()
         delights.removeAll()
         props.removeAll()
         propsNeedCulling = true
@@ -543,11 +553,12 @@ final class AtlasScene: SKScene {
 
     private func buildDelights() {
         // Friends who live in the later realms wait beside their own path.
-        for (character, place, height) in [(CastMember.petal, CGPoint(x: 382, y: 262), CGFloat(66)), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 376, y: 1770), 76), (.hoot, CGPoint(x: 62, y: 1690), 66)] {
+        for (character, place, height) in Self.homes {
+            let isFree = progress.met.contains(character)
             let friend = CastNode(character, height: height)
             friend.plenty = 7
             friend.room = 0.6
-            if character == .skye { friend.base = .leap }  // on the wing before the waterfall
+            if !isFree { friend.base = .sleep; friend.hasWhims = false } else if character == .skye { friend.base = .leap }  // on the wing before the waterfall
             friend.xScale = place.x > AtlasWorld.width / 2 ? -1 : 1
             friend.isAnimated = motionEnabled
             friend.position = CGPoint(x: 0, y: -height / 2)
@@ -557,9 +568,10 @@ final class AtlasScene: SKScene {
             perch.zPosition = 21
             world.addChild(perch)
             companions.append(friend)
+            if !isFree { enclose(friend, on: perch, height: height) }
             guard motionEnabled else { continue }
             perch.run(.repeatForever(.sequence([ease(.moveBy(x: 0, y: 6, duration: 1.6)), ease(.moveBy(x: 0, y: -6, duration: 1.6))])))
-            if character == .skye { perch.run(.repeatForever(.sequence([ease(.moveBy(x: -30, y: 14, duration: 2.7)), ease(.moveBy(x: 30, y: -14, duration: 3.1))]))) }
+            if character == .skye, isFree { perch.run(.repeatForever(.sequence([ease(.moveBy(x: -30, y: 14, duration: 2.7)), ease(.moveBy(x: 30, y: -14, duration: 3.1))]))) }
         }
         let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(402, 324, .emerald), (106, 468, .emerald), (402, 636, .emerald), (106, 974, .crystal), (402, 1224, .crystal), (106, 1606, .celestial), (34, 1774, .celestial), (106, 1976, .celestial)]
         for (index, place) in lanterns.enumerated() {
@@ -616,6 +628,102 @@ final class AtlasScene: SKScene {
         }
     }
 
+    /// A bubble of thin crystal holds a friend until the stars of its kingdom are won. Under it stands how many there are.
+    private func enclose(_ friend: CastNode, on perch: SKNode, height: CGFloat) {
+        let bubble = SKNode(), glow = SKSpriteNode(texture: RealmArt.texture("FXGlow")), skin = SKSpriteNode(texture: SKTexture(imageNamed: "FriendBubble")), side = height * 1.62
+        glow.size = CGSize(width: side * 1.7, height: side * 1.7)
+        glow.color = Self.mood(of: friend.member.realm ?? .emerald).light
+        glow.colorBlendFactor = 1
+        glow.blendMode = .add
+        glow.alpha = 0.55
+        glow.zPosition = -1
+        skin.size = CGSize(width: side, height: side)
+        skin.zPosition = 3
+        bubble.addChild(glow)
+        bubble.addChild(skin)
+        if let words = progress.quests[friend.member] {
+            let plate = SKSpriteNode(texture: RealmArt.texture("PanelLabel")), star = SKSpriteNode(texture: RealmArt.texture("NodeStar"))
+            plate.size = CGSize(width: 74, height: 25)
+            plate.color = UIColor(red: 0.36, green: 0.10, blue: 0.46, alpha: 1)
+            plate.colorBlendFactor = 0.92
+            plate.position = CGPoint(x: 0, y: -side * 0.52)
+            plate.zPosition = 4
+            star.size = CGSize(width: 19, height: 19)
+            star.position = CGPoint(x: -23, y: 0)
+            star.zPosition = 0.1
+            plate.addChild(star)
+            for (offset, colour) in [(CGFloat(-1), UIColor(red: 0.20, green: 0.03, blue: 0.27, alpha: 1)), (0, .white)] {
+                let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+                label.text = words
+                label.fontSize = 14
+                label.fontColor = colour
+                label.verticalAlignmentMode = .center
+                label.horizontalAlignmentMode = .center
+                label.position = CGPoint(x: 9, y: offset)
+                label.zPosition = 0.2 + offset * 0.05
+                plate.addChild(label)
+            }
+            bubble.addChild(plate)
+        }
+        perch.addChild(bubble)
+        bubbles[friend.member] = bubble
+        guard motionEnabled else { return }
+        glow.run(.repeatForever(.sequence([ease(.fadeAlpha(to: 0.85, duration: 1.3)), ease(.fadeAlpha(to: 0.40, duration: 1.3))])))
+        skin.run(.repeatForever(.sequence([ease(.scale(to: 1.035, duration: 1.1)), ease(.scale(to: 0.97, duration: 1.1))])))
+    }
+
+    /// Who still sleeps, for tests.
+    var sleepers: Set<CastMember> { Set(bubbles.keys) }
+
+    /// The quest is done: the bubble trembles, cracks into light and shards, and the friend is awake.
+    func free(_ member: CastMember) {
+        guard let bubble = bubbles.removeValue(forKey: member), let friend = companions.first(where: { $0.member == member }), let perch = bubble.parent else { return }
+        let light = Self.mood(of: member.realm ?? .emerald).light
+        func wake() {
+            burst(at: perch.position, tint: light, size: 260, shards: 34)
+            burst(at: CGPoint(x: perch.position.x, y: perch.position.y + 8), tint: .white, size: 170, shards: 16)
+            shatter(at: perch.position, tint: light)
+            bubble.removeFromParent()
+            friend.base = member == .skye ? .leap : .idle
+            friend.hasWhims = true
+            friend.perform([(.surprised, 0.9), (.cheer, 2.4), (.magic, 2.2), (.laugh, 1.6)])
+            GameAudioManager.shared.play(.restoration)
+            GameHaptics.impact(.heavy)
+        }
+        guard motionEnabled else { return wake() }
+        var shake: [SKAction] = []
+        for turn in 0..<10 { shake.append(.rotate(toAngle: (turn.isMultiple(of: 2) ? 1 : -1) * 0.02 * CGFloat(turn + 1), duration: 0.07)) }
+        bubble.run(.sequence([.group([.sequence(shake), .scale(to: 1.16, duration: 0.7)]), .run { wake() }]))
+        GameAudioManager.shared.play(.lockOpen)
+    }
+
+    /// Thin pieces of the bubble: thrown out, turned over, and pulled down.
+    private func shatter(at place: CGPoint, tint: UIColor) {
+        guard motionEnabled else { return }
+        let pieces = SKEmitterNode(), glass = RealmArt.texture("FXCrystalA"), fit = 20 / max(1, glass.size().height)
+        pieces.particleTexture = glass
+        pieces.particleBirthRate = 1_400
+        pieces.numParticlesToEmit = 26
+        pieces.particleLifetime = 1.5
+        pieces.particleLifetimeRange = 0.5
+        pieces.particlePositionRange = CGVector(dx: 70, dy: 70)
+        pieces.particleSpeed = 190
+        pieces.particleSpeedRange = 130
+        pieces.emissionAngleRange = .pi * 2
+        pieces.yAcceleration = -330
+        pieces.particleScale = fit
+        pieces.particleScaleRange = fit * 0.7
+        pieces.particleRotationRange = .pi * 2
+        pieces.particleRotationSpeed = 6
+        pieces.particleAlphaSpeed = -0.65
+        pieces.particleColor = tint
+        pieces.particleColorBlendFactor = 0.4
+        pieces.position = place
+        pieces.zPosition = 32
+        world.addChild(pieces)
+        pieces.run(.sequence([.wait(forDuration: 2.4), .removeFromParent()]))
+    }
+
     /// A tap anywhere on the scenery. Level buttons sit above this and keep priority.
     func touch(atViewPoint point: CGPoint) {
         guard isBuilt else { return }
@@ -623,6 +731,13 @@ final class AtlasScene: SKScene {
         let realm = shownRealm ?? .emerald, tint = Self.mood(of: realm).light
         for friend in companions {
             guard let holder = friend.parent, distance(holder.position, place) < 62 else { continue }
+            if let bubble = bubbles[friend.member] {
+                // Still asleep: the bubble only wobbles.
+                bubble.run(.sequence([.scale(to: 1.12, duration: 0.10), .scale(to: 0.94, duration: 0.12), .scale(to: 1, duration: 0.16)]))
+                onSleeper?(friend.member)
+                GameHaptics.impact(.light)
+                return
+            }
             friend.greet()
             GameHaptics.impact(.light)
             return
@@ -751,7 +866,7 @@ final class AtlasScene: SKScene {
         curtain.zPosition = 62
         addChild(curtain)
         curtain.run(.sequence([.wait(forDuration: 3), .removeFromParent()]))
-        for friend in companions where friend.member.realm == nil || friend.member.realm == here { friend.feel(.cheer, for: 2.4) }
+        for friend in companions where (friend.member.realm == nil || friend.member.realm == here) && bubbles[friend.member] == nil { friend.feel(.cheer, for: 2.4) }
     }
 
     // MARK: Spark

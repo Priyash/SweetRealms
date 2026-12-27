@@ -55,6 +55,10 @@ struct CampaignMapView: View {
     /// A plain object, so that scrolling never redraws the page.
     @State private var sense = RoadSense()
     private static let markerID = "atlas.current.level"
+    private static let friendID = "atlas.friend"
+    /// The friend who is met right now, and the words for it.
+    @State private var meeting: CastMember?
+    @State private var welcomed: CastMember?
     @State private var enteredRealm: AtlasRealm?
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
@@ -108,7 +112,10 @@ struct CampaignMapView: View {
                     .onScrollPhaseChange { _, phase in if phase == .interacting { sense.isPlayersOwn = true } }
                     .accessibilityIdentifier("campaign.map.scroll")
                     .onChange(of: chosenJourney) { _, _ in showJourney() }
-                    .task(id: chosenJourney) { await openAtCurrentLevel(road, scale: scale, viewport: viewport.size.height) }
+                    .task(id: chosenJourney) {
+                        await openAtCurrentLevel(road, scale: scale, viewport: viewport.size.height)
+                        await meet(road)
+                    }
                     .overlay(alignment: .bottom) {
                         VStack(spacing: 4) {
                             if let edge = currentLevelIs {
@@ -138,7 +145,12 @@ struct CampaignMapView: View {
                 header
                     .padding(.top, max(12, viewport.safeAreaInsets.top))
                     .padding(.horizontal, 12)
-                if let enteredRealm {
+                if let welcomed {
+                    FriendWelcome(member: welcomed)
+                        .padding(.top, viewport.size.height * 0.17)
+                        .allowsHitTesting(false)
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
+                } else if let enteredRealm {
                     RealmTitle(realm: enteredRealm)
                         .id(enteredRealm)
                         .padding(.top, viewport.size.height * 0.24)
@@ -198,6 +210,13 @@ struct CampaignMapView: View {
             GameAudioManager.shared.play(.restoration)
             GameHaptics.impact(.heavy)
         }
+        scene.onSleeper = { member in
+            Task { @MainActor in
+                guard let stars = member.starsToMeet, let realm = member.realm else { return }
+                game.toast = "Win \(stars) stars in the \(realm.artName) Kingdom to wake \(member.name)"
+            }
+        }
+        meeting = game.friendToMeet
         let isNew = game.highestUnlockedLevel > lastSeenUnlocked && game.highestUnlockedLevel == game.level
         showJourney(celebrating: isNew && Journey.place(of: game.level) > 1 ? Journey.place(of: game.level) : nil)
         lastSeenUnlocked = max(lastSeenUnlocked, game.highestUnlockedLevel)
@@ -210,8 +229,30 @@ struct CampaignMapView: View {
 
     private func showJourney(celebrating place: Int? = nil) {
         scene.configure(AtlasProgress(currentLevel: journey == Journey(level: game.level) ? self.place : 0, highestUnlocked: journey.reached(by: game.highestUnlockedLevel),
-                                      stars: journey.stars(in: game.levelStars), firstNumber: journey.levels.lowerBound),
+                                      stars: journey.stars(in: game.levelStars), firstNumber: journey.levels.lowerBound,
+                                      met: Set(game.friendsMet.filter { $0 != meeting }), quests: Dictionary(uniqueKeysWithValues: zip(CastMember.animals, game.friendQuests).map { ($0, "\($1.progress)/\($1.target)") })),
                         celebrating: place)
+    }
+
+    /// A quest is done: the map glides to the friend, the bubble breaks, and the way leads back to the level.
+    private func meet(_ road: ScrollViewProxy) async {
+        guard let friend = meeting else { return }
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 1_500))
+        guard !Task.isCancelled else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.1)) { road.scrollTo(Self.friendID, anchor: .center) }
+        try? await Task.sleep(for: .milliseconds(1_250))
+        guard !Task.isCancelled else { return }
+        scene.free(friend)
+        game.greetFriends()
+        try? await Task.sleep(for: .milliseconds(800))
+        guard !Task.isCancelled else { return }
+        GameAudioManager.shared.play(.reward)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.6)) { welcomed = friend }
+        try? await Task.sleep(for: .milliseconds(4_200))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeIn(duration: 0.3)) { welcomed = nil }
+        glide(road)
+        meeting = nil
     }
 
     private func trackCurrentLevel(contentTop: CGFloat, scale: CGFloat, viewport: CGFloat) {
@@ -275,6 +316,13 @@ struct CampaignMapView: View {
                 Color.clear.frame(width: 1, height: 1).id(Self.markerID)
             }
             .allowsHitTesting(false).accessibilityHidden(true)
+            if let meeting, let home = AtlasScene.homes.first(where: { $0.member == meeting }) {
+                VStack(spacing: 0) {
+                    Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - home.place.y) * scale - 0.5))
+                    Color.clear.frame(width: 1, height: 1).id(Self.friendID)
+                }
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
             ForEach(1...Journey.length, id: \.self) { place in
                 levelButton(journey.levels.lowerBound + place - 1, at: place, scale: scale)
             }
@@ -530,6 +578,25 @@ struct AtlasDockInfoSheet: View {
             }
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+/// The words for a new friend, over the map.
+private struct FriendWelcome: View {
+    let member: CastMember
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Text("A new friend!").storyLettering(17, color: StoryPalette.gold)
+            Text(member.name).storyLettering(38)
+            Text("\(member.name) plays beside your board now").storyLettering(15).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 38)
+        .padding(.vertical, 16)
+        .background { Image("StoryButtonPurple").resizable().shadow(color: StoryPalette.accent(for: member.realm ?? .emerald).opacity(0.95), radius: 26) }
+        .padding(.horizontal, 26)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("atlas.friend.welcome")
     }
 }
 

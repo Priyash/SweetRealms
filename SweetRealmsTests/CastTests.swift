@@ -137,7 +137,12 @@ final class CastTests: XCTestCase {
             XCTAssertFalse(friends.isEmpty)
             XCTAssertTrue((friends + [master]).allSatisfy { $0.realm == realm })
         }
-        for level in 1...90 { XCTAssertEqual(CastMember.friend(for: level).realm, .containing(level: level)) }
+        for level in 1...90 {
+            XCTAssertNil(CastMember.friend(for: level, met: []))
+            XCTAssertEqual(CastMember.friend(for: level, met: CastMember.animals)?.realm, .containing(level: level))
+        }
+        XCTAssertEqual(CastMember.friend(for: 15, met: [.petal, .nova]), .nova, "The last friend comes along into a new kingdom.")
+        for realm in AtlasRealm.allCases { XCTAssertTrue(CastMember.friends(of: realm).allSatisfy { $0.starsToMeet != nil }) }
     }
 
     // MARK: The air

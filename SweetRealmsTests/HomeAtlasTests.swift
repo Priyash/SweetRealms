@@ -107,7 +107,25 @@ final class HomeAtlasTests: XCTestCase {
         }
     }
 
+    /// The quest of a kingdom is its stars. When it is done the animal comes, and the coins are paid once.
+    func testAnAnimalJoinsWhenItsKingdomsQuestIsDone() {
+        let (game, defaults) = fresh()
+        XCTAssertEqual(game.friendsMet, [])
+        XCTAssertEqual(game.friendQuests.count, 5)
+        game.absorb(PlayerBackup(highestLevel: 3, stars: [1: 3, 2: 1]))
+        XCTAssertEqual(game.friendsMet, [.petal])
+        XCTAssertEqual(CastMember.met(in: defaults.string(forKey: CastMember.metKey) ?? ""), [.petal])
+        XCTAssertEqual(game.friendQuests.first { $0.id == "friend.nova" }?.progress, 4)
+        let coins = game.coins
+        XCTAssertTrue(game.claimQuest("friend.petal"))
+        XCTAssertEqual(game.coins, coins + GameSession.friendCoins)
+        XCTAssertFalse(game.claimQuest("friend.petal"))
+        XCTAssertFalse(game.claimQuest("friend.skye"), "Not done yet.")
+        game.absorb(PlayerBackup(highestLevel: 31, stars: Dictionary(uniqueKeysWithValues: (1...30).map { ($0, 3) })))
+        XCTAssertEqual(game.friendsMet, CastMember.animals)
+    }
+
     func testTheFoxHasTheResultAndCollectionPagesToHimself() {
-        for level in 1...90 { for turn in 0..<4 { XCTAssertFalse(CastMember.company(at: level, turn: turn, count: 3).contains(.spark)) } }
+        for level in 1...90 { for turn in 0..<4 { XCTAssertFalse(CastMember.company(at: level, turn: turn, count: 3, met: CastMember.animals).contains(.spark)) } }
     }
 }

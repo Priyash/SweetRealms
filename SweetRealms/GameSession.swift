@@ -169,6 +169,7 @@ final class GameSession: ObservableObject {
         for (id, count) in defaults.dictionary(forKey: Self.madeCountsKey) ?? [:] { if let count = count as? Int, count > 0 { madeCounts[id] = count } }
         continuesUsed = restored == nil ? 0 : max(0, defaults.integer(forKey: Self.continuesKey))
         rememberPastLevels()
+        noteFriends()
         persistProgress()
         tickLives()
         refreshDailyChallenges()
@@ -1081,7 +1082,7 @@ final class GameSession: ObservableObject {
 
     /// Stars, coins, best score and the note, all from the board as it stood when the last goal was met.
     private func settleVictory() {
-        let earned = projectedStars, before = levelStars[level] ?? 0
+        let earned = projectedStars, before = levelStars[level] ?? 0, known = friendsMet
         lastVictoryStars = earned
         victoryNote = Self.note(for: definition.config.starRule.missing(movesUsed: movesUsed, of: definition.moves, score: score), stars: earned, budget: definition.moves)
         if before == 0 { keepStreak(winStreak + 1) }
@@ -1090,6 +1091,7 @@ final class GameSession: ObservableObject {
         persistLevelStars()
         recordBest()
         if victoryNote == nil || (before == 0 && masterOfLevel != nil) { victoryNote = nextJoy }
+        if let friend = friendsMet.first(where: { !known.contains($0) }) { victoryNote = "\(friend.name) is your friend now!" }
     }
 
     /// What is worth looking forward to, once this level has given all its stars.
@@ -1101,6 +1103,12 @@ final class GameSession: ObservableObject {
         }
         let stars = StarChest.missing(stars: totalStars)
         return stars == 1 ? "1 more star to the next chest" : "\(stars) more stars to the next chest"
+    }
+
+    /// The pages that show friends read this list.
+    private func noteFriends() {
+        let list = friendsMet.map(\.rawValue).joined(separator: ",")
+        if defaults.string(forKey: CastMember.metKey) != list { defaults.set(list, forKey: CastMember.metKey) }
     }
 
     // MARK: Star chests and streaks
@@ -1218,6 +1226,7 @@ final class GameSession: ObservableObject {
     }
 
     private func persistLevelStars() {
+        noteFriends()
         defaults.set(Dictionary(uniqueKeysWithValues: levelStars.map { (String($0.key), $0.value) }),
                      forKey: Self.levelStarsKey)
     }

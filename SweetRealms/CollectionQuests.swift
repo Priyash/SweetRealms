@@ -39,13 +39,21 @@ extension CollectionFamily {
             }
         case .companions:
             // In the order in which they are met.
-            return CastMember.allCases.sorted { ($0.joins, $0.rawValue) < ($1.joins, $1.rawValue) }.map { member in
-                let master = RealmMaster.allCases.first { $0.member == member }
-                let found = master.map(game.hasBeaten) ?? (game.highestUnlockedLevel >= member.joins), home = member.realm.map { "the \($0.artName) Kingdom" } ?? "every kingdom"
-                let detail = master.map { found ? "\($0.title), and your friend now." : "\($0.title). Win level \($0.levels.first ?? 10) to make friends." } ?? (found ? "Your friend in \(home)." : "Reach level \(member.joins) to meet this friend.")
-                return CollectionEntry(id: master.map { "master.\($0.rawValue)" } ?? "companion.\(member.rawValue)", art: member.art + "Idle", title: member.name, detail: detail, isFound: found)
-            }
+            return CastMember.allCases.sorted { ($0.joins, $0.rawValue) < ($1.joins, $1.rawValue) }.map { companion($0, in: game) }
         }
+    }
+
+    @MainActor private func companion(_ member: CastMember, in game: GameSession) -> CollectionEntry {
+        let home: String = member.realm.map { "the \($0.artName) Kingdom" } ?? "every kingdom"
+        if let master = RealmMaster.allCases.first(where: { $0.member == member }) {
+            let found: Bool = game.hasBeaten(master), first: Int = master.levels.first ?? 10
+            let detail: String = found ? "\(master.title), and your friend now." : "\(master.title). Win level \(first) to make friends."
+            return CollectionEntry(id: "master.\(master.rawValue)", art: member.art + "Idle", title: member.name, detail: detail, isFound: found)
+        }
+        let found: Bool = game.hasMet(member)
+        var detail = "Your friend in \(home)."
+        if !found, let stars = member.starsToMeet { detail = "Win \(stars) stars in \(home) to make friends." } else if !found { detail = "Reach level \(member.joins) to meet this friend." }
+        return CollectionEntry(id: "companion.\(member.rawValue)", art: member.art + "Idle", title: member.name, detail: detail, isFound: found)
     }
 
     /// Three pieces of the family for its cover, so the cover is made of what the board shows.
@@ -73,13 +81,31 @@ extension CollectionFamily {
 }
 
 extension GameSession {
-    static let artifactCoins = 300, familyCoins = 1_000, familyDiamonds = 5
+    static let artifactCoins = 300, friendCoins = 600, familyCoins = 1_000, familyDiamonds = 5
 
     var artifactQuests: [RealmQuest] {
         Landmark.all.map { level, name in
             let id = "artifact.\(level)"
             return RealmQuest(id: id, title: name, art: "Landmark\(level)", isScene: true, progress: min(level, completedCampaignLevels), target: level, coins: Self.artifactCoins, isClaimed: claimedQuests.contains(id))
         }
+    }
+
+    /// Stars won in one kingdom, on every journey.
+    func stars(in realm: AtlasRealm) -> Int { levelStars.reduce(0) { $0 + (AtlasRealm.containing(level: $1.key) == realm ? $1.value : 0) } }
+
+    /// Every kingdom has animals to befriend. The stars won there are the quest; the friend comes as soon as it is done, and the
+    /// coins wait to be collected.
+    var friendQuests: [RealmQuest] {
+        CastMember.animals.compactMap { member in
+            guard let target = member.starsToMeet, let realm = member.realm else { return nil }
+            let id = "friend.\(member.rawValue)"
+            return RealmQuest(id: id, title: "\(member.name): \(target) \(realm.artName) stars", art: member.art + "Idle", progress: min(target, stars(in: realm)), target: target, coins: Self.friendCoins, isClaimed: claimedQuests.contains(id))
+        }
+    }
+    var friendsMet: [CastMember] { CastMember.animals.filter(hasMet) }
+    func hasMet(_ member: CastMember) -> Bool {
+        guard let target = member.starsToMeet, let realm = member.realm else { return highestUnlockedLevel >= member.joins }
+        return stars(in: realm) >= target
     }
 
     var familyQuests: [RealmQuest] {
@@ -89,7 +115,7 @@ extension GameSession {
         }
     }
 
-    var readyQuests: [RealmQuest] { (artifactQuests + masterQuests + familyQuests).filter(\.isReady) }
+    var readyQuests: [RealmQuest] { (friendQuests + artifactQuests + masterQuests + familyQuests).filter(\.isReady) }
     /// What the badge on the Quests button counts.
     var questsReady: Int { claimableChallengeCount + readyQuests.count }
 
@@ -295,7 +321,7 @@ struct QuestList: View {
     @EnvironmentObject private var game: GameSession
 
     var body: some View {
-        let artifacts = game.artifactQuests, next = artifacts.first { !$0.isComplete }, masters = game.masterQuests
+        let artifacts = game.artifactQuests, next = artifacts.first { !$0.isComplete }, masters = game.masterQuests, friends = game.friendQuests
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .bottom) {
                 heading("Today's challenges")
@@ -306,6 +332,13 @@ struct QuestList: View {
             .padding(.vertical, -4)
             ForEach(game.dailyChallenges) { challenge in
                 QuestRow(title: challenge.title, art: challenge.goal.art, progress: challenge.progress, target: challenge.target, coins: challenge.rewardCoins, isClaimed: challenge.claimed, identifier: "daily.challenge.\(challenge.id)") { game.claimChallenge(challenge.id) }
+            }
+            heading("Kingdom friends  \(friends.filter(\.isComplete).count)/\(friends.count)")
+            Text("Win stars in a kingdom and its animals join you on the board.").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true)
+            ForEach(friends.filter(\.isReady)) { row($0) }
+            // The next friend of every kingdom.
+            ForEach(AtlasRealm.allCases, id: \.self) { realm in
+                if let next = zip(CastMember.animals, friends).first(where: { $0.0.realm == realm && !$0.1.isComplete })?.1 { row(next) }
             }
             heading("Artifacts  \(artifacts.filter(\.isComplete).count)/\(artifacts.count)")
             ForEach(artifacts.filter(\.isReady)) { row($0) }

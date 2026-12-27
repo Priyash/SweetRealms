@@ -2,12 +2,12 @@ import SwiftUI
 
 /// Friends of the kingdom the player is in, on the pages that have room for them, and a Realm Master once he or she has been beaten.
 extension CastMember {
-    /// Who may be met at this level, in turns: every page asks with its own number and gets its own company.
-    /// The fox is not among them. He has Home and the win and loss pages to himself.
-    static func company(at level: Int, turn: Int, count: Int) -> [CastMember] {
+    /// Who may be met at this level, in turns: every page asks with its own number and gets its own company. Only friends the
+    /// player has made come. The fox is not among them: he has Home, the collection and the win and loss pages to himself.
+    static func company(at level: Int, turn: Int, count: Int, met: [CastMember]) -> [CastMember] {
         let level = max(1, level), masters: [CastMember] = [.oak, .frost, .sol].filter { level >= $0.joins }
-        let kingdom = friends(of: .containing(level: level)), met = [CastMember.petal, .nova, .skye, .pip, .hoot].filter { level >= $0.joins && !kingdom.contains($0) }
-        let pool = kingdom + masters.suffix(1) + met.suffix(max(0, 3 - kingdom.count))
+        let kingdom = friends(of: .containing(level: level)).filter { met.contains($0) }, others = animals.filter { met.contains($0) && !kingdom.contains($0) }
+        let pool = kingdom + masters.suffix(1) + others.suffix(max(0, 3 - kingdom.count))
         return (0..<min(count, pool.count)).map { pool[($0 + max(0, turn)) % pool.count] }
     }
 
@@ -48,9 +48,10 @@ struct PanelGuests: View {
     let width: CGFloat
     var shoulder: CGFloat = 0.232
     @AppStorage("sr.level") private var level = 1
+    @AppStorage(CastMember.metKey) private var met = ""
 
     var body: some View {
-        let friends = CastMember.company(at: level, turn: turn, count: 2), high = width * 0.235
+        let friends = CastMember.company(at: level, turn: turn, count: 2, met: CastMember.met(in: met)), high = width * 0.235
         CastView(friends.enumerated().map { index, friend in .init(member: friend, x: index == 0 ? 0.155 : 0.82, tall: 0.94 * friend.stature, turned: index == 1) }, arrives: true, plenty: 10, room: 0.4, frameRate: PowerSaving.backdropFrameRate)
             .frame(width: width, height: high)
             .position(x: width / 2, y: width * shoulder - high / 2)
@@ -66,9 +67,10 @@ struct GardenGuests: View {
     /// Only the left one, high beside the title, where the lower edge is taken.
     var isHigh = false
     @AppStorage("sr.level") private var level = 1
+    @AppStorage(CastMember.metKey) private var met = ""
 
     var body: some View {
-        let friends = CastMember.company(at: level, turn: turn, count: isHigh ? 1 : 2), high = tall * frame.unit, wide = min(frame.size.width, 560)
+        let friends = CastMember.company(at: level, turn: turn, count: isHigh ? 1 : 2, met: CastMember.met(in: met)), high = tall * frame.unit, wide = min(frame.size.width, 560)
         CastView(friends.enumerated().map { index, friend in .init(member: friend, x: index == 0 ? 0.115 : 0.885, tall: 0.94 * friend.stature, turned: index == 1) }, arrives: true, answers: false, plenty: 10, room: 0.4, frameRate: PowerSaving.backdropFrameRate)
             .frame(width: wide, height: high)
             .position(x: frame.middle, y: isHigh ? frame.top + 150 * frame.unit : frame.menuTop + 10 * frame.unit - high / 2)

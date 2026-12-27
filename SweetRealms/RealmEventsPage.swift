@@ -20,7 +20,7 @@ struct RealmEventsPage: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            PaintedPage(painting: .gameMenu, title: "Events", closeLabel: "Close events", closeIdentifier: "events.close", onClose: onClose) { grid in
+            PaintedPage(painting: .gameMenu, title: "Events", closeLabel: "Close events", closeIdentifier: "events.close", onClose: onClose, guests: 0) { grid in
                 TimelineView(.periodic(from: .now, by: 30)) { timeline in plates(at: timeline.date, grid: grid) }
                 sparkle(grid)
             }
@@ -186,7 +186,7 @@ struct RealmInboxPage: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            StoryPanel(title: "Inbox", closeLabel: "Close inbox", closeIdentifier: "inbox.close", onClose: onClose, stage: stage) {
+            StoryPanel(title: "Inbox", closeLabel: "Close inbox", closeIdentifier: "inbox.close", onClose: onClose, stage: stage, guests: 1) {
                 GildedScroll {
                     VStack(alignment: .leading, spacing: 9) {
                         if game.waitingRewardCount == 0 { empty } else { ready }

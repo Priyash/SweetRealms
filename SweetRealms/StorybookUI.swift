@@ -157,6 +157,8 @@ struct StoryPanel<Content: View>: View {
     var showsClose = true
     /// Living light around the leaves, and treasure that leaps from a prize when it is collected.
     var stage: PageStageScene?
+    /// Friends who look over the panel; every page has its own number.
+    var guests: Int?
     @ViewBuilder let content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(PowerSaving.key) private var saving = false
@@ -171,6 +173,7 @@ struct StoryPanel<Content: View>: View {
             let width = max(1, min(560, geometry.size.width - 8, (geometry.size.height - 24) / PageGrid.ratio))
             let grid = PageGrid(unit: width / PageGrid.width)
             ZStack(alignment: .topLeading) {
+                if let guests { PanelGuests(turn: guests, width: width) }
                 Image(showsClose ? "MenuPanelSettings" : "MenuPanelPlain")
                     .resizable()
                     .frame(width: width, height: width * PageGrid.ratio)

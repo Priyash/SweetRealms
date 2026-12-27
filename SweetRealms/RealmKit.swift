@@ -126,6 +126,7 @@ struct PanelPage<Content: View, Footer: View>: View {
             GardenBlossoms(frame: frame, sways: sways)
             GardenCrystals(frame: frame, foot: frame.menuTop + 12 * frame.unit, sways: sways)
             panel(grid).scaleEffect(isOpen || isCalm ? 1 : 0.9).opacity(isOpen || isCalm ? 1 : 0)
+            GardenGuests(turn: title.count, frame: frame, tall: footerRoom > 0 ? 72 : 82, isHigh: footerRoom > 0)
             if footerRoom > 0 { footer(frame, frame.menuTop - footerRoom * frame.unit / 2 - 2) }
             SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height)

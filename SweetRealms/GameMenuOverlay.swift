@@ -16,7 +16,7 @@ struct GameMenuOverlay: View {
     var body: some View {
         ZStack {
             StoryOverlayBackdrop(realm: realm)
-            PaintedPage(painting: .gameMenu, title: "Game Menu", closeLabel: "Close game menu", closeIdentifier: "game.menu.close", onClose: onResume) { grid in
+            PaintedPage(painting: .gameMenu, title: "Game Menu", closeLabel: "Close game menu", closeIdentifier: "game.menu.close", onClose: onResume, guests: 0) { grid in
                 PaintedMenuButton(title: "Resume", art: "MenuResume", identifier: "game.menu.resume", rim: Color(red: 0.05, green: 0.29, blue: 0.02),
                                   center: 545, height: 181, wordsAt: 598, size: 64, grid: grid, action: onResume)
                 PaintedMenuButton(title: "Restart Level", art: "MenuRestartLevel", identifier: "game.menu.restart", rim: Color(red: 0.60, green: 0.29, blue: 0),
@@ -92,7 +92,7 @@ struct GameSettingsOverlay: View {
     var body: some View {
         ZStack {
             StoryOverlayBackdrop(realm: "World" + AtlasRealm.containing(level: game.level).artName)
-            PaintedPage(painting: .settings, title: "Settings", closeLabel: "Close settings", closeIdentifier: "settings.done", onClose: onDismiss) { grid in
+            PaintedPage(painting: .settings, title: "Settings", closeLabel: "Close settings", closeIdentifier: "settings.done", onClose: onDismiss, guests: page == nil ? 1 : nil) { grid in
                 PaintedToggleRow(title: "Music", icon: "MenuRowMusic", iconWidth: 88, center: 468.5, height: 143,
                                  isOn: $audioManager.musicEnabled, identifier: "settings.audio.music", grid: grid)
                 PaintedToggleRow(title: "Sound Effects", icon: "MenuRowSound", iconWidth: 102, center: 616.5, height: 137,
@@ -128,7 +128,7 @@ struct GameSettingsOverlay: View {
         case .accessibility: title = "Accessibility"
         case .help: title = "Help"
         }
-        return StoryPanel(title: title, closeLabel: "Back to settings", closeIdentifier: "settings.page.close", onClose: { self.page = nil }) {
+        return StoryPanel(title: title, closeLabel: "Back to settings", closeIdentifier: "settings.page.close", onClose: { self.page = nil }, guests: 2) {
             GildedScroll {
                 VStack(spacing: 7) {
                     switch page {
@@ -274,7 +274,7 @@ private struct LevelGoalsPanel: View {
     let onDone: () -> Void
 
     var body: some View {
-        StoryPanel(title: "Level \(game.level)", closeLabel: "Close level goals", closeIdentifier: "level.goals.close", onClose: onDone) {
+        StoryPanel(title: "Level \(game.level)", closeLabel: "Close level goals", closeIdentifier: "level.goals.close", onClose: onDone, guests: 1) {
             VStack(spacing: 7) {
                 GildedScroll { VStack(spacing: 7) {
                 Text(game.levelTitle).storyTitle(21, color: StoryPalette.ink, rim: .clear).padding(.top, 2)
@@ -356,7 +356,7 @@ struct ProfilePanel: View {
     }
 
     var body: some View {
-        StoryPanel(title: "My Profile", closeLabel: "Close profile", closeIdentifier: "profile.close", onClose: onDone) {
+        StoryPanel(title: "My Profile", closeLabel: "Close profile", closeIdentifier: "profile.close", onClose: onDone, guests: 0) {
             GildedScroll { VStack(spacing: 8) {
                 ZStack {
                     Image("KitMedallionSapphire").resizable().scaledToFit().frame(width: 104, height: 104).accessibilityHidden(true)

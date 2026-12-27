@@ -44,6 +44,9 @@ struct ResultPanel<Behind: View, Content: View, Below: View>: View {
     let stage: PageStageScene
     /// What stands under the panel, and the room it needs, in page units.
     var belowRoom: CGFloat = 20
+    /// The level that was just played, for those who live there.
+    var level = 1
+    var hasWon = false
     /// Ornaments and the fox: over the wall, under the words.
     @ViewBuilder let behind: (PanelGrid) -> Behind
     @ViewBuilder let content: (PanelGrid) -> Content
@@ -56,6 +59,8 @@ struct ResultPanel<Behind: View, Content: View, Below: View>: View {
             let page = GardenFrame(size: geometry.size, top: 0, bottom: 0), unit = page.unit
             let grid = PanelGrid(frame.skin, in: page, top: 48, foot: geometry.size.height - (belowRoom + 8) * unit)
             ZStack(alignment: .topLeading) {
+                let under = grid.origin.y + grid.size.height - 14 * unit + (belowRoom > 20 ? belowRoom * unit : 0)
+                ResultCrowd(hasWon: hasWon, level: level, room: CGRect(x: 0, y: under, width: geometry.size.width, height: max(0, geometry.size.height - under - 4)))
                 Image(frame.art).resizable().frame(width: grid.size.width, height: grid.size.height)
                     .shadow(color: .black.opacity(0.5), radius: 16, y: 9).position(x: page.middle, y: grid.origin.y + grid.size.height / 2).accessibilityHidden(true)
                 behind(grid)
@@ -204,7 +209,7 @@ struct VictoryPage: View {
     var body: some View {
         ZStack {
             backdrop
-            ResultPanel(frame: .won, title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, belowRoom: note == nil ? 20 : 46) { grid in
+            ResultPanel(frame: .won, title: "Level Complete!", spoken: "REALM RESTORED!", isOpen: isOpen, isCalm: isCalm, stage: stage, belowRoom: note == nil ? 20 : 46, level: game.level, hasWon: true) { grid in
                 friend(grid)
                 Image("ResultPlate").resizable().frame(width: 220 * grid.unit, height: 90 * grid.unit).position(grid.point(240, 331)).accessibilityHidden(true)
             } content: { grid in
@@ -386,7 +391,7 @@ struct DefeatPage: View {
     // MARK: Out of Moves
 
     private var outOfMoves: some View {
-        ResultPanel(frame: .open, title: "Out of Moves!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
+        ResultPanel(frame: .open, title: "Out of Moves!", isOpen: isOpen, isCalm: isCalm, stage: stage, level: game.level) { grid in
             // The board's own jewels, in a garland over the ribbon.
             ornament("Amethyst", 46, x: 158, y: 68, grid, lifts: true)
             ornament("Ruby", 76, x: 209, y: 37, grid, lifts: false)
@@ -409,7 +414,7 @@ struct DefeatPage: View {
     // MARK: Level Failed
 
     private var levelFailed: some View {
-        ResultPanel(frame: .tray, title: "Level Failed!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
+        ResultPanel(frame: .tray, title: "Level Failed!", isOpen: isOpen, isCalm: isCalm, stage: stage, level: game.level) { grid in
             Image("ResultHeart").resizable().frame(width: 150 * grid.unit, height: 92 * grid.unit).shadow(color: Color(red: 1, green: 0.20, blue: 0.40).opacity(sways ? 0.9 : 0.2), radius: sways ? 14 : 5)
                 .scaleEffect(sways ? 1.05 : 1, anchor: .bottom).position(grid.point(249, 51)).accessibilityHidden(true)
             LivingFox(rig: .sad, unit: grid.unit, isCalm: isCalm).position(grid.point(249, 232.5))
@@ -438,7 +443,7 @@ struct DefeatPage: View {
     // MARK: Try Again
 
     private var tryAgain: some View {
-        ResultPanel(frame: .rows, title: "Try Again!", isOpen: isOpen, isCalm: isCalm, stage: stage) { grid in
+        ResultPanel(frame: .rows, title: "Try Again!", isOpen: isOpen, isCalm: isCalm, stage: stage, level: game.level) { grid in
             ornament("BoosterChest", 128, x: 252, y: 42, grid, lifts: true)
             Image("ResultBandRows").resizable().frame(width: 292 * grid.unit, height: 50 * grid.unit).position(grid.point(260, 102)).accessibilityHidden(true)
             LivingFox(rig: .tip, unit: grid.unit, isCalm: isCalm).position(grid.point(105, 300))

@@ -522,7 +522,7 @@ struct AtlasDockInfoSheet: View {
     var body: some View {
         ZStack {
             PageBackdrop(level: game.level)
-            StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }, stage: stage) {
+            StoryPanel(title: "Quests", closeLabel: "Close panel", closeIdentifier: "atlas.dock.sheet.close", onClose: { dismiss() }, stage: stage, guests: 2) {
                 GildedScroll {
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 7) {

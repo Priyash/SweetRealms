@@ -714,6 +714,14 @@ final class GameSession: ObservableObject {
         persistProgress()
     }
 
+    /// Two of every booster on a level that no booster can finish.
+    func configureFullBagForUITesting() {
+        configurePlayableTurnForUITesting(levelNumber: 1)
+        addCoins(900_000)
+        for booster in Booster.allCases { buyPack(of: booster) }
+        score = -9_000_000
+    }
+
     func configureReadyToWinForUITesting(levelNumber: Int) {
         level = max(1, levelNumber)
         defaults.set(level, forKey: "sr.level")

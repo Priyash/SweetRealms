@@ -72,7 +72,7 @@ struct ContentView: View {
                     }
                     // The board must not answer for a page that covers it.
                     .accessibilityHidden(isPlayCovered)
-                    BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu)
+                    BoosterTray(game: game, layout: layout, onUse: activate, onPause: presentGameMenu, onShop: { if !scene.isTurnAnimating { showingShop = true } })
                         .zIndex(1)
                 }
                 // Nor may anything under Home or a menu take a touch meant for what lies over it.
@@ -263,6 +263,7 @@ struct ContentView: View {
                     game.absorb(PlayerBackup(highestLevel: 10))
                     game.selectLevel(10)
                 }
+                if testArguments.contains("--uitesting-full-bag") { game.configureFullBagForUITesting() }
                 if testArguments.contains("--uitesting-trigger-turn") {
                     game.configurePlayableTurnForUITesting(levelNumber: 1)
                 }

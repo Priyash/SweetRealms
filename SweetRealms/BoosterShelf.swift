@@ -1,36 +1,16 @@
 import SwiftUI
 
-/// What lies on the shelf under the board: the hammer, always in the same place, and the two
-/// boosters that help this level most. Everything else waits in the chest beside them.
+/// What lies at hand on the bar: the Line Blaster, whose horn is always in its ring, and the orb. The Star Bomb floats in the
+/// orb until the player takes something else out of the bag, or something else would help more.
 struct BoosterShelf: Equatable {
-    static let room = 3
-    private(set) var boosters: [Booster]
+    static let room = 2
+    private(set) var boosters: [Booster] = [.rockets, .blast]
+    var orb: Booster { boosters[1] }
 
-    init(locks: Int, obstacles: Int, collects: Bool, stock: (Booster) -> Int) {
-        func worth(_ booster: Booster) -> Int {
-            var points = stock(booster) > 0 ? 3 : 0
-            switch booster {
-            case .hammer: break
-            case .rockets: points += 2 + (locks > 0 ? 4 : 0) + (obstacles > 0 ? 2 : 0)
-            case .blast: points += 1 + (obstacles > 0 ? 4 : 0) + (locks > 0 ? 1 : 0)
-            case .prism: points += 1 + (collects ? 4 : 0)
-            case .swarm: points += (obstacles > 0 || locks > 0) ? 2 : 0
-            case .wand: points += collects ? 2 : 0
-            case .key: points += (locks > 0 ? 3 : 0) + (obstacles > 0 ? 1 : 0)
-            case .meteor: points += obstacles > 0 ? 2 : 0
-            case .gift, .crate, .shuffle, .potion: break
-            }
-            return points
-        }
-        let order = Booster.allCases.filter { $0 != .hammer }
-        let best = order.enumerated().sorted { (worth($0.element), -$0.offset) > (worth($1.element), -$1.offset) }.prefix(Self.room - 1).map(\.element)
-        boosters = [.hammer] + order.filter(best.contains)
-    }
-
-    /// A booster taken from the chest stays at hand, in the last place.
+    /// A booster taken from the bag stays at hand, in the orb.
     mutating func bring(_ booster: Booster) {
         guard !boosters.contains(booster) else { return }
-        boosters[Self.room - 1] = booster
+        boosters[1] = booster
     }
 }
 
@@ -58,31 +38,31 @@ extension Booster {
     }
 }
 
-/// An enchanted wooden shelf with the menu, three boosters and the chest. The chest slides out a
-/// tray with all of them, sorted by how they are used. The tray never reaches the board.
+/// The gold bar with its five living pictures: menu, Line Blaster, the bag, the orb and the treasure chest. The bag slides
+/// out a tray with all boosters, sorted by how they are used. The tray never reaches the board.
 struct BoosterTray: View {
     @ObservedObject var game: GameSession
     let layout: PlayLayout
     let onUse: (Booster) -> Void
     let onPause: () -> Void
-    @State private var shelf: BoosterShelf?
+    let onShop: () -> Void
+    @State private var shelf = BoosterShelf()
     @State private var isOpen = false
+    @State private var stage = MenuBarStage(size: CGSize(width: 440, height: 140))
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// What would help here comes to hand by itself.
     private var laid: BoosterShelf {
-        var shelf = arranged
-        if let suggested = game.suggestedBooster { shelf.bring(suggested) }
-        return shelf
-    }
-
-    private var arranged: BoosterShelf {
-        shelf ?? BoosterShelf(locks: game.locksRemaining, obstacles: game.blockersRemaining, collects: game.collectsJewels, stock: game.stock(of:))
+        var laid = shelf
+        if let suggested = game.suggestedBooster { laid.bring(suggested) }
+        return laid
     }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             if !isOpen {
-                shelfRow
+                bar
+                    .frame(width: layout.shelfWidth, height: layout.shelfHeight)
                     .frame(width: layout.width, height: layout.tray)
                     .transition(.opacity)
             } else {
@@ -94,68 +74,64 @@ struct BoosterTray: View {
         .frame(width: layout.width, height: layout.tray, alignment: .bottom)
         .overlay(alignment: .top) { aim }
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: game.selectedBooster)
-        .onAppear { if shelf == nil { shelf = laid } }
         .onChange(of: game.level) { _, _ in
-            shelf = nil
-            shelf = laid
+            shelf = BoosterShelf()
             isOpen = false
         }
         // A move on the board puts the tray away.
         .onChange(of: game.moves) { _, _ in if isOpen { close() } }
     }
 
-    private var shelfRow: some View {
-        ZStack {
-            GameArt.shelf.image.resizable().frame(width: layout.width, height: layout.shelfHeight).accessibilityHidden(true)
-            BreathingLight(art: .shelfGlow).frame(width: layout.width, height: layout.shelfHeight)
-            HStack(spacing: 0) {
-                Button(action: onPause) {
-                    GameArt.menu.image.resizable().scaledToFit().frame(width: layout.menuSide, height: layout.menuSide)
-                        .themeShadow(GameTheme.panelShadow)
-                        .flattened()
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Open game menu")
-                .accessibilityIdentifier("game.menu.open")
-                .frame(width: layout.shelfCell * PlayLayout.menuShare)
-                ForEach(laid.boosters) { booster in
-                    BoosterButton(game: game, booster: booster, side: layout.medallion) { onUse(booster) }
-                        .frame(width: layout.shelfCell)
-                        .transition(.scale(scale: 0.3).combined(with: .opacity))
-                }
-                chest.frame(width: layout.shelfCell)
+    private var bar: some View {
+        let orb = laid.orb, unit = layout.medallion / 200
+        var chosen: Set<MenuBarArt.Thing> = []
+        if game.selectedBooster == .rockets { chosen.insert(.horn) }
+        if game.selectedBooster == orb { chosen.insert(.orb) }
+        let offered: MenuBarArt.Thing? = game.suggestedBooster.map { $0 == .rockets ? .horn : .orb }
+        return ZStack(alignment: .topLeading) {
+            MenuBarView(art: .play, stage: stage, chosen: chosen, offered: offered, orbArt: orb == .blast ? "PlayStar" : orb.artName)
+            ForEach(Array(MenuBarArt.play.places.enumerated()), id: \.offset) { _, place in
+                button(place.thing, orb)
+                    .position(x: place.middle.x * unit, y: place.middle.y * unit)
             }
         }
     }
 
-    private var chest: some View {
-        let side = layout.medallion, badge = side * 0.36
-        let waiting = Booster.allCases.filter { !laid.boosters.contains($0) }.reduce(0) { $0 + game.stock(of: $1) }
-        return Button {
-            GameHaptics.impact(.light)
-            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.76)) { isOpen = true }
-        } label: {
-            ZStack {
-                GameArt.boosterDisc.image.resizable()
-                GameArt.chest.image.resizable().scaledToFit().padding(side * 0.15).shadow(color: GameTheme.night.opacity(0.55), radius: 4, y: 3)
-            }
-            .frame(width: side, height: side)
-            .themeShadow(GameTheme.panelShadow)
-            .overlay(alignment: .bottomTrailing) {
-                if waiting > 0 {
-                    Text("\(waiting)").font(GameTheme.figures(badge * (waiting > 9 ? 0.52 : 0.70))).foregroundStyle(.white).shadow(color: GameTheme.ink.opacity(0.7), radius: 1, y: 1).monospacedDigit()
-                        .frame(width: badge, height: badge).background { GameArt.countBadge.image.resizable() }.offset(x: 4, y: 3)
-                }
-            }
-            .flattened(margin: 30)
-            .contentShape(Rectangle())
+    @ViewBuilder private func button(_ thing: MenuBarArt.Thing, _ orb: Booster) -> some View {
+        switch thing {
+        case .gear:
+            Button(action: onPause) { room }
+                .buttonStyle(MenuPressStyle(stage: stage, thing: thing))
+                .accessibilityLabel("Open game menu")
+                .accessibilityIdentifier("game.menu.open")
+        case .horn: BarBooster(game: game, booster: .rockets, thing: thing, stage: stage, side: layout.medallion, room: room) { onUse(.rockets) }
+        case .orb: BarBooster(game: game, booster: orb, thing: thing, stage: stage, side: layout.medallion, room: room) { onUse(orb) }
+        case .bag:
+            let waiting = Booster.allCases.filter { !laid.boosters.contains($0) }.reduce(0) { $0 + game.stock(of: $1) }
+            Button {
+                GameHaptics.impact(.light)
+                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.76)) { isOpen = true }
+            } label: { room }
+                .buttonStyle(MenuPressStyle(stage: stage, thing: thing))
+                .accessibilityLabel("Booster bag")
+                .accessibilityValue("\(waiting) more boosters")
+                .accessibilityHint("Shows all \(Booster.allCases.count) boosters.")
+                .accessibilityIdentifier("booster.bag")
+        default:
+            Button {
+                GameHaptics.impact(.light)
+                onShop()
+            } label: { room }
+                .buttonStyle(MenuPressStyle(stage: stage, thing: thing))
+                .accessibilityLabel("Treasure Shop")
+                .accessibilityHint("Coins, boosters and lives.")
+                .accessibilityIdentifier("game.shop")
         }
-        .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("Booster chest")
-        .accessibilityValue("\(waiting) more boosters")
-        .accessibilityHint("Shows all \(Booster.allCases.count) boosters.")
-        .accessibilityIdentifier("booster.chest")
+    }
+
+    /// Where a finger counts: the whole height of the bar round each ring.
+    private var room: some View {
+        Color.clear.frame(width: layout.shelfCell, height: max(GameTheme.target, layout.shelfHeight * 0.92)).contentShape(Rectangle())
     }
 
     /// Says what to do with the booster in hand.
@@ -174,9 +150,7 @@ struct BoosterTray: View {
     private func take(_ booster: Booster) {
         // Out of coins and stock leads to the shop; the tray waits for the player to come back.
         if game.canUse(booster) {
-            var next = laid
-            next.bring(booster)
-            shelf = next
+            shelf.bring(booster)
             close()
         }
         onUse(booster)
@@ -211,15 +185,15 @@ private struct BoosterChestTray: View {
             }
             .buttonStyle(StoryPressStyle())
             .position(x: size.width - 24, y: 22 * down)
-            .accessibilityLabel("Close the booster chest")
-            .accessibilityIdentifier("booster.chest.close")
+            .accessibilityLabel("Close the booster bag")
+            .accessibilityIdentifier("booster.bag.close")
         }
         .frame(width: size.width, height: size.height)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 18).onEnded { if $0.translation.height > 30 { onClose() } })
         .onAppear { hasArrived = true }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("booster.chest.tray")
+        .accessibilityIdentifier("booster.bag.tray")
     }
 
     private func title(_ text: String, _ unit: CGFloat) -> some View {
@@ -238,6 +212,53 @@ private struct BoosterChestTray: View {
                 .animation(.spring(response: 0.36, dampingFraction: 0.58).delay(0.05 + Double(first + index) * 0.028), value: hasArrived)
             }
         }
+    }
+}
+
+/// A booster on the bar itself. The living picture lies under it; this is the touch, the count and the price.
+private struct BarBooster<Room: View>: View {
+    @ObservedObject var game: GameSession
+    let booster: Booster
+    let thing: MenuBarArt.Thing
+    let stage: MenuBarStage
+    let side: CGFloat
+    let room: Room
+    let onUse: () -> Void
+
+    var body: some View {
+        let owned = game.stock(of: booster), badge = side * 0.40, isSelected = booster == game.selectedBooster
+        Button {
+            GameHaptics.impact(.light)
+            onUse()
+        } label: {
+            room
+                .overlay {
+                    ZStack {
+                        if owned > 0 {
+                            Text("\(owned)").font(GameTheme.figures(badge * (owned > 9 ? 0.50 : 0.66))).foregroundStyle(.white).shadow(color: GameTheme.ink.opacity(0.7), radius: 1, y: 1).monospacedDigit()
+                                .contentTransition(.numericText())
+                                .frame(width: badge, height: badge).background { Image("PlayBadge").resizable() }
+                                .offset(x: side * 0.32, y: -side * 0.42)
+                        } else {
+                            GameArt.addBadge.image.resizable().frame(width: badge, height: badge).offset(x: side * 0.32, y: -side * 0.42)
+                            HStack(spacing: 2) {
+                                GameArt.coin.image.resizable().scaledToFit().frame(width: 13, height: 13)
+                                Text(booster.cost.formatted()).font(GameTheme.figures(13)).monospacedDigit().foregroundStyle(.white)
+                            }
+                            .padding(.horizontal, 6).frame(height: 19)
+                            .background(Capsule().fill(GameTheme.plum.opacity(0.94)).overlay(Capsule().stroke(GameTheme.gold.opacity(0.8), lineWidth: 1)))
+                            .offset(y: side * 0.50)
+                        }
+                    }
+                    .animation(GameTheme.count, value: owned)
+                }
+        }
+        .buttonStyle(MenuPressStyle(stage: stage, thing: thing))
+        .accessibilityLabel("\(booster.title) booster")
+        .accessibilityValue(owned > 0 ? "\(owned) owned" : "\(booster.cost) coins")
+        .accessibilityHint((booster == game.suggestedBooster ? "Would help here. " : "") + (booster.needsTarget ? "\(booster.detail) Then choose a jewel on the board." : booster.detail))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("booster.\(booster.rawValue)")
     }
 }
 

@@ -737,6 +737,17 @@ final class GameScene: SKScene {
         return true
     }
 
+    /// The first sound of an aimed booster, while it swings, flies or falls.
+    private static func opening(of booster: Booster) -> GameAudioEvent {
+        switch booster {
+        case .hammer: return .hammer
+        case .rockets: return .rocket
+        case .wand: return .starAward
+        case .meteor: return .shuffle
+        default: return .cascade
+        }
+    }
+
     /// Executes a VoiceOver-targeted booster only when the scene can accept a turn.
     @discardableResult
     func performAccessibleBooster(_ booster: Booster, at point: GridPoint, session: GameSession) -> Bool {
@@ -745,10 +756,11 @@ final class GameScene: SKScene {
         let result = session.use(booster, at: point)
         guard result.isValid else { finishTurnAnimation(generation: generation); return false }
         GameHaptics.impact(.heavy)
-        GameAudioManager.shared.play(booster == .hammer ? .hammer : .cascade, pan: pan(of: [point]))
+        GameAudioManager.shared.play(Self.opening(of: booster), pan: pan(of: [point]))
         let swing = booster == .meteor ? 0 : vfx.wield(booster.artName, at: vfxBoard.center(point), board: vfxBoard, strikes: booster == .hammer)
         if booster == .meteor {
             openingPlan = vfx.meteors(result.impacts, targets: result.events.first { $0.phase == .matchCleared }?.affected ?? [], board: vfxBoard)
+            for impact in openingPlan?.landings(of: result.impacts) ?? [] { vfx.after(impact.time) { [weak self] _ in GameAudioManager.shared.play(.bomb, pan: self?.pan(of: [impact.point]) ?? 0) } }
             for impact in openingPlan?.landings(of: result.impacts) ?? [] { bloom.power(at: vfxBoard.center(impact.point), time: impact.time, reach: 5, board: vfxBoard) }
             playResolutionEvents(result.events, generation: generation)
         } else if booster == .hammer {
@@ -1446,6 +1458,9 @@ final class GameScene: SKScene {
             cells.append((point, gem))
         } }
         jewels.reset()
+        let score = SurgeRide.Score(chosen: reward.points.count)
+        vfx.after(0.16) { _ in GameAudioManager.shared.play(.shuffle) }
+        vfx.after(score.breaks) { _ in GameAudioManager.shared.play(.starBurst) }
         let foot = BoardVFX.surgeFoot(on: area)
         let ride = SurgeRide(riders: riders, foot: [Double((foot.x - area.rect.minX) / area.cell), Double((foot.y - area.rect.minY) / area.cell)], tall: Double(BoardVFX.surgeHeight))
         surge = Surge(ride: ride, gems: gems, board: board, held: held, points: reward.points, generation: generation, finish: finish)

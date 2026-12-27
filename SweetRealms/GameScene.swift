@@ -879,8 +879,8 @@ final class GameScene: SKScene {
         if booster == .shuffle {
             vfx.callout("SHUFFLE!", tint: BoardVFX.sky, board: vfxBoard, size: 0.44)
             jewels.reset()
-            drawBoard()
-            run(.sequence([.wait(forDuration: reduceMotionEnabled ? 0.06 : 0.54), .run { [weak self] in
+            let lasts = stir(generation: generation)
+            run(.sequence([.wait(forDuration: lasts), .run { [weak self] in
                 self?.finishTurnAnimation(generation: generation)
             }]), withKey: "turn-resolution")
         } else {
@@ -911,6 +911,37 @@ final class GameScene: SKScene {
                 playResolutionEvents(result.events, generation: generation)
             }
         }
+    }
+
+    /// Shuffle: every jewel is stirred round the middle, vanishes in the whirl, and comes out of it at its new place.
+    private func stir(generation: UInt64) -> TimeInterval {
+        guard !reduceMotionEnabled else { drawBoard(); return 0.06 }
+        let area = vfxBoard, eye = area.middle, goes = 0.46, comes = 0.40
+        vfx.stir(board: area, lasts: goes + comes)
+        for node in gemIdentityNodes.values {
+            let dx = node.position.x - eye.x, dy = node.position.y - eye.y, far = hypot(dx, dy), bearing = atan2(dy, dx), path = CGMutablePath()
+            path.move(to: node.position)
+            for step in 1...12 { let t = CGFloat(step) / 12, radius = far * (1 - t * t), angle = bearing - t * .pi * 1.2; path.addLine(to: CGPoint(x: eye.x + cos(angle) * radius, y: eye.y + sin(angle) * radius)) }
+            let ride = SKAction.follow(path, asOffset: false, orientToPath: false, duration: goes), shrink = SKAction.scale(to: 0.2, duration: goes)
+            ride.timingMode = .easeIn
+            shrink.timingMode = .easeIn
+            node.run(.group([ride, shrink]), withKey: "glide")
+        }
+        vfx.after(goes + 0.02) { [weak self] _ in
+            guard let self, generation == self.animationGeneration else { return }
+            for node in self.gemIdentityNodes.values { node.removeAction(forKey: "glide"); node.setScale(1) }
+            self.drawBoard(animateGems: false)
+            for node in self.gemIdentityNodes.values {
+                node.removeAction(forKey: "glide")
+                let home = node.position, wait = Double(hypot(home.x - eye.x, home.y - eye.y) / max(1, area.cell)) * 0.018
+                node.position = eye
+                node.setScale(0.2)
+                let fly = SKAction.move(to: home, duration: comes - 0.10), grow = SKAction.sequence([.scale(to: 1.12, duration: comes - 0.10), .scale(to: 1, duration: 0.07)])
+                fly.timingMode = .easeOut
+                node.run(.sequence([.wait(forDuration: wait), .group([fly, grow])]), withKey: "glide")
+            }
+        }
+        return goes + comes + 0.16
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -1124,12 +1155,16 @@ final class GameScene: SKScene {
             return (change.point, plan.hits[change.point]?.time ?? near.min() ?? plan.hits.values.map(\.time).max() ?? 0.16)
         }, uniquingKeysWith: min)
         for (point, time) in unlocks { plan.holds[point.column] = max(plan.holds[point.column] ?? 0, time) }
-        // After a power-up the open cells are seen for a breath. Then the columns fall one after the other, from where it
-        // went off outwards, so the eye can follow the new jewels in.
+        // Clearing runs over into falling without a stop. While the last light of a power-up is still going out, the columns
+        // begin to pour, one after the other from where it went off outwards. After a match its columns follow at once.
         let isGrand = !activations.isEmpty || isForced
         if isGrand {
-            let from = activations.first?.point.column ?? targets.first?.column ?? GameEngine.size / 2
-            for column in 0..<GameEngine.size { plan.holds[column] = (plan.holds[column] ?? 0) + 0.12 + 0.032 * Double(abs(column - from)) }
+            let from = activations.first?.point.column ?? targets.first?.column ?? GameEngine.size / 2, last = targets.compactMap { plan.hits[$0]?.time }.max() ?? 0
+            let begins = activations.isEmpty ? max(plan.settles - 0.04, last + 0.10) : last + 0.16
+            for column in 0..<GameEngine.size {
+                let own = targets.filter { $0.column == column }.compactMap { plan.hits[$0]?.time }.max() ?? 0, opened = unlocks.filter { $0.key.column == column }.map(\.value).max() ?? 0
+                plan.holds[column] = max(begins + 0.030 * Double(abs(column - from)), own + 0.06, opened)
+            }
         } else {
             // After a match the jewels are seen to vanish before the next ones come.
             for (point, hit) in plan.hits where targets.contains(point) { plan.holds[point.column] = max(plan.holds[point.column] ?? 0, hit.time + 0.14) }
@@ -1154,6 +1189,12 @@ final class GameScene: SKScene {
                 let low = cells.map { area.center($0).y }.min() ?? area.rect.minY
                 return (area.center(cells[0]).x, low, (plan.holds[column] ?? 0) + 0.04)
             }, board: area)
+        }
+        // The light of what vanished flies up its column, and the new jewels come out of it.
+        for point in targets {
+            guard let gem = before[point.row][point.column], let hit = plan.hits[point] else { continue }
+            if case .merge = hit.style { continue }
+            signature.rise(gem.kind, from: area.center(point), at: hit.time, pours: plan.holds[point.column] ?? hit.time, crowd: targets.count, board: area)
         }
         for (order, activation) in activations.enumerated() where activation.point.row < GameEngine.size {
             signature.fire(activation.power, at: area.center(activation.point), start: plan.fuses[activation.point] ?? 0, order: order,
@@ -1180,7 +1221,7 @@ final class GameScene: SKScene {
         // Words wait until the force of a power-up has passed, so they never cover it.
         vfx.after(activations.isEmpty && !isForced ? first : (plan.hits.values.map(\.time).max() ?? first) + 0.12) { [weak self] _ in
             guard let self, generation == self.animationGeneration, !self.isPlayingFinale else { return }
-            if let named { self.bloom.confetti(board: area); vfx.salute(named.combo, at: area.center(named.point), board: area); self.signature.combine(named.combo, at: area.center(named.point), board: area); return }
+            if let named { self.bloom.confetti(board: area); let spot = named.combo == .colorStorm ? area.middle : area.center(named.point); vfx.salute(named.combo, at: spot, board: area); self.signature.combine(named.combo, at: spot, board: area); return }
             guard !targets.isEmpty else { return }
             self.showMatchCallout(gemCount: targets.count, cascade: opening.cascadeIndex, clearOf: activations.isEmpty && !isForced ? nil : vfx.centroid(centres))
         }
@@ -1244,33 +1285,71 @@ final class GameScene: SKScene {
         case .whirl(let centre, let opens):
             // Lifted, then carried round and down into the whirlpool, faster and smaller all the way.
             let start = node.position, dx = start.x - centre.x, dy = start.y - centre.y, reach = hypot(dx, dy), bearing = atan2(dy, dx)
-            let path = CGMutablePath(), turn = CGFloat.pi * 1.15
+            let flight = max(0.12, hit.time - opens)
+            // The longer the storm carries it, the further round it goes.
+            let path = CGMutablePath(), turn = CGFloat.pi * 1.15 * max(1, CGFloat(flight) / 0.55), steps = flight > 0.7 ? 26 : 14
             path.move(to: start)
-            for step in 1...14 {
-                let share = CGFloat(step) / 14, radius = reach * (1 - share * share), angle = bearing - turn * share
+            for step in 1...steps {
+                let share = CGFloat(step) / CGFloat(steps), radius = reach * (1 - share * share), angle = bearing - turn * share
                 // The current runs along the wooden frame, never over it.
                 path.addLine(to: CGPoint(x: min(boardRect.maxX - cell * 0.4, max(boardRect.minX + cell * 0.4, centre.x + radius * cos(angle))),
                                          y: min(boardRect.maxY - cell * 0.4, max(boardRect.minY + cell * 0.4, centre.y + radius * sin(angle)))))
             }
-            let flight = max(0.12, hit.time - opens), ride = SKAction.follow(path, asOffset: false, orientToPath: false, duration: flight)
+            let ride = SKAction.follow(path, asOffset: false, orientToPath: false, duration: flight)
             ride.timingMode = .easeIn
             let shrink = SKAction.scale(to: 0.30, duration: flight)
             shrink.timingMode = .easeIn
             node.zPosition = 6
-            node.run(.sequence([.wait(forDuration: max(0, opens - 0.10)), .scale(to: 1.14, duration: 0.10), .group([ride, shrink, .rotate(byAngle: -5, duration: flight)])]), withKey: "leave")
+            node.run(.sequence([.wait(forDuration: max(0, opens - 0.10)), .scale(to: 1.14, duration: 0.10), .group([ride, shrink, .rotate(byAngle: -5 * max(1, CGFloat(flight) / 0.55), duration: flight)])]), withKey: "leave")
+        case .blast(let origin) where hypot(node.position.x - origin.x, node.position.y - origin.y) < cell * 0.3:
+            // Right under the blow: pressed flat.
+            node.run(.sequence([.wait(forDuration: max(0, hit.time - 0.02)), .group([.scaleX(to: 1.6, duration: 0.035), .scaleY(to: 0.34, duration: 0.035)])]), withKey: "leave")
         case .sweep, .blast:
             node.run(.sequence([.wait(forDuration: max(0, hit.time - 0.05)), .group([.scale(to: 1.16, duration: 0.05), .rotate(byAngle: 0.25, duration: 0.05)])]), withKey: "leave")
         case .crystal:
-            // The ground shakes under them until the crystals give way.
-            let shiver = SKAction.sequence([.rotate(byAngle: 0.10, duration: 0.035), .rotate(byAngle: -0.20, duration: 0.07), .rotate(byAngle: 0.10, duration: 0.035)])
-            let count = max(1, Int(min(0.7, hit.time) / 0.14))
-            node.run(.sequence([.wait(forDuration: max(0, hit.time - Double(count) * 0.14)), .repeat(shiver, count: count)]), withKey: "leave")
+            // It beats with the heart, stronger every time, until the heart bursts.
+            let beats = min(3, Int(hit.time / 0.20))
+            var actions: [SKAction] = [.wait(forDuration: max(0, hit.time - Double(beats) * 0.20 - 0.04))]
+            for beat in 0..<beats { actions += [.scale(to: 1.12 + 0.06 * CGFloat(beat), duration: 0.07), .scale(to: 0.95, duration: 0.13)] }
+            node.run(.sequence(actions + [.scale(to: 1.25, duration: 0.04)]), withKey: "leave")
         case .zap(let charge):
             let shudder = SKAction.sequence([.moveBy(x: cell * 0.05, y: cell * 0.03, duration: 0.02), .moveBy(x: -cell * 0.10, y: -cell * 0.05, duration: 0.04),
                                              .moveBy(x: cell * 0.05, y: cell * 0.02, duration: 0.02)])
             node.run(.sequence([.wait(forDuration: max(0, hit.time - charge)),
-                                .group([.repeat(shudder, count: max(1, Int(charge / 0.08))), .scale(to: 1.22, duration: max(0.05, charge))])]), withKey: "leave")
+                                .group([.repeat(shudder, count: max(1, Int(charge / 0.08))), .scale(to: 1.22, duration: max(0.05, charge)), .moveBy(x: 0, y: cell * 0.16, duration: max(0.05, charge))])]), withKey: "leave")
         }
+    }
+
+    /// The jewel goes the way of the force that took it: along a beam, away from a blast, out with the heart, into the
+    /// Color Bomb. Its column is already free; only the picture is still under way, fading.
+    private func carry(_ node: SKNode, style: BoardVFX.ClearStyle, striker: CGPoint?, crowd: Int, cell: CGFloat) {
+        let here = node.position, lasts = 0.26
+        var way = CGVector(dx: 0, dy: 0), turn: CGFloat = 0, grows: CGFloat = 0.5, mode = SKActionTimingMode.easeOut
+        switch style {
+        case .match, .merge, .whirl: node.removeFromParent(); return
+        case .sweep(let along):
+            way = CGVector(dx: along.dx * cell * 2.4, dy: along.dy * cell * 2.4)
+            turn = (along.dx + along.dy) * -4
+        case .blast(let origin), .crystal(let origin):
+            let dx = here.x - origin.x, dy = here.y - origin.y, far = max(cell * 0.4, hypot(dx, dy)), push = cell * max(1.2, 3.2 - far / cell * 0.5)
+            guard hypot(dx, dy) > cell * 0.3 else { node.run(.sequence([.group([.fadeOut(withDuration: 0.10), .scaleX(to: 2.0, duration: 0.10)]), .removeFromParent()])); return }
+            way = CGVector(dx: dx / far * push, dy: dy / far * push)
+            turn = dx > 0 ? -5 : 5
+            if case .crystal = style { grows = 1.45; turn *= 0.3 }
+        case .zap:
+            guard let striker else { node.removeFromParent(); return }
+            way = CGVector(dx: (striker.x - here.x) * 0.72, dy: (striker.y - here.y) * 0.72)
+            grows = 0.22
+            turn = 4
+            mode = .easeIn
+        }
+        guard !reduceMotionEnabled, crowd <= 40 || Int(here.x + here.y).isMultiple(of: 2) else { node.removeFromParent(); return }
+        let goal = CGPoint(x: min(boardRect.maxX - cell * 0.3, max(boardRect.minX + cell * 0.3, here.x + way.dx)), y: min(boardRect.maxY - cell * 0.3, max(boardRect.minY + cell * 0.3, here.y + way.dy)))
+        let fly = SKAction.move(to: goal, duration: lasts)
+        fly.timingMode = mode
+        node.removeAction(forKey: "leave")
+        node.zPosition = 6
+        node.run(.sequence([.group([fly, .rotate(byAngle: turn, duration: lasts), .scale(to: grows, duration: lasts), .sequence([.wait(forDuration: lasts * 0.4), .fadeOut(withDuration: lasts * 0.6)])]), .removeFromParent()]))
     }
 
     /// The power-up appears in place as the last jewel reaches it.
@@ -1331,7 +1410,8 @@ final class GameScene: SKScene {
                     let place = jewel.node.position, struck = strikers.min { hypot($0.x - place.x, $0.y - place.y) < hypot($1.x - place.x, $1.y - place.y) }
                     signature.vanish(jewel.kind, at: place, scale: jewel.node.xScale, turn: jewel.node.zRotation, from: struck, crowd: jewel.crowd, board: area)
                 }
-                jewel.node.removeFromParent()
+                let place = jewel.node.position, struck = strikers.min { hypot($0.x - place.x, $0.y - place.y) < hypot($1.x - place.x, $1.y - place.y) }
+                carry(jewel.node, style: jewel.style, striker: struck, crowd: jewel.crowd, cell: area.cell)
             case .landed(let column, let height, let speed):
                 // Dust belongs to the wooden floor, not to jewels settling on jewels.
                 landings += 1

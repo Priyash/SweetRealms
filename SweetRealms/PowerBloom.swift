@@ -76,7 +76,7 @@ final class PowerBloom {
                 .wait(forDuration: open), .group([.fadeOut(withDuration: 0.24), .scale(to: 0.80, duration: 0.24)]), .removeFromParent()
             ]))
             // The blow itself: white for the blink of an eye.
-            guard isPowered || cells.count <= 12 else { continue }
+            guard !isPowered, cells.count <= 12 else { continue }
             let flash = sprite("MagicFlare", CGSize(width: side * 1.5, height: side * 1.5), adds: true)
             flash.position = cell.at
             flash.setScale(0.4)
@@ -126,7 +126,7 @@ final class PowerBloom {
             ghost.zPosition = 1
             over.addChild(ghost)
             let opens = index == 0 ? 1.42 : 1.95, lasts = index == 0 ? 0.24 : 0.36
-            ghost.run(.sequence([.group([.fadeAlpha(to: index == 0 ? 1 : 0.55, duration: 0.02), eased(.scale(to: opens, duration: lasts)), .sequence([.wait(forDuration: lasts * 0.35), .fadeOut(withDuration: lasts * 0.65)])]), .removeFromParent()]))
+            ghost.run(.sequence([.group([.fadeAlpha(to: (index == 0 ? 0.9 : 0.5) * (crowd > 9 ? 0.6 : 1), duration: 0.02), eased(.scale(to: opens, duration: lasts)), .sequence([.wait(forDuration: lasts * 0.35), .fadeOut(withDuration: lasts * 0.65)])]), .removeFromParent()]))
         }
         // A pop of pure colour behind it, and a cross of light.
         let bloom = sprite("FXGlow", CGSize(width: board.cell * 2.3, height: board.cell * 2.3), tint: JewelSwarm.hues[hue], adds: true)
@@ -134,7 +134,7 @@ final class PowerBloom {
         bloom.setScale(0.35)
         over.addChild(bloom)
         bloom.run(.sequence([.group([.fadeAlpha(to: isRare ? 0.95 : 0.6, duration: 0.03), eased(.scale(to: 1, duration: 0.16))]), .group([.fadeOut(withDuration: 0.24), .scale(to: 0.7, duration: 0.24)]), .removeFromParent()]))
-        if isRare || crowd <= 20 {
+        if isRare {
             let star = sprite("MagicFlare", CGSize(width: board.cell * 1.9, height: board.cell * 1.9), adds: true)
             star.position = place
             star.setScale(0.3)
@@ -146,6 +146,13 @@ final class PowerBloom {
     }
 
     // MARK: Jewels fall
+
+    /// Light of a jewel that vanished goes up its column and arrives as the column begins to pour: the old becomes the new.
+    func rise(_ kind: GemKind, from place: CGPoint, at time: TimeInterval, pours: TimeInterval, crowd: Int, board: BoardVFX.Board) {
+        guard !isCalm else { return }
+        let top = CGPoint(x: place.x, y: board.rect.maxY - board.cell * 0.10), way = Double((top.y - place.y) / board.cell)
+        swarm.send(hue: Self.hue(of: kind), from: place, to: top, start: time + 0.04, arrives: max(pours + 0.08, time + 0.22 + way * 0.022), count: crowd > 24 ? 1 : crowd > 10 ? 2 : 3)
+    }
 
     /// Every falling jewel pulls a tail of light in its own colour. Called once a frame for each one that moves.
     func fall(_ identity: GemIdentity, kind: GemKind, at place: CGPoint, speed: CGFloat, board: BoardVFX.Board) {
@@ -211,11 +218,11 @@ final class PowerBloom {
         }
         guard order < 4 else { return }
         // The white heart of it.
-        let core = sprite("MagicFlare", CGSize(width: cell * 5.2, height: cell * 5.2), adds: true)
+        let core = sprite("MagicFlare", CGSize(width: cell * 4.2, height: cell * 4.2), adds: true)
         core.position = place
         core.setScale(0.3)
         over.addChild(core)
-        core.run(.sequence([.wait(forDuration: bang), .group([.fadeAlpha(to: 1, duration: 0.03), eased(.scale(to: 1, duration: 0.10))]), .group([.fadeOut(withDuration: 0.26), .scale(to: 0.6, duration: 0.26)]), .removeFromParent()]))
+        core.run(.sequence([.wait(forDuration: bang), .group([.fadeAlpha(to: 0.8, duration: 0.03), eased(.scale(to: 1, duration: 0.10))]), .group([.fadeOut(withDuration: 0.16), .scale(to: 0.6, duration: 0.26)]), .removeFromParent()]))
     }
 
     /// Two power gems swapped together: their stones circle the emblem, then draw what the pair does.

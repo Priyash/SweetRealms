@@ -14,7 +14,7 @@ Rules live in `Packages/GameCore`. Presentation lives in `BoardVFX.swift` and `P
 | Five in a line | Prism | One beam per jewel the engine cleared. | up to 1.6 s |
 | Five in a line crossed by another line | **Swirl Orb** | Pulls in its own colour and the busiest other colour. With a prism or a second orb it clears the whole board. | up to 1.5 s |
 
-Every power in a wave gets its own stage. Columns wait until the last effect has crossed them, so nothing flies over a jewel without clearing it. Reduce Motion replaces every sequence with a short glow.
+Every power in a wave gets its own stage. Columns wait for the last blow, so nothing flies over a jewel without clearing it, and pour while its light goes out. Reduce Motion replaces every sequence with a short glow.
 
 ## Rare rewards
 
@@ -29,8 +29,12 @@ Every power in a wave gets its own stage. Columns wait until the last effect has
 1. **Warning.** The cells that will be cleared light up in the colour of their jewel.
 2. **Gathering.** Cut stones and motes run round a firing power gem on three tilted rings that tighten.
 3. **Vanish.** A glowing copy of the jewel's own shape springs open; the jewel comes apart into motes that spiral away and small stones that fall.
-4. **Breath.** The open cells stay lit. After a match this takes 0.14 s, after a power-up 0.12 s and then 0.03 s more per column, counted from where it went off.
+4. **Handover.** The open cells stay lit while the light of what vanished flies up its column. Nothing stands still: columns begin to pour 0.14 s after a match, and 0.16 s after the last blow of a power-up, then 0.03 s apart from where it went off outwards.
 5. **Fall.** New jewels pour in with a tail of light in their colour, and glint and push loose stones aside when they land.
+
+The jewels go the way of the force that takes them. A beam sweeps them along its line, a blast throws them outwards, a heart makes them beat and bursts them outwards, a Color Bomb pulls them in, and a hammer presses its jewel flat. In a Color Storm the whole board is lifted, carried round on a whirl under it and swallowed by the eye. Shuffle stirs the board the same way and lets it out again.
+
+The light follows the owner's effects sheet: `BloomBeam`, `BloomSwirl`, `BloomHeart` and `BloomBurst`. There is no smoke in a match or a power-up.
 
 The stones are a simulation, not a film: 120 steps a second in three dimensions, with orbits that conserve spin, thick air that lets a crowd draw a shape and hang, gravity, bouncing on the frame and on each other, pressure waves, and stones that are steered to a goal and arrive on the beat. At most 260 are in the air, half of that in Low Power Mode, none with Reduce Motion.
 

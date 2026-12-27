@@ -275,13 +275,28 @@ final class JewelSwarm {
             }
         }
     }
+    /// Motes that fly to a place and are there on time. They swing out first, so their ways are curves.
+    func send(hue: Int, from place: CGPoint, to goal: CGPoint, start: Double, arrives: Double, count: Int) {
+        guard Self.most - physics.bodies.count > 30 else { return }
+        let middle = spot(place), now = physics.clock
+        for index in 0..<(PowerSaving.enabled ? 1 : count) {
+            let side = index.isMultiple(of: 2) ? 1.0 : -1.0, born = now + start + Double(index) * 0.02
+            var body = SwarmPhysics.Body(matter: .light, hue: hue, size: Double.random(in: 0.24...0.38), born: born, bang: born, falls: now + arrives, dies: now + arrives + 0.3, place: [middle.x, middle.y, 0.2], hub: [middle.x, middle.y, 0],
+                                         spin: 0, turn: Double.random(in: 0...6.28), flip: 0, flipSpeed: 0)
+            body.speed = [side * Double.random(in: 5...10), Double.random(in: -5...1), 0]
+            body.goal = spot(goal)
+            body.arrives = max(now + arrives, born + 0.12)
+            physics.add(body)
+        }
+    }
+
     /// Something heavy lands or bursts: loose stones near it jump.
     func shove(at place: CGPoint, push: Double, reach: Double, after delay: Double = 0) { physics.shock(at: spot(place), after: delay, push: push, reach: reach) }
 
     func advance(_ elapsed: TimeInterval) {
         guard !physics.bodies.isEmpty || used > 0 else { physics.advance(elapsed); return }
         physics.advance(elapsed)
-        for arrival in physics.arrivals.prefix(12) {
+        for arrival in physics.arrivals.prefix(10) {
             shed(hue: arrival.hue, at: CGPoint(x: frame.minX + CGFloat(arrival.at.x) * cell, y: frame.minY + CGFloat(arrival.at.y) * cell), from: nil, stones: 0, lights: 3, embers: 0)
         }
         physics.arrivals.removeAll()

@@ -116,7 +116,6 @@ final class BoardVFX {
             debris.burst(.spark, at: centre, count: portion(3), speed: 9...18, size: 0.35...0.6, tint: tint)
         case .match, .zap:
             ring(at: position, tint: tint, size: board.cell * 1.7 * energy, duration: 0.26)
-            debris.burst(.smoke, at: position, count: 1, speed: 0...0.3, size: 0.95...1.2, tint: Self.pale(kind))
             debris.burst(own, at: position, count: portion(6), speed: 3.5...8.5 * energy, size: 0.28...0.52, lift: 3.4, spread: 0.14)
             debris.burst(.dust, at: position, count: portion(4), speed: 1...4, size: 0.24...0.5, lift: 1, spread: 0.3, tint: tint)
             debris.burst(.spark, at: position, count: portion(5), speed: 7...13, size: 0.34...0.60, tint: tint)
@@ -188,17 +187,6 @@ final class BoardVFX {
         case .citrine: return UIColor(red: 1, green: 0.76, blue: 0.16, alpha: 1)
         case .amethyst: return UIColor(red: 0.82, green: 0.34, blue: 1, alpha: 1)
         case .pearl: return UIColor(red: 0.42, green: 0.93, blue: 0.98, alpha: 1)
-        }
-    }
-
-    private static func pale(_ kind: GemKind) -> UIColor {
-        switch kind {
-        case .ruby: return UIColor(red: 1, green: 0.80, blue: 0.84, alpha: 1)
-        case .sapphire: return UIColor(red: 0.78, green: 0.90, blue: 1, alpha: 1)
-        case .emerald: return UIColor(red: 0.84, green: 1, blue: 0.80, alpha: 1)
-        case .citrine: return UIColor(red: 1, green: 0.95, blue: 0.72, alpha: 1)
-        case .amethyst: return UIColor(red: 0.95, green: 0.82, blue: 1, alpha: 1)
-        case .pearl: return UIColor(red: 0.82, green: 1, blue: 1, alpha: 1)
         }
     }
 

@@ -29,7 +29,7 @@ Every power in a wave gets its own stage. Columns wait until the last effect has
 1. **Warning.** The cells that will be cleared light up in the colour of their jewel.
 2. **Gathering.** Cut stones and motes run round a firing power gem on three tilted rings that tighten.
 3. **Vanish.** A glowing copy of the jewel's own shape springs open; the jewel comes apart into motes that spiral away and small stones that fall.
-4. **Breath.** The open cells stay lit. After a match this takes 0.10 s, after a power-up 0.12 s and then 0.03 s more per column, counted from where it went off.
+4. **Breath.** The open cells stay lit. After a match this takes 0.14 s, after a power-up 0.12 s and then 0.03 s more per column, counted from where it went off.
 5. **Fall.** New jewels pour in with a tail of light in their colour, and glint and push loose stones aside when they land.
 
 The stones are a simulation, not a film: 120 steps a second in three dimensions, with orbits that conserve spin, thick air that lets a crowd draw a shape and hang, gravity, bouncing on the frame and on each other, pressure waves, and stones that are steered to a goal and arrive on the beat. At most 260 are in the air, half of that in Low Power Mode, none with Reduce Motion.

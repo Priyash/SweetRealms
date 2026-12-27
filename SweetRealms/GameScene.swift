@@ -1132,7 +1132,7 @@ final class GameScene: SKScene {
             for column in 0..<GameEngine.size { plan.holds[column] = (plan.holds[column] ?? 0) + 0.12 + 0.032 * Double(abs(column - from)) }
         } else {
             // After a match the jewels are seen to vanish before the next ones come.
-            for (point, hit) in plan.hits where targets.contains(point) { plan.holds[point.column] = max(plan.holds[point.column] ?? 0, hit.time + 0.10) }
+            for (point, hit) in plan.hits where targets.contains(point) { plan.holds[point.column] = max(plan.holds[point.column] ?? 0, hit.time + 0.14) }
         }
         jewels.begin(before: before, after: settled.board, blockers: Set(cleared.blockers.keys).union(cleared.locks.keys).union(session?.engine.voids ?? []),
                      clears: plan.hits.filter { targets.contains($0.key) }.mapValues(\.time),

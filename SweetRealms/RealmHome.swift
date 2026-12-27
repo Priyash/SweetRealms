@@ -26,7 +26,8 @@ struct HomeScreen: View {
 
     var body: some View {
         ZStack {
-            FullScreenCanvas { frame in layers(frame) }
+            // Home falls silent under a page, so that its buttons never answer for the page's own.
+            FullScreenCanvas { frame in layers(frame) }.accessibilityHidden(showsProfile)
             if showsProfile {
                 StoryPalette.night.opacity(0.6).ignoresSafeArea().onTapGesture { showsProfile = false }.accessibilityHidden(true)
                 ProfilePanel(game: game) { showsProfile = false }.transition(.opacity)

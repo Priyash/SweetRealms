@@ -50,13 +50,9 @@ struct HomeScreen: View {
     }
 
     private func layers(_ frame: GardenFrame) -> some View {
-        let unit = frame.unit, isShort = frame.size.height / frame.size.width < 1.95
-        let resumes = game.hasLevelInProgress, wide: CGFloat = (isShort ? 236 : 290) * unit, tall: CGFloat = wide * 443 / 1_481
-        let row: CGFloat = (isShort ? 40 : 50) * unit, play: CGFloat = frame.menuTop - 3 * unit - row - tall / 2, head = frame.hud + HudArt.height(for: frame.hudWidth) / 2
-        let fox: CGFloat = (isShort ? 170 : 232) * unit, ground: CGFloat = play - tall / 2 + 16 * unit, name = CGSize(width: (isShort ? 186 : 236) * unit, height: (isShort ? 186 : 236) * unit * 531 / 1_246)
-        let title = CGPoint(x: frame.middle + 8 * unit, y: head + name.height / 2 - 2 * unit), post = CGPoint(x: frame.size.width * 0.70, y: ground - (isShort ? 92 : 146) * unit)
+        let plan = HomePlan(frame), unit = frame.unit, resumes = game.hasLevelInProgress, wide = plan.play.width, play = plan.play.midY, row = plan.row, ground = plan.ground, name = plan.logo.size
         return ZStack(alignment: .topLeading) {
-            SpriteView(scene: alive(CGRect(x: title.x - name.width / 2, y: title.y - name.height / 2, width: name.width, height: name.height)), preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.ignoresSiblingOrder])
+            SpriteView(scene: alive(plan.logo), preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height)
                 .contentShape(Rectangle())
                 .onTapGesture(coordinateSpace: .local) { place in
@@ -65,13 +61,13 @@ struct HomeScreen: View {
                 }
                 .accessibilityHidden(true)
             GardenBlossoms(frame: frame, sways: sways)
-            CampaignFlag(level: game.level, width: (isShort ? 92 : 112) * unit, isCalm: isCalm) { onGo(.map) }.scaleEffect(arrived || reduceMotion ? 1 : 0.2, anchor: .bottomLeading).position(post)
-            friend(width: fox, ground: ground, unit: unit)
+            CampaignFlag(level: game.level, width: plan.flag.width, isCalm: isCalm) { onGo(.map) }.scaleEffect(arrived || reduceMotion ? 1 : 0.2, anchor: .bottomLeading).position(x: plan.flag.midX, y: plan.flag.midY)
+            friend(width: plan.fox, ground: ground, unit: unit)
             GardenCrystals(frame: frame, foot: frame.menuTop + 14 * unit, sways: sways, left: "GardenPetalsLeft")
             SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height).allowsHitTesting(false).accessibilityHidden(true)
-            logo(width: name.width).position(title)
-            places(frame, isShort: isShort, head: head)
+            logo(width: name.width).position(x: plan.logo.midX, y: plan.logo.midY)
+            places(plan, width: frame.size.width)
             RealmButton(title: resumes ? "Resume" : "Play", subtitle: resumes ? "Level \(game.level) · \(game.moves) moves" : "Level \(game.level)", width: wide, identifier: "home.play",
                         label: resumes ? "Resume level \(game.level), \(game.moves) moves left" : "Play level \(game.level)", action: onPlay)
                 .modifier(Gleam(rest: 2.8, delay: 1.0, isOn: !isCalm))
@@ -94,7 +90,7 @@ struct HomeScreen: View {
                 .shadow(color: Color(red: 1, green: 0.78, blue: 0.34).opacity(sways ? 0.85 : 0), radius: 9)
                 .modifier(Bob(lift: 1.6, pace: 1.9, isOn: !isCalm))
                 .offset(x: arrived || reduceMotion ? 0 : -120)
-                .position(x: 42 * unit, y: head + 36 * unit)
+                .position(x: plan.avatar.midX, y: plan.avatar.midY)
             RealmMenu(prefix: "home", questsReady: game.questsReady, onGo: onGo).frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
         }
         .onAppear { fit(frame, ground: ground) }
@@ -168,12 +164,12 @@ struct HomeScreen: View {
     }
 
     /// What every day brings, down the left side; events, the Royal Pass, the inbox and the achievements down the right.
-    private func places(_ frame: GardenFrame, isShort: Bool, head: CGFloat) -> some View {
-        let unit = frame.unit * (isShort ? 0.80 : 1), step: CGFloat = (isShort ? 70 : 74) * unit, first: CGFloat = head + (isShort ? 40 : 112) * frame.unit, x: CGFloat = frame.size.width - 41 * unit
+    private func places(_ plan: HomePlan, width: CGFloat) -> some View {
+        let unit = plan.placeUnit
         func place(_ title: String, _ art: HomePlace.Art, _ id: String, badge: Int = 0, mark: Bool = false, note: String? = nil, order: Int, isLeft: Bool = false, _ action: @escaping () -> Void) -> some View {
             HomePlace(title: title, art: art, identifier: id, badge: badge, isMarked: mark, note: note, unit: unit, isLively: sways, action: action)
                 .modifier(HomeArrival(order: order, hasCome: arrived || reduceMotion, isAlive: !isCalm, isLeft: isLeft))
-                .position(x: isLeft ? 41 * unit : x, y: first + (isLeft ? (isShort ? 42 : 0) * unit : 0) + step * CGFloat(order))
+                .position(x: plan.place(order, isLeft: isLeft).midX, y: plan.place(order, isLeft: isLeft).midY)
         }
         return ZStack(alignment: .topLeading) {
             place("Daily Reward", .chest(isOpen: game.canClaimDailyReward), "home.dailyReward", mark: game.canClaimDailyReward, order: 0, isLeft: true) { onGo(.reward) }
@@ -185,6 +181,44 @@ struct HomeScreen: View {
             place("Achievements", .picture("HomeTrophy"), "home.achievements", order: 3, onAchievements)
         }
     }
+}
+
+/// Where everything stands on Home, on any phone. `HomeAtlasTests` checks that nothing touches its neighbour.
+struct HomePlan {
+    let isShort: Bool, row: CGFloat, ground: CGFloat, fox: CGFloat, placeUnit: CGFloat
+    /// The great button, the name, the avatar and the banner.
+    let play: CGRect, logo: CGRect, avatar: CGRect, flag: CGRect
+    private let step: CGFloat, left: CGFloat, right: CGFloat, width: CGFloat
+
+    init(_ frame: GardenFrame) {
+        let unit = frame.unit, isShort = frame.size.height / frame.size.width < 1.95, head = frame.hud + HudArt.height(for: frame.hudWidth) / 2
+        self.isShort = isShort
+        width = frame.size.width
+        row = (isShort ? 40 : 50) * unit
+        let wide: CGFloat = (isShort ? 236 : 290) * unit, tall: CGFloat = wide * 443 / 1_481, middle: CGFloat = frame.menuTop - 3 * unit - row - tall / 2
+        play = CGRect(x: frame.middle - wide / 2, y: middle - tall / 2, width: wide, height: tall)
+        ground = middle - tall / 2 + 16 * unit
+        fox = (isShort ? 170 : 232) * unit
+        let name: CGFloat = (isShort ? 186 : 236) * unit, side: CGFloat = 74 * unit
+        logo = CGRect(x: frame.middle + 8 * unit - name / 2, y: head - 2 * unit, width: name, height: name * 531 / 1_246)
+        avatar = CGRect(x: 42 * unit - side / 2, y: head + 36 * unit - side * 423 / 398 / 2, width: side, height: side * 423 / 398)
+        placeUnit = unit * (isShort ? 0.80 : 1)
+        step = (isShort ? 70 : 74) * placeUnit
+        right = head + (isShort ? 40 : 112) * unit
+        left = max(right, avatar.maxY + 38 * placeUnit)
+        // The banner keeps clear of the last place on the right, or stands lower than it.
+        let banner: CGFloat = (isShort ? 92 : 112) * unit, high: CGFloat = banner * CampaignFlag.size.height / CampaignFlag.size.width, y: CGFloat = ground - (isShort ? 92 : 146) * unit
+        let isBelow: Bool = y - high * 0.42 > right + step * 3 + 33 * placeUnit, x: CGFloat = isBelow ? width * 0.70 : width - 82 * placeUnit - banner / 2
+        flag = CGRect(x: x - banner / 2, y: y - high / 2, width: banner, height: high)
+    }
+
+    func place(_ order: Int, isLeft: Bool) -> CGRect {
+        let y: CGFloat = (isLeft ? left : right) + step * CGFloat(order), wide: CGFloat = 78 * placeUnit, tall: CGFloat = 66 * placeUnit
+        return CGRect(x: (isLeft ? 41 * placeUnit : width - 41 * placeUnit) - wide / 2, y: y - tall / 2, width: wide, height: tall)
+    }
+
+    /// The part of the fox that must stay in sight: his head and body, without the air round his ears.
+    var foxBody: CGRect { CGRect(x: 0, y: ground - fox * 0.80, width: fox * 0.9, height: fox * 0.80) }
 }
 
 /// The places come in one after another from the right, and then float, each in its own time.

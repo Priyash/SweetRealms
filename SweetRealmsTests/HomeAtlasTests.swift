@@ -125,6 +125,25 @@ final class HomeAtlasTests: XCTestCase {
         XCTAssertEqual(game.friendsMet, CastMember.animals)
     }
 
+    /// From the small iPhone SE to the largest: nothing on Home lies on its neighbour.
+    func testNothingOnHomeTouchesItsNeighbourOnAnyPhone() {
+        let phones: [(CGSize, CGFloat, CGFloat)] = [(CGSize(width: 375, height: 667), 20, 0), (CGSize(width: 375, height: 812), 50, 34), (CGSize(width: 390, height: 844), 47, 34), (CGSize(width: 393, height: 852), 59, 34),
+                                                    (CGSize(width: 402, height: 874), 62, 34), (CGSize(width: 420, height: 912), 68, 34), (CGSize(width: 430, height: 932), 59, 34), (CGSize(width: 440, height: 956), 62, 34)]
+        for (size, top, bottom) in phones {
+            let frame = GardenFrame(size: size, top: top, bottom: bottom), plan = HomePlan(frame), hud = frame.hud + HudArt.height(for: frame.hudWidth) / 2
+            let left = (0..<3).map { plan.place($0, isLeft: true) }, right = (0..<4).map { plan.place($0, isLeft: false) }
+            for column in [left, right] { for (a, b) in zip(column, column.dropFirst()) { XCTAssertLessThanOrEqual(a.maxY, b.minY + 1, "\(size)") } }
+            XCTAssertLessThanOrEqual(plan.avatar.maxY, left[0].minY + 6, "\(size) avatar")
+            XCTAssertGreaterThanOrEqual(right[0].minY, hud - 2, "\(size) bar")
+            XCTAssertLessThanOrEqual(left[2].maxY, plan.foxBody.minY + 14, "\(size) fox")
+            XCTAssertLessThanOrEqual(plan.logo.maxX, right[0].minX + 12, "\(size) name")
+            XCTAssertFalse(plan.flag.insetBy(dx: 2, dy: plan.flag.height * 0.09).intersects(right[3]), "\(size) flag")
+            XCTAssertLessThan(plan.flag.maxY, plan.play.minY, "\(size) flag and button")
+            XCTAssertLessThan(right[3].maxY, plan.play.minY, "\(size) places and button")
+            XCTAssertLessThanOrEqual(plan.play.maxY + plan.row, frame.menuTop, "\(size) menu")
+        }
+    }
+
     func testTheFoxHasTheResultAndCollectionPagesToHimself() {
         for level in 1...90 { for turn in 0..<4 { XCTAssertFalse(CastMember.company(at: level, turn: turn, count: 3, met: CastMember.animals).contains(.spark)) } }
     }

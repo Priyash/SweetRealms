@@ -68,7 +68,8 @@ final class CastMagic {
     @MainActor private final class Ribbon {
         struct Spot { let place: CGPoint, depth: CGFloat; var age: CGFloat }
         var spots: [Spot] = []
-        let front = SKSpriteNode(), rear = SKSpriteNode(), wide: CGFloat, life: CGFloat
+        let front = SKSpriteNode(), rear = SKSpriteNode(), wide: CGFloat
+        var life: CGFloat
         /// Where its head is after so many seconds, or nil when it has run out.
         let head: (CGFloat) -> (CGPoint, CGFloat)?
         var age: CGFloat = 0, isDone = false
@@ -160,7 +161,7 @@ final class CastMagic {
         node.texture = texture
         node.size = CGSize(width: size.width * side, height: size.height * side)
         node.blendMode = bit.stuff.air.glows ? .add : .alpha
-        node.colorBlendFactor = bit.stuff == .ember ? 1 : bit.stuff == .spark ? 0.75 : 0
+        node.colorBlendFactor = bit.stuff == .ember ? 1 : bit.stuff == .spark ? 0.60 : 0
         if bit.stuff == .spark { node.color = tint(dice.roll(0...1) < 0.6) }
         node.zPosition = 0.05
         node.alpha = 0
@@ -193,7 +194,7 @@ final class CastMagic {
             } else {
                 let turned = air.flutter > 0 ? cos(bit.flip) : 1
                 node.xScale = bit.stuff == .butterfly ? 0.35 + 0.65 * abs(sin(bit.flip * 2.4)) : abs(turned) < 0.18 ? 0.18 : turned
-                node.alpha = air.glows ? bit.presence * (0.65 + 0.35 * sin(bit.flip * 3)) : bit.presence
+                node.alpha = air.glows ? bit.presence * (0.82 + 0.18 * sin(bit.flip * 3)) : bit.presence
                 if air.glows {
                     // A quick spark draws out into a line.
                     let pace = hypot(bit.speed.dx, bit.speed.dy)
@@ -260,22 +261,26 @@ final class CastMagic {
 
     /// The blow: a white flash, a star of rays, two shockwaves through the air and one over the ground, shards and sparks.
     func strike(at place: CGPoint) {
-        glint("MagicGlow", at: place, from: 0.35, to: 1.5, life: 0.42, bright: 1, back: true)
-        glint("MagicFlare", at: place, from: 0.25, to: 0.95, life: 0.34, bright: 1, white: true, spin: 0.8)
-        glint("MagicRing", at: place, from: 0.10, to: 1.45, life: 0.55, bright: 0.95, adds: false)
+        // What wound round the hand flies apart.
+        for band in ribbons { band.life *= 0.4 }
+        glint("MagicGlow", at: place, from: 0.45, to: 1.9, life: 0.50, bright: 1, back: true)
+        glint("MagicGlow", at: place, from: 0.30, to: 0.9, life: 0.24, bright: 1, white: true)
+        glint("MagicFlare", at: place, from: 0.35, to: 1.25, life: 0.36, bright: 1, white: true, spin: 0.8)
+        glint("MagicRing", at: place, from: 0.10, to: 1.55, life: 0.58, bright: 1, back: true, adds: false, holds: true)
         if isRich {
-            glint("MagicRays", at: place, from: 0.35, to: 1.75, life: 0.62, bright: 0.90, spin: 1.1, back: true, adds: false)
-            glint("MagicRays", at: place, from: 0.20, to: 1.15, life: 0.45, bright: 0.60, first: false, spin: -1.6, back: true, adds: false)
-            glint("MagicRing", at: place, from: 0.08, to: 0.95, life: 0.50, bright: 0.75, first: false, wait: 0.09, adds: false)
-            glint("MagicRing", at: CGPoint(x: 0, y: 0.03), from: 0.25, to: 2.0, life: 0.62, bright: 0.75, flat: 0.22, back: true, adds: false)
-            glint("MagicRing", at: CGPoint(x: 0, y: 0.03), from: 0.15, to: 1.5, life: 0.70, bright: 0.55, first: false, flat: 0.22, wait: 0.10, back: true, adds: false)
+            glint("MagicRays", at: place, from: 0.45, to: 2.1, life: 0.66, bright: 1, spin: 1.1, back: true, adds: false, holds: true)
+            glint("MagicRays", at: place, from: 0.40, to: 1.8, life: 0.55, bright: 1, spin: 0.7, back: true)
+            glint("MagicRays", at: place, from: 0.25, to: 1.35, life: 0.50, bright: 0.9, first: false, spin: -1.6, back: true)
+            glint("MagicRing", at: place, from: 0.08, to: 1.05, life: 0.52, bright: 1, first: false, wait: 0.08, back: true, adds: false, holds: true)
+            glint("MagicRing", at: CGPoint(x: 0, y: 0.03), from: 0.25, to: 2.1, life: 0.62, bright: 1, flat: 0.22, back: true, adds: false, holds: true)
+            glint("MagicRing", at: CGPoint(x: 0, y: 0.03), from: 0.15, to: 1.6, life: 0.72, bright: 0.9, first: false, flat: 0.22, wait: 0.10, back: true, adds: false, holds: true)
             // Streamers that shoot out, slow down and fall.
             for index in 0..<4 {
                 let angle = CGFloat(index) / 4 * 2 * .pi + dice.roll(0.2...1.1), force = dice.roll(1.5...2.3)
                 ribbon(first: index % 2 == 0, wide: 0.080, life: 0.28) { t in t < 0.42 ? (CGPoint(x: place.x + cos(angle) * force * t * (1 - t * 0.95), y: place.y + sin(angle) * force * t * (1 - t * 0.95) + 0.35 * t - 1.4 * t * t), index < 2 ? 1 : -1) : nil }
             }
         }
-        burst(isRich ? 24 : 9, power: 1.75, at: place)
+        burst(isRich ? 30 : 9, power: 1.85, at: place)
     }
 
     /// What a landing kicks up.

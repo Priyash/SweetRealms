@@ -34,9 +34,19 @@ Every power in a wave gets its own stage. Columns wait for the last blow, so not
 
 The jewels go the way of the force that takes them. A beam sweeps them along its line, a blast throws them outwards, a heart makes them beat and bursts them outwards, a Color Bomb pulls them in, and a hammer presses its jewel flat. In a Color Storm the whole board is lifted, carried round on a whirl under it and swallowed by the eye. Shuffle stirs the board the same way and lets it out again.
 
-The light follows the owner's effects sheet: `BloomBeam`, `BloomSwirl`, `BloomHeart` and `BloomBurst`. There is no smoke in a match or a power-up.
+`LightFlow.swift` simulates the great effects. There is no film and no finished picture of a storm or a heart: a few hundred grains of light, the elements of the owner's effects sheet (`SheetRing1`, `SheetWing` and so on) and pieces of crystal are pulled by springs towards places that move. Every effect goes through the stages of the sheet: a spark, the form grows, full power, the burst, the last sparks.
 
-Heartlight and Heartlight Overdrive share one figure, the winged heart (`wingedHeart` in `PowerVFX.swift`): a cut crystal in a gold frame that springs up, unfolds its wings, beats with them, and bursts. Each beat sends a heart of light through the board. When Overdrive gives power gems to the board, it beats once for each.
+| Effect | What is simulated |
+|---|---|
+| Color Storm; smaller for Color Bomb, Rainbow Gem and Wand | seven arms of light with rainbow arcs and stones run round the eye, are swallowed, and burst out |
+| Heartlight, Heartlight Overdrive | thirteen pieces of a crystal heart fly together and lock, golden wings unfold and strike with each beat, and the heart shatters |
+| Prismatic Surge | rings on the ground, pillars of light, and a rainbow crystal that builds itself, throws the power gems, and shatters |
+| Cross Blast | light races along four arms with beams, spikes and dotted rays, and ends in a flare |
+| Boosters | three comets of light circle the booster behind and in front of it, follow it exactly, and are let go when it acts |
+| Heart Potion, wave of Overdrive | a heart drawn by running light, which opens and beats |
+| Meteor Shower | a comet's tail for each rock and a burst where it lands |
+
+There is no smoke in a match or a power-up. With Low Power Mode, or when much is going on, there are fewer grains; with Reduce Motion there are none.
 
 The stones are a simulation, not a film: 120 steps a second in three dimensions, with orbits that conserve spin, thick air that lets a crowd draw a shape and hang, gravity, bouncing on the frame and on each other, pressure waves, and stones that are steered to a goal and arrive on the beat. At most 260 are in the air, half of that in Low Power Mode, none with Reduce Motion.
 

@@ -42,7 +42,7 @@ for _ in range(64): a = rng.uniform(-np.pi, np.pi); rays += np.exp(-(np.angle(np
 rays = rays / rays.max() * np.clip(1 - r, 0, 1) ** 1.1 * np.clip(d / .05, 0, 1)
 o = g(d, 0, .012)[..., None] * white * 1.7 + g(d, 0, .040)[..., None] * gold * 1.2 + g(d, 0, .11)[..., None] * orange * .55 + (np.exp(-np.maximum(d, 0) / .16) * (d > 0))[..., None] * pink * .42 + (d < 0)[..., None] * (pink * .30 + white * .10) + rays[..., None] * (gold * .7 + white * .3) * 1.3
 pts = np.int32(np.stack([(1 + hx * .33) * S / 2, (1 - (hy * .33 + .055)) * S / 2], 1) * 16); m2 = np.zeros((S, S), np.uint8); cv2.fillPoly(m2, [pts], 255, cv2.LINE_AA, 4); e = np.where(m2 > 127, cv2.distanceTransform((m2 > 127).astype(np.uint8), cv2.DIST_L2, 5), cv2.distanceTransform((m2 <= 127).astype(np.uint8), cv2.DIST_L2, 5)) / S * 2
-o += g(e, 0, .010)[..., None] * (pink * .5 + white * .5) * 1.1 + g(e, 0, .06)[..., None] * pink * .55 + (m2 > 127)[..., None] * pink * .28; light('BloomHeart', o * np.clip((1 - r) / .12, 0, 1)[..., None])
+o += g(e, 0, .010)[..., None] * (pink * .5 + white * .5) * 1.1 + g(e, 0, .06)[..., None] * pink * .55 + (m2 > 127)[..., None] * pink * .28   # its picture is no longer used: LightFlow.swift draws it with running light
 # The burst: a white star in gold, orange at the rim, sparks on the rays.
 rays = np.zeros_like(r)
 for _ in range(90): a = rng.uniform(-np.pi, np.pi); l = rng.uniform(.45, 1); rays += np.exp(-(np.angle(np.exp(1j * (t - a))) / rng.uniform(.008, .05)) ** 2) * np.clip((l - r) / l, 0, 1)

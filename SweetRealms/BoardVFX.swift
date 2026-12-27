@@ -29,6 +29,8 @@ final class BoardVFX {
     /// Everything solid. Light lives in `layer`, matter lives here.
     let debris = DebrisField()
     /// Asks the board to push resting jewels: centre in scene points, reach in cells.
+    /// Asks for one of the great simulated effects.
+    var onFlow: ((LightFlow.Request) -> Void)?
     var onShove: ((_ center: CGPoint, _ radius: CGFloat, _ strength: CGFloat) -> Void)?
 
     static let gold = UIColor(red: 1, green: 0.82, blue: 0.38, alpha: 1)

@@ -106,6 +106,7 @@ final class GameScene: SKScene {
         bloom.attach(to: self)
         signature.attach(to: self)
         RealmArt.warmUp()
+        vfx.onFlow = { [weak self] request in self?.signature.flow.play(request) }
         vfx.onShove = { [weak self] center, radius, strength in
             guard let self, self.boardRect.width > 0, !self.reduceMotionEnabled else { return }
             let cell = self.vfxBoard.cell
@@ -153,6 +154,7 @@ final class GameScene: SKScene {
         bloom.isCalm = reduceMotionEnabled
         signature.setBounds(boardRect, cell: cell)
         signature.isCalm = reduceMotionEnabled
+        signature.flow.isCalm = reduceMotionEnabled
 
         // Keep static geometry and keyed gem/blocker nodes alive across checkpoints.
         // Only short-lived feedback and hint nodes are replaced.

@@ -12,13 +12,14 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [CastMagic](CastMagic) | 11 |
 | [CastParts](CastParts) | 292 |
 | [Debris](Debris) | 22 |
+| [EffectsAtlas](EffectsAtlas) | 46 |
 | [FX](FX) | 33 |
 | [Game](Game) | 11 |
 | [Garden](Garden) | 20 |
 | [Gems](Gems) | 6 |
 | [Menu](Menu) | 30 |
 | [Play](Play) | 16 |
-| [PowerUps](PowerUps) | 40 |
+| [PowerUps](PowerUps) | 61 |
 | [Realm](Realm) | 24 |
 | [Result](Result) | 25 |
 | [Rules](Rules) | 21 |

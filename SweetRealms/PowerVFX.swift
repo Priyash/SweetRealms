@@ -92,6 +92,10 @@ extension BoardVFX {
             case .prism: prism(at: activation.point, targets: targets, board: board, delay: delay, plan: &plan)
             }
         }
+        // A rocket and a blast: light races out along both lines at once.
+        if led.count == 2, led.contains(where: { $0.power == .bomb }), let line = led.first(where: { [.row, .column].contains($0.power) }) {
+            onFlow?(.cross(at: board.center(line.point), starts: 0.16, ends: 1.02))
+        }
         // Two blasts swapped together make one larger blast.
         let blasts: [GemPower] = [.bomb, .heartlight]
         if led.count == 2, led.allSatisfy({ blasts.contains($0.power) }) {
@@ -113,7 +117,7 @@ extension BoardVFX {
                 let open = cells.filter { plan.hits[$0] == nil }
                 guard cells.count >= size - 2, open.count >= 3, let near = shown.first?.point else { continue }
                 let from = horizontal ? GridPoint(row: line, column: near.column) : GridPoint(row: near.row, column: line)
-                sweep(from: board.center(from), cell: from, horizontal: horizontal, targets: cells, board: board, launch: 0.34, crossing: 0.46, plan: &plan)
+                sweep(from: board.center(from), cell: from, horizontal: horizontal, targets: cells, board: board, launch: 0.34, crossing: 0.46, slim: true, plan: &plan)
             }
         }
         // Anything left (a line finished by the same swap, thorns) clears with its neighbours.
@@ -136,7 +140,7 @@ extension BoardVFX {
 
     /// Shared by rockets and combined power-ups: a solid shaft tears both ways along a line.
     private func sweep(from origin: CGPoint, cell point: GridPoint, horizontal: Bool, targets: Set<GridPoint>, board: Board,
-                       launch: TimeInterval, crossing: TimeInterval, plan: inout PowerPlan) {
+                       launch: TimeInterval, crossing: TimeInterval, slim: Bool = false, plan: inout PowerPlan) {
         let travel = board.rect.width * 1.12
         for target in targets where horizontal ? target.row == point.row : target.column == point.column {
             let steps = horizontal ? target.column - point.column : point.row - target.row
@@ -147,7 +151,7 @@ extension BoardVFX {
             plan.holds[target.column] = max(plan.holds[target.column] ?? 0, horizontal ? arrival + 0.10 : launch + crossing + 0.12)
             plan.hit(target, at: arrival, .sweep(horizontal ? CGVector(dx: direction, dy: 0) : CGVector(dx: 0, dy: direction)))
         }
-        ray(from: origin, horizontal: horizontal, board: board, launch: launch, crossing: crossing)
+        ray(from: origin, horizontal: horizontal, board: board, launch: launch, crossing: crossing, slim: slim)
         for direction in [CGFloat(-1), 1] {
             let unit = horizontal ? CGPoint(x: direction, y: 0) : CGPoint(x: 0, y: direction)
             let edge = horizontal ? (direction > 0 ? board.rect.maxX - origin.x : origin.x - board.rect.minX)
@@ -166,13 +170,13 @@ extension BoardVFX {
     }
 
     /// A beam of light both ways along a line: it shoots out with the shaft, blazes, and thins to a thread.
-    private func ray(from origin: CGPoint, horizontal: Bool, board: Board, launch: TimeInterval, crossing: TimeInterval) {
+    private func ray(from origin: CGPoint, horizontal: Bool, board: Board, launch: TimeInterval, crossing: TimeInterval, slim: Bool) {
         for direction in [CGFloat(-1), 1] {
             let edge = horizontal ? (direction > 0 ? board.rect.maxX - origin.x : origin.x - board.rect.minX) : (direction > 0 ? board.rect.maxY - origin.y : origin.y - board.rect.minY)
             guard edge > board.cell * 0.2 else { continue }
             let time = crossing * Double((edge / (board.rect.width * 1.12)).squareRoot())
             for coat in 0..<2 {
-                let beam = SKSpriteNode(texture: RealmArt.texture("BloomBeam"), size: CGSize(width: edge + board.cell * 0.35, height: board.cell * (coat == 0 ? 2.5 : 1.5)))
+                let beam = SKSpriteNode(texture: RealmArt.texture("BloomBeam"), size: CGSize(width: edge + board.cell * 0.35, height: board.cell * (coat == 0 ? 2.5 : 1.5) * (slim ? 0.56 : 1)))
                 beam.anchorPoint = CGPoint(x: 0, y: 0.5)
                 beam.position = CGPoint(x: origin.x - (horizontal ? direction * board.cell * 0.15 : 0), y: origin.y - (horizontal ? 0 : direction * board.cell * 0.15))
                 beam.zRotation = horizontal ? (direction > 0 ? 0 : .pi) : direction * .pi / 2
@@ -183,7 +187,7 @@ extension BoardVFX {
                 beam.alpha = 0
                 layer.addChild(beam)
                 let flicker = SKAction.sequence([.scaleY(to: coat == 0 ? 1.15 : -0.8, duration: 0.05), .scaleY(to: coat == 0 ? 0.9 : -1.1, duration: 0.05)])
-                beam.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02), easeIn(.scaleX(to: 1, duration: time)), .fadeAlpha(to: coat == 0 ? 1 : 0.45, duration: 0.04), .repeat(flicker, count: 2),
+                beam.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02), easeIn(.scaleX(to: 1, duration: time)), .fadeAlpha(to: coat == 0 ? 0.95 : 0.25, duration: 0.04), .repeat(flicker, count: 2),
                                     .group([.scaleY(to: 0.05, duration: 0.26), .fadeOut(withDuration: 0.26)]), .removeFromParent()]))
             }
         }
@@ -322,17 +326,7 @@ extension BoardVFX {
         orb.run(.rotate(byAngle: -.pi * 9, duration: last - delay + 0.1))
         orb.run(.sequence([.wait(forDuration: delay), easeOut(.scale(to: 1.7, duration: 0.30)), easeIn(.scale(to: 1.25, duration: 0.12)), .wait(forDuration: max(0.01, last - opens - 0.06)),
                            .group([.scale(to: 2.6, duration: 0.12), .fadeOut(withDuration: 0.12)]), .removeFromParent()]))
-        after(opens) { vfx in
-            for (index, spin) in [CGFloat(-5.5), -8.5].enumerated() {
-                let pool = vfx.sprite("BloomSwirl", at: origin, tint: nil, size: cell * (index == 0 ? 9.6 : 5.6), additive: index == 1)
-                pool.zPosition = Self.beneath + CGFloat(index) * 0.01
-                pool.alpha = 0
-                pool.setScale(0.25)
-                pool.run(.rotate(byAngle: spin, duration: last - opens + 0.2))
-                pool.run(.sequence([.group([.fadeAlpha(to: 0.85, duration: 0.14), vfx.easeOut(.scale(to: 1, duration: 0.26))]), .wait(forDuration: max(0.01, last - opens - 0.34)),
-                                    .group([vfx.easeIn(.scale(to: 0.12, duration: 0.16)), .fadeOut(withDuration: 0.16)]), .removeFromParent()]))
-            }
-        }
+        onFlow?(.storm(eye: origin, reach: cell * 3.7, starts: opens - 0.08, ends: last + 0.04, grand: false))
         // A river of sparks runs round the rim and tightens with it.
         for step in 0..<12 {
             let share = CGFloat(step) / 12, angle = -share * .pi * 5, radius = cell * (3.4 * (1 - share) + 0.6)
@@ -341,7 +335,6 @@ extension BoardVFX {
         }
         after(last + 0.05) { vfx in
             vfx.ring(at: origin, tint: .white, size: cell * 6.4, duration: 0.40)
-            vfx.whirl(at: origin, size: cell * 8.6, duration: 0.55)
             for (index, tint) in Self.spectrum.enumerated() { vfx.debris.burst(.spark, at: origin, count: 5, speed: 12...28, size: 0.45...0.9, aim: CGFloat(index), tint: tint) }
             vfx.debris.burst(.star, at: origin, count: 8, speed: 8...16, size: 0.3...0.5, lift: 6)
             vfx.onShove?(origin, 4.5, 14)
@@ -376,16 +369,8 @@ extension BoardVFX {
             orb.run(.sequence([.group([easeIn(.follow(path, asOffset: false, orientToPath: false, duration: opens)), .scale(to: 1.7, duration: opens)]),
                                .scale(to: 1.35, duration: 0.10), .wait(forDuration: max(0.01, last - opens - 0.14)), .group([.scale(to: 2.8, duration: 0.14), .fadeOut(withDuration: 0.14)]), .removeFromParent()]))
         }
+        onFlow?(.storm(eye: eye, reach: board.rect.width * 0.54, starts: opens - 0.16, ends: last + 0.02, grand: true))
         after(opens - 0.06) { vfx in
-            for (index, spin) in [CGFloat(-7), -11, -16].enumerated() {
-                let pool = vfx.sprite("BloomSwirl", at: eye, tint: nil, size: cell * [9.8, 8.4, 4.6][index], additive: index == 1)
-                pool.zPosition = index == 2 ? 1 : Self.beneath + CGFloat(index) * 0.01
-                pool.alpha = 0
-                pool.setScale(0.15)
-                pool.run(.rotate(byAngle: spin, duration: last - opens + 0.3))
-                pool.run(.sequence([.group([.fadeAlpha(to: index == 1 ? 0.5 : 1, duration: 0.12), vfx.easeOut(.scale(to: 1, duration: 0.34))]), .wait(forDuration: max(0.01, last - opens - 0.36)),
-                                    .group([vfx.easeIn(.scale(to: 0.10, duration: 0.20)), .fadeOut(withDuration: 0.20)]), .removeFromParent()]))
-            }
             vfx.onShove?(eye, 6, 9)
             vfx.shake(cell * 0.12)
         }
@@ -396,8 +381,6 @@ extension BoardVFX {
                          tint: Self.spectrum[step % 6], delay: opens + (last - opens) * Double(share))
         }
         after(last + 0.04) { vfx in
-            vfx.show("BloomBurst", at: eye, size: cell * 8, duration: 0.5, grow: 1.2, spin: 0.6)
-            vfx.ring(at: eye, tint: .white, size: cell * 8.6, duration: 0.42)
             for (index, tint) in Self.spectrum.enumerated() { vfx.debris.burst(.spark, at: eye, count: 7, speed: 14...32, size: 0.5...1.0, aim: CGFloat(index), tint: tint) }
             vfx.shake(cell * 0.30)
         }
@@ -449,72 +432,13 @@ extension BoardVFX {
 
     // MARK: The winged heart
 
-    /// A cut crystal heart in a golden frame. It springs up out of a light, its wings unfold, it beats at every time in
-    /// `beats`, the wings striking with it, and at `ends` it draws itself together and bursts. Times count from now.
+    /// A cut crystal heart in a golden frame, simulated in `LightFlow`: its pieces fly together, wings of light unfold, it
+    /// beats at every time in `beats`, and at `ends` it bursts into the pieces it was made of. Times count from now.
     func wingedHeart(at place: CGPoint, side: CGFloat, delay: TimeInterval, beats: [TimeInterval], ends: TimeInterval) {
-        let body = SKNode(), rises = 0.26
-        body.position = place
-        body.zPosition = 7
-        layer.addChild(body)
-        body.run(.sequence([.wait(forDuration: ends + 0.34), .removeFromParent()]))
-        // It floats while it lives.
-        body.run(.sequence([.wait(forDuration: delay), .repeat(.sequence([.moveBy(x: 0, y: side * 0.035, duration: 0.24), .moveBy(x: 0, y: -side * 0.035, duration: 0.24)]), count: max(1, Int((ends - delay) / 0.48)))]))
-        func part(_ name: String, _ size: CGSize, _ depth: CGFloat, adds: Bool = false) -> SKSpriteNode {
-            let node = sprite(name, at: .zero, tint: nil, size: size.width, additive: adds)
-            node.removeFromParent()
-            node.size = size
-            node.zPosition = depth
-            node.alpha = 0
-            body.addChild(node)
-            return node
-        }
-        // The light it stands in.
-        let light = part("BloomHeart", CGSize(width: side * 2.3, height: side * 2.3), 0)
-        light.position = CGPoint(x: 0, y: -side * 0.02)
-        light.setScale(0.3)
-        light.run(.sequence([.wait(forDuration: delay), .group([.fadeAlpha(to: 0.9, duration: 0.10), easeOut(.scale(to: 1, duration: rises))])]))
-        let wing = RealmArt.texture("HeartWing").size(), tall = side * 0.86
-        for edge in [CGFloat(1), -1] {
-            let node = part("HeartWing", CGSize(width: tall * wing.width / max(1, wing.height), height: tall), 0.1)
-            node.anchorPoint = CGPoint(x: 0.04, y: 0.24)
-            node.position = CGPoint(x: edge * side * 0.26, y: side * 0.04)
-            node.zRotation = edge * -1.15
-            node.xScale = edge * 0.12
-            node.yScale = 0.4
-            var acts: [SKAction] = [.wait(forDuration: delay + 0.10), .group([.fadeIn(withDuration: 0.06), easeOut(.scaleX(to: edge * 1.06, duration: 0.24)), easeOut(.scaleY(to: 1.06, duration: 0.24)), easeOut(.rotate(toAngle: edge * 0.16, duration: 0.24))]),
-                                    .group([.scaleX(to: edge, duration: 0.08), .scaleY(to: 1, duration: 0.08), .rotate(toAngle: 0, duration: 0.08)])]
-            var clock = delay + 0.42
-            for beat in beats where beat > clock {
-                // Up before the beat, down with it.
-                acts += [.wait(forDuration: max(0, beat - clock - 0.09)), .group([easeOut(.rotate(toAngle: edge * 0.30, duration: 0.09)), .scaleX(to: edge * 0.90, duration: 0.09)]),
-                         .group([easeIn(.rotate(toAngle: edge * -0.26, duration: 0.09)), .scaleX(to: edge * 1.12, duration: 0.09)]), .group([.rotate(toAngle: 0, duration: 0.10), .scaleX(to: edge, duration: 0.10)])]
-                clock = beat + 0.19
-            }
-            acts += [.wait(forDuration: max(0.01, ends - clock - 0.10)), .group([easeIn(.rotate(toAngle: edge * -0.7, duration: 0.10)), .scaleX(to: edge * 0.5, duration: 0.10)]),
-                     .group([easeOut(.rotate(toAngle: edge * 0.5, duration: 0.22)), .scaleX(to: edge * 1.7, duration: 0.22), .scaleY(to: 1.7, duration: 0.22), .fadeOut(withDuration: 0.22)])]
-            node.run(.sequence(acts))
-        }
-        let stone = part("HeartCrystal", CGSize(width: side, height: side), 0.3), shine = part("HeartCrystal", CGSize(width: side, height: side), 0.4, adds: true)
-        for (node, glow) in [(stone, false), (shine, true)] {
-            node.setScale(0.05)
-            node.zRotation = -0.5
-            var acts: [SKAction] = [.wait(forDuration: delay), .group([glow ? .fadeAlpha(to: 0.8, duration: 0.05) : .fadeIn(withDuration: 0.05), easeOut(.scale(to: 1.18, duration: rises * 0.7)), easeOut(.rotate(toAngle: 0.08, duration: rises * 0.7))]),
-                                    .group([.scale(to: 0.95, duration: rises * 0.3), .rotate(toAngle: 0, duration: rises * 0.3), glow ? .fadeOut(withDuration: rises * 0.3) : .wait(forDuration: rises * 0.3)]), .scale(to: 1, duration: 0.06)]
-            var clock = delay + rises + 0.06
-            for (index, beat) in beats.enumerated() where beat > clock {
-                let swell = 1.16 + 0.05 * CGFloat(index)
-                acts += [.wait(forDuration: max(0, beat - clock - 0.06)), .group([.scaleX(to: 0.93, duration: 0.06), .scaleY(to: 0.95, duration: 0.06)]),
-                         .group([easeOut(.scale(to: swell, duration: 0.07)), glow ? .fadeAlpha(to: 0.65, duration: 0.05) : .wait(forDuration: 0.05)]), .group([.scale(to: 1, duration: 0.12), glow ? .fadeOut(withDuration: 0.12) : .wait(forDuration: 0.12)])]
-                clock = beat + 0.19
-            }
-            acts += [.wait(forDuration: max(0.01, ends - clock - 0.10)), easeIn(.scale(to: 0.74, duration: 0.10)), .group([easeOut(.scale(to: 2.0, duration: 0.18)), .fadeOut(withDuration: 0.18)])]
-            node.run(.sequence(acts))
-        }
-        light.run(.sequence([.wait(forDuration: ends), .group([.scale(to: 1.5, duration: 0.24), .fadeOut(withDuration: 0.24)])]))
+        onFlow?(.heart(at: place, side: side, starts: delay, ends: ends, beats: beats, hasWings: true))
         // Every beat sends a heart of light through the board, and small hearts with it.
         for (index, beat) in beats.enumerated() {
             after(beat) { vfx in
-                vfx.show("BloomHeart", at: place, size: side * (2.6 + 0.7 * CGFloat(index)), duration: 0.46, grow: 1.25)
                 vfx.debris.burst(Self.heart, at: place, count: 5, speed: 7...14, size: 0.24...0.46, lift: 6, spread: 0.6)
                 vfx.debris.burst(.dust, at: place, count: 12, speed: 4...12, size: 0.4...0.9, spread: 0.8, tint: index.isMultiple(of: 2) ? Self.rose : Self.gold)
                 vfx.onShove?(place, 4 + CGFloat(index), 7 + CGFloat(index) * 2)
@@ -568,8 +492,6 @@ extension BoardVFX {
         wingedHeart(at: CGPoint(x: origin.x, y: origin.y + cell * 0.1), side: cell * 3.1, delay: rise - 0.04, beats: [burst - 0.26, burst - 0.02], ends: burst + 0.02)
         after(burst) { vfx in
             let focus = CGPoint(x: origin.x, y: origin.y + cell * 0.4)
-            vfx.show("BloomBurst", at: origin, size: cell * 6.6, duration: 0.40, grow: 1.15, spin: 0.4)
-            vfx.show("BloomHeart", at: origin, size: cell * 10, duration: 0.72, grow: 1.14)
             vfx.debris.burst(Self.heart, at: origin, count: 14, speed: 8...20, size: 0.34...0.72, lift: 7, spread: 0.6)
             vfx.ring(at: origin, tint: .white, size: cell * 5.6, duration: 0.34)
             vfx.ring(at: origin, tint: Self.rose, size: cell * 7.4, duration: 0.52, delay: 0.05)
@@ -591,18 +513,6 @@ extension BoardVFX {
         node.zPosition = 5
         node.setScale(0.35)
         node.run(.sequence([.group([easeOut(.scale(to: grow, duration: duration)), .rotate(byAngle: spin, duration: duration), .sequence([.wait(forDuration: duration * 0.40), .fadeOut(withDuration: duration * 0.60)])]), .removeFromParent()]))
-    }
-
-    /// The rainbow whirl springs open over the board and turns away.
-    func whirl(at origin: CGPoint, size: CGFloat, duration: TimeInterval) {
-        for index in 0..<2 {
-            let node = sprite("BloomSwirl", at: origin, tint: nil, size: size * (index == 0 ? 1 : 0.62), additive: index == 1)
-            node.zPosition = 5
-            node.alpha = index == 0 ? 1 : 0.5
-            node.setScale(0.25)
-            node.run(.rotate(byAngle: index == 0 ? -3.2 : -5.5, duration: duration))
-            node.run(.sequence([easeOut(.scale(to: 1, duration: duration * 0.45)), .group([.scale(to: 1.18, duration: duration * 0.55), .fadeOut(withDuration: duration * 0.55)]), .removeFromParent()]))
-        }
     }
 
     // MARK: Prism
@@ -631,12 +541,7 @@ extension BoardVFX {
     /// The orb of a Prismatic Surge: rises, spins faster and faster, then gives way.
     private func discharge(from origin: CGPoint, start: TimeInterval, charge: TimeInterval, release: TimeInterval, board: Board) {
         let cell = board.cell
-        let vortex = sprite("BloomSwirl", at: origin, tint: nil, size: cell * 6.6, additive: false)
-        vortex.zPosition = Self.beneath
-        vortex.setScale(0.1)
-        vortex.run(easeIn(.rotate(byAngle: -14, duration: release - start + 0.2)))
-        vortex.run(.sequence([.wait(forDuration: start), easeOut(.scale(to: 0.85, duration: 0.34)), .scale(to: 1.0, duration: max(0.05, release - charge)),
-                              easeIn(.scale(to: 0.01, duration: 0.16)), .removeFromParent()]))
+        onFlow?(.storm(eye: origin, reach: cell * 2.8, starts: start, ends: release, grand: false))
         let orb = sprite("PrismaticSurge", at: origin, tint: nil, size: cell * 1.15, additive: false)
         orb.zPosition = 7
         orb.run(easeIn(.rotate(byAngle: -10, duration: release - start)))
@@ -646,7 +551,6 @@ extension BoardVFX {
         ]))
         after(release) { vfx in
             vfx.ring(at: origin, tint: .white, size: cell * 4, duration: 0.30)
-            vfx.whirl(at: origin, size: cell * 8, duration: 0.6)
             vfx.debris.burst(.dust, at: origin, count: 20, speed: 4...14, size: 0.35...0.75, tint: Self.sky)
             for (index, tint) in Self.spectrum.enumerated() {
                 vfx.debris.burst(.spark, at: origin, count: 4, speed: 12...26, size: 0.45...0.85, aim: CGFloat(index), tint: tint)
@@ -713,6 +617,7 @@ extension BoardVFX {
             .group([easeOut(.rotate(toAngle: -0.20, duration: 0.16)), easeOut(.moveBy(x: cell * 0.35, y: cell * 0.75, duration: 0.16)), .scale(to: 1.05, duration: 0.16)]),
             .group([easeIn(.moveBy(x: cell * 0.2, y: -cell * 0.2, duration: 0.16)), .fadeOut(withDuration: 0.16), .scale(to: 0.8, duration: 0.16)]), .removeFromParent()
         ]))
+        onFlow?(.charm(on: node, side: cell * 2.1, look: .hammer, ends: blow))
         // The air it cuts through.
         for step in 0..<5 {
             let t = CGFloat(step) / 4, angle = 0.95 - t * 1.0
@@ -738,14 +643,7 @@ extension BoardVFX {
         arrows.setScale(0.1)
         arrows.run(.rotate(byAngle: -.pi * 3, duration: lasts + 0.1))
         arrows.run(.sequence([easeOut(.scale(to: 1.1, duration: 0.18)), .wait(forDuration: max(0.01, lasts - 0.30)), .group([.scale(to: 1.7, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()]))
-        for index in 0..<2 {
-            let pool = sprite("BloomSwirl", at: eye, tint: nil, size: cell * (index == 0 ? 9.8 : 6), additive: index == 1)
-            pool.zPosition = Self.beneath + CGFloat(index) * 0.01
-            pool.alpha = 0
-            pool.setScale(0.2)
-            pool.run(.rotate(byAngle: index == 0 ? -8 : -12, duration: lasts + 0.2))
-            pool.run(.sequence([.group([.fadeAlpha(to: index == 0 ? 1 : 0.5, duration: 0.12), easeOut(.scale(to: 1, duration: 0.30))]), .wait(forDuration: max(0.01, lasts - 0.34)), .fadeOut(withDuration: 0.24), .removeFromParent()]))
-        }
+        onFlow?(.storm(eye: eye, reach: board.rect.width * 0.54, starts: 0, ends: lasts * 0.62, grand: true))
         after(lasts * 0.54) { vfx in
             vfx.ring(at: eye, tint: .white, size: cell * 8, duration: 0.40)
             for (index, tint) in Self.spectrum.enumerated() { vfx.debris.burst(.spark, at: eye, count: 5, speed: 12...26, size: 0.4...0.8, aim: CGFloat(index), tint: tint) }
@@ -762,7 +660,7 @@ extension BoardVFX {
         }
         func pop(_ time: TimeInterval, _ picture: String = "BloomBurst", wide: CGFloat = 6) {
             after(time) { vfx in
-                vfx.show(picture, at: position, size: cell * wide, duration: 0.55, grow: 1.18, spin: picture == "BloomHeart" ? 0 : 0.4)
+                vfx.show(picture, at: position, size: cell * wide, duration: 0.55, grow: 1.18, spin: 0.4)
                 vfx.ring(at: position, tint: Self.gold, size: cell * wide * 0.8, duration: 0.36)
                 vfx.debris.burst(.star, at: position, count: 9, speed: 6...14, size: 0.28...0.48, lift: 5)
                 for tint in [Self.rose, Self.gold, Self.sky] { vfx.debris.burst(.spark, at: position, count: 7, speed: 10...22, size: 0.4...0.8, tint: tint) }
@@ -783,6 +681,7 @@ extension BoardVFX {
                 .group([.scaleX(to: 1.16, duration: 0.05), .scaleY(to: 0.86, duration: 0.05)]),
                 .scale(to: 0.90, duration: 0.07), easeOut(.scale(to: 1.42, duration: 0.10)), .group([.scale(to: 2.0, duration: 0.06), .fadeOut(withDuration: 0.06)]), .removeFromParent()
             ]))
+            onFlow?(.charm(on: node, side: cell * 2.2, look: .bomb, ends: 0.76))
             for index in 0..<8 { debris.burst(.spark, at: CGPoint(x: position.x + cell * 0.45, y: position.y + cell * 1.4), count: 3, speed: 4...10, size: 0.3...0.5, aim: .pi / 2, cone: 2.4, tint: Self.gold, delay: 0.26 + Double(index) * 0.055) }
             after(0.24) { vfx in vfx.onShove?(position, 2.6, 8); vfx.shake(cell * 0.08); vfx.debris.burst(.dust, at: CGPoint(x: position.x, y: position.y - cell), count: 10, speed: 4...9, size: 0.4...0.7, tint: Self.gold) }
             // The blast itself gathers for 0.46 s; it starts under the falling bomb, so both go off as one.
@@ -798,6 +697,8 @@ extension BoardVFX {
                 .repeat(.sequence([.rotate(byAngle: 0.20, duration: 0.07), .rotate(byAngle: -0.20, duration: 0.07)]), count: 3),
                 .group([.rotate(toAngle: 0, duration: 0.18), .scale(to: 1.5, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
             ]))
+            onFlow?(.charm(on: node, side: cell * 2.2, look: .potion, ends: 0.66))
+            onFlow?(.love(at: position, from: cell * 0.8, to: cell * 3.6, starts: 0.68, ends: 1.12, beats: [0.76, 0.90, 1.03]))
             for index in 0..<9 {
                 let mouth = CGPoint(x: position.x + cell * 1.3, y: position.y + cell * 0.7)
                 debris.burst(Self.heart, at: mouth, count: 3, speed: 4...12, size: 0.24...0.50, aim: -.pi / 2 + CGFloat(index % 3 - 1) * 0.6, cone: 1.2, delay: 0.64 + Double(index) * 0.05)
@@ -805,7 +706,6 @@ extension BoardVFX {
             }
             for beat in 0..<3 {
                 after(0.72 + Double(beat) * 0.13) { vfx in
-                    vfx.show("BloomHeart", at: position, size: cell * (5 + 2.4 * CGFloat(beat)), duration: 0.42, grow: 1.12)
                     vfx.onShove?(position, 7, 7 + CGFloat(beat) * 2)
                 }
             }
@@ -814,6 +714,7 @@ extension BoardVFX {
             // The present lands, rattles three times, and springs open.
             veil(board, strength: 0.26, hold: 0.80)
             node.position = CGPoint(x: position.x, y: position.y + cell * 5)
+            onFlow?(.charm(on: node, side: cell * 2.3, look: .gift, ends: 0.74))
             let rattle = SKAction.sequence([.group([.rotate(toAngle: 0.13, duration: 0.05), .scaleY(to: 1.10, duration: 0.05)]), .group([.rotate(toAngle: -0.13, duration: 0.06), .scaleY(to: 0.94, duration: 0.06)])])
             node.run(.sequence([easeIn(.move(to: position, duration: 0.22)), .group([.scaleX(to: 1.24, duration: 0.05), .scaleY(to: 0.74, duration: 0.05)]), .scale(to: 1, duration: 0.08), .repeat(rattle, count: 3),
                                 .group([.scaleX(to: 1.25, duration: 0.07), .scaleY(to: 0.70, duration: 0.07)]), .group([.scaleX(to: 1.1, duration: 0.10), .scaleY(to: 1.9, duration: 0.10), .fadeOut(withDuration: 0.12)]), .removeFromParent()]))
@@ -835,7 +736,8 @@ extension BoardVFX {
                 debris.burst(.star, at: spot, count: 1, speed: 1...4, size: 0.24...0.42, delay: 0.14 + 0.34 * Double(t.squareRoot()))
                 debris.burst(.dust, at: spot, count: 3, speed: 1...4, size: 0.5...0.9, tint: Self.spectrum[step % 6], delay: 0.14 + 0.34 * Double(t.squareRoot()))
             }
-            after(0.50) { vfx in vfx.whirl(at: position, size: cell * 4.6, duration: 0.55) }
+            onFlow?(.charm(on: node, side: cell * 2.0, look: .wand, ends: 0.50))
+            onFlow?(.storm(eye: position, reach: cell * 2.5, starts: 0.50, ends: 1.02, grand: false))
             pop(0.50, wide: 4.6)
             return 0.60
         case "BoosterRockets":
@@ -845,6 +747,7 @@ extension BoardVFX {
             node.run(.sequence([.group([easeOut(.move(to: position, duration: 0.22)), easeOut(.scale(to: 1.12, duration: 0.22))]),
                                 .repeat(.sequence([.moveBy(x: cell * 0.07, y: 0, duration: 0.025), .moveBy(x: -cell * 0.14, y: 0, duration: 0.05), .moveBy(x: cell * 0.07, y: 0, duration: 0.025)]), count: 3),
                                 .group([.scaleX(to: 1.25, duration: 0.07), .scaleY(to: 0.78, duration: 0.07)]), .group([.scale(to: 1.8, duration: 0.08), .fadeOut(withDuration: 0.08)]), .removeFromParent()]))
+            onFlow?(.charm(on: node, side: cell * 2.2, look: .rockets, ends: 0.50))
             for index in 0..<7 { debris.burst(.spark, at: CGPoint(x: position.x, y: position.y - cell * 1.3), count: 4, speed: 7...15, size: 0.35...0.65, aim: -.pi / 2, cone: 0.8, tint: index.isMultiple(of: 2) ? Self.gold : Self.rose, delay: 0.12 + Double(index) * 0.055) }
             return 0.30   // the rockets need 0.30 s to ignite, under the pair
         default:
@@ -855,6 +758,7 @@ extension BoardVFX {
             node.zRotation = -1.2
             node.run(.sequence([.group([easeOut(.scale(to: 1.20, duration: 0.26)), easeOut(.move(to: position, duration: 0.26)), easeOut(.rotate(toAngle: 0.10, duration: 0.26))]), .group([.scale(to: 0.94, duration: 0.09), .rotate(toAngle: 0, duration: 0.09)]),
                                 .scale(to: 1.06, duration: 0.09), .wait(forDuration: 0.10), .group([easeIn(.scale(to: 1.8, duration: 0.14)), .fadeOut(withDuration: 0.14)]), .removeFromParent()]))
+            onFlow?(.charm(on: node, side: cell * 2.3, look: .gold, ends: 0.56))
             dust(7, 0.10, 0.06)
             pop(0.56, wide: 6.4)
             return 0.62
@@ -913,17 +817,6 @@ extension BoardVFX {
         let first = 0.92, landing = first + Double(reward.points.count) * 0.16 + 0.34
         veil(board, strength: 0.66, hold: landing)
 
-        for (index, spec) in [(size: CGFloat(0.98), turn: CGFloat(-10), alpha: CGFloat(1)), (size: 0.62, turn: 14, alpha: 0.85)].enumerated() {
-            let vortex = sprite("SurgeVortex", at: board.middle, tint: nil, size: board.rect.width * spec.size, additive: index == 1)
-            vortex.zPosition = 1 + CGFloat(index) * 0.1
-            vortex.alpha = 0
-            vortex.setScale(0.1)
-            vortex.run(.rotate(byAngle: spec.turn, duration: landing + 0.5))
-            vortex.run(.sequence([
-                .group([.fadeAlpha(to: spec.alpha, duration: 0.25), easeOut(.scale(to: 0.92, duration: 0.60))]), .scale(to: 1.10, duration: max(0.1, landing - 0.60)),
-                .group([.scale(to: 1.6, duration: 0.42), .fadeOut(withDuration: 0.42)]), .removeFromParent()
-            ]))
-        }
         // Stars are pulled into the spiral before anything is given back.
         for index in 0..<18 {
             let angle = CGFloat(index) / 18 * .pi * 2, start = CGPoint(x: board.middle.x + cos(angle) * board.rect.width * 0.62, y: board.middle.y + sin(angle) * board.rect.width * 0.62)
@@ -936,14 +829,9 @@ extension BoardVFX {
             star.run(.sequence([.wait(forDuration: Double(index % 6) * 0.07), .fadeIn(withDuration: 0.1),
                                 easeIn(.follow(path, asOffset: false, orientToPath: false, duration: 0.55)), .removeFromParent()]))
         }
-        let core = sprite("ComboSurge", at: board.middle, tint: nil, size: board.cell * 4.6, additive: false)
-        core.zPosition = 7
-        core.setScale(0.05)
-        core.run(.sequence([
-            .wait(forDuration: 0.30), easeOut(.scale(to: 1.25, duration: 0.34)), .scale(to: 1.05, duration: 0.16),
-            .repeat(.sequence([.scale(to: 1.18, duration: 0.10), .scale(to: 1.02, duration: 0.10)]), count: max(1, reward.points.count)),
-            .group([.scale(to: 2.6, duration: 0.24), .fadeOut(withDuration: 0.24)]), .removeFromParent()
-        ]))
+        // Rings on the ground, pillars of light, and a crystal that builds itself. It beats once for every gem it plants.
+        let foot = CGPoint(x: board.middle.x, y: board.middle.y - board.cell * 2.3)
+        onFlow?(.surge(foot: foot, tall: board.cell * 4.3, starts: 0.10, ends: landing - 0.06, beats: reward.points.indices.map { first + Double($0) * 0.16 }))
 
         for (index, point) in reward.points.enumerated() {
             let end = board.center(point), tint = Self.spectrum[(index * 2) % Self.spectrum.count], launch = first + Double(index) * 0.16
@@ -1071,6 +959,7 @@ extension BoardVFX {
             .scale(to: 1.22, duration: 0.07), .scale(to: 1.05, duration: 0.08), .wait(forDuration: 0.30),
             .group([.scale(to: 1.6, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
         ]))
+        onFlow?(.charm(on: key, side: board.cell * 2.3, look: .gold, ends: click))
         for index in 0..<6 { debris.burst(.dust, at: heart, count: 3, speed: 1...4, size: 0.35...0.7, spread: 0.9, tint: index.isMultiple(of: 2) ? Self.gold : Self.rose, delay: 0.10 + Double(index) * 0.07) }
         after(click) { vfx in
             vfx.flash("FXRays", at: heart, tint: Self.gold, size: board.cell * 9, duration: 0.85, grow: 1.2, spin: 0.8)
@@ -1100,15 +989,11 @@ extension BoardVFX {
             rock.zPosition = 9
             rock.alpha = 0
             rock.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.02), .group([easeIn(.move(to: goal, duration: flight)), .rotate(byAngle: -5, duration: flight), .scale(to: 0.92, duration: flight)]), .removeFromParent()]))
-            let tail = sprite("FXGlow", at: from, tint: Self.ember, size: cell * 2.6)
-            tail.zPosition = 8
-            tail.alpha = 0
-            tail.run(.sequence([.wait(forDuration: launch), .fadeAlpha(to: 0.95, duration: 0.03), easeIn(.move(to: goal, duration: flight)), .removeFromParent()]))
+            onFlow?(.comet(on: rock, goal: goal, size: cell * 1.5, starts: launch, ends: lands))
             for step in 1..<10 {
                 let share = CGFloat(step) / 10, way = share * share, spot = CGPoint(x: from.x + (goal.x - from.x) * way, y: from.y + (goal.y - from.y) * way)
                 guard board.rect.insetBy(dx: -cell * 1.5, dy: -cell * 1.5).contains(spot) else { continue }
                 let time = launch + flight * Double(share)
-                debris.burst(.fire, at: spot, count: 2, speed: 1...4, size: 1.0...1.6, aim: lean + .pi, cone: 0.6, spread: 0.12, delay: time)
                 debris.burst(.spark, at: spot, count: 2, speed: 6...13, size: 0.3...0.65, aim: lean + .pi, cone: 0.9, tint: step.isMultiple(of: 2) ? Self.gold : Self.rose, delay: time)
             }
             after(lands) { vfx in
@@ -1121,12 +1006,11 @@ extension BoardVFX {
 
     private static let ember = UIColor(red: 1, green: 0.45, blue: 0.12, alpha: 1)
 
-    /// One landing: a white flash, fire, smoke, sparks, and a wave through the jewels around it.
+    /// One landing: a white flash, a burst of gold, sparks, and a wave through the jewels around it.
     private func explode(at position: CGPoint, board: Board, power: CGFloat) {
         let cell = board.cell
         flash("FXGlow", at: position, tint: .white, size: cell * 3.4 * power, duration: 0.18, grow: 1.3)
         ring(at: position, tint: Self.ember, size: cell * 4.2 * power, duration: 0.34)
-        debris.burst(.fire, at: position, count: 5, speed: 3...8, size: 1.3...2.1)
         flash("BloomBurst", at: position, tint: .white, size: board.cell * 4.4, duration: 0.40, grow: 1.15, spin: 0.4)
         debris.burst(.spark, at: position, count: 14, speed: 10...24, size: 0.4...0.85, tint: Self.gold)
         debris.burst(.stone, at: position, count: 5, speed: 6...15, size: 0.18...0.36, lift: 6, tint: UIColor(red: 0.62, green: 0.25, blue: 0.95, alpha: 1))
@@ -1143,13 +1027,6 @@ extension BoardVFX {
         let spot = CGPoint(x: min(board.rect.maxX - half, max(board.rect.minX + half, position.x)), y: min(board.rect.maxY - half, max(board.rect.minY + half, position.y)))
         callout(storm ? "COLOR STORM!" : "CROSS BLAST!", tint: storm ? Self.spectrum[4] : Self.gold, board: board, size: 0.50, hold: 0.75, clearOf: spot)
         guard !reduceMotion else { return }
-        let emblem = sprite(storm ? "ComboColorStorm" : "ComboCrossBlast", at: spot, tint: nil, size: board.cell * 4.4, additive: false)
-        emblem.zPosition = 8
-        emblem.setScale(0.1)
-        emblem.run(.sequence([
-            easeOut(.scale(to: 1.18, duration: 0.16)), .scale(to: 0.96, duration: 0.08), .scale(to: 1, duration: 0.06), .wait(forDuration: 0.34),
-            .group([.scale(to: 1.5, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
-        ]))
         flash("FXRays", at: spot, tint: storm ? Self.spectrum[4] : Self.gold, size: board.cell * 6, duration: 0.7, grow: 1.1, spin: 0.6)
         after(0.62) { vfx in
             vfx.ring(at: spot, tint: Self.gold, size: board.cell * 3.4, duration: 0.32)
@@ -1221,7 +1098,7 @@ extension BoardVFX {
             heartRing(at: centre, size: full * share, duration: sweep * (index == 2 ? 1.5 : 1.12), delay: Double(index) * 0.09, turn: index == 1 ? 0.22 : index == 2 ? -0.16 : 0, glow: index == 0 ? 0.42 : 0.18)
         }
         flash("FXRays", at: centre, tint: Self.rose, size: board.rect.width * 1.5, duration: 0.95, grow: 1.2, spin: -0.9)
-        show("BloomHeart", at: centre, size: full * 1.5, duration: sweep * 1.5, grow: 1.10)
+        onFlow?(.love(at: centre, from: cell * 0.6, to: widest * cell, starts: 0, ends: start + sweep, beats: []))
         show("BloomBurst", at: centre, size: cell * (4 + CGFloat(tier)), duration: 0.42, grow: 1.2, spin: 0.4)
         shake(cell * (0.16 + 0.05 * CGFloat(tier)))
         onShove?(centre, 6 + CGFloat(tier) * 2, 16)

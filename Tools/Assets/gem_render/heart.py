@@ -1,11 +1,11 @@
-"""The winged crystal heart of the Heartlight Jewel and of Heartlight Overdrive, after the owner's effects sheets.
-HeartCrystal: a cut stone with real facets in a round gold frame. HeartWing: the right wing, feather by feather; the
-game mirrors it, unfolds it and lets it beat. python heart.py"""
+"""The crystal heart of Heartlight and Heartlight Overdrive and the rainbow crystal of the Prismatic Surge, after the
+owner's effects sheets: cut stones with real facets, whole in Art/Masters4K and in pieces in the app, where LightFlow.swift
+lets the pieces fly together and shatter. python heart.py"""
 import numpy as np, cv2, os, json
-X = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../SweetRealms/Assets.xcassets/PowerUps')); rng = np.random.default_rng(3)
+X = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../SweetRealms/Assets.xcassets/PowerUps')); M4 = X + '/../../../Art/Masters4K'; rng = np.random.default_rng(3)
 def save(n, rgba, size):
     p = rgba.copy(); p[..., :3] *= p[..., 3:]; k = size / max(p.shape[:2]); p = cv2.resize(p.astype(np.float32), None, fx=k, fy=k, interpolation=cv2.INTER_AREA); p[..., :3] = np.where(p[..., 3:] > .002, p[..., :3] / np.maximum(p[..., 3:], .002), 0)
-    d = f'{X}/{n}.imageset'; os.makedirs(d, exist_ok=True); cv2.imwrite(f'{d}/{n}.png', (p[..., [2, 1, 0, 3]].clip(0, 1) * 255).round().astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); json.dump({'images': [{'idiom': 'universal', 'filename': n + '.png'}], 'info': {'author': 'xcode', 'version': 1}}, open(d + '/Contents.json', 'w'), indent=2); print(n, p.shape)
+    cv2.imwrite(f'{M4}/{n}.png', (p[..., [2, 1, 0, 3]].clip(0, 1) * 255).round().astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); print(n, p.shape)
 nrm = lambda v: v / np.sqrt((v * v).sum(-1, keepdims=True) + 1e-9)
 def heart(t): return np.stack([np.sin(t) ** 3 * 1.02, (13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)) / 16 + .10], -1)
 S = 2048; K = .80; px = lambda p: np.int32(((np.asarray(p) * [1, -1] * K + 1) * S / 2) * 16); yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); u, v = (xx + .5) / S * 2 - 1, 1 - (yy + .5) / S * 2
@@ -47,19 +47,34 @@ for x0, y0, s in ((-.40, .42, .050), (.31, .50, .030), (-.07, -.36, .022)):
     f = np.exp(-((u - x0) ** 2 + (v - y0) ** 2) / (2 * (s * .55) ** 2)) + .9 * np.exp(-np.abs(u - x0) / (s * .16) - np.abs(v - y0) / (s * 1.7)) + .9 * np.exp(-np.abs(v - y0) / (s * .16) - np.abs(u - x0) / (s * 1.7)); G += (1 - G) * np.clip(f, 0, 1)[..., None]
 alpha = np.clip((W + .030 - d) * S / 2, 0, 1); save('HeartCrystal', np.dstack([G.clip(0, 1), alpha]), 1024)
 # --- the wing. Every feather is a bent blade: gold at the quill, white in the vane, a gold edge.
-S = 1800; im = np.zeros((S, S, 4), np.float32); yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-def feather(ox, oy, ang, length, width, bend, glow):
-    global im
-    z = np.linspace(0, 1, 240) ** .5 * .5 + np.linspace(0, 1, 240) * .5; dz = np.gradient(z); a = ang + bend * z; cx, cy = ox + np.cumsum(np.cos(a) * dz) * length, oy + np.cumsum(np.sin(a) * dz) * length; w = width * np.clip(z / .28, 0, 1) ** .55 * np.clip((1 - z) / .20, 0, 1) ** .5; nx, ny = -np.sin(a), np.cos(a)
-    pt = lambda k: np.stack([cx + nx * w * k, S - (cy + ny * w * k)], -1); poly = np.concatenate([pt(1), pt(-1)[::-1]]); mk = np.zeros((S, S), np.uint8); cv2.fillPoly(mk, [np.int32(poly * 16)], 255, cv2.LINE_AA, 4); x0, y0 = np.maximum(poly.min(0).astype(int) - 12, 0); x1, y1 = np.minimum(poly.max(0).astype(int) + 12, S); sl = (slice(y0, y1), slice(x0, x1))
-    a_ = mk[sl].astype(np.float32) / 255; X_, Y_ = xx[sl], S - yy[sl]; along = np.clip(((X_ - ox) * np.cos(ang + bend * .5) + (Y_ - oy) * np.sin(ang + bend * .5)) / length, 0, 1); across = np.clip(cv2.distanceTransform((mk[sl] > 127).astype(np.uint8), cv2.DIST_L2, 5) / width, 0, 1)
-    g0, g1, g2 = np.array([1, .60, .10]), np.array([1, .93, .66]), np.array([1, 1, .98]); z_ = along[..., None]; col = np.where(z_ < .32, g0 + (g1 - g0) * z_ / .32, g1 + (g2 - g1) * np.clip((z_ - .32) / .25, 0, 1))
-    col = col * (.86 + .14 * np.clip(across * 2, 0, 1))[..., None]; e = np.exp(-(across / .12) ** 2)[..., None]; col = col * (1 - e * .9) + np.array([1, .66, .16]) * e * .9
-    quill = np.zeros_like(a_); cv2.polylines(quill, [np.int32((np.stack([cx, S - cy], -1) - [x0, y0]) * 16)], False, 1., 4, cv2.LINE_AA, 4); col = col * (1 - quill[..., None] * .35) + np.array([1, .78, .34]) * quill[..., None] * .35
-    col = col * glow
-    sh = cv2.GaussianBlur(a_, (0, 0), 11); o = im[sl]; o[..., :3] *= (1 - .30 * sh)[..., None]; o[:] = np.dstack([col * a_[..., None], a_]) + o * (1 - a_[..., None]); im[sl] = o
-for k in range(9): f = k / 8; feather(150 + 70 * f, 560 + 80 * (1 - f), np.radians(84 - 92 * f), 1280 - 640 * f, 122 - 22 * f, np.radians(-44 + 14 * f), .97)
-for k in range(8): f = k / 7; feather(140 + 60 * f, 560 + 70 * (1 - f), np.radians(88 - 94 * f), 850 - 380 * f, 104 - 18 * f, np.radians(-38 + 10 * f), 1.0)
-for k in range(7): f = k / 6; feather(130 + 50 * f, 560 + 60 * (1 - f), np.radians(92 - 96 * f), 520 - 210 * f, 88 - 14 * f, np.radians(-30), 1.0)
-for k in range(6): f = k / 5; feather(120 + 40 * f, 560 + 50 * (1 - f), np.radians(96 - 98 * f), 290 - 90 * f, 72 - 8 * f, np.radians(-20), 1.0)
-ys, xs = np.where(im[..., 3] > .02); im = im[max(0, ys.min() - 8):ys.max() + 9, max(0, xs.min() - 8):xs.max() + 9]; im[..., :3] = np.where(im[..., 3:] > .002, im[..., :3] / np.maximum(im[..., 3:], .002), 0); save('HeartWing', im, 900); print('quill at', (600 - (1800 - ys.max())) / (ys.max() - ys.min()))
+
+# --- the crystal of the Prismatic Surge: a tall cut stone with the whole rainbow in it, violet above, gold at the foot
+S = 2048; G = np.zeros((S, S, 3), np.float32); px = lambda p: np.int32(((np.asarray(p) * [1, -1] + 1) * S / 2) * 16)
+out = np.array([(0, .96), (.30, .66), (.46, .40), (.40, .05), (.26, -.45), (.10, -.94), (-.10, -.94), (-.26, -.45), (-.40, .05), (-.46, .40), (-.30, .66)]); inn = np.array([(0, .70), (.15, .52), (.24, .34), (.20, .02), (.12, -.45), (.05, -.88), (-.05, -.88), (-.12, -.45), (-.20, .02), (-.24, .34), (-.15, .52)])
+def rainbow(y): st = [(.96, (1, .30, .86)), (.55, (.92, .18, 1)), (.25, (.30, .42, 1)), (0, (.10, .86, .92)), (-.25, (.22, .92, .34)), (-.50, (1, .88, .16)), (-.75, (1, .52, .10)), (-.96, (1, .90, .55))][::-1]; return np.array([np.interp(y, [a for a, _ in st], [c[k] for _, c in st]) for k in range(3)])
+def pane(pts, lift):
+    pts = np.array(pts); c = pts.mean(0); l = np.clip(lift + rng.uniform(-.10, .10), 0, 1); y0, y1 = pts[:, 1].min(), pts[:, 1].max(); m = np.zeros((S, S), np.uint8); cv2.fillPoly(m, [px(pts)], 255, cv2.LINE_AA, 4); ys = np.where(m.any(1))[0]
+    for a in range(ys[0], ys[-1] + 1):
+        q = m[a].astype(np.float32)[:, None] / 255; r = rainbow(1 - (a + .5) / S * 2); r = r * (.42 + l) if l < .58 else r + (1 - r) * (l - .58) * 1.7; G[a] = G[a] * (1 - q) + r * q
+M_ = len(out)
+for i in range(M_):
+    j = (i + 1) % M_; mid_ = (out[i] + out[j]) / 2; lit_ = .50 + .34 * float(nrm(mid_ + 1e-6) @ np.array([-.62, .62])); pane([out[i], out[j], inn[i]], lit_); pane([out[j], inn[i], inn[j]], lit_ - .14)
+for a, b, c, l in ((0, 1, 10, .80), (1, 2, 10, .62), (2, 9, 10, .74), (2, 3, 9, .46), (3, 8, 9, .66), (3, 4, 8, .40), (4, 7, 8, .60), (4, 5, 7, .52), (5, 6, 7, .72)): pane([inn[a], inn[b], inn[c]], l)
+e = np.zeros((S, S), np.float32)
+for i in range(M_): j = (i + 1) % M_; [cv2.line(e, tuple(int(q) for q in px(a)), tuple(int(q) for q in px(b)), k, 6, cv2.LINE_AA, 4) for a, b, k in ((inn[i], inn[j], .8), (out[i], inn[i], .6), (out[i], out[j], 1.))]
+G += (1 - G) * (e * .8)[..., None]; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); u, v = (xx + .5) / S * 2 - 1, 1 - (yy + .5) / S * 2
+q = u + v * .35; G += (1 - G) * (np.clip((.022 - np.abs(q + .02)) / .006, 0, 1) * .45)[..., None]
+for x0, y0, s_ in ((-.16, .56, .05), (.17, .30, .032), (-.06, -.50, .028)): f = np.exp(-((u - x0) ** 2 + (v - y0) ** 2) / (2 * (s_ * .55) ** 2)) + .9 * np.exp(-np.abs(u - x0) / (s_ * .16) - np.abs(v - y0) / (s_ * 1.8)) + .9 * np.exp(-np.abs(v - y0) / (s_ * .16) - np.abs(u - x0) / (s_ * 1.8)); G += (1 - G) * np.clip(f, 0, 1)[..., None]
+m = np.zeros((S, S), np.uint8); cv2.fillPoly(m, [px(out)], 255, cv2.LINE_AA, 4); save('RainbowCrystal', np.dstack([G.clip(0, 1), m / 255.]), 1024)
+# --- both stones in pieces, so that they can fly together and shatter
+import glob; rows = []
+for name, key, count in (('HeartCrystal', 'heart', 13), ('RainbowCrystal', 'prism', 11)):
+    [os.remove(f) for f in glob.glob(f'{X}/{name}Piece*/*')]
+    p = cv2.imread(f'{M4}/{name}.png', -1).astype(np.float32); p[..., :3] *= p[..., 3:] / 255; T_ = p.shape[0]; ys, xs = np.where(p[..., 3] > 128); pts = np.stack([xs, ys], 1).astype(np.float32); cv2.setRNGSeed(4); _, lab, cen = cv2.kmeans(pts[rng.permutation(len(pts))[:9000]], count, None, (3, 60, .1), 6, cv2.KMEANS_PP_CENTERS); cen = cen + rng.uniform(-22, 22, cen.shape)
+    Y, X_ = np.mgrid[0:T_, 0:T_].astype(np.float32); ds = np.stack([np.hypot(X_ - c[0], Y - c[1]) for c in cen]); own = ds.argmin(0); L_ = []
+    for k in range(count):
+        a = cv2.dilate((own == k).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32); a = cv2.GaussianBlur(a, (0, 0), .8); q = p * a[..., None]; ys, xs = np.where(q[..., 3] > 6); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; q = q[y0:y1, x0:x1]; q[..., :3] = np.where(q[..., 3:] > .5, q[..., :3] / np.maximum(q[..., 3:], .5) * 255, 0)
+        n = f'{name}Piece{k + 1}'; d_ = f'{X}/{n}.imageset'; os.makedirs(d_, exist_ok=True); cv2.imwrite(f'{d_}/{n}.png', q.clip(0, 255).round().astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); json.dump({'images': [{'idiom': 'universal', 'filename': n + '.png'}], 'info': {'author': 'xcode', 'version': 1}}, open(d_ + '/Contents.json', 'w'))
+        L_.append(f'        .init(art: "{n}", x: {((x0 + x1) / 2 / T_ - .5):.4f}, y: {(.5 - (y0 + y1) / 2 / T_):.4f}, wide: {(x1 - x0) / T_:.4f}, tall: {(y1 - y0) / T_:.4f})')
+    rows.append(f'    static let {key}: [CrystalPiece] = [\n' + ',\n'.join(L_) + '\n    ]')
+open(X + '/../../CrystalPieces.swift', 'w').write('// Written by Tools/Assets/gem_render/heart.py. Do not edit by hand.\n\n/// One piece of a cut stone: its picture and its place in the whole, as shares of the stone\'s side, from its middle.\nstruct CrystalPiece {\n    let art: String, x: Double, y: Double, wide: Double, tall: Double\n\n' + '\n'.join(rows) + '\n}\n')

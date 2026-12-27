@@ -21,6 +21,7 @@ final class PowerBloom {
     }
 
     private let under = SKNode(), over = SKNode(), swarm = JewelSwarm()
+    let flow = LightFlow()
     private var tails: [GemIdentity: SKSpriteNode] = [:], spareTails: [SKSpriteNode] = [], falling = Set<GemIdentity>()
     var isCalm = false
 
@@ -32,7 +33,9 @@ final class PowerBloom {
         over.zPosition = 22.6
         swarm.back.zPosition = 19.6
         swarm.front.zPosition = 24.6
-        for node in [under, over, swarm.back, swarm.front] where node.parent !== scene {
+        flow.back.zPosition = -0.3
+        flow.front.zPosition = 25.2
+        for node in [under, over, swarm.back, swarm.front, flow.back, flow.front] where node.parent !== scene {
             node.removeFromParent()
             scene.addChild(node)
         }
@@ -40,12 +43,13 @@ final class PowerBloom {
     func clear() {
         for node in [under, over] { node.removeAllChildren(); node.removeAllActions() }
         swarm.clear()
+        flow.clear()
         tails.removeAll()
         spareTails.removeAll()
         falling.removeAll()
     }
-    func setBounds(_ frame: CGRect, cell: CGFloat) { swarm.setBounds(frame, cell: cell) }
-    func advance(_ elapsed: TimeInterval) { swarm.advance(elapsed) }
+    func setBounds(_ frame: CGRect, cell: CGFloat) { swarm.setBounds(frame, cell: cell); flow.setBounds(frame, cell: cell); flow.isCalm = isCalm }
+    func advance(_ elapsed: TimeInterval) { swarm.advance(elapsed); flow.advance(elapsed) }
 
     private func sprite(_ art: String, _ size: CGSize, tint: UIColor? = nil, adds: Bool = false) -> SKSpriteNode {
         let node = SKSpriteNode(texture: RealmArt.texture(art), size: size)

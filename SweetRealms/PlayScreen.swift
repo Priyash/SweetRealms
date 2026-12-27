@@ -115,7 +115,7 @@ struct PlayHeader: View {
     /// Spark looks out of the ring; asking it shows a move.
     private func portrait(_ unit: CGFloat) -> some View {
         Button(action: onHint) {
-            CastView(.spark, tall: 0.98, act: mood, moment: moment, hasWhims: false, answers: false, plenty: 12, frameRate: PowerSaving.backdropFrameRate)
+            CastView(.spark, tall: 0.98, act: mood, moment: moment, hasWhims: false, answers: false, plenty: 12, room: 0.22, frameRate: PowerSaving.backdropFrameRate)
                 .frame(width: 580 * unit, height: 600 * unit)
                 .allowsHitTesting(false)
                 .mask(alignment: .bottom) {

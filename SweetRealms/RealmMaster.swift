@@ -95,7 +95,7 @@ struct RealmMasterStage: View {
             .padding(.leading, layout.width * 0.09)
             .opacity(game.selectedBooster?.needsTarget == true ? 0 : 1)
             // Taller than the strip: the shelf stands before the legs.
-            CastView(master.member, base: game.status == .won ? .cheer : .idle, tall: 1.50, sunk: 0.31, hits: hits, force: force, arrives: true, answers: false, plenty: 18, frameRate: PowerSaving.boardFrameRate(savesPower))
+            CastView(master.member, base: game.status == .won ? .cheer : .idle, tall: 1.50, sunk: 0.31, hits: hits, force: force, arrives: true, answers: false, plenty: 18, room: 0.45, frameRate: PowerSaving.boardFrameRate(savesPower))
                 .frame(width: side * 1.34, height: side)
                 .padding(.trailing, layout.width * 0.01)
         }
@@ -158,7 +158,7 @@ struct RealmFriendStage: View {
         let place = layout.masterFrame
         HStack {
             Spacer(minLength: 0)
-            CastView(member, tall: 1.12, sunk: 0.10, act: act, moment: moment, arrives: true, answers: false, plenty: 12, frameRate: PowerSaving.backdropFrameRate)
+            CastView(member, tall: 1.12, sunk: 0.10, act: act, moment: moment, arrives: true, answers: false, plenty: 12, room: 0.45, frameRate: PowerSaving.backdropFrameRate)
                 .frame(width: place.height * 1.35, height: place.height).padding(.trailing, layout.width * 0.05)
         }
         .frame(width: layout.width, height: place.height)

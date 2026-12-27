@@ -653,7 +653,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             star.run(.sequence([.wait(forDuration: Double(index % 6) * 0.07), .fadeIn(withDuration: 0.1),
                                 easeIn(.follow(path, asOffset: false, orientToPath: false, duration: 0.55)), .removeFromParent()]))
         }
-        let core = sprite("OverdriveEmblem", at: board.middle, tint: nil, size: board.cell * 2.6, additive: false)
+        let core = sprite("PrismaticSurge", at: board.middle, tint: nil, size: board.cell * 2.4, additive: false)
         core.zPosition = 7
         core.setScale(0.05)
         core.run(.sequence([
@@ -715,7 +715,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
                 .group([.fadeOut(withDuration: 0.30), .scale(to: 1.7, duration: 0.30)]), .removeFromParent()
             ]))
         }
-        let crest = sprite("HeartlightOverdrive", at: centre, tint: nil, size: board.cell * (3.4 + 0.4 * CGFloat(tier)), additive: false)
+        let crest = sprite("OverdriveEmblem", at: centre, tint: nil, size: board.cell * (3.4 + 0.4 * CGFloat(tier)), additive: false)
         crest.zPosition = 7
         crest.setScale(0.05)
         crest.run(.sequence([
@@ -977,7 +977,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
     func crown(_ planted: [SpecialActivation], board: Board) -> [GridPoint: TimeInterval] {
         guard !reduceMotion else { return Dictionary(uniqueKeysWithValues: planted.map { ($0.point, 0.02) }) }
         let origin = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.5), first = 0.36, step = 0.15, flight = 0.42
-        let crest = sprite("HeartlightOverdrive", at: origin, tint: nil, size: board.cell * 2.5, additive: false)
+        let crest = sprite("OverdriveEmblem", at: origin, tint: nil, size: board.cell * 2.5, additive: false)
         crest.zPosition = 7
         crest.setScale(0.05)
         crest.run(.sequence([

@@ -21,8 +21,14 @@ Spark the fox is the only mascot and avatar. Everybody else belongs to a kingdom
 
 ## How they live
 
-- `Cast.swift`: who is who, which pose goes with which doing, and the physics of everything in the air (weight, drag, wind, flutter, bounce, and the whirl round a casting hand).
-- `CastRigs.swift`: the joints of all 35 poses. `CastPlaces.swift`: sizes and feet, written by `Tools/Assets/realm_kit/cast/post.py`.
-- `CastScene.swift`: bends each pose in its own mesh, melts one pose into the next, blinks, breathes, follows with springs, throws leaves, crystals, snow, stars, petals and fire.
-- `CastTests.swift` checks that no pose ever folds and that the air behaves.
+Every painting is cut into parts on bones: head, body, tail, wings, arms, cloak, hair, pack. What a part hides is painted on underneath, so nothing tears when it moves.
+
+- `Tools/Assets/realm_kit/cast/skeleton.py`: outlines, bones and matching points of all 33 poses, measured on the owner's sheets. `parts.py --write` cuts the parts, paints the closed eyelids and the edge light, and writes `CastPoses.swift`. `light.py` makes the white light textures.
+- `CastSkeleton.swift`: bends every part along its bone, turns the head like a round thing, squashes and stretches the body without changing its volume, and turns one painting into the next joint by joint (a limb swings, it does not fade).
+- `CastMotion.swift`: the acting. Six stages: **idle** (breath, blink, float; loops after 4 seconds), **anticipation**, **action**, **impact**, **celebration**, **recovery**.
+- `CastMagic.swift`: everything in the air, in its own layers behind and before the figure: ribbons, shockwaves, rays, flares, dust, shards, sparks, flame.
+- `CastScene.swift`: `CastNode` puts it together. Springs on every bone make tails, ears, hair and cloth follow late.
+- `CastTests.swift`: rest is exactly the painting, paintings meet joint by joint, the idle loops, every doing winds up and comes home without a jump, bones never break.
 - With Reduce Motion everybody stands still.
+
+The whole uncut poses are in `Art/Cast/Whole`.

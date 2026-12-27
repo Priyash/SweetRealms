@@ -546,6 +546,7 @@ final class AtlasScene: SKScene {
         for (character, place, height) in [(CastMember.petal, CGPoint(x: 382, y: 262), CGFloat(66)), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 376, y: 1770), 76), (.hoot, CGPoint(x: 62, y: 1690), 66)] {
             let friend = CastNode(character, height: height)
             friend.plenty = 7
+            friend.room = 0.6
             if character == .skye { friend.base = .leap }  // on the wing before the waterfall
             friend.xScale = place.x > AtlasWorld.width / 2 ? -1 : 1
             friend.isAnimated = motionEnabled

@@ -205,7 +205,7 @@ struct RealmInboxPage: View {
 
     private var empty: some View {
         HStack(spacing: 12) {
-            CastView(.hoot, plenty: 8).frame(width: 74, height: 70)
+            CastView(.hoot, plenty: 8, room: 0.35).frame(width: 74, height: 70)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nothing waiting").pageLabel(20)
                 Text("Rewards arrive here when a quest or an event is done.").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -218,7 +218,7 @@ struct RealmInboxPage: View {
     @ViewBuilder private var ready: some View {
         HStack {
             // Hoot brings the letters.
-            CastView(.hoot, plenty: 8).frame(width: 58, height: 52).padding(.leading, 2)
+            CastView(.hoot, plenty: 8, room: 0.35).frame(width: 58, height: 52).padding(.leading, 2)
             heading("Ready")
             Spacer(minLength: 0)
             if game.waitingRewardCount > 1 {

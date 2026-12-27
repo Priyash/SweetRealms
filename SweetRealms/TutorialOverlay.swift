@@ -41,7 +41,7 @@ struct TutorialOverlay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                CastView(.wizard, act: .magic, moment: stepIndex, arrives: true, plenty: 14).frame(width: 84, height: 78).padding(.leading, -8).padding(.vertical, -10)
+                CastView(.wizard, act: .magic, moment: stepIndex, arrives: true, plenty: 14, room: 0.45).frame(width: 84, height: 78).padding(.leading, -8).padding(.vertical, -10)
                 Image(systemName: currentStep.symbol)
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(currentStep.accent)

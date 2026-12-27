@@ -1,12 +1,1 @@
-{
-  "images": [
-    {
-      "filename": "ComboCrossBlast.png",
-      "idiom": "universal"
-    }
-  ],
-  "info": {
-    "author": "xcode",
-    "version": 1
-  }
-}
+{"images": [{"idiom": "universal", "filename": "ComboCrossBlast.png"}], "info": {"author": "xcode", "version": 1}}

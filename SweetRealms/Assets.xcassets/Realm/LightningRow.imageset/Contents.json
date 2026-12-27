@@ -1,12 +1,1 @@
-{
- "images": [
-  {
-   "filename": "LightningRow.png",
-   "idiom": "universal"
-  }
- ],
- "info": {
-  "author": "xcode",
-  "version": 1
- }
-}
+{"images": [{"idiom": "universal", "filename": "LightningRow.png"}], "info": {"author": "xcode", "version": 1}}

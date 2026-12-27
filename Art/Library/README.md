@@ -7,8 +7,10 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Atlas](Atlas) | 10 |
 | [Blockers](Blockers) | 13 |
 | [Boards](Boards) | 20 |
-| [Cast](Cast) | 41 |
+| [Cast](Cast) | 24 |
+| [CastLight](CastLight) | 6 |
 | [CastMagic](CastMagic) | 11 |
+| [CastParts](CastParts) | 292 |
 | [Debris](Debris) | 22 |
 | [FX](FX) | 33 |
 | [Game](Game) | 11 |
@@ -16,7 +18,7 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Gems](Gems) | 6 |
 | [Menu](Menu) | 30 |
 | [Play](Play) | 16 |
-| [PowerUps](PowerUps) | 20 |
+| [PowerUps](PowerUps) | 22 |
 | [Realm](Realm) | 24 |
 | [Result](Result) | 25 |
 | [Rules](Rules) | 21 |

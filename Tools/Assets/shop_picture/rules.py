@@ -74,7 +74,7 @@ def f_surge(im):
     p = {(1, 1): 'LightningColumn', (1, 3): 'StarCrystal', (3, 2): 'BoosterBomb', (3, 4): 'LightningRow'}; board(im, 1, B2, (), p); [put(im, get('FXSpark'), *mid(1, *q), C * 1.1, op=.8) for q in p]; [gem(im, 1, *q, n, True, 1.05) for q, n in p.items()]
 def f_over(im):
     tray(im, 0); [(halo(im, *mid(0, r, c), C * 3), put(im, get(n), *mid(0, r, c), C * 1.9)) for r, c, n in ((1, 1, 'LightningColumn'), (1, 3, 'BoosterBomb'), (3.1, 2, 'StarCrystal'))]
-    tray(im, 1); x, y = mid(1, 2, 2); put(im, get('FXRays'), x, y, 5 * C, op=.75, add=True); [put(im, get('HomeStar'), *mid(1, r, c), C * s) for r, c, s in ((3.7, .4, 1.0), (3.7, 3.6, 1.0), (2.5, 0, .8), (2.5, 4, .8), (1.7, 2, 3.0))]
+    tray(im, 1); x, y = mid(1, 2, 2); put(im, get('FXRays'), x, y, 5 * C, op=.75, add=True); [put(im, get('HomeStar'), *mid(1, r, c), C * s) for r, c, s in ((3.7, .4, 1.0), (3.7, 3.6, 1.0), (2.5, 0, .8), (2.5, 4, .8), (1.0, .5, .7), (1.0, 3.5, .7))]; put(im, get('ComboOverdrive'), x, y, C * 5.0)
 def plain(im): board(im, 0, B2, [(r, c) for r in range(5) for c in range(5)])
 FULL = [(r, c) for r in range(5) for c in range(5)]
 def target(im): board(im, 0, B2, [(2, 2)]); tap(im, 2, 2)

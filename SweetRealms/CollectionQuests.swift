@@ -301,7 +301,7 @@ struct QuestList: View {
                 heading("Today's challenges")
                 Spacer(minLength: 0)
                 // Nova the explorer keeps the log.
-                CastView(.nova, plenty: 8).frame(width: 66, height: 58).padding(.trailing, 14)
+                CastView(.nova, plenty: 8, room: 0.35).frame(width: 66, height: 58).padding(.trailing, 14)
             }
             .padding(.vertical, -4)
             ForEach(game.dailyChallenges) { challenge in

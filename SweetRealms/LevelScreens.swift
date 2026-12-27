@@ -73,11 +73,11 @@ struct LevelStartCard: View {
                 ZStack(alignment: .topLeading) {
                     PageHalo(lights: [(point: CGPoint(x: 540, y: 300), reach: 330, tint: StoryPalette.accent(for: realm))], unit: LevelCardFrame.art.width * unit / 1_080).opacity(0.7)
                     if let master {
-                        CastView(master.member, base: game.stars(for: game.level) > 0 ? .cheer : .idle, tall: 1.22, sunk: 0.16, arrives: true)
+                        CastView(master.member, base: game.stars(for: game.level) > 0 ? .cheer : .idle, tall: 1.22, sunk: 0.16, arrives: true, room: 0.6)
                             .frame(width: 760 * unit, height: 560 * unit).position(grid.point(710, 148))
                     } else {
                         // Spark in the middle, and whoever lives here at his side.
-                        CastView(cast, arrives: true, plenty: 14).frame(width: 1_060 * unit, height: 460 * unit).position(grid.point(710, 218))
+                        CastView(cast, arrives: true, plenty: 14, room: 0.6).frame(width: 1_060 * unit, height: 460 * unit).position(grid.point(710, 218))
                     }
                     LevelCardFrame(unit: unit).offset(y: top * unit)
                     Text("Level \(game.level)").pageTitle((master == nil ? 96 : 82) * unit).position(grid.point(710, top + (master == nil ? 126 : 104)))

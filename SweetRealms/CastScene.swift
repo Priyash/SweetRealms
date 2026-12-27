@@ -2,53 +2,79 @@ import GameCore
 import SpriteKit
 import SwiftUI
 
-/// One living character: its painted poses, each bent by its own mesh, and the air round it with real weight, wind and
-/// drag. It stands on its own origin and is `height` points tall in its idle pose.
+/// One living character: every part of the painting on its own bone and in its own mesh, moved by one line of acting, with
+/// weight in everything that hangs. It stands on its own origin and is `height` points tall.
 @MainActor
 final class CastNode: SKNode {
-    private static func net(_ n: Int) -> [SIMD2<Float>] { (0...n).flatMap { row in (0...n).map { SIMD2(Float($0) / Float(n), Float(row) / Float(n)) } } }
-    private static let fine = net(CastMesh.columns), coarse = net(10)
-
     let member: CastMember
     private(set) var height: CGFloat
-    private let body = SKSpriteNode(), ghost = SKSpriteNode(), aura = SKSpriteNode(), air = SKNode()
-    private var art = ""
-    private var rig = CastRig(neck: CGPoint(x: 0.5, y: 0.5))
-    private var now: TimeInterval = 0, began: TimeInterval = 0
-    private var hold = CastHold()
-    /// Springs: a jelly squash at every change of pose, and loose things that follow late.
-    private var jelly: CGFloat = 0, jellySpeed: CGFloat = 0, drag: CGFloat = 0, dragSpeed: CGFloat = 0
-    private var blow: CGFloat = 0
-    private var bits: [(CastBit, SKSpriteNode)] = []
-    private var spare: [SKSpriteNode] = []
-    private var debt: CGFloat = 0
-    private var greeting = 0
-    private var nextWhim: TimeInterval = 0
+    /// The character alone, and everything in the air round it.
+    let figure = SKNode()
+    let magic: CastMagic
+    private let shade = SKSpriteNode()
+
+    /// One painting on the stage. While one turns into the next there are two.
+    @MainActor private final class Suit {
+        let name: String, pose: CastPose
+        var parts: [Piece] = [], lid: Piece?, orb: SKSpriteNode?
+        init(_ name: String, _ pose: CastPose) { self.name = name; self.pose = pose }
+    }
+    @MainActor private final class Piece {
+        let part: CastPart, node: SKSpriteNode, shine: SKSpriteNode?, columns: Int, rows: Int, rest: [SIMD2<Float>], points: [CGPoint]
+        init(_ part: CastPart, art: String, rim: String?, isSmall: Bool) {
+            self.part = part
+            node = SKSpriteNode(texture: RealmArt.texture(art))
+            shine = rim.map { SKSpriteNode(texture: RealmArt.texture($0)) }
+            let cell: CGFloat = isSmall ? 0.17 : 0.085
+            columns = max(2, min(isSmall ? 4 : 9, Int((part.box.width / cell).rounded(.up))))
+            rows = max(2, min(isSmall ? 4 : 9, Int((part.box.height / cell).rounded(.up))))
+            let c = columns, r = rows
+            rest = (0...r).flatMap { row in (0...c).map { SIMD2(Float($0) / Float(c), Float(row) / Float(r)) } }
+            points = rest.map { CGPoint(x: part.box.minX + CGFloat($0.x) * part.box.width, y: part.box.minY + CGFloat($0.y) * part.box.height) }
+            for sprite in [node, shine].compactMap({ $0 }) { sprite.anchorPoint = .zero }
+        }
+    }
+    private var suit: Suit?, leaving: Suit?
+    private var changed: CGFloat = 1, changeTime: CGFloat = 0.15
+    private var chains: [String: CastChain] = [:]
+
+    private var now: TimeInterval = 0, clock: CGFloat = 0, began = false
+    private var held = CastHold(), start = CastHold()
     private(set) var act: CastMember.Act = .idle
-    private var actBegan: TimeInterval = 0, actEnds: TimeInterval = 0
+    /// Seconds into the doing, how long it takes (0: for good), and the beats still to come.
+    private var into: CGFloat = 0, length: CGFloat = 0, beats: [(CGFloat, CastBeat)] = []
     private var script: [(CastMember.Act, TimeInterval)] = []
+    private var greeting = 0, nextWhim: CGFloat = 5, blow: CGFloat = 0, blowAge: CGFloat = 9, arrival: CGFloat = 0
+    private var hand = CGPoint(x: 0.3, y: 0.6), tailTip = CGPoint(x: -0.4, y: 0.3), rightHand = CGPoint(x: 0.3, y: 0.3)
     /// What it goes back to when nothing else is going on.
-    var base: CastMember.Act = .idle { didSet { if script.isEmpty, actEnds == 0 || now >= actEnds { begin(base, for: 0) } } }
+    var base: CastMember.Act = .idle { didSet { if script.isEmpty, length == 0, act != base { begin(base, for: 0) } } }
     /// Does something of its own accord now and then.
     var hasWhims = true
-    var isAnimated = true { didSet { air.isHidden = !isAnimated } }
-    /// Most things in the air at once; small places need fewer.
-    var plenty = 26
+    var isAnimated = true { didSet { magic.behind.isHidden = !isAnimated; magic.before.isHidden = !isAnimated } }
+    var plenty: Int { get { magic.plenty } set { magic.plenty = newValue } }
+    /// How high it may jump: in a small frame, or beside the board, it stays near the ground.
+    var room: CGFloat = 1 { didSet { magic.room = room } }
     /// Jumps up from below when it first appears.
     var arrives = false
+    /// A soft shadow on the ground, which shrinks when it leaves the ground.
+    var castsShadow = false { didSet { shade.isHidden = !castsShadow } }
 
-    init(_ member: CastMember, height: CGFloat) {
+    init(_ member: CastMember, height: CGFloat, seed: UInt64 = .random(in: 1...9_999_999)) {
         self.member = member
         self.height = height
+        magic = CastMagic(member, height: height, seed: seed)
         super.init()
-        ghost.isHidden = true
-        aura.isHidden = true
-        ghost.zPosition = 0.1
-        body.zPosition = 0.2
-        aura.zPosition = member == .pip ? 0.3 : 0.15
-        air.zPosition = 0.4
-        for node in [ghost, body, aura, air] as [SKNode] { addChild(node) }
+        shade.texture = RealmArt.texture("MagicGlow")
+        shade.color = UIColor(red: 0.10, green: 0.03, blue: 0.20, alpha: 1)
+        shade.colorBlendFactor = 1
+        shade.isHidden = true
+        shade.zPosition = -0.9
+        magic.behind.zPosition = -0.8
+        figure.zPosition = 0
+        magic.before.zPosition = 0.6
+        for node in [shade, magic.behind, figure, magic.before] as [SKNode] { addChild(node) }
         wear(member.pose(for: .idle), softly: false)
+        draw()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("CastNode is built in code") }
@@ -56,9 +82,9 @@ final class CastNode: SKNode {
     func resize(_ next: CGFloat) {
         guard next > 0, abs(next - height) > 0.5 else { return }
         height = next
-        let worn = art
-        art = ""
-        wear(worn, softly: false)
+        magic.height = next
+        if let worn = suit?.name { take(&leaving); take(&suit); wear(worn, softly: false) }
+        draw()
     }
 
     // MARK: Doing
@@ -68,7 +94,7 @@ final class CastNode: SKNode {
         script = Array(acts.dropFirst())
         begin(first.0, for: first.1)
     }
-    func feel(_ act: CastMember.Act, for time: TimeInterval = 1.8) { perform([(act, time)]) }
+    func feel(_ act: CastMember.Act, for time: TimeInterval = 2.4) { perform([(act, time)]) }
 
     func greet() {
         let all = member.greetings
@@ -78,264 +104,230 @@ final class CastNode: SKNode {
 
     /// A blow from the board: `force` from 0 to 1.
     func hit(_ force: CGFloat) {
-        blow = force
-        dragSpeed += force * 5
-        jellySpeed -= force * 5
         guard isAnimated else { return }
-        feel(.hurt, for: 0.55 + Double(force) * 0.5)
-        burst(Int(8 + force * 14), power: 1.1 + force * 0.9)
-        body.color = .white
-        let ring = SKSpriteNode(texture: RealmArt.texture("FXRing"))
-        ring.size = CGSize(width: height * 0.7, height: height * 0.7)
-        ring.position = CGPoint(x: 0, y: height * 0.55)
-        ring.blendMode = .add
-        ring.setScale(0.3)
-        air.addChild(ring)
-        ring.run(.sequence([.group([.scale(to: 1.6 + force * 0.5, duration: 0.42), .fadeOut(withDuration: 0.42)]), .removeFromParent()]))
+        blow = force
+        blowAge = 0
+        for key in chains.keys { chains[key]?.push(force * (key.hasSuffix("L") ? -4 : 4)) }
+        feel(.hurt, for: 0.7 + Double(force) * 0.4)
+        magic.knock(force)
     }
 
     private func begin(_ next: CastMember.Act, for time: TimeInterval) {
-        let changes = next != act
         act = next
-        actBegan = now
-        actEnds = time > 0 ? now + time : 0
-        wear(member.pose(for: next), softly: isAnimated)
-        guard isAnimated, changes else { return }
-        switch next {
-        case .cheer, .laugh: burst(10, power: 1.2)
-        case .land: burst(8, power: 0.8, low: true)
-        case .surprised: jellySpeed += 3
-        default: break
-        }
+        into = 0
+        length = CGFloat(time)
+        start = held
+        beats = isAnimated ? CastMotion.beats(member, next, length) : []
+        let first = CastMotion.pose(member, next, 0, length)
+        if first != suit?.name { wear(first, softly: isAnimated) }
+    }
+
+    // MARK: Paintings
+
+    private func take(_ old: inout Suit?) {
+        old?.parts.forEach { $0.node.removeFromParent(); $0.shine?.removeFromParent() }
+        old?.lid?.node.removeFromParent()
+        old?.orb?.removeFromParent()
+        old = nil
     }
 
     private func wear(_ next: String, softly: Bool) {
-        guard next != art, let place = CastPlaces.poses[next] else { return }
-        if softly, !art.isEmpty {
-            // The old pose melts into the new one while the whole body gives like jelly.
-            ghost.texture = body.texture
-            ghost.size = body.size
-            ghost.anchorPoint = body.anchorPoint
-            ghost.warpGeometry = body.warpGeometry
-            ghost.position = body.position
-            ghost.isHidden = false
-            ghost.alpha = 1
-            ghost.removeAllActions()
-            ghost.run(.sequence([.fadeOut(withDuration: 0.07), .hide()]))
-            jelly = -0.10
-            jellySpeed = 1.6
+        guard next != suit?.name, let pose = CastPose.all[next] else { return }
+        take(&leaving)
+        if softly, suit != nil { leaving = suit; changed = 0; changeTime = 0.15 * member.temper.pace } else { take(&suit); changed = 1 }
+        let new = Suit(next, pose), isSmall = height < 110
+        for part in pose.parts {
+            let lit = !isSmall && (part.name == "Head" || part.name == "Body"), piece = Piece(part, art: next + part.name, rim: lit ? next + part.name + "Rim" : nil, isSmall: isSmall)
+            piece.node.zPosition = CGFloat(part.order) * 0.05
+            figure.addChild(piece.node)
+            if let shine = piece.shine {
+                shine.zPosition = piece.node.zPosition + 0.01
+                shine.blendMode = .add
+                shine.color = UIColor(red: member.lights.0.red, green: member.lights.0.green, blue: member.lights.0.blue, alpha: 1)
+                shine.colorBlendFactor = 1
+                shine.alpha = 0
+                figure.addChild(shine)
+            }
+            new.parts.append(piece)
         }
-        art = next
-        rig = CastRig.of[next] ?? CastRig(neck: CGPoint(x: 0.5, y: 0.5))
-        body.texture = RealmArt.texture(next)
-        body.size = CGSize(width: place.size.width * height, height: place.size.height * height)
-        body.anchorPoint = place.foot
-        bend(at: 0)
-        if let glow = place.aura {
-            aura.texture = RealmArt.texture(next + "Glow")
-            aura.size = CGSize(width: glow.width * body.size.width, height: glow.height * body.size.height)
-            aura.anchorPoint = CGPoint(x: member == .pip ? 0 : 0.5, y: 0.5)
-            aura.position = CGPoint(x: (glow.minX + glow.width * aura.anchorPoint.x - place.foot.x) * body.size.width, y: (glow.midY - place.foot.y) * body.size.height)
-            aura.isHidden = false
-            aura.alpha = isAnimated ? 0 : 1
-        } else {
-            aura.isHidden = true
+        if pose.lids.count == 2 {
+            let lid = Piece(CastPart("Head", 3, pose.lids[1], pose.neck, pose.neck), art: next + "LidShut", rim: nil, isSmall: false)
+            lid.node.zPosition = 0.155
+            lid.node.isHidden = true
+            figure.addChild(lid.node)
+            new.lid = lid
         }
+        if let place = pose.orb {
+            let orb = SKSpriteNode(texture: RealmArt.texture(next + "Glow"))
+            orb.anchorPoint = CGPoint(x: member == .pip ? 0 : 0.5, y: 0.5)
+            orb.size = CGSize(width: place.width * height, height: place.height * height)
+            orb.zPosition = member == .pip ? 0.29 : 0.26
+            orb.alpha = 0
+            figure.addChild(orb)
+            new.orb = orb
+        }
+        suit = new
     }
 
     // MARK: Living
 
     func tick(_ time: TimeInterval) {
-        let step = CGFloat(min(0.05, max(0, time - now)))
+        let step = CGFloat(min(0.05, max(0, now == 0 ? 0 : time - now)))
         now = time
         guard isAnimated, height > 0 else { return }
-        if began == 0 { began = time; nextWhim = time + .random(in: 3.5...7) }
-        if actEnds > 0, time >= actEnds {
+        if !began { began = true; nextWhim = clock + magicRoll(3.5...7) }
+        clock += step
+        into += step
+        if length > 0, into >= length {
             if script.isEmpty { begin(base, for: 0) } else { let next = script.removeFirst(); begin(next.0, for: next.1) }
         }
-        if hasWhims, act == .idle, script.isEmpty, time > nextWhim { nextWhim = time + .random(in: 8...14); greet() }
-        let t = CGFloat(time.truncatingRemainder(dividingBy: 6_283)), age = CGFloat(time - actBegan)
-        var want = CastHold(), lift: CGFloat = 0, across: CGFloat = 0
-        let look = 0.6 * sin(t * 0.53) + 0.4 * sin(t * 1.27 + 1)
-        switch act {
-        case .idle:
-            want = CastHold(breath: sin(t * 2.0), tilt: 0.030 * sin(t * 0.8) + 0.010 * sin(t * 2.3), turn: look, squash: 0.006 * sin(t * 2.0), lean: 0.012 * sin(t * 0.6))
-        case .magic:
-            want = CastHold(breath: 0.5 + 0.5 * sin(t * 3), tilt: 0.045 * sin(t * 2.2), turn: 0.6 * sin(t * 1.4), squash: 0.012 * sin(t * 4.4), lean: 0.022 * sin(t * 2.2))
-            if member == .pip { want.lean = 0.012 * sin(t * 28); want.squash = 0.008 * sin(t * 31) }
-        case .cheer, .laugh:
-            let beat = abs(sin(t * 5.2))
-            want = CastHold(breath: 0.6, tilt: 0.055 * sin(t * 5.2), turn: 0.5 * sin(t * 2.6), squash: (beat - 0.42) * 0.07, lean: 0.035 * sin(t * 5.2))
-            lift = act == .laugh && member == .spark ? 0 : beat * 0.075
-        case .surprised: want = CastHold(breath: 1, tilt: -0.04, squash: 0.05); lift = max(0, 0.10 - age * 0.3)
-        case .worried: want = CastHold(breath: sin(t * 5), tilt: -0.03 + 0.008 * sin(t * 25), squash: -0.03, lean: 0.008 * sin(t * 22))
-        case .sleep: want = CastHold(breath: 1.6 * sin(t * 1.2), tilt: 0.012 * sin(t * 1.2), squash: 0.014 * sin(t * 1.2))
-        case .hurt: want = CastHold(breath: 1, tilt: sin(t * 24) * (0.03 + blow * 0.06), squash: -abs(sin(t * 16)) * blow * 0.09, lean: sin(t * 31) * (0.02 + blow * 0.06), blink: 1); across = sin(t * 37) * blow * 0.03
-        case .crouch: want = CastHold(squash: -0.07, lean: -0.02)
-        case .leap: let u = min(1, age / CGFloat(max(0.1, actEnds - actBegan))); lift = sin(u * .pi) * 0.42; want = CastHold(tilt: 0.05 - 0.10 * u, squash: 0.05 * cos(u * .pi)); across = (u - 0.5) * 0.10
-        case .land: want = CastHold(squash: -0.09 * max(0, 1 - age * 4))
+        if hasWhims, act == .idle, script.isEmpty, clock > nextWhim { nextWhim = clock + magicRoll(9...15); greet() }
+        let worn = CastMotion.pose(member, act, into, length)
+        if worn != suit?.name { wear(worn, softly: true) }
+
+        // One line of acting. What went before runs into it for a moment, so there is never a jump.
+        var want = CastMotion.hold(member, act, into, length, clock: clock, flies: suit?.pose.flies ?? false)
+        want.lift *= room
+        want.across *= room
+        want = start.mixed(want, CastMotion.smooth(into / 0.14))
+        if blowAge < 1.2 {
+            blowAge += step
+            want.squash -= 0.10 * blow * CastMotion.ring(blowAge, 3.4, 5) * member.temper.spring
+            want.across += 0.04 * blow * CastMotion.ring(blowAge, 4.5, 5)
         }
-        if rig.flies, act != .leap { lift += 0.055 + 0.035 * sin(t * 2.7); want.lean += 0.018 * sin(t * 1.9) }
-        if act == .idle || act == .magic || act == .worried { want.blink = blink(at: time) }
-        blow *= exp(-step * 4)
-        // From one hold to the next, and springs for what gives and what hangs.
-        let near = min(1, step * (act == .hurt ? 32 : 13))
-        let before = hold.tilt + hold.lean * 2
-        hold.breath += (want.breath - hold.breath) * near
-        hold.tilt += (want.tilt - hold.tilt) * near
-        hold.turn += (want.turn - hold.turn) * min(1, step * 5)
-        hold.lean += (want.lean - hold.lean) * near
-        hold.blink = want.blink
-        jellySpeed += (-jelly * 260 - jellySpeed * 13) * step
-        jelly += jellySpeed * step
-        hold.squash += (want.squash - hold.squash) * near
-        dragSpeed += ((hold.tilt + hold.lean * 2 - before) * 40 - drag * 60 - dragSpeed * 6) * step
-        drag += dragSpeed * step
-        hold.drag = max(-0.30, min(0.30, drag))
         if arrives {
-            let since = CGFloat(time - began)
-            if since < 0.6 { let u = since / 0.6; lift = (u - 1) * 1.05 + sin(u * .pi) * 0.20 } else if since < 0.7 { jellySpeed = -2.4; arrives = false }
-        }
-        body.position = CGPoint(x: across * height, y: lift * height)
-        body.colorBlendFactor = act == .hurt ? min(0.55, blow * 0.6) : 0
-        bend(at: t)
-        glowing(at: t, step: step)
-        breathe(step, t)
-    }
-
-    /// Two eyes close for a moment, now and then twice.
-    private func blink(at time: TimeInterval) -> CGFloat {
-        guard !rig.eyes.isEmpty || member == .spark else { return 0 }
-        let u = (time - began).truncatingRemainder(dividingBy: 4.1)
-        func shut(_ from: Double) -> CGFloat { u > from && u < from + 0.17 ? CGFloat(sin((u - from) / 0.17 * .pi)) : 0 }
-        return max(shut(2.0), Int((time - began) / 4.1) % 3 == 0 ? shut(2.26) : 0)
-    }
-
-    private func bend(at t: CGFloat) {
-        if member == .spark, art == "SparkIdle" || art == "SparkBlink" {
-            // Spark has a painting of his own for closed eyes.
-            let eyes = hold.blink > 0.35 || act == .sleep ? "SparkBlink" : "SparkIdle"
-            if eyes != art, let place = CastPlaces.poses[eyes] {
-                art = eyes
-                body.texture = RealmArt.texture(eyes)
-                body.size = CGSize(width: place.size.width * height, height: place.size.height * height)
-                body.anchorPoint = place.foot
+            // From below, over the edge, and down with a bounce.
+            arrival += step
+            let u = min(1, arrival / 0.55)
+            if u < 1 { want.lift += (u - 1) * 1.10 + sin(u * .pi) * 0.24; want.squash += 0.12 * (1 - u) } else {
+                want.squash += -0.18 * member.temper.spring * CastMotion.ring(arrival - 0.55, 2.4, 5.5)
+                if arrival > 1.6 { arrives = false }
             }
         }
-        var whole = hold
-        whole.squash += max(-0.16, min(0.16, jelly))
-        // A small figure needs fewer points.
-        let isFine = height > 130, rest = isFine ? Self.fine : Self.coarse, cells = isFine ? CastMesh.columns : 10
-        body.warpGeometry = SKWarpGeometryGrid(columns: cells, rows: cells, sourcePositions: rest, destinationPositions: rest.map { u in
-            let to = CastMesh.move(CGPoint(x: CGFloat(u.x), y: CGFloat(u.y)), rig: rig, act: act, hold: whole, time: t)
-            return SIMD2(Float(to.x), Float(to.y))
-        })
+        held = want
+        if changed < 1 { changed = min(1, changed + step / changeTime); if changed >= 1 { take(&leaving) } }
+        swing(step)
+        draw()
+        play()
+        let isCasting = act == .magic && suit?.name == member.pose(for: .magic), at = CastMotion.stages(member, .magic, length), charges = isCasting && into < at.strike + 0.05
+        magic.move(step, clock: clock, act: act, casts: charges && member != .pip, breathesFire: isCasting && member == .pip && into > at.act + 0.16 && into < at.back - 0.10, hand: hand)
     }
+    private func magicRoll(_ range: ClosedRange<CGFloat>) -> CGFloat { var dice = CastDice(UInt64(clock * 1000) &+ UInt64(greeting + 1) &* 77 &+ UInt64(member.name.count) &* 131); _ = dice.next(); return dice.roll(range) }
 
-    private func glowing(at t: CGFloat, step: CGFloat) {
-        guard !aura.isHidden else { return }
-        aura.alpha = min(1, aura.alpha + step * 4)
-        if member == .pip {
-            // The flame licks and pushes.
-            aura.xScale = 0.96 + 0.09 * sin(t * 21) + 0.04 * sin(t * 33)
-            aura.yScale = 0.96 + 0.12 * sin(t * 26 + 1)
-        } else {
-            aura.setScale(1 + 0.035 * sin(t * 3.4))
-            aura.zRotation = 0.07 * sin(t * 1.7)
-        }
-    }
-
-    // MARK: The air
-
-    private var hand: CGPoint {
-        guard let hand = rig.hand, let place = CastPlaces.poses[art] else { return CGPoint(x: 0, y: 0.6) }
-        return CGPoint(x: (hand.x - place.foot.x) * place.size.width, y: (hand.y - place.foot.y) * place.size.height)
-    }
-
-    private func breathe(_ step: CGFloat, _ t: CGFloat) {
-        let casts = act == .magic, stir = casts && member != .pip ? CastBit.Stir(middle: hand, reach: 0.42, force: 1.5) : nil
-        // How much is in the air: a little always, much when there is magic.
-        debt += step * (casts ? (member == .pip ? 62 : 15) : act == .cheer || act == .laugh ? 7 : act == .sleep ? 0.8 : 1.6)
-        while debt >= 1 {
-            debt -= 1
-            guard bits.count < (casts ? plenty * 2 : plenty) else { continue }
-            if casts, member == .pip { flame() } else if let stuff = member.stuff.randomElement() { casts ? conjure(stuff) : drift(stuff) }
-        }
-        for index in bits.indices.reversed() {
-            bits[index].0.move(step, time: t, stir: stir, floor: 0.01)
-            let bit = bits[index].0, node = bits[index].1
-            if bit.isOver {
-                node.isHidden = true
-                spare.append(node)
-                bits.remove(at: index)
-                continue
+    private func play() {
+        while let next = beats.first, into >= next.0 {
+            beats.removeFirst()
+            switch next.1 {
+            case .gather: magic.gather(at: hand)
+            case .trail:
+                if act == .magic {
+                    let at = CastMotion.stages(member, .magic, length)
+                    if member != .pip { magic.wind(to: { [weak self] in self?.hand ?? .zero }, for: at.strike - into) }
+                } else {
+                    magic.trail(after: [{ [weak self] in self?.rightHand ?? .zero }, { [weak self] in self?.tailTip ?? .zero }], for: act == .leap ? 0.55 : 0.62)
+                }
+            case .strike: magic.strike(at: member == .pip ? CGPoint(x: hand.x + 0.42, y: hand.y) : hand)
+            case .dust: if held.lift < 0.12 { magic.dust(member.beats > 0 ? 0.6 : 1) }
+            case .pop: magic.pop(at: CGPoint(x: held.across, y: 0.55 + held.lift))
+            case .shine: magic.twinkle(at: CGPoint(x: held.across + magicRoll(-0.35...0.35), y: 0.75 + held.lift))
             }
-            node.position = CGPoint(x: bit.place.x * height, y: bit.place.y * height)
-            node.zRotation = bit.turn
-            let air = bit.stuff.air
-            if bit.stuff == .ember {
-                // From white heat through orange to dark red, growing as it cools.
-                let u = bit.age / bit.life
-                node.color = UIColor(red: 1, green: max(0.10, 0.92 - u * 1.05), blue: max(0.02, 0.55 - u * 1.4), alpha: 1)
-                node.setScale(0.55 + u * 1.5)
-                node.alpha = (1 - u) * 0.85
+        }
+    }
+
+    /// Every bone feels what the body does.
+    private func swing(_ step: CGFloat) {
+        guard let suit else { return }
+        let body = CastSkeleton(pose: suit.pose, hold: held, other: leaving?.pose, share: leaving == nil ? 0 : 1 - eased)
+        for piece in suit.parts where piece.part.name != "Head" && piece.part.name != "Body" {
+            let part = piece.part, hinge = body.hinge(of: part), nature = CastChain.nature(of: part.name, member: member)
+            chains[part.name, default: CastChain()].move(step, wants: CastMotion.wants(part.name, member, root: part.root, tip: part.tip, hold: held, act: act, clock: clock), root: hinge.root, axis: hinge.axis, length: hinge.length, nature: nature)
+        }
+        for (index, joint) in suit.pose.joints.enumerated() {
+            let hinge = body.hinge(of: joint), kind = joint.kind.rawValue
+            chains[key(joint, index), default: CastChain()].move(step, wants: CastMotion.wants(kind, member, root: joint.pivot, tip: joint.tip, hold: held, act: act, clock: clock), root: hinge.root, axis: hinge.axis, length: hinge.length, nature: CastChain.nature(of: kind, member: member))
+        }
+    }
+    private func key(_ joint: CastJoint, _ index: Int) -> String { "\(joint.kind.rawValue)\(index)" }
+    private var eased: CGFloat { CastMotion.smooth(changed) }
+
+    // MARK: Drawing
+
+    private func draw() {
+        guard let suit else { return }
+        figure.position = CGPoint(x: held.across * height, y: held.lift * height)
+        let isChanging = leaving != nil && changed < 1
+        if let leaving, isChanging { draw(leaving, towards: suit.pose, share: eased, seen: 1 - CastMotion.smooth((changed - 0.50) / 0.42)) }
+        draw(suit, towards: isChanging ? leaving?.pose : nil, share: isChanging ? 1 - eased : 0, seen: isChanging ? CastMotion.smooth((changed - 0.12) / 0.38) : 1)
+        shade.size = CGSize(width: height * 0.95, height: height * 0.17)
+        shade.position = CGPoint(x: held.across * height, y: 0)
+        shade.alpha = 0.42 * max(0.25, 1 - held.lift * 1.6)
+        shade.setScale(max(0.5, 1 - held.lift * 0.8) * (1 - held.squash * 0.6))
+    }
+
+    private func draw(_ suit: Suit, towards other: CastPose?, share: CGFloat, seen: CGFloat) {
+        let body = CastSkeleton(pose: suit.pose, hold: held, other: other, share: share)
+        var joints: [String: [(CastJoint, CastChain)]] = [:]
+        for (index, joint) in suit.pose.joints.enumerated() { if let chain = chains[key(joint, index)] { joints[joint.part, default: []].append((joint, chain)) } }
+        let light = min(1, max(0, held.light)), isFront = suit === self.suit
+        for piece in suit.parts {
+            let place = body.placer(for: piece.part, chain: chains[piece.part.name], joints: joints[piece.part.name] ?? [])
+            lay(piece, place)
+            piece.node.alpha = seen
+            piece.node.zPosition = CGFloat(piece.part.order) * 0.05 + (isFront ? 0.004 : 0)
+            piece.shine?.alpha = min(1, light * 1.35) * seen
+            guard isFront else { continue }
+            if piece.part.name == "ArmR" { rightHand = lifted(place(piece.part.tip)) }
+            if piece.part.name == "Tail" { tailTip = lifted(place(piece.part.tip)) }
+            if let tip = suit.pose.hand, piece.part.name == holder(suit.pose) { hand = lifted(place(tip)) }
+        }
+        if let lid = suit.lid {
+            // Two paintings of the lids: half shut on the way, and shut.
+            let isHalf = held.blink < 0.72, art = suit.name + (isHalf ? "LidHalf" : "LidShut")
+            lid.node.isHidden = held.blink < 0.28
+            if !lid.node.isHidden {
+                lid.node.texture = RealmArt.texture(art)
+                let box = suit.pose.lids[isHalf ? 0 : 1], place = body.placer(for: lid.part, chain: nil, joints: joints["Head"] ?? [])
+                lay(lid, place, box: box)
+                lid.node.alpha = seen
+            }
+        }
+        if let orb = suit.orb, let place = suit.pose.orb {
+            let from = member == .pip ? CGPoint(x: place.minX, y: place.midY) : CGPoint(x: place.midX, y: place.midY), hangs = suit.pose.hand ?? from
+            let at = isFront ? CGPoint(x: hand.x - held.across + from.x - hangs.x, y: hand.y - held.lift + from.y - hangs.y) : from
+            orb.position = CGPoint(x: at.x * height, y: at.y * height)
+            let stage = CastMotion.stages(member, .magic, length), fades = 1 - CastMotion.smooth((into - (member == .pip ? stage.back - 0.22 : stage.strike)) / 0.16)
+            orb.alpha = isAnimated ? seen * min(1, max(0, (into - stage.act - 0.05) * 5)) * (length > 0 ? fades : 1) : 1
+            if !isAnimated { orb.setScale(1) } else if member == .pip {
+                // The flame licks and pushes.
+                orb.xScale = 0.96 + 0.09 * sin(clock * 21) + 0.04 * sin(clock * 33)
+                orb.yScale = 0.96 + 0.12 * sin(clock * 26 + 1)
             } else {
-                let turned = air.flutter > 0 ? cos(bit.flip) : 1
-                node.xScale = bit.stuff == .butterfly ? 0.35 + 0.65 * abs(sin(bit.flip * 2.4)) : abs(turned) < 0.18 ? 0.18 : turned
-                node.alpha = air.glows ? bit.presence * (0.65 + 0.35 * sin(bit.flip * 3)) : bit.presence
+                orb.setScale((0.72 + 0.34 * CastMotion.spring(max(0, into - stage.act), 1.8, 4)) * (1 + 0.05 * sin(clock * 5)))
+                orb.zRotation = 0.16 * sin(clock * 1.9)
             }
         }
     }
+    private func lifted(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + held.across, y: p.y + held.lift) }
+    /// The part the magic comes from.
+    private func holder(_ pose: CastPose) -> String { member == .pip ? "Head" : pose.part("Gem") != nil ? "Gem" : pose.part("ArmR") != nil ? "ArmR" : "Body" }
 
-    private func add(_ bit: CastBit, size share: CGFloat) {
-        let node = spare.popLast() ?? SKSpriteNode(), texture = RealmArt.texture(bit.stuff.art.randomElement() ?? "MagicSpark"), size = texture.size(), side = share * height / max(size.width, size.height, 1)
-        if node.parent == nil { air.addChild(node) }
-        node.isHidden = false
-        node.setScale(1)
-        node.texture = texture
-        node.size = CGSize(width: size.width * side, height: size.height * side)
-        node.blendMode = bit.stuff.air.glows ? .add : .alpha
-        node.colorBlendFactor = bit.stuff == .ember ? 1 : 0
-        // Half of it passes behind the figure, so the face stays clear.
-        node.zPosition = bit.stuff == .ember || Int.random(in: 0..<5) < 2 ? CGFloat.random(in: 0...0.05) : -0.5
-        node.alpha = 0
-        bits.append((bit, node))
-    }
-
-    private func bit(_ stuff: CastStuff, at place: CGPoint, speed: CGVector, life: ClosedRange<CGFloat>) -> CastBit {
-        CastBit(place: place, speed: speed, turn: .random(in: 0...6.28), spin: .random(in: -3...3), flip: .random(in: 0...6.28), tumble: .random(in: 1.5...5), stuff: stuff, life: .random(in: life))
-    }
-
-    /// Something falls or floats by.
-    private func drift(_ stuff: CastStuff) {
-        let rises = stuff.air.weight < 0.3
-        add(bit(stuff, at: CGPoint(x: .random(in: -0.62...0.62), y: rises ? .random(in: 0.05...0.7) : .random(in: 0.85...1.2)), speed: CGVector(dx: .random(in: -0.12...0.12), dy: rises ? 0.12 : 0), life: 1.6...3.0), size: stuff.air.size * .random(in: 0.65...1.05))
-    }
-
-    /// Called up round the hand, where the whirl takes it.
-    private func conjure(_ stuff: CastStuff) {
-        let angle = CGFloat.random(in: 0...6.28), far = CGFloat.random(in: 0.10...0.36), middle = hand
-        add(bit(stuff, at: CGPoint(x: middle.x + cos(angle) * far, y: middle.y + sin(angle) * far), speed: CGVector(dx: -sin(angle) * 0.7, dy: cos(angle) * 0.7), life: 0.9...1.9), size: stuff.air.size * .random(in: 0.7...1.15))
-    }
-
-    private func flame() {
-        let mouth = hand, push = CGFloat.random(in: 1.5...2.7), spread = CGFloat.random(in: -0.16...0.16)
-        add(bit(.ember, at: CGPoint(x: mouth.x + .random(in: 0...0.05), y: mouth.y + .random(in: -0.02...0.02)), speed: CGVector(dx: push, dy: push * spread + 0.10), life: 0.35...0.75), size: CastStuff.ember.air.size * .random(in: 0.6...1.2))
-    }
-
-    /// Everything at once, in all directions.
-    private func burst(_ count: Int, power: CGFloat, low: Bool = false) {
-        for _ in 0..<count {
-            guard bits.count < plenty * 2, let stuff = member.stuff.randomElement() else { return }
-            let angle = low ? CGFloat.random(in: 0.1...3.04) : CGFloat.random(in: 0...6.28), force = power * CGFloat.random(in: 0.5...1.2)
-            add(bit(stuff == .ember ? .spark : stuff, at: CGPoint(x: .random(in: -0.15...0.15), y: low ? 0.05 : .random(in: 0.35...0.75)), speed: CGVector(dx: cos(angle) * force, dy: sin(angle) * force + (low ? 0.2 : 0.7)), life: 0.9...1.7), size: stuff.air.size * .random(in: 0.7...1.1))
+    private func lay(_ piece: Piece, _ place: (CGPoint) -> CGPoint, box other: CGRect? = nil) {
+        let box = other ?? piece.part.box, w = Float(1 / box.width), h = Float(1 / box.height), x = Float(box.minX), y = Float(box.minY)
+        let points = other.map { box in piece.rest.map { CGPoint(x: box.minX + CGFloat($0.x) * box.width, y: box.minY + CGFloat($0.y) * box.height) } } ?? piece.points
+        let net = SKWarpGeometryGrid(columns: piece.columns, rows: piece.rows, sourcePositions: piece.rest, destinationPositions: points.map { let p = place($0); return SIMD2((Float(p.x) - x) * w, (Float(p.y) - y) * h) })
+        for node in [piece.node, piece.shine].compactMap({ $0 }) {
+            node.position = CGPoint(x: box.minX * height, y: box.minY * height)
+            node.size = CGSize(width: box.width * height, height: box.height * height)
+            node.warpGeometry = net
         }
     }
 
-    /// The pictures of every pose, fetched before they are needed.
+    /// The pictures of every painting it wears, fetched before they are needed.
     func warmUp() {
-        let acts: [CastMember.Act] = [.idle, .magic, .cheer, .laugh] + (member == .spark ? [.crouch, .leap, .land, .sleep] : member == .petal ? [.sleep] : [])
-        SKTexture.preload((Set(acts.map(member.pose)).map { RealmArt.texture($0) }) + member.stuff.flatMap(\.art).map { RealmArt.texture($0) }) {}
+        let acts: [CastMember.Act] = [.idle, .magic, .cheer] + (member == .spark ? [.laugh, .crouch, .leap, .land] : member == .petal ? [.sleep] : [])
+        var names: [String] = ["MagicRing", "MagicRays", "MagicFlare", "MagicRibbon", "MagicPuff", "MagicGlow"] + member.stuff.flatMap(\.art)
+        for name in Set(acts.map(member.pose)) { if let pose = CastPose.all[name] { names += pose.parts.map { name + $0.name } + (pose.lids.isEmpty ? [] : [name + "LidHalf", name + "LidShut"]) } }
+        SKTexture.preload(names.map { RealmArt.texture($0) }) {}
     }
 }
 
@@ -353,7 +345,9 @@ final class CastScene: SKScene {
     private(set) var actors: [CastNode] = []
     private var places: [Place] = []
     private var base: CastMember.Act = .idle
-    var isAnimated = true, arrives = false, hasWhims = true, plenty = 26
+    var isAnimated = true, arrives = false, hasWhims = true, plenty = 26, castsShadow = false, room: CGFloat = 1
+    /// Makes a run repeat itself exactly.
+    var seed: UInt64?
     /// Free air round the frame, as a share of it on every side, so nothing that flies is cut off.
     static let spill: CGFloat = 0.45
     private var inner: CGRect {
@@ -383,11 +377,13 @@ final class CastScene: SKScene {
         guard size.width > 1, size.height > 1 else { return }
         if actors.isEmpty {
             for (index, place) in places.enumerated() {
-                let actor = CastNode(place.member, height: max(1, inner.height * place.tall))
+                let actor = CastNode(place.member, height: max(1, inner.height * place.tall), seed: seed ?? .random(in: 1...9_999_999))
+                actor.castsShadow = castsShadow
                 actor.isAnimated = isAnimated
                 actor.arrives = arrives && isAnimated
                 actor.hasWhims = hasWhims
                 actor.plenty = plenty
+                actor.room = room
                 actor.zPosition = CGFloat(index) * 2
                 actor.xScale = place.turned ? -1 : 1
                 actor.base = base
@@ -416,15 +412,17 @@ struct CastView: View {
     /// Changes with every greeting that comes from outside.
     var greets = 0
     var arrives = false, hasWhims = true, answers = true, plenty = 26
+    /// Room to jump, 0 to 1.
+    var room: CGFloat = 1
     var frameRate: Int?
 
     @AppStorage(PowerSaving.key) private var savesPower = false
     @State private var scene = CastScene(size: CGSize(width: 120, height: 120))
 
-    init(_ member: CastMember, base: CastMember.Act = .idle, tall: CGFloat = 0.92, sunk: CGFloat = 0, act: CastMember.Act = .cheer, moment: Int = 0, hits: Int = 0, force: Double = 0, greets: Int = 0, arrives: Bool = false, hasWhims: Bool = true, answers: Bool = true, plenty: Int = 26, frameRate: Int? = nil) {
-        self.init([.init(member: member, tall: tall, sunk: sunk)], base: base, act: act, moment: moment, hits: hits, force: force, greets: greets, arrives: arrives, hasWhims: hasWhims, answers: answers, plenty: plenty, frameRate: frameRate)
+    init(_ member: CastMember, base: CastMember.Act = .idle, tall: CGFloat = 0.92, sunk: CGFloat = 0, act: CastMember.Act = .cheer, moment: Int = 0, hits: Int = 0, force: Double = 0, greets: Int = 0, arrives: Bool = false, hasWhims: Bool = true, answers: Bool = true, plenty: Int = 26, room: CGFloat = 1, frameRate: Int? = nil) {
+        self.init([.init(member: member, tall: tall, sunk: sunk)], base: base, act: act, moment: moment, hits: hits, force: force, greets: greets, arrives: arrives, hasWhims: hasWhims, answers: answers, plenty: plenty, room: room, frameRate: frameRate)
     }
-    init(_ places: [CastScene.Place], base: CastMember.Act = .idle, act: CastMember.Act = .cheer, moment: Int = 0, hits: Int = 0, force: Double = 0, greets: Int = 0, arrives: Bool = false, hasWhims: Bool = true, answers: Bool = true, plenty: Int = 26, frameRate: Int? = nil) {
+    init(_ places: [CastScene.Place], base: CastMember.Act = .idle, act: CastMember.Act = .cheer, moment: Int = 0, hits: Int = 0, force: Double = 0, greets: Int = 0, arrives: Bool = false, hasWhims: Bool = true, answers: Bool = true, plenty: Int = 26, room: CGFloat = 1, frameRate: Int? = nil) {
         self.places = places
         self.base = base
         self.act = act
@@ -436,6 +434,7 @@ struct CastView: View {
         self.hasWhims = hasWhims
         self.answers = answers
         self.plenty = plenty
+        self.room = room
         self.frameRate = frameRate
     }
 
@@ -463,6 +462,7 @@ struct CastView: View {
             scene.arrives = arrives
             scene.hasWhims = hasWhims
             scene.plenty = plenty
+            scene.room = room
             scene.show(places, base: base)
         }
         .onChange(of: places) { _, next in scene.show(next, base: base) }

@@ -360,7 +360,7 @@ struct ProfilePanel: View {
             GildedScroll { VStack(spacing: 8) {
                 ZStack {
                     Image("KitMedallionSapphire").resizable().scaledToFit().frame(width: 104, height: 104).accessibilityHidden(true)
-                    CastView(.spark, tall: 0.96, plenty: 10)
+                    CastView(.spark, tall: 0.96, plenty: 10, room: 0.35)
                         .frame(width: 84, height: 84)
                 }
                 .padding(.top, 6)

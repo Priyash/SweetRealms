@@ -70,39 +70,71 @@ enum CastMember: String, CaseIterable, Identifiable {
     /// What it is doing. Each doing has its own pose, or its own way to move.
     enum Act: Equatable { case idle, magic, cheer, laugh, surprised, worried, sleep, hurt, crouch, leap, land }
 
+    /// The painting for a doing at its height.
     func pose(for act: Act) -> String {
         let name: String
         switch (self, act) {
-        case (.spark, .magic): name = "Cast"
-        case (.spark, .cheer): name = "Cheer"
+        case (.spark, .magic), (.wizard, .magic), (.nova, .magic): name = "Cast"
+        case (.oak, .magic), (.frost, .magic), (.sol, .magic): name = "Magic"
+        case (.pip, .magic): name = "Fire"
+        case (.petal, .magic), (.skye, .magic), (.hoot, .magic): name = "Cheer"
         case (.spark, .laugh): name = "Roll"
-        case (.spark, .crouch), (.spark, .worried): name = "Crouch"
+        case (.skye, .laugh), (.hoot, .laugh): name = "Cheer"
+        case (.skye, .cheer), (.hoot, .cheer), (.pip, .cheer), (.pip, .laugh), (.skye, .leap), (.hoot, .leap), (.pip, .leap): name = "Fly"
+        case (_, .cheer), (_, .laugh): name = "Cheer"
+        case (.spark, .crouch): name = "Crouch"
         case (.spark, .leap): name = "Leap"
         case (.spark, .land): name = "Land"
-        case (.spark, .sleep): name = "Blink"
-        case (.oak, .magic), (.frost, .magic), (.sol, .magic): name = "Magic"
-        case (.oak, .cheer), (.oak, .laugh), (.frost, .cheer), (.frost, .laugh), (.sol, .cheer), (.sol, .laugh): name = "Cheer"
-        case (.wizard, .magic), (.nova, .magic): name = "Cast"
-        case (.wizard, .cheer), (.wizard, .laugh), (.nova, .cheer), (.nova, .laugh), (.petal, .cheer), (.petal, .laugh), (.petal, .magic): name = "Cheer"
         case (.petal, .sleep): name = "Sleep"
-        case (.pip, .magic): name = "Fire"
-        case (.pip, .cheer), (.pip, .laugh), (.pip, .leap), (.skye, .cheer), (.skye, .leap), (.hoot, .cheer), (.hoot, .leap): name = "Fly"
-        case (.skye, .magic), (.skye, .laugh), (.hoot, .magic), (.hoot, .laugh): name = "Cheer"
         default: name = "Idle"
         }
         return art + name
     }
 
+    /// How it moves: slow and heavy or quick and light. `pace` stretches time, `spring` is how much it gives.
+    var temper: (pace: CGFloat, spring: CGFloat, jump: CGFloat, floats: CGFloat) {
+        switch self {
+        case .spark: return (1, 1, 1, 0.010)
+        case .wizard: return (1, 1, 0.95, 0.008)
+        case .oak: return (1.28, 0.62, 0.50, 0)
+        case .frost: return (1.14, 0.55, 0.55, 0.012)
+        case .sol: return (1.08, 0.65, 0.72, 0.010)
+        case .petal: return (0.92, 1.15, 0.9, 0.028)
+        case .nova: return (0.92, 1.1, 1.25, 0)
+        case .skye: return (0.94, 1, 1, 0.006)
+        case .pip: return (1, 0.9, 1, 0.006)
+        case .hoot: return (1.04, 1, 0.9, 0.006)
+        }
+    }
+    /// Beats of its wings in a second, if it can fly.
+    var beats: CGFloat { switch self { case .skye: return 2.75; case .hoot: return 2.5; case .pip: return 2.25; case .petal: return 5; default: return 0 } }
+    /// Its arms are its wings.
+    var isBird: Bool { self == .skye || self == .hoot }
+    /// The two colours of its magic.
+    var lights: (CastLight, CastLight) {
+        switch self {
+        case .spark: return (CastLight(1, 0.80, 0.30), CastLight(0.93, 0.45, 1))
+        case .wizard: return (CastLight(1, 0.82, 0.32), CastLight(0.72, 0.38, 1))
+        case .oak: return (CastLight(0.62, 1, 0.28), CastLight(1, 0.86, 0.35))
+        case .frost: return (CastLight(0.45, 0.85, 1), CastLight(0.80, 0.86, 1))
+        case .sol: return (CastLight(1, 0.76, 0.25), CastLight(0.70, 0.40, 1))
+        case .petal: return (CastLight(1, 0.52, 0.86), CastLight(1, 0.88, 0.42))
+        case .nova: return (CastLight(1, 0.84, 0.35), CastLight(1, 0.55, 0.75))
+        case .skye: return (CastLight(1, 0.45, 0.95), CastLight(0.38, 0.66, 1))
+        case .pip: return (CastLight(1, 0.55, 0.14), CastLight(1, 0.30, 0.55))
+        case .hoot: return (CastLight(1, 0.82, 0.28), CastLight(0.36, 0.72, 1))
+        }
+    }
+
     /// What it does when it is greeted; one after the other, touch by touch.
     var greetings: [[(Act, TimeInterval)]] {
         switch self {
-        case .spark: return [[(.crouch, 0.34), (.leap, 0.72), (.land, 0.34), (.cheer, 1.5)], [(.magic, 2.2)], [(.laugh, 2.3)]]
-        case .wizard: return [[(.magic, 2.3)], [(.cheer, 1.8)]]
-        case .oak, .frost, .sol: return [[(.magic, 2.4)], [(.cheer, 2.0)]]
-        case .petal: return [[(.cheer, 2.0)]]
-        case .nova: return [[(.magic, 2.2)], [(.cheer, 1.8)]]
-        case .skye, .hoot: return [[(.cheer, 2.2)], [(.magic, 2.2)]]
-        case .pip: return [[(.magic, 1.9)], [(.cheer, 2.2)]]
+        case .spark: return [[(.cheer, 3.0)], [(.magic, 3.1)], [(.crouch, 0.62), (.leap, 0.62), (.land, 0.50)], [(.laugh, 3.0)]]
+        case .wizard, .nova: return [[(.magic, 3.1)], [(.cheer, 2.8)]]
+        case .oak, .frost, .sol: return [[(.magic, 3.5)], [(.cheer, 3.0)]]
+        case .petal: return [[(.cheer, 2.8)], [(.magic, 3.0)]]
+        case .skye, .hoot: return [[(.cheer, 3.0)], [(.magic, 3.1)]]
+        case .pip: return [[(.magic, 3.0)], [(.cheer, 3.0)]]
         }
     }
 
@@ -136,7 +168,7 @@ enum CastStuff: CaseIterable {
         case .flake: return ["MagicFlake1", "MagicFlake2"]
         case .star: return ["MagicStar"]
         case .spark: return ["MagicSpark"]
-        case .ember: return ["FXGlow"]
+        case .ember: return ["MagicGlow"]
         case .gem: return ["MagicGem"]
         case .heart: return ["CurrencyHeart"]
         case .butterfly: return ["MagicButterfly"]
@@ -211,105 +243,21 @@ struct CastBit {
     var presence: CGFloat { min(1, age * 9) * min(1, max(0, (life - age) / (life * 0.35))) }
 }
 
-/// Something in a pose that turns by itself: an ear, a hand, a tail, a wing, a cloak.
-struct CastJoint {
-    enum Kind { case ear, paw, tail, wing, cloth, hair, hat, beard }
-    let kind: Kind, pivot: CGPoint, tip: CGPoint, width: CGFloat
-    init(_ kind: Kind, _ px: CGFloat, _ py: CGFloat, _ tx: CGFloat, _ ty: CGFloat, _ width: CGFloat) {
-        self.kind = kind
-        pivot = CGPoint(x: px, y: py)
-        tip = CGPoint(x: tx, y: ty)
-        self.width = width
-    }
+/// A colour of light, without needing a screen.
+struct CastLight: Equatable {
+    let red, green, blue: CGFloat
+    init(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) { self.red = red; self.green = green; self.blue = blue }
 }
 
-/// How a pose moves: where the head sits, what hinges where, where the eyes are and where the magic comes from.
-/// Everything as shares of the picture from its bottom left.
-struct CastRig {
-    var neck: CGPoint
-    var joints: [CastJoint] = []
-    /// Open eyes that can blink: middle and half size.
-    var eyes: [CGRect] = []
-    var hand: CGPoint?
-    /// A pose in the air: it hovers, and its wings beat.
-    var flies = false
-}
-
-/// How a character holds itself at one moment.
-struct CastHold: Equatable {
-    var breath: CGFloat = 0, tilt: CGFloat = 0, turn: CGFloat = 0, squash: CGFloat = 0, lean: CGFloat = 0, blink: CGFloat = 0
-    /// Loose things follow late.
-    var drag: CGFloat = 0
-}
-
-/// The mesh of every pose. Pure, so the shapes can be tested.
-enum CastMesh {
-    static let columns = 18, rows = 18
-
-    static func smooth(_ low: CGFloat, _ high: CGFloat, _ value: CGFloat) -> CGFloat {
-        let share = min(1, max(0, (value - low) / (high - low)))
-        return share * share * (3 - 2 * share)
+/// Chance that can be repeated, so a film of a character is the same every time.
+struct CastDice: RandomNumberGenerator {
+    private var state: UInt64
+    init(_ seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 | 1 }
+    mutating func next() -> UInt64 {
+        state ^= state << 13
+        state ^= state >> 7
+        state ^= state << 17
+        return state
     }
-
-    /// How far a joint is turned now.
-    static func swing(_ joint: CastJoint, index: Int, act: CastMember.Act, flies: Bool, hold: CastHold, time t: CGFloat) -> CGFloat {
-        let up: CGFloat = joint.tip.x < joint.pivot.x ? -1 : 1, i = CGFloat(index), lively = act == .cheer || act == .laugh
-        let into = (t + i * 1.7).truncatingRemainder(dividingBy: 4.3 + i * 0.6), flick = into < 0.55 ? sin(into / 0.55 * 4 * .pi) * (1 - into / 0.55) : 0
-        switch joint.kind {
-        case .ear:
-            let mood: CGFloat = act == .surprised ? up * 0.10 : act == .worried || act == .hurt ? up * -0.14 : lively ? 0.08 * sin(t * 9 + i) : 0.13 * flick
-            return 0.030 * sin(t * 1.4 + i * 0.8) + mood - hold.drag * 0.4
-        case .paw:
-            return lively ? 0.13 * sin(t * 9 + i * 1.6) : act == .magic ? 0.08 * sin(t * 3.1 + i) : act == .hurt ? 0.10 * sin(t * 24 + i) : 0.028 * sin(t * 1.7 + i)
-        case .tail:
-            return (lively ? 0.13 * sin(t * 6.4) : 0.075 * sin(t * 1.6) + 0.025 * sin(t * 3.7)) - hold.drag * 0.4
-        case .wing:
-            if flies { return up * (0.05 + 0.17 * sin(t * 11)) }
-            return up * (lively ? 0.12 * sin(t * 12) : act == .magic ? 0.08 * sin(t * 6) : 0.045 * sin(t * 2.6 - 0.5) + 0.02 * sin(t * 1.1 + i))
-        case .cloth:
-            return 0.055 * sin(t * (lively || flies ? 5.2 : 2.0) + i) + 0.02 * sin(t * 3.3 + i * 2) - hold.drag * 0.7
-        case .hair:
-            return 0.045 * sin(t * (lively ? 4.2 : 1.7) + i * 1.2) + 0.015 * sin(t * 3.1 + i) - hold.drag * 0.8
-        case .hat:
-            return 0.045 * sin(t * 1.9 + i) + (lively ? 0.05 * sin(t * 9) : 0) - hold.drag * 0.6
-        case .beard:
-            return 0.030 * sin(t * 1.8) + (lively ? 0.035 * sin(t * 11) : 0) - hold.drag * 0.6
-        }
-    }
-
-    /// Where a point of the picture goes.
-    static func move(_ point: CGPoint, rig: CastRig, act: CastMember.Act, hold: CastHold, time t: CGFloat) -> CGPoint {
-        var shift = CGPoint.zero
-        for (index, joint) in rig.joints.enumerated() {
-            let ax = joint.tip.x - joint.pivot.x, ay = joint.tip.y - joint.pivot.y, length = max(0.01, hypot(ax, ay)), x = point.x - joint.pivot.x, y = point.y - joint.pivot.y
-            let along = (x * ax + y * ay) / (length * length), beside = abs(x * ay - y * ax) / (length * length)
-            let grip = smooth(0, 0.90, along) * (1 - smooth(joint.width * 0.9, joint.width * 2.4, beside)) * (1 - smooth(1.3, 2.0, along))
-            guard grip > 0 else { continue }
-            // Soft things pass the movement on: the wave runs from the hinge to the tip.
-            let soft = joint.kind == .cloth || joint.kind == .hair || joint.kind == .tail || joint.kind == .hat
-            // A narrow thing may turn only a little, or the picture beside it would crumple.
-            let most = min(0.24, joint.width * 0.40)
-            let turned = max(-most, min(most, swing(joint, index: index, act: act, flies: rig.flies, hold: hold, time: soft ? t - max(0, along) * 0.42 : t))) * grip
-            shift.x += x * cos(turned) - y * sin(turned) - x
-            shift.y += x * sin(turned) + y * cos(turned) - y
-        }
-        var p = CGPoint(x: point.x + shift.x, y: point.y + shift.y)
-        if hold.blink > 0 {
-            for eye in rig.eyes {
-                let across = (point.x - eye.midX) / (eye.width / 2), down = (point.y - eye.midY) / (eye.height / 2)
-                let grip = (1 - smooth(0.80, 1.40, abs(across))) * (1 - smooth(0.80, 1.80, abs(down))), line = eye.midY - eye.height * 0.12
-                p.y += (line - p.y) * 0.84 * hold.blink * grip
-            }
-        }
-        let head = smooth(rig.neck.y - 0.06, rig.neck.y + 0.16, point.y) * (1 - smooth(0.34, 0.62, abs(point.x - rig.neck.x)) * 0.5)
-        if head > 0 {
-            let x = p.x - rig.neck.x, y = p.y - rig.neck.y, angle = hold.tilt * head
-            p = CGPoint(x: rig.neck.x + x * cos(angle) - y * sin(angle) + hold.turn * 0.016 * head * max(0, 1 - pow(x / 0.4, 2)), y: rig.neck.y + x * sin(angle) + y * cos(angle))
-        }
-        let chest = exp(-pow((point.y - rig.neck.y * 0.62) / 0.20, 2))
-        p.x += (p.x - rig.neck.x) * hold.breath * 0.016 * chest
-        p.y += hold.breath * 0.008 * smooth(0.05, 0.5, point.y)
-        p.x += hold.lean * p.y * p.y
-        return CGPoint(x: (p.x - rig.neck.x) * (1 - hold.squash * 0.55) + rig.neck.x, y: p.y * (1 + hold.squash))
-    }
+    mutating func roll(_ range: ClosedRange<CGFloat>) -> CGFloat { .random(in: range, using: &self) }
 }

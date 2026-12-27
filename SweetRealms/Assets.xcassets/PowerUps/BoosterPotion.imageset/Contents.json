@@ -1,12 +1,1 @@
-{
-  "images": [
-    {
-      "filename": "BoosterPotion.png",
-      "idiom": "universal"
-    }
-  ],
-  "info": {
-    "author": "xcode",
-    "version": 1
-  }
-}
+{"images": [{"idiom": "universal", "filename": "BoosterPotion.png"}], "info": {"author": "xcode", "version": 1}}

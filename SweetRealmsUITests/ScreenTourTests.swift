@@ -40,7 +40,7 @@ final class ScreenTourTests: XCTestCase {
         expect("game.board")
         press("game.shop")
         expect("shop.sheet")
-        press("shop.close")
+        press("shop.done")
         func owned(_ id: String) -> Int { Int(((app.buttons[id].firstMatch.value as? String) ?? "").split(separator: " ").first ?? "") ?? -1 }
         for (booster, isAimed) in [("hammer", true), ("rockets", true), ("blast", true), ("wand", true), ("meteor", true), ("prism", false), ("swarm", false), ("gift", false), ("crate", false), ("shuffle", false), ("potion", false)] {
             let id = "booster.\(booster)"

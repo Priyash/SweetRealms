@@ -14,6 +14,7 @@ for b in ((184, 540, 284, 630), (776, 610, 818, 654), (418, 712, 460, 748), (332
 rect(832, 200, 1024, 812); rect(0, 262, 178, 700); rect(0, 690, 112, 900); rect(486, 262, 560, 292); rect(370, 270, 470, 356); rect(0, 262, 60, 330)
 cv2.fillPoly(m, [P([(676, 648), (704, 648), (712, 676), (830, 672), (862, 706), (846, 726), (850, 770), (800, 772), (704, 780), (706, 794), (720, 806), (716, 816), (660, 816), (658, 800), (678, 786), (672, 690)])], 255)
 cv2.fillPoly(m, [P([(20, 1062), (20, 860), (100, 850), (108, 800), (62, 710), (80, 694), (170, 716), (214, 632), (238, 632), (290, 680), (360, 690), (392, 740), (436, 790), (500, 812), (500, 860), (470, 890), (516, 930), (516, 962), (650, 984), (650, 1062)])], 255)
+rect(742, 884, 1024, 1062); cv2.fillPoly(m, [P([(8, 1062), (8, 690), (150, 700), (208, 628), (300, 640), (380, 672), (450, 716), (470, 760), (486, 800), (520, 860), (520, 1062)])], 255); cv2.fillPoly(m, [P([(648, 640), (716, 640), (866, 664), (872, 800), (800, 786), (728, 800), (724, 824), (650, 824), (650, 796), (664, 780)])], 255)
 def heal(i, m):   # small to large: far places first from a small picture, then the edges from the full one
     q = 8; t = cv2.resize(i, None, fx=1 / q, fy=1 / q, interpolation=cv2.INTER_AREA); mt = (cv2.resize(m, (t.shape[1], t.shape[0]), interpolation=cv2.INTER_AREA) > 2).astype(np.uint8); f = cv2.inpaint(t, cv2.dilate(mt, np.ones((3, 3), np.uint8)), 5, cv2.INPAINT_TELEA); f = cv2.resize(cv2.GaussianBlur(f, (0, 0), 1.0), (i.shape[1], i.shape[0]), interpolation=cv2.INTER_CUBIC)
     w = cv2.GaussianBlur(cv2.dilate(m, np.ones((9, 9), np.uint8)).astype(np.float32) / 255, (0, 0), 5)[..., None]; return i * (1 - w) + f * w
@@ -32,9 +33,9 @@ far = hills(far, [(0, 520), (90, 500), (170, 545), (240, 610), (330, 690), (700,
 near = [tone(*p) for p in ((478, 700), (450, 745), (640, 720))]; lake = ramp([(684, tone(560, 700)), (740, tone(470, 742)), (850, tone(900, 868)), (950, tone(700, 960)), (1060, tone(720, 978) * .82)])
 wave = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), sigmaX=16, sigmaY=1.4); wave = (wave / wave.std())[..., None]; lake = lake + wave * 8 * np.array([1.2, 1, .5]) + np.clip(wave - 1.7, 0, 1) * 60
 shore = np.clip((v - 690) / 3, 0, 1)[..., None]; base = far * (1 - shore) + lake * shore
-q = cv2.GaussianBlur(cv2.erode(m, np.ones((5, 5), np.uint8)).astype(np.float32) / 255, (0, 0), 4)[..., None]; big = np.zeros((H, W), np.float32)
+q = cv2.GaussianBlur(cv2.dilate(m, np.ones((7, 7), np.uint8)).astype(np.float32) / 255, (0, 0), 3)[..., None]; big = np.zeros((H, W), np.float32)
 for f in ((u < 182) & (v > 330), (u > 712) & (v < 430), (u > 800) & (v > 400), v > 640): big = np.maximum(big, f.astype(np.float32))
-big = cv2.GaussianBlur(big, (0, 0), 16)[..., None]; o = o * (1 - q * big) + base * q * big
+big = np.maximum(cv2.GaussianBlur(big, (0, 0), 16), (v > 640).astype(np.float32))[..., None]; o = o * (1 - q * big) + base * q * big
 # on the canvas: 783 x 1700 units, 1321 x 2868 points; one point of the picture is one and a half
 CW, CH = 1321, 2868; M = np.float32([[.75, 0, 660.5 - 512 * 1.5], [0, .75, V0 * 1.5 + 254.7]]); c = cv2.warpAffine(o, M, (CW, CH), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
 yy = np.arange(CH)[:, None, None].astype(np.float32); top, foot = V0 * 1.5 + 254.7, 1000 * 1.5 + 254.7
@@ -52,4 +53,4 @@ falls = blue & (box(232, 466, 326, 560) | box(352, 508, 430, 600) | box(404, 568
 lake = (h[..., 0] > 84) & (h[..., 0] < 125) & (h[..., 1] > 60) & (v > 684) & (v < 1075); lake &= ~nd.binary_dilation(falls, iterations=4); lake = nd.binary_opening(nd.binary_closing(lake, iterations=4), iterations=6)
 flag = np.zeros((CH, CW), np.float32)
 for x0, y0, x1, y1 in FLAGS: flag = np.maximum(flag, (box(x0, y0, x1, y1) * np.clip((u - x0) / (x1 - x0), 0, 1)).astype(np.float32))
-w = np.dstack([flag * 255, lake * 255., falls * 255.]).astype(np.float32); w[..., 1:] = cv2.GaussianBlur(w[..., 1:], (0, 0), 5); w[..., 0] = cv2.GaussianBlur(w[..., 0], (0, 0), 2); cv2.imwrite(A + 'HomeWater.imageset/HomeWater.png', cv2.resize(w, (660, 1434), interpolation=cv2.INTER_AREA).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+w = np.dstack([flag * 255, lake * 255., falls * 255.]).astype(np.float32); w[..., 1:] = cv2.GaussianBlur(w[..., 1:], (0, 0), 5); w[..., 0] = cv2.GaussianBlur(w[..., 0], (0, 0), 2); w[..., 1] *= np.clip((1050 - v) / 130, 0, 1).astype(np.float32); cv2.imwrite(A + 'HomeWater.imageset/HomeWater.png', cv2.resize(w, (660, 1434), interpolation=cv2.INTER_AREA).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])

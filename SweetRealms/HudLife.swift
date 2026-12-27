@@ -41,7 +41,8 @@ final class HudStage: SKScene {
         rainNodes = pool(rain.drops.count, "CurrencyCoin", .alpha)
     }
 
-    private func place(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * unit, y: size.height - y * unit) }
+    /// The bar lies at the foot of the stage; the room over it is for what falls in.
+    private func place(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * unit, y: (HudArt.size.height - y) * unit) }
 
     /// Something was won: `share` says which counter, 0 for coins and 1 for diamonds.
     func pour(_ which: Int) {
@@ -91,7 +92,7 @@ final class HudStage: SKScene {
         }
         sparks.advance(step)
         rain.advance(step)
-        rain.turnBack(at: size.height - 262 * unit, spring: 0.45)
+        rain.turnBack(at: (HudArt.size.height - 262) * unit, spring: 0.45)
         for (node, drop) in zip(sparkNodes, sparks.drops) { show(node, drop, turn: drop.age * 1.5) }
         for (node, drop) in zip(rainNodes, rain.drops) {
             if drop.isAlive, node.isHidden { node.texture = RealmArt.texture(drop.tint == 0 ? "CurrencyCoin" : "HudGem") }
@@ -134,7 +135,7 @@ struct RealmCounts: View {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in words(unit) }.allowsHitTesting(false).accessibilityHidden(true)
                 if !isCalm {
                     SpriteView(scene: living(), preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
-                        .frame(width: room.size.width, height: room.size.height).allowsHitTesting(false).accessibilityHidden(true)
+                        .frame(width: room.size.width, height: room.size.height * 2).offset(y: -room.size.height).allowsHitTesting(false).accessibilityHidden(true)
                 }
                 doors(unit, height: room.size.height)
             }

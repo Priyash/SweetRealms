@@ -54,7 +54,7 @@ struct HomeScreen: View {
         let resumes = game.hasLevelInProgress, wide: CGFloat = (isShort ? 236 : 290) * unit, tall: CGFloat = wide * 443 / 1_481
         let row: CGFloat = (isShort ? 40 : 50) * unit, play: CGFloat = frame.menuTop - 3 * unit - row - tall / 2, head = frame.hud + HudArt.height(for: frame.hudWidth) / 2
         let fox: CGFloat = (isShort ? 170 : 232) * unit, ground: CGFloat = play - tall / 2 + 16 * unit, name = CGSize(width: (isShort ? 186 : 236) * unit, height: (isShort ? 186 : 236) * unit * 531 / 1_246)
-        let title = CGPoint(x: frame.middle + 8 * unit, y: head + name.height / 2 - 2 * unit), post = CGPoint(x: frame.size.width * 0.605, y: ground - (isShort ? 118 : 176) * unit)
+        let title = CGPoint(x: frame.middle + 8 * unit, y: head + name.height / 2 - 2 * unit), post = CGPoint(x: frame.size.width * 0.70, y: ground - (isShort ? 92 : 146) * unit)
         return ZStack(alignment: .topLeading) {
             SpriteView(scene: alive(CGRect(x: title.x - name.width / 2, y: title.y - name.height / 2, width: name.width, height: name.height)), preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height)
@@ -347,6 +347,7 @@ struct CampaignFlag: View {
         let unit = width / Self.size.width
         Button { GameHaptics.impact(.light); action() } label: {
             ZStack(alignment: .topLeading) {
+                Image("HomeRock").resizable().frame(width: 560 * unit, height: 243 * unit).scaleEffect(x: -1).position(x: 170 * unit, y: 676 * unit)
                 Image("HomeFlagPole").resizable().frame(width: 188 * unit, height: 597 * unit)
                 TimelineView(.animation(minimumInterval: 1 / 30, paused: isCalm)) { timeline in
                     let time = isCalm ? 0 : timeline.date.timeIntervalSinceReferenceDate

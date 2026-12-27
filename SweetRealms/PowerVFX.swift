@@ -175,6 +175,11 @@ extension BoardVFX {
             let edge = horizontal ? (direction > 0 ? board.rect.maxX - origin.x : origin.x - board.rect.minX) : (direction > 0 ? board.rect.maxY - origin.y : origin.y - board.rect.minY)
             guard edge > board.cell * 0.2 else { continue }
             let time = crossing * Double((edge / (board.rect.width * 1.12)).squareRoot())
+            // The jewels beside the line are pushed out of its way as the light passes them.
+            for step in stride(from: CGFloat(1), through: max(1, (edge / board.cell).rounded(.down)), by: 1) {
+                let far = min(edge, step * board.cell) * direction, spot = CGPoint(x: origin.x + (horizontal ? far : 0), y: origin.y + (horizontal ? 0 : far))
+                after(launch + time * Double((abs(far) / edge).squareRoot())) { $0.onShove?(spot, 2.7, slim ? 3 : 6) }
+            }
             for coat in 0..<2 {
                 let beam = SKSpriteNode(texture: RealmArt.texture("BloomBeam"), size: CGSize(width: edge + board.cell * 0.35, height: board.cell * (coat == 0 ? 2.5 : 1.5) * (slim ? 0.56 : 1)))
                 beam.anchorPoint = CGPoint(x: 0, y: 0.5)
@@ -291,12 +296,17 @@ extension BoardVFX {
                 let spot = CGPoint(x: v * v * v * origin.x + 3 * v * v * t * c1.x + 3 * v * t * t * c2.x + t * t * t * end.x,
                                    y: v * v * v * origin.y + 3 * v * v * t * c1.y + 3 * v * t * t * c2.y + t * t * t * end.y)
                 debris.burst(.dust, at: spot, count: 2, speed: 0.5...2, size: 0.35...0.7, tint: Self.rose, delay: leaves + 0.12 + flight * Double(u))
+                // Its wings stir the jewels it passes over.
+                after(leaves + 0.12 + flight * Double(u)) { $0.onShove?(spot, 2.4, 5) }
             }
             let lands = leaves + 0.12 + flight
+            onFlow?(.comet(on: wings, goal: end, size: cell * 0.75, starts: leaves, ends: lands))
+            after(lands) { $0.onShove?(end, 2.8, 8) }
             plan.hit(goal, at: lands, .match)
             ring(at: end, tint: Self.rose, size: cell * 2.2, duration: 0.28, delay: lands)
             debris.burst(.spark, at: end, count: 6, speed: 7...14, size: 0.3...0.6, tint: Self.rose, delay: lands)
         }
+        after(takeOff) { $0.onShove?(origin, 3.6, 8) }
         debris.burst(.magic, at: origin, count: 2, speed: 1...3, size: 1.3...1.8, delay: takeOff)
         debris.burst(.dust, at: origin, count: 12, speed: 2...7, size: 0.35...0.7, tint: Self.rose, delay: takeOff)
     }
@@ -796,6 +806,8 @@ extension BoardVFX {
             .wait(forDuration: 0.30), easeOut(.scale(to: 1.7, duration: 0.18)), .scale(to: 1.35, duration: 0.10), .scale(to: 1.45, duration: 0.08),
             .wait(forDuration: 0.18), easeIn(.scale(to: 0.7, duration: 0.14)), .removeFromParent()
         ]))
+        onFlow?(.charm(on: jewel, side: board.cell * 2.0, look: .potion, ends: 0.80))
+        after(0.80) { $0.onShove?(focus, 4, 9) }
         after(0.34) { vfx in
             vfx.paint("VFXBloom", at: focus, size: board.cell * 4.0, duration: 0.50, grow: 1.1)
             vfx.ring(at: focus, tint: Self.rose, size: board.cell * 4.2, duration: 0.40)
@@ -814,8 +826,8 @@ extension BoardVFX {
         let names = ["PRISMATIC SURGE", "GRAND SURGE", "ROYAL SURGE"], tier = min(3, max(1, reward.tier))
         callout(names[tier - 1], tint: Self.spectrum[4], board: board, size: 0.50 + CGFloat(tier) * 0.04, hold: 1.05, clearOf: board.middle)
         guard !reduceMotion else { return 0.20 }
-        let first = 0.92, landing = first + Double(reward.points.count) * 0.16 + 0.34
-        veil(board, strength: 0.66, hold: landing)
+        let score = SurgeRide.Score(chosen: reward.points.count)
+        veil(board, strength: 0.42, hold: score.breaks - 0.05)
 
         // Stars are pulled into the spiral before anything is given back.
         for index in 0..<18 {
@@ -830,33 +842,28 @@ extension BoardVFX {
                                 easeIn(.follow(path, asOffset: false, orientToPath: false, duration: 0.55)), .removeFromParent()]))
         }
         // Rings on the ground, pillars of light, and a crystal that builds itself. It beats once for every gem it plants.
-        let foot = CGPoint(x: board.middle.x, y: board.middle.y - board.cell * 2.3)
-        onFlow?(.surge(foot: foot, tall: board.cell * 4.3, starts: 0.10, ends: landing - 0.06, beats: reward.points.indices.map { first + Double($0) * 0.16 }))
-
-        for (index, point) in reward.points.enumerated() {
-            let end = board.center(point), tint = Self.spectrum[(index * 2) % Self.spectrum.count], launch = first + Double(index) * 0.16
-            let path = CGMutablePath()
-            path.move(to: board.middle)
-            path.addQuadCurve(to: end, control: CGPoint(x: (board.middle.x + end.x) / 2 + (index.isMultiple(of: 2) ? 1 : -1) * board.cell * 2.0,
-                                                       y: max(board.middle.y, end.y) + board.cell * 1.6))
-            let comet = sprite("FXSpark", at: board.middle, tint: tint, size: board.cell * 2.4)
-            comet.alpha = 0
-            comet.zPosition = 8
-            comet.run(.sequence([.wait(forDuration: launch), .fadeIn(withDuration: 0.03),
-                                 easeIn(.follow(path, asOffset: false, orientToPath: false, duration: 0.36)), .removeFromParent()]))
-            after(launch) { $0.flash("FXArc", at: board.middle, tint: tint, size: board.cell * 2.6, duration: 0.40, grow: 1.7, spin: 1.5) }
-            after(launch + 0.36) { vfx in
-                vfx.ring(at: end, tint: tint, size: board.cell * 2.8, duration: 0.34)
-                vfx.debris.burst(.star, at: end, count: 4, speed: 5...11, size: 0.24...0.42, lift: 5)
-                vfx.debris.burst(.spark, at: end, count: 10, speed: 9...18, size: 0.35...0.7, tint: tint)
-                vfx.debris.burst(.dust, at: end, count: 9, speed: 3...8, size: 0.4...0.8, tint: Self.gold)
-                vfx.onShove?(end, 2.2, 7)
-                vfx.sparkle(at: end, tint: tint, count: 20, speed: board.cell * 2.8, spread: board.cell * 0.2)
-                vfx.shake(board.cell * 0.10)
+        let foot = Self.surgeFoot(on: board), heart = CGPoint(x: foot.x, y: foot.y + Self.surgeHeight * board.cell * 0.55)
+        onFlow?(.surge(foot: foot, tall: board.cell * Self.surgeHeight, starts: 0.06, ends: score.breaks, beats: score.beats))
+        for (index, beat) in score.beats.enumerated() {
+            // A jewel is in the heart of the crystal now, and leaves it as a power gem.
+            let tint = Self.spectrum[(index * 2) % Self.spectrum.count]
+            after(beat) { vfx in
+                vfx.flash("FXArc", at: heart, tint: tint, size: board.cell * 2.6, duration: 0.40, grow: 1.7, spin: 1.5)
+                vfx.ring(at: heart, tint: tint, size: board.cell * 3.4, duration: 0.34)
+                vfx.debris.burst(.star, at: heart, count: 4, speed: 5...11, size: 0.24...0.42, lift: 5)
+                vfx.debris.burst(.spark, at: heart, count: 12, speed: 9...20, size: 0.35...0.7, tint: tint)
+                vfx.shake(board.cell * 0.08)
             }
         }
-        return landing + 0.36
+        after(score.breaks) { vfx in
+            vfx.ring(at: heart, tint: .white, size: board.cell * 9, duration: 0.42)
+            for (index, tint) in Self.spectrum.enumerated() { vfx.debris.burst(.spark, at: heart, count: 6, speed: 12...28, size: 0.4...0.8, aim: CGFloat(index), tint: tint) }
+            vfx.shake(board.cell * 0.20)
+        }
+        return score.pours
     }
+    static let surgeHeight: CGFloat = 4.3
+    static func surgeFoot(on board: Board) -> CGPoint { CGPoint(x: board.middle.x, y: board.middle.y - board.cell * 2.3) }
 
     /// The crest assembles from four sides, gold rings lock around it, and
     /// ribbons of light and confetti burst across the board.
@@ -966,6 +973,7 @@ extension BoardVFX {
             vfx.ring(at: heart, tint: Self.gold, size: board.cell * 4.4, duration: 0.36)
             vfx.debris.burst(.star, at: heart, count: 10, speed: 7...15, size: 0.28...0.48, lift: 5)
             vfx.debris.burst(.spark, at: heart, count: 18, speed: 10...22, size: 0.4...0.8, tint: Self.gold)
+            vfx.onShove?(heart, 5, 11)
             vfx.shake(board.cell * 0.14)
         }
         return plan

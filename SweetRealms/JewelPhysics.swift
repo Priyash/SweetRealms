@@ -242,6 +242,29 @@ struct JewelPhysics {
         isActive = true
     }
 
+    /// A steady pull towards something that gathers its power, with a turn to it: the jewels lean in, swing round and are
+    /// let go. Their springs hold them. Negative `pull` presses them away.
+    mutating func draw(towards center: CGPoint, radius: CGFloat, pull: CGFloat, swirl: CGFloat, over elapsed: TimeInterval) {
+        let dt = CGFloat(min(max(0, elapsed), 1 / 15))
+        for column in columns.indices {
+            for index in columns[column].indices where columns[column][index].isResting && columns[column][index].segment >= 0 {
+                let dx = CGFloat(column) - center.x, dy = columns[column][index].height - center.y, distance = hypot(dx, dy)
+                guard distance < radius else { continue }
+                let share = (1 - distance / radius) * min(1, distance / 0.9), reach = max(0.35, distance)
+                columns[column][index].pushSpeed.dx += (-dx * pull + dy * swirl) / reach * share * dt
+                columns[column][index].pushSpeed.dy += (-dy * pull - dx * swirl) / reach * share * dt
+                columns[column][index].tiltSpeed -= (swirl * 0.8 + (dx >= 0 ? -1 : 1) * pull * 0.3) * share * dt
+            }
+        }
+        isActive = true
+    }
+
+    /// Takes over a board that has not moved yet, so that forces can reach its jewels.
+    mutating func seat(_ board: [[Gem?]], held: Set<GridPoint>) {
+        guard columns.allSatisfy(\.isEmpty) else { return }
+        begin(before: board, after: board, blockers: held, clears: [:])
+    }
+
     /// Gives one jewel a jelly-like jolt, used when a power-up is born in place.
     mutating func jolt(_ identity: GemIdentity, squash: CGFloat) {
         for column in columns.indices {

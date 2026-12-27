@@ -40,11 +40,13 @@ The jewels go the way of the force that takes them. A beam sweeps them along its
 |---|---|
 | Color Storm; smaller for Color Bomb, Rainbow Gem and Wand | seven arms of light with rainbow arcs and stones run round the eye, are swallowed, and burst out |
 | Heartlight, Heartlight Overdrive | thirteen pieces of a crystal heart fly together and lock, golden wings unfold and strike with each beat, and the heart shatters |
-| Prismatic Surge | rings on the ground, pillars of light, and a rainbow crystal that builds itself, throws the power gems, and shatters |
+| Prismatic Surge | rings on the ground, pillars of light, and a rainbow crystal that builds itself and shatters. `SurgeRide.swift` carries every free jewel: they shake loose, circle the crystal behind it and in front of it, the chosen ones come out of its heart as power gems, all are thrown over the top and pour back down their own columns. The board itself changes only by the planted power gems |
 | Cross Blast | light races along four arms with beams, spikes and dotted rays, and ends in a flare |
 | Boosters | three comets of light circle the booster behind and in front of it, follow it exactly, and are let go when it acts |
 | Heart Potion, wave of Overdrive | a heart drawn by running light, which opens and beats |
 | Meteor Shower | a comet's tail for each rock and a burst where it lands |
+
+The whole crowd feels every effect. Whatever gathers its power draws the jewels round it (`Tug` in `GameScene.swift`), beams push aside what stands beside them, butterflies stir what they fly over, and every blow is a shock wave. This works from the first move on, also when a booster is used on an untouched board.
 
 There is no smoke in a match or a power-up. With Low Power Mode, or when much is going on, there are fewer grains; with Reduce Motion there are none.
 

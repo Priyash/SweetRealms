@@ -13,6 +13,7 @@ final class RealmStageScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        view.stayDecoration()
         scaleMode = .resizeFill
         backgroundColor = UIColor(red: 0.12, green: 0.10, blue: 0.30, alpha: 1)
         if stage.parent == nil { addChild(stage) }

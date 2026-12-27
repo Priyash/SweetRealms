@@ -98,7 +98,7 @@ final class PageStageScene: SKScene {
     var moteCount: Int { lights.count }
     var treasureCount: Int { treasure.count }
 
-    override func didMove(to view: SKView) { backgroundColor = .clear }
+    override func didMove(to view: SKView) { backgroundColor = .clear; view.stayDecoration() }
 
     /// `width` is the page's width in its own units; `shelf` is where fallen things come to rest.
     func fit(_ size: CGSize, unit: CGFloat, width: CGFloat, height: CGFloat, shelf: CGFloat, origin: CGPoint) {

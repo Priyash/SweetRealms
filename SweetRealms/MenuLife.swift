@@ -134,7 +134,7 @@ final class MenuBarStage: SKScene {
     private var figures: [Figure] = [], pool: [SKSpriteNode] = [], isBuilt = false, life: CGFloat = 0, lastTime: TimeInterval?, feed: CGFloat = 0
     private static let hues: [UIColor] = [UIColor(red: 1, green: 0.82, blue: 0.32, alpha: 1), UIColor(red: 1, green: 0.42, blue: 0.82, alpha: 1), UIColor(red: 0.72, green: 0.42, blue: 1, alpha: 1), UIColor(red: 0.40, green: 0.80, blue: 1, alpha: 1), UIColor(red: 1, green: 0.96, blue: 0.86, alpha: 1)]
 
-    override func didMove(to view: SKView) { backgroundColor = .clear; build() }
+    override func didMove(to view: SKView) { backgroundColor = .clear; view.stayDecoration(); build() }
     override func didChangeSize(_ oldSize: CGSize) { lay() }
 
     private func at(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x, y: art.size.height - point.y) }

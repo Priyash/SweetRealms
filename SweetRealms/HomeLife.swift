@@ -1,6 +1,15 @@
 import SpriteKit
 import SwiftUI
 
+extension SKView {
+    /// A stage that only decorates. Its sprites would otherwise lie over the buttons for VoiceOver and Voice Control.
+    func stayDecoration() {
+        isAccessibilityElement = false
+        accessibilityElements = []
+        accessibilityElementsHidden = true
+    }
+}
+
 /// Sparks and drops that obey forces: weight, air and wind. No SpriteKit in here, so it can be tested by itself.
 /// The room is fixed when it is made. When it is full, the oldest drop makes way.
 struct DropField {
@@ -163,7 +172,7 @@ final class HomeLifeScene: SKScene {
     }
     """
 
-    override func didMove(to view: SKView) { build() }
+    override func didMove(to view: SKView) { view.stayDecoration(); build() }
     override func didChangeSize(_ oldSize: CGSize) { layout() }
 
     private func build() {

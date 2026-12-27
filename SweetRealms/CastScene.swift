@@ -360,6 +360,7 @@ final class CastScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        view.stayDecoration()
         backgroundColor = .clear
         view.allowsTransparency = true
         lay()

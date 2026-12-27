@@ -25,6 +25,7 @@ final class HudStage: SKScene {
     var alive: Int { sparks.alive + rain.alive }
 
     override func didMove(to view: SKView) {
+        view.stayDecoration()
         backgroundColor = .clear
         view.allowsTransparency = true
         guard sparkNodes.isEmpty, !isCalm else { return }

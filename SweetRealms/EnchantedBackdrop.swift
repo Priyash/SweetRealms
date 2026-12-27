@@ -38,6 +38,7 @@ final class EnchantedBackdropScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        view.stayDecoration()
         scaleMode = .resizeFill
         backgroundColor = UIColor(red: 0.20, green: 0.12, blue: 0.38, alpha: 1)
         if stage.parent == nil { addChild(stage) }

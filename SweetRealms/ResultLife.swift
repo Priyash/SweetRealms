@@ -194,7 +194,7 @@ final class FoxScene: SKScene {
     private var hop = FoxHop()
     private var unit: CGFloat = 1, last: TimeInterval?, nextHop: CGFloat = 7
 
-    override func didMove(to view: SKView) { backgroundColor = .clear }
+    override func didMove(to view: SKView) { backgroundColor = .clear; view.stayDecoration() }
 
     func show(_ next: FoxRig, unit: CGFloat) {
         scaleMode = .resizeFill
@@ -329,7 +329,7 @@ final class StarStage: SKScene {
     private var last: TimeInterval?
     private var isBuilt = false
 
-    override func didMove(to view: SKView) { backgroundColor = .clear }
+    override func didMove(to view: SKView) { backgroundColor = .clear; view.stayDecoration() }
 
     func fit(_ size: CGSize, unit: CGFloat, origin: CGPoint) {
         scaleMode = .resizeFill

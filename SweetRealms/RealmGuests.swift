@@ -26,12 +26,12 @@ struct PanelGuests: View {
     let turn: Int
     /// Width of the panel, and how far below its upper edge its shoulders begin, as a share of the width.
     let width: CGFloat
-    var shoulder: CGFloat = 0.155
+    var shoulder: CGFloat = 0.232
     @AppStorage("sr.level") private var level = 1
 
     var body: some View {
         let friends = CastMember.company(at: level, turn: turn, count: 2), high = width * 0.235
-        CastView(friends.enumerated().map { index, friend in .init(member: friend, x: index == 0 ? 0.17 : 0.80, tall: 0.94 * friend.stature, turned: index == 1) }, arrives: true, plenty: 10, room: 0.4, frameRate: PowerSaving.backdropFrameRate)
+        CastView(friends.enumerated().map { index, friend in .init(member: friend, x: index == 0 ? 0.155 : 0.82, tall: 0.94 * friend.stature, turned: index == 1) }, arrives: true, plenty: 10, room: 0.4, frameRate: PowerSaving.backdropFrameRate)
             .frame(width: width, height: high)
             .position(x: width / 2, y: width * shoulder - high / 2)
             .accessibilityHidden(true)

@@ -67,6 +67,31 @@ final class HomeAtlasTests: XCTestCase {
         XCTAssertEqual(hop.stretch, 0, accuracy: 0.01)
     }
 
+    /// Four minutes with the fox, fingers included: the net never folds, his feet stay down, and every mood has its turn.
+    func testTheHomeFoxPlaysForMinutesWithoutTearing() {
+        var actor = FoxActor(seed: 12), air = FoxAir(room: 84), dice = CastDice(3), seen: [FoxAct] = [], thrown = 0, open = 0, frames = 0
+        let net = FoxMesh.net(HomeFoxScene.painting), across = FoxMesh.columns + 1, rig = HomeFoxScene.rig
+        for tick in 0..<(240 * 30) {
+            if tick % 1_010 == 1_009, tick < 5_000 { actor.poke() }
+            actor.advance(0.0333)
+            if seen.last != actor.act { seen.append(actor.act) }
+            for item in actor.news { thrown += item.count; air.toss(item.what, count: item.count, at: item.place, dice: &dice) }
+            air.advance(0.0333)
+            XCTAssertLessThan(actor.hop.height, HomeFoxScene.margin)
+            frames += 1
+            if actor.face.left < 0.5 { open += 1 }
+            guard tick % 5 == 0 else { continue }
+            let bent = net.map { FoxMesh.bend($0, rig, actor.pose) }
+            for index in net.indices {
+                if index % across > 0 { XCTAssertGreaterThan(bent[index].x, bent[index - 1].x, "\(actor.act) folds sideways") }
+                if index >= across { XCTAssertLessThan(bent[index].y, bent[index - across].y, "\(actor.act) folds over") }
+            }
+        }
+        XCTAssertEqual(Set(seen.map { "\($0)" }).count, FoxAct.allCases.count, "\(FoxAct.allCases.filter { !seen.contains($0) })")
+        XCTAssertGreaterThan(thrown, 200)
+        XCTAssertGreaterThan(Double(open) / Double(frames), 0.70, "Most of the time his eyes are open.")
+    }
+
     func testPetalsStayInTheirRoomAndGiveWay() {
         var dice = CastDice(9), field = PetalFall(count: 16, room: CGRect(x: 0, y: 0, width: 780, height: 1_300)) { dice.roll(0...1) }
         for tick in 0..<3_600 {

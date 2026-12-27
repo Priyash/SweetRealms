@@ -131,7 +131,7 @@ struct HomeScreen: View {
         let scale: CGFloat = width / FoxRig.home.size.width, tall: CGFloat = FoxRig.home.size.height * scale, rock: CGFloat = width * 0.94
         return ZStack(alignment: .topLeading) {
             Image("HomeRock").resizable().frame(width: rock, height: rock * 380 / 876).position(x: width * 0.64, y: ground + 4 * unit).accessibilityHidden(true)
-            LivingFox(rig: .home, unit: scale, isCalm: isCalm, greets: greetings)
+            HomeFox(unit: scale, isCalm: isCalm, greets: greetings)
                 .offset(x: arrived || reduceMotion ? 0 : -320)
                 .position(x: width / 2 + 4 * unit, y: ground - tall / 2 + 12 * unit)
                 .accessibilityHidden(true)

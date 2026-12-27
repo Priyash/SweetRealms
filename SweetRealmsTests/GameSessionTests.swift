@@ -912,7 +912,7 @@ final class GameSessionTests: XCTestCase {
         let nodes = count(scene)
         XCTAssertGreaterThan(scene.sprayCount, 10, "The falls throw spray.")
         for step in 0..<1_200 {
-            if step % 40 == 0 { scene.wake(at: CGPoint(x: 300, y: step % 80 == 0 ? 575 : 300)) }
+            if step % 40 == 0 { scene.wake(at: CGPoint(x: 300, y: step % 80 == 0 ? 460 : 250)) }
             scene.advance(tick)
         }
         XCTAssertGreaterThan(scene.fireCount, 0)

@@ -86,7 +86,7 @@ struct RealmMasterStage: View {
     @AppStorage(PowerSaving.key) private var savesPower = false
 
     var body: some View {
-        let place = layout.masterFrame, health = game.masterHealth, side = place.height
+        let place = layout.masterFrame, health = game.masterHealth, side = place.height, stand = layout.standing(master.member)
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .trailing, spacing: side * 0.03) {
                 Text(master.name).storyLettering(min(24, side * 0.25))
@@ -94,10 +94,9 @@ struct RealmMasterStage: View {
             }
             .padding(.leading, layout.width * 0.09)
             .opacity(game.selectedBooster?.needsTarget == true ? 0 : 1)
-            // Taller than the strip: the shelf stands before the legs.
-            CastView(master.member, base: game.status == .won ? .cheer : .idle, tall: 1.50, sunk: 0.31, hits: hits, force: force, arrives: true, answers: false, plenty: 18, room: 0.45, frameRate: PowerSaving.boardFrameRate(savesPower))
-                .frame(width: side * 1.34, height: side)
-                .padding(.trailing, layout.width * 0.01)
+            CastView(master.member, base: game.status == .won ? .cheer : .idle, tall: stand.tall, sunk: -CastMember.footing, hits: hits, force: force, arrives: true, answers: false, plenty: 18, room: CastMember.boardRoom, frameRate: PowerSaving.boardFrameRate(savesPower))
+                .frame(width: stand.frame.width, height: stand.frame.height)
+                .padding(.trailing, 4)
         }
         .frame(width: layout.width, height: side)
         .onAppear { shown = health }
@@ -148,20 +147,20 @@ struct RealmMasterStage: View {
     }
 }
 
-/// On every other level a friend of the kingdom looks over the shelf and lives along with the board.
+/// On every other level a friend of the kingdom stands on the bar, under the board, and lives along with it.
 struct RealmFriendStage: View {
     let member: CastMember
     let layout: PlayLayout
     let act: CastMember.Act, moment: Int
 
     var body: some View {
-        let place = layout.masterFrame
+        let stand = layout.standing(member)
         HStack {
             Spacer(minLength: 0)
-            CastView(member, tall: 1.12, sunk: 0.10, act: act, moment: moment, arrives: true, answers: false, plenty: 12, room: 0.45, frameRate: PowerSaving.backdropFrameRate)
-                .frame(width: place.height * 1.35, height: place.height).padding(.trailing, layout.width * 0.05)
+            CastView(member, tall: stand.tall, sunk: -CastMember.footing, act: act, moment: moment, arrives: true, answers: false, plenty: 12, room: CastMember.boardRoom, frameRate: PowerSaving.backdropFrameRate)
+                .frame(width: stand.frame.width, height: stand.frame.height).padding(.trailing, 6)
         }
-        .frame(width: layout.width, height: place.height)
+        .frame(width: layout.width, height: stand.frame.height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

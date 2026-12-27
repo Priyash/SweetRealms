@@ -36,6 +36,7 @@ final class GameSession: ObservableObject {
     @Published private(set) var victoryNote: String?
     private var movesUsed = 0
     @Published private(set) var dailyTreasures = 0
+    @Published private var spunOn = ""
     /// Levels won in a row, first wins only.
     @Published private(set) var winStreak = 0
     /// Power-ups that the streak left on this board.
@@ -154,6 +155,7 @@ final class GameSession: ObservableObject {
         locksRemaining = engine.locks.count
         assistMoves = max(0, moves - levelDefinition.moves)
         movesUsed = restored.map { max(0, $0.movesUsed ?? (levelDefinition.moves - $0.moves)) } ?? 0
+        spunOn = defaults.string(forKey: "sr.luckySpinDate") ?? ""
         dailyTreasures = max(0, defaults.integer(forKey: Self.dailyTreasuresKey))
         winStreak = max(0, defaults.integer(forKey: Self.winStreakKey))
         starChestsOpened = max(0, defaults.integer(forKey: Self.starChestsKey))
@@ -227,6 +229,10 @@ final class GameSession: ObservableObject {
     var dailyTreasureDay: Int { DailyTreasure.day(collected: dailyTreasures) }
     /// True when a board is waiting mid-level.
     var hasLevelInProgress: Bool { status == .playing && (score > 0 || restartCostsLife) }
+    /// How many of the seven days are ticked off.
+    var dailyDaysCollected: Int { canClaimDailyReward ? dailyTreasureDay - 1 : dailyTreasureDay == 1 ? 7 : dailyTreasureDay - 1 }
+    /// One free turn of the lucky wheel a day.
+    var canSpinWheel: Bool { spunOn != todayKey }
     var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey }
     /// Seconds of endless lives still to come. A phone clock set back cannot stretch them.
     var endlessSeconds: Int { min(72 * 3_600, max(0, Int(endlessUntil.timeIntervalSince(now()).rounded(.up)))) }
@@ -749,6 +755,23 @@ final class GameSession: ObservableObject {
         addCoins(coins)
         if extra != nil { addDiamonds(DailyTreasure.finalDiamonds) }
         toast = "Day \(day): +\(coins.formatted()) coins" + (extra.map { ", \(DailyTreasure.finalDiamonds) diamonds and \(Booster.packSize) \($0.title)" } ?? "")
+    }
+
+    /// Turns the wheel, pays at once and says which slice it was. Nothing happens when today's turn is used.
+    func spinLuckyWheel(landing: Int? = nil) -> Int? {
+        guard canSpinWheel else { return nil }
+        let slice = landing ?? Int.random(in: 0..<LuckyWheel.slices.count)
+        spunOn = todayKey
+        defaults.set(spunOn, forKey: "sr.luckySpinDate")
+        switch LuckyWheel.slices[slice] {
+        case .coins(let amount): addCoins(amount)
+        case .diamonds(let amount): addDiamonds(amount)
+        case .booster(let booster):
+            boosterStock[booster] = min(99, stock(of: booster) + 1)
+            persistBoosterStock()
+        case .endless(let hours): extendEndlessLives(hours: hours)
+        }
+        return slice
     }
 
     private func apply(_ result: TurnResult) {

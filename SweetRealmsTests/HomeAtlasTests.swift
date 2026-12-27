@@ -1,0 +1,113 @@
+import SpriteKit
+import XCTest
+@testable import SweetRealms
+
+@MainActor
+final class HomeAtlasTests: XCTestCase {
+    private func fresh() -> (GameSession, UserDefaults) {
+        let defaults = UserDefaults(suiteName: "HomeAtlasTests.\(UUID().uuidString)")!
+        return (GameSession(defaults: defaults), defaults)
+    }
+
+    /// The pointer always shows the prize that was paid, wherever the wheel stood before.
+    func testTheWheelStopsOnThePrizeItPaid() {
+        for slice in LuckyWheel.slices.indices {
+            for start in [0.0, 47, 133, 291, 359.5] {
+                for nudge in [-1.0, -0.4, 0, 0.7, 1] {
+                    let run = WheelRun(from: start, slice: slice, nudge: nudge)
+                    XCTAssertEqual(WheelRun.slice(under: run.angle(at: WheelRun.time)), slice)
+                    XCTAssertGreaterThan(run.to - run.from, 360 * 5)
+                    var last = run.angle(at: 0.35), speed = Double.infinity
+                    for tick in 1...300 {
+                        let now = run.angle(at: 0.35 + Double(tick) / 60)
+                        XCTAssertGreaterThanOrEqual(now, last - 0.0001, "It never turns back.")
+                        XCTAssertLessThanOrEqual(now - last, speed + 0.0001, "Friction only slows it.")
+                        speed = now - last
+                        last = now
+                    }
+                }
+            }
+        }
+    }
+
+    func testOneFreeSpinADayAndEveryPrizeArrives() {
+        for (index, prize) in LuckyWheel.slices.enumerated() {
+            let (game, defaults) = fresh(), coins = game.coins, diamonds = game.diamonds
+            var before = 0
+            if case .booster(let booster) = prize { before = game.stock(of: booster) }
+            XCTAssertTrue(game.canSpinWheel)
+            XCTAssertEqual(game.spinLuckyWheel(landing: index), index)
+            switch prize {
+            case .coins(let amount): XCTAssertEqual(game.coins, coins + amount)
+            case .diamonds(let amount): XCTAssertEqual(game.diamonds, diamonds + amount)
+            case .booster(let booster): XCTAssertEqual(game.stock(of: booster), before + 1)
+            case .endless: XCTAssertTrue(game.hasEndlessLives)
+            }
+            XCTAssertFalse(game.canSpinWheel)
+            XCTAssertNil(game.spinLuckyWheel(landing: index), "No second turn today.")
+            XCTAssertFalse(GameSession(defaults: defaults).canSpinWheel, "Nor after the app was closed.")
+        }
+    }
+
+    func testTheSevenDaysTickOffOneByOne() {
+        let (game, _) = fresh()
+        XCTAssertEqual(game.dailyDaysCollected, 0)
+        game.claimDailyReward()
+        XCTAssertEqual(game.dailyDaysCollected, 1)
+        XCTAssertFalse(game.canClaimDailyReward)
+    }
+
+    func testTheFoxLeapsAndComesToRest() {
+        var hop = FoxHop(), top: CGFloat = 0
+        hop.start()
+        for _ in 0..<240 { hop.advance(0.0167); top = max(top, hop.height); XCTAssertGreaterThanOrEqual(hop.height, 0) }
+        XCTAssertGreaterThan(top, 24)
+        XCTAssertLessThan(top, FoxRig.home.margin, "His ears stay in the picture.")
+        XCTAssertTrue(hop.isResting)
+        XCTAssertEqual(hop.stretch, 0, accuracy: 0.01)
+    }
+
+    func testPetalsStayInTheirRoomAndGiveWay() {
+        var dice = CastDice(9), field = PetalFall(count: 16, room: CGRect(x: 0, y: 0, width: 780, height: 1_300)) { dice.roll(0...1) }
+        for tick in 0..<3_600 {
+            if tick % 200 == 0 { field.blow(from: CGPoint(x: 390, y: 600), power: 420) }
+            field.advance(0.0167, wind: CGVector(dx: 30, dy: 0))
+            for petal in field.petals { XCTAssertTrue(petal.place.x >= -1 && petal.place.x <= 781 && petal.place.y >= -1 && petal.place.y <= 1_301) }
+        }
+    }
+
+    func testTheBarOfCountsPoursAndClearsItself() {
+        let stage = HudStage(size: CGSize(width: 432, height: 65))
+        stage.didMove(to: SKView())
+        for _ in 0..<6 { stage.pour(0); stage.pour(1) }
+        XCTAssertGreaterThan(stage.alive, 40)
+        for _ in 0..<600 { stage.advance(0.0167) }
+        XCTAssertLessThan(stage.alive, 12, "Only its own quiet sparks are left.")
+    }
+
+    /// On the board nobody touches the jewels, the bar or the edge of the screen, whatever they do.
+    func testFriendsStayBetweenTheBoardAndTheBar() {
+        for member in CastMember.allCases {
+            let figure = CastNode(member, height: 100, seed: 7)
+            figure.room = CastMember.boardRoom
+            figure.hasWhims = false
+            figure.measures = true
+            var time = 1.0
+            for act in [CastMember.Act.idle, .cheer, .magic, .laugh, .worried, .surprised] {
+                figure.feel(act, for: 2.1)
+                for _ in 0..<200 { time += 1.0 / 60; figure.tick(time) }
+            }
+            XCTAssertLessThanOrEqual(figure.reached.maxY, member.reach.up + 0.03, "\(member)")
+            XCTAssertLessThanOrEqual(max(-figure.reached.minX, figure.reached.maxX), member.reach.side + 0.03, "\(member)")
+            for size in [CGSize(width: 375, height: 647), CGSize(width: 393, height: 759), CGSize(width: 440, height: 863)] {
+                let layout = PlayLayout(size: size, below: 34), stand = layout.standing(member), high = stand.tall * stand.frame.height
+                XCTAssertLessThanOrEqual(high * (member.reach.up + CastMember.footing), layout.masterFrame.height + 0.5)
+                XCTAssertLessThanOrEqual(stand.frame.width, size.width * 0.45)
+            }
+        }
+    }
+
+    func testTheFoxHasTheResultAndCollectionPagesToHimself() {
+        for level in 1...90 { for turn in 0..<4 { XCTAssertFalse(CastMember.company(at: level, turn: turn, count: 3).contains(.spark)) } }
+    }
+}

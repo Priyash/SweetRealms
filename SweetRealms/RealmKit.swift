@@ -2,7 +2,7 @@ import SpriteKit
 import SwiftUI
 
 /// Every place the menu, a page or a button can lead to.
-enum RealmPlace: Equatable { case home, map, play, events, quests, inbox, collection, powers, shop, lives, pass, settings }
+enum RealmPlace: Equatable { case home, map, play, events, quests, inbox, collection, powers, shop, lives, pass, settings, reward, spin }
 
 /// Measures shared by Home and the framed pages. The width of a phone counts 407 units. Things at the top hang
 /// from the safe area, things at the bottom stand on the menu, and what lies between shares the room that is left.
@@ -16,6 +16,9 @@ struct GardenFrame {
     var left: CGFloat { (size.width - Self.width * unit) / 2 }
     var middle: CGFloat { size.width / 2 }
     var menuWidth: CGFloat { RealmMenu.width(in: size.width) }
+    /// The bar with lives and coins at the top.
+    var hudWidth: CGFloat { min(size.width - 8, 560) }
+    var hud: CGFloat { max(top - 5, 4) + HudArt.height(for: hudWidth) / 2 }
     /// The middle and the upper edge of the menu.
     var menu: CGFloat { size.height - max(bottom * 0.42, 5) - menuWidth * RealmMenu.ratio / 2 }
     var menuTop: CGFloat { menu - menuWidth * RealmMenu.ratio / 2 }
@@ -111,7 +114,7 @@ struct PanelPage<Content: View, Footer: View>: View {
     var body: some View {
         FullScreenCanvas { frame in
             let unit = frame.unit, foot: CGFloat = frame.menuTop - (footerRoom + 2) * unit
-            layers(frame, PanelGrid(skin, in: frame, top: frame.top + 48, foot: foot))
+            layers(frame, PanelGrid(skin, in: frame, top: frame.hud + HudArt.height(for: frame.hudWidth) / 2 + 1, foot: foot))
         }
         .onAppear {
             withAnimation(isCalm ? nil : .spring(response: 0.5, dampingFraction: 0.6).delay(0.12)) { isOpen = true }
@@ -126,19 +129,25 @@ struct PanelPage<Content: View, Footer: View>: View {
             GardenBlossoms(frame: frame, sways: sways)
             GardenCrystals(frame: frame, foot: frame.menuTop + 12 * frame.unit, sways: sways)
             panel(grid).scaleEffect(isOpen || isCalm ? 1 : 0.9).opacity(isOpen || isCalm ? 1 : 0)
-            GardenGuests(turn: title.count, frame: frame, tall: footerRoom > 0 ? 72 : 82, isHigh: footerRoom > 0)
+            if footerRoom > 0 { GardenGuests(turn: title.count, frame: frame, tall: 72, isHigh: true) } else {
+                // The collection belongs to the fox alone.
+                let fox: CGFloat = 104 * unitOf(frame) / FoxRig.home.size.width
+                LivingFox(rig: .home, unit: fox, isCalm: isCalm).position(x: frame.middle - 146 * unitOf(frame), y: frame.menuTop + 12 * unitOf(frame) - FoxRig.home.size.height * fox / 2)
+            }
             if footerRoom > 0 { footer(frame, frame.menuTop - footerRoom * frame.unit / 2 - 2) }
             SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height)
                 .allowsHitTesting(false).accessibilityHidden(true)
             RealmCounts(onLives: { onGo(.lives) }, onShop: { onGo(.shop) }, onSettings: { onGo(.settings) })
-                .frame(width: min(frame.size.width - 24, 536)).position(x: frame.middle, y: frame.top + 22)
+                .frame(width: frame.hudWidth).position(x: frame.middle, y: frame.hud)
             RealmMenu(prefix: "menu", chosen: chosen, questsReady: game.questsReady, onGo: onGo)
                 .frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
         }
         .onAppear { fit(frame, grid) }
         .onChange(of: frame.size) { _, _ in fit(frame, grid) }
     }
+
+    private func unitOf(_ frame: GardenFrame) -> CGFloat { frame.unit }
 
     private func panel(_ grid: PanelGrid) -> some View {
         let unit = grid.unit, touch: CGFloat = max(44, 130 * unit), length: CGFloat = min(1, CGFloat(title.count) / 11), letters: CGFloat = skin.titleSize * (title.count > 11 ? 0.80 : 1) * unit, middle = grid.point(skin.size.width / 2, 0).x
@@ -227,54 +236,6 @@ struct GardenCrystals: View {
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }
-}
-
-/// Lives with the time to the next one, coins, diamonds and settings, in the counters of the shop.
-struct RealmCounts: View {
-    @EnvironmentObject private var game: GameSession
-    /// Only Home names its counters for tests; the other pages repeat them.
-    var isHome = false
-    let onLives: () -> Void
-    let onShop: () -> Void
-    let onSettings: () -> Void
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            row(roomy: true)
-            row(roomy: false)
-        }
-    }
-
-    private func row(roomy: Bool) -> some View {
-        HStack(spacing: 3) {
-            // The clock ticks inside the button, so that only the counter itself takes touches.
-            Button(action: onLives) { TimelineView(.periodic(from: .now, by: 1)) { _ in lives(showsPlus: roomy) }.fixedSize().contentShape(Rectangle()) }
-                .buttonStyle(StoryPressStyle())
-                .accessibilityLabel(game.hasEndlessLives ? "Endless lives for \((game.endlessSeconds + 59) / 60) minutes" : game.lives >= game.maxLives ? "\(game.lives) lives, full" : "\(game.lives) lives, next in \((game.nextLifeSeconds + 59) / 60) minutes")
-                .accessibilityIdentifier(isHome ? "home.lives" : "garden.lives")
-            Spacer(minLength: 0)
-            Button(action: onShop) { RealmCounter(art: "CurrencyCoin", count: game.coins, showsPlus: true) }
-                .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Coins, \(game.coins)")
-                .accessibilityIdentifier(isHome ? "currency.coins" : "garden.coins")
-            Spacer(minLength: 0)
-            Button(action: onShop) { RealmCounter(art: "CurrencyDiamond", count: game.diamonds, showsPlus: roomy) }
-                .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Diamonds, \(game.diamonds)")
-                .accessibilityIdentifier(isHome ? "currency.diamonds" : "garden.diamonds")
-            Button(action: onSettings) { Image("ButtonGear").resizable().scaledToFit().frame(width: 42, height: 42).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Settings")
-                .accessibilityIdentifier(isHome ? "home.settings" : "garden.settings")
-        }
-    }
-
-    private func lives(showsPlus: Bool) -> some View {
-        let endless = game.hasEndlessLives, full = game.lives >= game.maxLives
-        return RealmCounter(art: endless ? "ShopEndlessHeart" : "CurrencyHeart", count: game.lives, note: endless ? game.endlessSeconds.countdown : full ? "Full" : clock(game.nextLifeSeconds), showsPlus: showsPlus, showsCount: !endless, isInside: true)
-    }
-
-    private func clock(_ seconds: Int) -> String { "\(seconds / 60):" + (seconds % 60 < 10 ? "0" : "") + "\(seconds % 60)" }
 }
 
 /// A number on a red stone with a gold rim.

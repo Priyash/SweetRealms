@@ -17,6 +17,8 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Game](Game) | 11 |
 | [Garden](Garden) | 20 |
 | [Gems](Gems) | 6 |
+| [HomeParts](HomeParts) | 5 |
+| [HudParts](HudParts) | 4 |
 | [Menu](Menu) | 30 |
 | [MenuParts](MenuParts) | 19 |
 | [Play](Play) | 13 |

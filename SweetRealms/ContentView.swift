@@ -31,6 +31,8 @@ struct ContentView: View {
     @State private var showingQuests = false
     @State private var showingEvents = false
     @State private var showingInbox = false
+    @State private var showingReward = false
+    @State private var showingSpin = false
     @StateObject private var gameCenter = GameCenter()
     @StateObject private var cloud = CloudSave()
     @State private var shopTab: ShopView.Tab = .featured
@@ -197,6 +199,12 @@ struct ContentView: View {
             }
             .fullScreenCover(isPresented: $showingInbox) {
                 RealmInboxPage { showingInbox = false }.realmMenu(chosen: .inbox, questsReady: game.questsReady) { go(to: $0) }.environmentObject(game)
+            }
+            .fullScreenCover(isPresented: $showingReward) {
+                DailyRewardPage { showingReward = false }.realmMenu(chosen: .reward, questsReady: game.questsReady) { go(to: $0) }.environmentObject(game)
+            }
+            .fullScreenCover(isPresented: $showingSpin) {
+                LuckySpinPage { showingSpin = false }.realmMenu(chosen: .spin, questsReady: game.questsReady) { go(to: $0) }.environmentObject(game)
             }
             .fullScreenCover(isPresented: $showingCampaignMap, onDismiss: playMusicForScreen) {
                 CampaignMapView(
@@ -657,6 +665,8 @@ struct ContentView: View {
         showingQuests = false
         showingEvents = false
         showingInbox = false
+        showingReward = false
+        showingSpin = false
         showingCampaignMap = false
         guard place != .home else {
             if !showingHome { returnHome() }
@@ -674,6 +684,8 @@ struct ContentView: View {
         case .events: showingEvents = true
         case .quests: showingQuests = true
         case .inbox: showingInbox = true
+        case .reward: showingReward = true
+        case .spin: showingSpin = true
         case .collection: showingCollection = true
         case .powers: showingPowers = true
         case .shop: showingShop = true

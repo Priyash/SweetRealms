@@ -9,12 +9,15 @@ final class AssetQualityTests: XCTestCase {
         let files = try XCTUnwrap(FileManager.default.enumerator(at: catalog, includingPropertiesForKeys: nil)?.allObjects as? [URL])
         var checked = 0, worst = (name: "", value: Double.infinity)
         for contents in files where contents.lastPathComponent == "Contents.json" && contents.path.contains(".imageset/") {
-            guard try String(contentsOf: contents, encoding: .utf8).contains("lossy") else { continue }
             let folder = contents.deletingLastPathComponent(), name = folder.deletingPathExtension().lastPathComponent
+            let isLossy = try String(contentsOf: contents, encoding: .utf8).contains("lossy")
+            guard isLossy || ["BoardPanel", "WorldCloud", "MenuPanel", "MagicGarden"].contains(where: name.hasPrefix) else { continue }
             let painting = try XCTUnwrap(files.first { $0.deletingLastPathComponent() == folder && $0.pathExtension == "png" })
             let quality = try autoreleasepool { () -> Double in
                 let original = try XCTUnwrap(UIImage(contentsOfFile: painting.path)?.cgImage), shipped = try XCTUnwrap(UIImage(named: name)?.cgImage, name)
                 XCTAssertEqual(original.width, shipped.width, "\(name) lost resolution")
+                // Xcode 26 forgets to multiply the colours of such pictures by their transparency, and they glow where they should fade.
+                if isLossy { XCTAssertTrue([.none, .noneSkipFirst, .noneSkipLast].contains(original.alphaInfo), "\(name) is transparent and must not be compressed with loss") }
                 return try signal(original, shipped)
             }
             print("QUALITY \(name) \(Int(quality.rounded())) dB")

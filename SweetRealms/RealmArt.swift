@@ -23,6 +23,7 @@ enum RealmArt {
         for booster in Booster.allCases { names.append(booster.artName) }
         names += ["LockChain", "LockHoney", "LockIce", "LockVine"]
         names += ["ChunkHoney1", "ChunkIce1", "ChunkIce2", "ChunkOpal1", "ChunkOpal2", "ChunkStar1", "ChunkStone1", "ChunkStone2", "ChunkWood1"]
+        names += ["BloomCell", "BloomMote", "BloomFall", "MagicFlare", "RocketRow", "RocketVertical", "ComboSurge", "ComboOverdrive", "ComboCrossBlast", "ComboColorStorm"] + (1...7).map { "FXJewel\($0)" }
         names += ["BoosterBomb", "HeartlightWrappedJewel", "OverdriveEmblem", "HeartlightOverdrive", "VFXHeartWave", "VFXRainbowRing", "VFXCandySplash1", "VFXCandySplash2", "FXSprinkle", "FXCandyDot", "FXCurl", "FXBubble", "MeteorRock", "ComboCrossBlast", "ComboColorStorm", "ChunkHeart1", "ChunkHeart2", "LightningRow", "LightningColumn", "RocketVertical", "StarCrystal", "SwirlOrb"]
         names += ["FXCrystalA", "FXCrystalB", "FXCrystalC", "FXArc", "FXBeam", "FXBolt", "FXGlow", "FXPetal", "FXRays", "FXSpark", "SurgeVortex"]
         names += ["SolidBeam", "SolidBolt1", "SolidBolt2", "SolidBolt3", "SolidRing", "SolidSpark"]

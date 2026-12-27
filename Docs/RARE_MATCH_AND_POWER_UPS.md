@@ -22,7 +22,30 @@ Every power in a wave gets its own stage. Columns wait until the last effect has
 - **Heartlight Overdrive.** Three or more power-ups in one turn start a score multiplier (x2, x3, x4) for three moves. When it starts, and each time it climbs a tier, a heart of light clears its shape, new jewels fall in, and one to three power jewels are planted.
 - **Named pairs.** Lightning with a Blast Gem is a Cross Blast (three rows, three columns). Two of Color Bomb or Rainbow Gem are a Color Storm (the whole board).
 
-`ColorBloom.swift` adds colour over all of this: sprinkles, bubbles, rainbow rings and confetti in a particle field of its own. It is timed by the same plan and changes no rule.
+`ColorBloom.swift` adds colour over all of this: light in the jewels' own hues, cut stones, rainbow rings and confetti in a particle field of its own. It is timed by the same plan and changes no rule.
+
+`PowerBloom.swift` and `JewelSwarm.swift` tell every clear as one story, on the timing of the same plan:
+
+1. **Warning.** The cells that will be cleared light up in the colour of their jewel.
+2. **Gathering.** Cut stones and motes run round a firing power gem on three tilted rings that tighten.
+3. **Vanish.** A glowing copy of the jewel's own shape springs open; the jewel comes apart into motes that spiral away and small stones that fall.
+4. **Breath.** The open cells stay lit. After a match this takes 0.10 s, after a power-up 0.12 s and then 0.03 s more per column, counted from where it went off.
+5. **Fall.** New jewels pour in with a tail of light in their colour, and glint and push loose stones aside when they land.
+
+The stones are a simulation, not a film: 120 steps a second in three dimensions, with orbits that conserve spin, thick air that lets a crowd draw a shape and hang, gravity, bouncing on the frame and on each other, pressure waves, and stones that are steered to a goal and arrive on the beat. At most 260 are in the air, half of that in Low Power Mode, none with Reduce Motion.
+
+| What goes off | What the stones draw |
+|---|---|
+| Row, Column Lightning | a beam both ways along the line |
+| Blast Gem | a round blast in ruby and gold, with embers |
+| Star Gem | a five-pointed star |
+| Color Bomb | they fly to every jewel of the chosen colour and arrive as it is hit |
+| Rainbow Gem | a whirl of all seven colours |
+| Butterfly | wings |
+| Heartlight Jewel | a heart, with embers that rise |
+| Cross Blast, Color Storm | a cross; a whirlpool as wide as the board |
+| Prismatic Surge | four fountains of crystal |
+| Heartlight Overdrive | a great heart that is shaken by every beat |
 
 ## Blockers
 

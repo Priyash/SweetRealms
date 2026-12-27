@@ -1,12 +1,1 @@
-{
-  "images": [
-    {
-      "filename": "ButterflyJewel.png",
-      "idiom": "universal"
-    }
-  ],
-  "info": {
-    "author": "xcode",
-    "version": 1
-  }
-}
+{"images": [{"idiom": "universal", "filename": "ButterflyJewel.png"}], "info": {"author": "xcode", "version": 1}}

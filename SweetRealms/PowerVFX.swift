@@ -161,10 +161,10 @@ extension BoardVFX {
                         delay: TimeInterval, plan: inout PowerPlan) {
         let origin = board.center(point), launch = delay + 0.30, crossing = 0.52, travel = board.rect.width * 1.12
         sweep(from: origin, cell: point, horizontal: horizontal, targets: targets, board: board, launch: launch, crossing: crossing, plan: &plan)
-        let art = RealmArt.texture("RocketVertical").size()
+        let name = horizontal ? "RocketRow" : "RocketVertical", art = RealmArt.texture(name).size()
         for direction in [CGFloat(-1), 1] {
             let unit = horizontal ? CGPoint(x: direction, y: 0) : CGPoint(x: 0, y: direction)
-            let craft = sprite("RocketVertical", at: origin, tint: nil, size: board.cell, additive: false)
+            let craft = sprite(name, at: origin, tint: nil, size: board.cell, additive: false)
             craft.size = CGSize(width: board.cell * 1.2 * art.width / max(1, art.height), height: board.cell * 1.2)
             craft.zPosition = 7
             craft.zRotation = atan2(unit.y, unit.x) - .pi / 2
@@ -336,7 +336,7 @@ extension BoardVFX {
             easeIn(.scale(to: 0.95, duration: 0.10)), .scale(to: 1.9, duration: 0.03), .removeFromParent()
         ]))
         for index in 0..<6 {
-            debris.burst(.spark, at: CGPoint(x: origin.x + board.cell * 0.42, y: origin.y + board.cell * 0.55), count: 3, speed: 4...9, size: 0.22...0.42,
+            debris.burst(.spark, at: CGPoint(x: origin.x, y: origin.y), count: 3, speed: 4...9, size: 0.22...0.42,
                          aim: .pi / 2, cone: 2.4, tint: Self.gold, delay: delay + Double(index) * 0.06)
         }
         after(bang) { vfx in
@@ -653,7 +653,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
             star.run(.sequence([.wait(forDuration: Double(index % 6) * 0.07), .fadeIn(withDuration: 0.1),
                                 easeIn(.follow(path, asOffset: false, orientToPath: false, duration: 0.55)), .removeFromParent()]))
         }
-        let core = sprite("PrismaticSurge", at: board.middle, tint: nil, size: board.cell * 2.4, additive: false)
+        let core = sprite("ComboSurge", at: board.middle, tint: nil, size: board.cell * 4.6, additive: false)
         core.zPosition = 7
         core.setScale(0.05)
         core.run(.sequence([
@@ -715,7 +715,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
                 .group([.fadeOut(withDuration: 0.30), .scale(to: 1.7, duration: 0.30)]), .removeFromParent()
             ]))
         }
-        let crest = sprite("OverdriveEmblem", at: centre, tint: nil, size: board.cell * (3.4 + 0.4 * CGFloat(tier)), additive: false)
+        let crest = sprite("ComboOverdrive", at: centre, tint: nil, size: board.cell * (5.2 + 0.5 * CGFloat(tier)), additive: false)
         crest.zPosition = 7
         crest.setScale(0.05)
         crest.run(.sequence([
@@ -863,11 +863,11 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
 
     /// Once the blast has passed, the pair shows its emblem and its name, and leaves in a shower of stars.
     func salute(_ combo: PowerCombo, at position: CGPoint, board: Board) {
-        let storm = combo == .colorStorm, half = board.cell * 1.3
+        let storm = combo == .colorStorm, half = board.cell * 2.1
         let spot = CGPoint(x: min(board.rect.maxX - half, max(board.rect.minX + half, position.x)), y: min(board.rect.maxY - half, max(board.rect.minY + half, position.y)))
         callout(storm ? "COLOR STORM!" : "CROSS BLAST!", tint: storm ? Self.spectrum[4] : Self.gold, board: board, size: 0.50, hold: 0.75, clearOf: spot)
         guard !reduceMotion else { return }
-        let emblem = sprite(storm ? "ComboColorStorm" : "ComboCrossBlast", at: spot, tint: nil, size: board.cell * 2.5, additive: false)
+        let emblem = sprite(storm ? "ComboColorStorm" : "ComboCrossBlast", at: spot, tint: nil, size: board.cell * 4.4, additive: false)
         emblem.zPosition = 8
         emblem.setScale(0.1)
         emblem.run(.sequence([
@@ -977,7 +977,7 @@ vfx.debris.burst(.magic, at: CGPoint(x: origin.x, y: origin.y - cell * 0.7), cou
     func crown(_ planted: [SpecialActivation], board: Board) -> [GridPoint: TimeInterval] {
         guard !reduceMotion else { return Dictionary(uniqueKeysWithValues: planted.map { ($0.point, 0.02) }) }
         let origin = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.5), first = 0.36, step = 0.15, flight = 0.42
-        let crest = sprite("OverdriveEmblem", at: origin, tint: nil, size: board.cell * 2.5, additive: false)
+        let crest = sprite("ComboOverdrive", at: origin, tint: nil, size: board.cell * 4.0, additive: false)
         crest.zPosition = 7
         crest.setScale(0.05)
         crest.run(.sequence([

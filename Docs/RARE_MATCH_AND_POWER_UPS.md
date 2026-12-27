@@ -36,6 +36,8 @@ The jewels go the way of the force that takes them. A beam sweeps them along its
 
 The light follows the owner's effects sheet: `BloomBeam`, `BloomSwirl`, `BloomHeart` and `BloomBurst`. There is no smoke in a match or a power-up.
 
+Heartlight and Heartlight Overdrive share one figure, the winged heart (`wingedHeart` in `PowerVFX.swift`): a cut crystal in a gold frame that springs up, unfolds its wings, beats with them, and bursts. Each beat sends a heart of light through the board. When Overdrive gives power gems to the board, it beats once for each.
+
 The stones are a simulation, not a film: 120 steps a second in three dimensions, with orbits that conserve spin, thick air that lets a crowd draw a shape and hang, gravity, bouncing on the frame and on each other, pressure waves, and stones that are steered to a goal and arrive on the beat. At most 260 are in the air, half of that in Low Power Mode, none with Reduce Motion.
 
 | What goes off | What the stones draw |

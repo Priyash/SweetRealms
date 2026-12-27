@@ -447,6 +447,82 @@ extension BoardVFX {
         shake(cell * 0.20)
     }
 
+    // MARK: The winged heart
+
+    /// A cut crystal heart in a golden frame. It springs up out of a light, its wings unfold, it beats at every time in
+    /// `beats`, the wings striking with it, and at `ends` it draws itself together and bursts. Times count from now.
+    func wingedHeart(at place: CGPoint, side: CGFloat, delay: TimeInterval, beats: [TimeInterval], ends: TimeInterval) {
+        let body = SKNode(), rises = 0.26
+        body.position = place
+        body.zPosition = 7
+        layer.addChild(body)
+        body.run(.sequence([.wait(forDuration: ends + 0.34), .removeFromParent()]))
+        // It floats while it lives.
+        body.run(.sequence([.wait(forDuration: delay), .repeat(.sequence([.moveBy(x: 0, y: side * 0.035, duration: 0.24), .moveBy(x: 0, y: -side * 0.035, duration: 0.24)]), count: max(1, Int((ends - delay) / 0.48)))]))
+        func part(_ name: String, _ size: CGSize, _ depth: CGFloat, adds: Bool = false) -> SKSpriteNode {
+            let node = sprite(name, at: .zero, tint: nil, size: size.width, additive: adds)
+            node.removeFromParent()
+            node.size = size
+            node.zPosition = depth
+            node.alpha = 0
+            body.addChild(node)
+            return node
+        }
+        // The light it stands in.
+        let light = part("BloomHeart", CGSize(width: side * 2.3, height: side * 2.3), 0)
+        light.position = CGPoint(x: 0, y: -side * 0.02)
+        light.setScale(0.3)
+        light.run(.sequence([.wait(forDuration: delay), .group([.fadeAlpha(to: 0.9, duration: 0.10), easeOut(.scale(to: 1, duration: rises))])]))
+        let wing = RealmArt.texture("HeartWing").size(), tall = side * 0.86
+        for edge in [CGFloat(1), -1] {
+            let node = part("HeartWing", CGSize(width: tall * wing.width / max(1, wing.height), height: tall), 0.1)
+            node.anchorPoint = CGPoint(x: 0.04, y: 0.24)
+            node.position = CGPoint(x: edge * side * 0.26, y: side * 0.04)
+            node.zRotation = edge * -1.15
+            node.xScale = edge * 0.12
+            node.yScale = 0.4
+            var acts: [SKAction] = [.wait(forDuration: delay + 0.10), .group([.fadeIn(withDuration: 0.06), easeOut(.scaleX(to: edge * 1.06, duration: 0.24)), easeOut(.scaleY(to: 1.06, duration: 0.24)), easeOut(.rotate(toAngle: edge * 0.16, duration: 0.24))]),
+                                    .group([.scaleX(to: edge, duration: 0.08), .scaleY(to: 1, duration: 0.08), .rotate(toAngle: 0, duration: 0.08)])]
+            var clock = delay + 0.42
+            for beat in beats where beat > clock {
+                // Up before the beat, down with it.
+                acts += [.wait(forDuration: max(0, beat - clock - 0.09)), .group([easeOut(.rotate(toAngle: edge * 0.30, duration: 0.09)), .scaleX(to: edge * 0.90, duration: 0.09)]),
+                         .group([easeIn(.rotate(toAngle: edge * -0.26, duration: 0.09)), .scaleX(to: edge * 1.12, duration: 0.09)]), .group([.rotate(toAngle: 0, duration: 0.10), .scaleX(to: edge, duration: 0.10)])]
+                clock = beat + 0.19
+            }
+            acts += [.wait(forDuration: max(0.01, ends - clock - 0.10)), .group([easeIn(.rotate(toAngle: edge * -0.7, duration: 0.10)), .scaleX(to: edge * 0.5, duration: 0.10)]),
+                     .group([easeOut(.rotate(toAngle: edge * 0.5, duration: 0.22)), .scaleX(to: edge * 1.7, duration: 0.22), .scaleY(to: 1.7, duration: 0.22), .fadeOut(withDuration: 0.22)])]
+            node.run(.sequence(acts))
+        }
+        let stone = part("HeartCrystal", CGSize(width: side, height: side), 0.3), shine = part("HeartCrystal", CGSize(width: side, height: side), 0.4, adds: true)
+        for (node, glow) in [(stone, false), (shine, true)] {
+            node.setScale(0.05)
+            node.zRotation = -0.5
+            var acts: [SKAction] = [.wait(forDuration: delay), .group([glow ? .fadeAlpha(to: 0.8, duration: 0.05) : .fadeIn(withDuration: 0.05), easeOut(.scale(to: 1.18, duration: rises * 0.7)), easeOut(.rotate(toAngle: 0.08, duration: rises * 0.7))]),
+                                    .group([.scale(to: 0.95, duration: rises * 0.3), .rotate(toAngle: 0, duration: rises * 0.3), glow ? .fadeOut(withDuration: rises * 0.3) : .wait(forDuration: rises * 0.3)]), .scale(to: 1, duration: 0.06)]
+            var clock = delay + rises + 0.06
+            for (index, beat) in beats.enumerated() where beat > clock {
+                let swell = 1.16 + 0.05 * CGFloat(index)
+                acts += [.wait(forDuration: max(0, beat - clock - 0.06)), .group([.scaleX(to: 0.93, duration: 0.06), .scaleY(to: 0.95, duration: 0.06)]),
+                         .group([easeOut(.scale(to: swell, duration: 0.07)), glow ? .fadeAlpha(to: 0.65, duration: 0.05) : .wait(forDuration: 0.05)]), .group([.scale(to: 1, duration: 0.12), glow ? .fadeOut(withDuration: 0.12) : .wait(forDuration: 0.12)])]
+                clock = beat + 0.19
+            }
+            acts += [.wait(forDuration: max(0.01, ends - clock - 0.10)), easeIn(.scale(to: 0.74, duration: 0.10)), .group([easeOut(.scale(to: 2.0, duration: 0.18)), .fadeOut(withDuration: 0.18)])]
+            node.run(.sequence(acts))
+        }
+        light.run(.sequence([.wait(forDuration: ends), .group([.scale(to: 1.5, duration: 0.24), .fadeOut(withDuration: 0.24)])]))
+        // Every beat sends a heart of light through the board, and small hearts with it.
+        for (index, beat) in beats.enumerated() {
+            after(beat) { vfx in
+                vfx.show("BloomHeart", at: place, size: side * (2.6 + 0.7 * CGFloat(index)), duration: 0.46, grow: 1.25)
+                vfx.debris.burst(Self.heart, at: place, count: 5, speed: 7...14, size: 0.24...0.46, lift: 6, spread: 0.6)
+                vfx.debris.burst(.dust, at: place, count: 12, speed: 4...12, size: 0.4...0.9, spread: 0.8, tint: index.isMultiple(of: 2) ? Self.rose : Self.gold)
+                vfx.onShove?(place, 4 + CGFloat(index), 7 + CGFloat(index) * 2)
+                vfx.shake(side * 0.02)
+            }
+        }
+    }
+
     // MARK: Heartlight explosion
 
     /// The jewel draws matter in, a heart of light beats three times over the board, and bursts into hearts and gold.
@@ -488,18 +564,8 @@ extension BoardVFX {
             vfx.onShove?(origin, 3.2, 7)
             vfx.shake(cell * 0.12)
         }
-        // A heart of light beats three times, larger every time, while small hearts circle in.
-        for (index, beat) in [0.0, 0.20, 0.40].enumerated() {
-            let size = cell * (3.4 + 1.6 * CGFloat(index)), start = rise + beat
-            let heart = sprite("BloomHeart", at: origin, tint: nil, size: size, additive: false)
-            heart.zPosition = 4 + CGFloat(index) * 0.1
-            heart.alpha = 0
-            heart.setScale(0.4)
-            heart.run(.sequence([.wait(forDuration: start), .group([.fadeIn(withDuration: 0.04), easeOut(.scale(to: 1.10, duration: 0.12))]), .scale(to: 0.96, duration: 0.06),
-                                 .wait(forDuration: index == 2 ? max(0.01, burst - start - 0.24) : 0.02), .group([.scale(to: 1.45, duration: 0.14), .fadeOut(withDuration: 0.14)]), .removeFromParent()]))
-            debris.burst(Self.heart, at: origin, count: 4, speed: 6...12, size: 0.22...0.40, lift: 5, spread: 0.4, delay: start)
-            debris.burst(.dust, at: origin, count: 9, speed: 4...11, size: 0.4...0.8, spread: 0.6, tint: index.isMultiple(of: 2) ? Self.rose : Self.gold, delay: start)
-        }
+        // The jewel opens into the winged heart. It beats twice, and the jewels round it beat too; then it bursts.
+        wingedHeart(at: CGPoint(x: origin.x, y: origin.y + cell * 0.1), side: cell * 3.1, delay: rise - 0.04, beats: [burst - 0.26, burst - 0.02], ends: burst + 0.02)
         after(burst) { vfx in
             let focus = CGPoint(x: origin.x, y: origin.y + cell * 0.4)
             vfx.show("BloomBurst", at: origin, size: cell * 6.6, duration: 0.40, grow: 1.15, spin: 0.4)
@@ -932,14 +998,7 @@ extension BoardVFX {
                 .group([.fadeOut(withDuration: 0.30), .scale(to: 1.7, duration: 0.30)]), .removeFromParent()
             ]))
         }
-        let crest = sprite("ComboOverdrive", at: centre, tint: nil, size: board.cell * (5.2 + 0.5 * CGFloat(tier)), additive: false)
-        crest.zPosition = 7
-        crest.setScale(0.05)
-        crest.run(.sequence([
-            .wait(forDuration: lock - 0.06), easeOut(.scale(to: 1.28, duration: 0.18)), .scale(to: 0.94, duration: 0.10), .scale(to: 1.04, duration: 0.08), .scale(to: 1, duration: 0.06),
-            .repeat(.sequence([.scale(to: 1.07, duration: 0.14), .scale(to: 1, duration: 0.14)]), count: 2),
-            .scale(to: 0.72, duration: 0.10), .group([easeOut(.scale(to: 2.3, duration: 0.26)), .fadeOut(withDuration: 0.26)]), .removeFromParent()
-        ]))
+        wingedHeart(at: centre, side: board.cell * (3.7 + 0.25 * CGFloat(tier)), delay: lock - 0.06, beats: [lock + 0.42, lock + 0.70], ends: lock + 0.98)
         // Each heartbeat sends out a heart of light.
         for (index, beat) in [lock + 0.02, lock + 0.42, lock + 0.70].enumerated() {
             after(beat) { vfx in
@@ -958,7 +1017,7 @@ extension BoardVFX {
             }
             vfx.debris.burst(.star, at: centre, count: 8 + tier * 3, speed: 8...18, size: 0.30...0.55, lift: 8, spread: 0.6)
             vfx.debris.burst(.spark, at: centre, count: 24, speed: 16...34, size: 0.6...1.1, tint: Self.gold)
-            vfx.debris.burst(.magic, at: centre, count: 9, speed: 6...13, size: 2.0...3.4)
+            for tint in [Self.rose, Self.gold, Self.rose] { vfx.debris.burst(.dust, at: centre, count: 14, speed: 6...18, size: 0.5...1.1, lift: 3, spread: 0.6, tint: tint) }
             vfx.debris.burst(.dust, at: centre, count: 40, speed: 5...20, size: 0.4...0.9, lift: 3, spread: 0.8, tint: Self.gold)
             vfx.onShove?(centre, 8, 16)
         }
@@ -1151,7 +1210,7 @@ extension BoardVFX {
             let time = start + sweep * Double(1 - max(0, 1 - min(1, reach)).squareRoot())
             plan.hit(point, at: time, .crystal(centre))
             after(max(0, time - 0.05)) { vfx in
-                vfx.flash("FXGlow", at: spot, tint: (point.row + point.column).isMultiple(of: 2) ? Self.rose : Self.gold, size: cell * 2.1, duration: 0.34, grow: 1.1)
+                vfx.flash("FXGlow", at: spot, tint: (point.row + point.column).isMultiple(of: 2) ? Self.rose : Self.gold, size: cell * 1.3, duration: 0.24, grow: 1.1)
             }
         }
         plan = activate(activations, targets: targets, board: board, wave: plan)
@@ -1159,15 +1218,15 @@ extension BoardVFX {
         // Three hearts, one inside the other. The art's own line sits at 0.36 of its width.
         let full = widest * cell / 0.36
         for (index, share) in [CGFloat(1), 0.86, 1.22].enumerated() {
-            heartRing(at: centre, size: full * share, duration: sweep * (index == 2 ? 1.5 : 1.12), delay: Double(index) * 0.09, turn: index == 1 ? 0.22 : index == 2 ? -0.16 : 0, glow: index == 0 ? 0.95 : 0.5)
+            heartRing(at: centre, size: full * share, duration: sweep * (index == 2 ? 1.5 : 1.12), delay: Double(index) * 0.09, turn: index == 1 ? 0.22 : index == 2 ? -0.16 : 0, glow: index == 0 ? 0.42 : 0.18)
         }
         flash("FXRays", at: centre, tint: Self.rose, size: board.rect.width * 1.5, duration: 0.95, grow: 1.2, spin: -0.9)
-        paint("VFXBloom", at: centre, size: cell * (4 + CGFloat(tier)), duration: 0.70, grow: 1.15)
+        show("BloomHeart", at: centre, size: full * 1.5, duration: sweep * 1.5, grow: 1.10)
+        show("BloomBurst", at: centre, size: cell * (4 + CGFloat(tier)), duration: 0.42, grow: 1.2, spin: 0.4)
         shake(cell * (0.16 + 0.05 * CGFloat(tier)))
         onShove?(centre, 6 + CGFloat(tier) * 2, 16)
         debris.burst(Self.heart, at: centre, count: 10 + tier * 5, speed: 8...20, size: 0.34...0.74, lift: 8, spread: 0.5)
         debris.burst(.star, at: centre, count: 6 + tier * 2, speed: 9...19, size: 0.26...0.46, lift: 7, spread: 0.4)
-        debris.burst(.magic, at: centre, count: 4 + tier, speed: 4...11, size: 1.8...3.0)
         // Fairy dust is shed by the line itself, so the heart can still be read after it has gone.
         for (stage, share) in [CGFloat(0.45), 0.75, 1].enumerated() {
             let time = start + sweep * Double(1 - (1 - share).squareRoot())
@@ -1194,14 +1253,8 @@ extension BoardVFX {
     func crown(_ planted: [SpecialActivation], board: Board) -> [GridPoint: TimeInterval] {
         guard !reduceMotion else { return Dictionary(uniqueKeysWithValues: planted.map { ($0.point, 0.02) }) }
         let origin = CGPoint(x: board.middle.x, y: board.middle.y + board.cell * 0.5), first = 0.36, step = 0.15, flight = 0.42
-        let crest = sprite("ComboOverdrive", at: origin, tint: nil, size: board.cell * 4.0, additive: false)
-        crest.zPosition = 7
-        crest.setScale(0.05)
-        crest.run(.sequence([
-            easeOut(.scale(to: 1.15, duration: 0.20)), .scale(to: 1, duration: 0.10),
-            .repeat(.sequence([.scale(to: 1.14, duration: 0.07), .scale(to: 1, duration: 0.08)]), count: max(1, planted.count)),
-            .group([.scale(to: 0.3, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent()
-        ]))
+        // It beats once for every power gem it gives away.
+        wingedHeart(at: origin, side: board.cell * 3.0, delay: 0, beats: planted.indices.map { first + Double($0) * step }, ends: first + step * Double(max(1, planted.count)) + 0.06)
         flash("FXRays", at: origin, tint: Self.gold, size: board.cell * 6, duration: 0.7, grow: 1.1, spin: 0.7)
         var landings: [GridPoint: TimeInterval] = [:]
         for (index, activation) in planted.enumerated() {

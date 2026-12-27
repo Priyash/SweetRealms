@@ -98,8 +98,10 @@ struct SwarmPhysics {
         }
         if let goal = body.goal {
             // Steered: the push that brings it to its goal exactly on the beat, and no more.
-            let left = max(0.02, body.arrives - clock), way = SIMD3(goal.x, goal.y, 0) - body.place
-            body.speed += (way * (6 / (left * left)) - body.speed * (4 / left)) * min(dt, left / 6)
+            let left: Double = max(0.02, body.arrives - clock), way: SIMD3<Double> = SIMD3<Double>(goal.x, goal.y, 0) - body.place
+            let toward: Double = 6 / (left * left), hold: Double = 4 / left, step: Double = min(dt, left / 6)
+            let push: SIMD3<Double> = way * toward, drag: SIMD3<Double> = body.speed * hold
+            body.speed += (push - drag) * step
             body.place += body.speed * dt
             if clock >= body.arrives { body.hasArrived = true; arrivals.append((goal, body.hue)) }
             return

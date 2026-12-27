@@ -25,9 +25,9 @@ final class CastNode: SKNode {
             self.part = part
             node = SKSpriteNode(texture: RealmArt.texture(art))
             shine = rim.map { SKSpriteNode(texture: RealmArt.texture($0)) }
-            let cell: CGFloat = isSmall ? 0.17 : 0.085
-            columns = max(2, min(isSmall ? 4 : 9, Int((part.box.width / cell).rounded(.up))))
-            rows = max(2, min(isSmall ? 4 : 9, Int((part.box.height / cell).rounded(.up))))
+            let cell: CGFloat = isSmall ? 0.12 : 0.085
+            columns = max(2, min(isSmall ? 6 : 9, Int((part.box.width / cell).rounded(.up))))
+            rows = max(2, min(isSmall ? 6 : 9, Int((part.box.height / cell).rounded(.up))))
             let c = columns, r = rows
             rest = (0...r).flatMap { row in (0...c).map { SIMD2(Float($0) / Float(c), Float(row) / Float(r)) } }
             points = rest.map { CGPoint(x: part.box.minX + CGFloat($0.x) * part.box.width, y: part.box.minY + CGFloat($0.y) * part.box.height) }
@@ -322,7 +322,7 @@ final class CastNode: SKNode {
         for node in [piece.node, piece.shine].compactMap({ $0 }) {
             node.position = CGPoint(x: box.minX * height, y: box.minY * height)
             node.size = CGSize(width: box.width * height, height: box.height * height)
-            node.warpGeometry = net
+            node.net = net
         }
     }
 

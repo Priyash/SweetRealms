@@ -372,7 +372,7 @@ final class HomeFoxScene: SKScene {
         func bend(_ unit: CGFloat, _ rule: (CGPoint) -> CGPoint) {
             node.size = CGSize(width: box.width * unit, height: box.height * unit)
             node.position = CGPoint(x: (box.minX - HomeFoxScene.painting.width / 2) * unit, y: (HomeFoxScene.painting.height - box.maxY) * unit)
-            node.warpGeometry = SKWarpGeometryGrid(columns: columns, rows: rows, sourcePositions: source, destinationPositions: rest.map { let p = rule($0); return SIMD2(Float((p.x - box.minX) / box.width), Float((box.maxY - p.y) / box.height)) })
+            node.net = SKWarpGeometryGrid(columns: columns, rows: rows, sourcePositions: source, destinationPositions: rest.map { let p = rule($0); return SIMD2(Float((p.x - box.minX) / box.width), Float((box.maxY - p.y) / box.height)) })
         }
     }
 

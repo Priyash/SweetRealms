@@ -190,4 +190,18 @@ final class HomeAtlasTests: XCTestCase {
     func testTheFoxHasTheResultAndCollectionPagesToHimself() {
         for level in 1...90 { for turn in 0..<4 { XCTAssertFalse(CastMember.company(at: level, turn: turn, count: 3, met: CastMember.animals).contains(.spark)) } }
     }
+
+    /// SpriteKit divides nets again by itself and overruns its own buffer with it, so everything that bends must say no to that.
+    func testBendingPicturesAreNeverDividedAgain() {
+        @MainActor func check(_ node: SKNode, _ name: String) -> Int {
+            var count = 0
+            if let sprite = node as? SKSpriteNode, sprite.warpGeometry != nil { let levels = sprite.subdivisionLevels; XCTAssertEqual(levels, 0, name); count = 1 }
+            return node.children.reduce(count) { $0 + check($1, name) }
+        }
+        let fox = HomeFoxScene(size: CGSize(width: 436, height: 412)), view = SKView()
+        fox.didMove(to: view)
+        fox.show(unit: 0.9)
+        for step in 0..<60 { fox.update(Double(step) / 30) }
+        XCTAssertGreaterThan(check(fox, "Home fox"), 0)
+    }
 }

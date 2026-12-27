@@ -303,7 +303,7 @@ final class GameplaySmokeTests: XCTestCase {
         let gift = app.buttons["inbox.claim.master.10"], list = app.descendants(matching: .any)["inbox.list"].firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 8))
         for _ in 0..<14 where !(gift.exists && gift.isHittable) { list.swipeUp(velocity: .slow) }
-        XCTAssertTrue(gift.isHittable)
+        XCTAssertTrue(gift.isHittable, "gift there: \(gift.exists) at \(gift.exists ? gift.frame : .zero), list \(list.frame), letters \(list.buttons.allElementsBoundByIndex.map { "\($0.identifier) \(Int($0.frame.minY))" })")
         attachVisualPreview(of: app, named: "32-master-gift")
         gift.tap()
         XCTAssertTrue(gift.waitForNonExistence(timeout: 6), "A gift is given once.")

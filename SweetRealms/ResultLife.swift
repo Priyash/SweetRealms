@@ -226,7 +226,7 @@ final class FoxScene: SKScene {
 
     private func pose(at time: CGFloat) {
         let pose = FoxPose(rig.mood, at: time)
-        body.warpGeometry = SKWarpGeometryGrid(columns: FoxMesh.columns, rows: FoxMesh.rows, sourcePositions: source, destinationPositions: rest.map { share(FoxMesh.bend($0, rig, pose)) })
+        body.net = SKWarpGeometryGrid(columns: FoxMesh.columns, rows: FoxMesh.rows, sourcePositions: source, destinationPositions: rest.map { share(FoxMesh.bend($0, rig, pose)) })
     }
 
     override func update(_ currentTime: TimeInterval) {

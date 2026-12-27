@@ -82,6 +82,15 @@ final class RealmStageScene: SKScene {
     }
 }
 
+extension SKSpriteNode {
+    /// A picture that bends uses this and never `warpGeometry` itself. SpriteKit cuts every cell of a net into four more unless told not to,
+    /// and with many cells in one picture that runs over the end of its own buffer and ends the app (seen on iOS 26). Our nets are fine enough as they are.
+    var net: SKWarpGeometryGrid? {
+        get { warpGeometry as? SKWarpGeometryGrid }
+        set { if subdivisionLevels != 0 { subdivisionLevels = 0 }; warpGeometry = newValue }
+    }
+}
+
 struct RealmStage: View {
     let realm: AtlasRealm
     @State private var scene = RealmStageScene(size: CGSize(width: 390, height: 844))

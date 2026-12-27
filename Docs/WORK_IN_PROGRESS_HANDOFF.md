@@ -79,6 +79,10 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 - Animals of a kingdom are won by its stars (`CastMember.starsToMeet`, `GameSession.friendQuests`). `sr.friendsMet` tells the pages who may appear.
 - Win, loss, out of moves and the collection show only the fox. On the board, friends and masters stand between board and bar: `PlayLayout.standing`, `CastMember.reach`, checked in `HomeAtlasTests`.
 
+- `HomeFox.swift` (28 December): `FoxPlay` is the script of moods from the owner's sheet, `FoxActor` carries it with springs, `FoxAir` holds the particles, `HomeFoxScene` draws body, irises, lids and mouths on one bending net. A finger on him answers in four ways.
+- Friends are introduced on the map: they sleep in `FriendBubble` with their star count until `friendQuests` is done; `CampaignMapView.meet` glides there and `AtlasScene.free` breaks the bubble.
+- Decorative SpriteKit stages call `stayDecoration()`, so that their sprites never lie over buttons for VoiceOver.
+
 ## Next steps
 
 1. Run the iOS CI workflow on this branch and fix whatever the real SDK reports.

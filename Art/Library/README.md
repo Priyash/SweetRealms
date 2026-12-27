@@ -14,6 +14,7 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [Debris](Debris) | 22 |
 | [EffectsAtlas](EffectsAtlas) | 46 |
 | [FX](FX) | 33 |
+| [FoxParts](FoxParts) | 21 |
 | [Game](Game) | 11 |
 | [Garden](Garden) | 20 |
 | [Gems](Gems) | 6 |

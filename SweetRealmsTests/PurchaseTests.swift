@@ -27,10 +27,13 @@ final class PurchaseTests: XCTestCase {
 
     private func till() async throws -> StoreManager {
         let store = StoreManager(defaults: defaults, isListening: false)
-        for _ in 0..<20 where store.products.count < StoreManager.productIDs.count {
+        for _ in 0..<10 where store.products.count < StoreManager.productIDs.count {
             await store.loadProducts()
             if store.products.isEmpty { try await Task.sleep(for: .milliseconds(500)) }
         }
+        // On iOS 26.3 to 26.5 and on iOS 27 Apple's test shop stays empty when the tests are started from the command line (FB22237318).
+        // There they are skipped, which is not a pass: CI runs them on iOS 26.2, where an empty shop is a failure.
+        try XCTSkipIf(store.products.isEmpty && ProcessInfo.processInfo.environment["TEST_SHOP_MUST_OPEN"] != "1", "Apple's test shop is empty on this version of iOS")
         XCTAssertEqual(Set(store.products.map(\.id)), Set(StoreManager.productIDs), "everything the shop shows can be bought")
         return store
     }

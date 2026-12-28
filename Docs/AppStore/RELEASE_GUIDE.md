@@ -53,7 +53,7 @@ Under Services, Game Center, create three leaderboards (integer, high to low) an
 | Achievement ID | Reached by |
 |---|---|
 | `com.priyash.sweetrealms.first.win` | Winning level 1 |
-| `com.priyash.sweetrealms.emerald`, `.crystal`, `.celestial` | Winning 10, 20 and 30 levels |
+| `com.priyash.sweetrealms.emerald`, `.crystal`, `.celestial`, `.sapphire`, `.ember` | Winning 10, 20, 30, 40 and 50 levels |
 | `com.priyash.sweetrealms.stars.30`, `.stars.90` | 30 and 90 stars |
 
 ## 4. Privacy

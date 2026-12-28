@@ -1,62 +1,74 @@
 import CoreGraphics
 import Foundation
 
-/// Geometry of the continuous three-realm journey.
+/// Geometry of the continuous journey through five realms.
 ///
 /// The world is 440 units wide and measured from the bottom, so level 1 is near
-/// y = 0 and level 30 near the top. Rendering (`AtlasScene`) and the accessible
+/// y = 0 and level 50 near the top. Rendering (`AtlasScene`) and the accessible
 /// SwiftUI buttons (`CampaignMapView`) both read these values, so artwork and
 /// hit targets cannot drift apart.
 enum AtlasRealm: Int, CaseIterable {
-    case emerald = 1, crystal, celestial
+    case emerald = 1, crystal, celestial, sapphire, ember
 
     var artName: String {
         switch self {
         case .emerald: return "Emerald"
         case .crystal: return "Crystal"
         case .celestial: return "Celestial"
+        case .sapphire: return "Sapphire"
+        case .ember: return "Ember"
         }
     }
 
     /// The name on signs and in sentences: "the Aurora Kingdom".
-    var kingdom: String { self == .crystal ? "Aurora" : artName }
+    var kingdom: String {
+        switch self {
+        case .crystal: return "Aurora"
+        case .sapphire: return "Sapphire Reef"
+        case .ember: return "Emberpeak"
+        default: return artName
+        }
+    }
 
     var title: String {
+        kingdom.uppercased() + " KINGDOM"
+    }
+    /// The gem that stands for the kingdom on seals and badges.
+    var gem: String {
         switch self {
-        case .emerald: return "EMERALD KINGDOM"
-        case .crystal: return "AURORA KINGDOM"
-        case .celestial: return "CELESTIAL KINGDOM"
+        case .emerald: return "Emerald"
+        case .crystal: return "Amethyst"
+        case .celestial: return "Pearl"
+        case .sapphire: return "Sapphire"
+        case .ember: return "Ruby"
         }
     }
 
     var levels: ClosedRange<Int> { (rawValue * 10 - 9)...(rawValue * 10) }
 
-    /// The road leads through the three realms again and again, each time with new levels.
+    /// The road leads through the five realms again and again, each time with new levels.
     static func containing(level: Int) -> AtlasRealm {
-        switch Journey.place(of: level) {
-        case ...10: return .emerald
-        case 11...20: return .crystal
-        default: return .celestial
-        }
+        AtlasRealm(rawValue: (Journey.place(of: level) - 1) / 10 + 1) ?? .ember
     }
 }
 
-/// One walk along the whole road: thirty levels through three realms.
+/// One walk along the whole road: fifty levels through five realms.
 struct Journey: Equatable {
-    static let length = 30
+    static let length = 50
+    private static let titles = ["First Light", "Moonlight", "Starfall"]
     /// 0 for the first walk.
     let index: Int
 
     init(index: Int) { self.index = max(0, index) }
     init(level: Int) { index = max(0, level - 1) / Self.length }
 
-    /// Where a level stands on the road, from 1 to 30.
+    /// Where a level stands on the road, from 1 to 50.
     static func place(of level: Int) -> Int { max(0, level - 1) % length + 1 }
 
     var levels: ClosedRange<Int> { index * Self.length + 1 ... (index + 1) * Self.length }
-    var title: String { ["First Light", "Moonlight", "Starfall", "Snowlight", "Daybreak"].indices.contains(index) ? ["First Light", "Moonlight", "Starfall", "Snowlight", "Daybreak"][index] : "Journey \(index + 1)" }
+    var title: String { Self.titles.indices.contains(index) ? Self.titles[index] : "Journey \(index + 1)" }
 
-    /// How far a player has come on this walk: 0 before it, 30 when all of it is open.
+    /// How far a player has come on this walk: 0 before it, 50 when all of it is open.
     func reached(by highest: Int) -> Int { min(Self.length, max(0, highest - levels.lowerBound + 1)) }
     func stars(in all: [Int: Int]) -> [Int: Int] { Dictionary(uniqueKeysWithValues: all.filter { levels.contains($0.key) }.map { (Self.place(of: $0.key), $0.value) }) }
 }
@@ -78,9 +90,9 @@ struct AtlasRealmGeometry {
 
 enum AtlasWorld {
     static let width: CGFloat = 440
-    static let height: CGFloat = 2_110
-    /// Portal positions between realms, indexed by destination realm (2 and 3).
-    static let gates: [Int: CGPoint] = [2: CGPoint(x: 226, y: 700), 3: CGPoint(x: 208, y: 1_404)]
+    static let height: CGFloat = 3_540
+    /// Portal positions between realms, indexed by destination realm (2 to 5).
+    static let gates: [Int: CGPoint] = [2: CGPoint(x: 226, y: 700), 3: CGPoint(x: 208, y: 1_404), 4: CGPoint(x: 200, y: 2_076), 5: CGPoint(x: 300, y: 2_684)]
 
     /// Height of the band around each border where two realms blend into one another.
     static let transitionZone: CGFloat = 400
@@ -131,26 +143,42 @@ enum AtlasWorld {
                     (420, 775), (320, 730), (245, 690), (222, 650), (265, 612), (345, 585), (430, 530), (505, 478), (545, 430), (565, 385)],
             nodes: [(172, 1_075), (290, 995), (432, 948), (548, 868), (420, 775),
                     (306, 722), (228, 655), (345, 585), (450, 515), (556, 400)],
-            plaque: CGPoint(x: 94, y: 1_842))
+            plaque: CGPoint(x: 94, y: 1_842)),
+        .sapphire: geometry(
+            base: 2_080, sourceHeight: 558, scale: 440.0 / 470.0, originX: 0,
+            landTopPixels: 0, farTopPixels: -150, farHeightPixels: 502,
+            route: [(40, 500), (92, 482), (160, 468), (268, 452), (357, 440), (410, 424), (411, 393), (416, 366), (432, 344), (387, 324), (310, 300),
+                    (226, 280), (176, 256), (202, 229), (256, 205), (266, 184), (226, 166), (178, 153), (196, 138), (226, 129)],
+            nodes: [(54, 492), (160, 468), (268, 452), (380, 434), (430, 350),
+                    (345, 311), (255, 288), (178, 254), (264, 196), (184, 151)],
+            plaque: CGPoint(x: 352, y: 2_534)),
+        .ember: geometry(
+            base: 2_720, sourceHeight: 558, scale: 440.0 / 470.0, originX: 0,
+            landTopPixels: 0, farTopPixels: -300, farHeightPixels: 502,
+            route: [(52, 536), (20, 512), (66, 487), (140, 464), (232, 432), (321, 405), (288, 386), (260, 358), (268, 336), (320, 326), (381, 317),
+                    (416, 297), (375, 286), (303, 265), (244, 244), (211, 229), (238, 208), (297, 196), (321, 181), (286, 164), (238, 149), (232, 128), (268, 110)],
+            nodes: [(46, 496), (140, 464), (232, 432), (321, 405), (262, 350),
+                    (346, 322), (416, 295), (318, 269), (213, 231), (318, 185)],
+            plaque: CGPoint(x: 98, y: 3_268))
     ]
 
     static func position(of level: Int) -> CGPoint {
-        let clamped = min(30, max(1, level))
+        let clamped = min(Journey.length, max(1, level))
         let realm = AtlasRealm.containing(level: clamped)
         return realms[realm]!.nodes[clamped - realm.levels.lowerBound]
     }
 
     /// Perspective: medallions shrink as the path climbs away from the viewer.
     static func nodeSize(of level: Int) -> CGFloat {
-        let step = CGFloat((min(30, max(1, level)) - 1) % 10) / 9
+        let step = CGFloat((min(Journey.length, max(1, level)) - 1) % 10) / 9
         return 64 - 18 * step
     }
 
-    /// One polyline from the first stone to the celestial throne, including the
+    /// One polyline from the first stone to the fire of Emberpeak, including the
     /// light bridges that join neighbouring realms.
     static let journey: [CGPoint] = {
         var points = realms[.emerald]!.route
-        for (realm, gate) in [(AtlasRealm.crystal, 2), (.celestial, 3)] {
+        for (realm, gate) in AtlasRealm.allCases.dropFirst().map({ ($0, $0.rawValue) }) {
             points.append(gates[gate]!)
             points += realms[realm]!.route
         }

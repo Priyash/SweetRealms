@@ -7,6 +7,23 @@ import XCTest
 final class CastTests: XCTestCase {
     private let acts: [CastMember.Act] = [.idle, .magic, .cheer, .laugh, .surprised, .worried, .sleep, .hurt, .crouch, .leap, .land]
 
+    /// When one painting turns into the next, two pairs of wings must never be seen at once.
+    @MainActor func testWingsFoldAndOpenInsteadOfFading() {
+        let bird = CastNode(.skye, height: 120, seed: 3)
+        bird.hasWhims = false
+        var time = 1.0
+        for _ in 0..<30 { time += 1.0 / 60; bird.tick(time) }
+        bird.feel(.cheer, for: 2)
+        var most = 0
+        for _ in 0..<60 {
+            time += 1.0 / 60
+            bird.tick(time)
+            let shades = bird.figure.children.compactMap { $0 as? SKSpriteNode }.filter { $0.alpha > 0.02 && $0.alpha < 0.98 && $0.name == "wing" }
+            most = max(most, shades.count)
+        }
+        XCTAssertEqual(most, 0, "A wing is there or it is not; it is never half seen.")
+    }
+
     func testEveryDoingHasItsPaintingWithTheSameMarks() {
         for member in CastMember.allCases {
             let idle = CastPose.all[member.art + "Idle"]
@@ -16,7 +33,8 @@ final class CastTests: XCTestCase {
                 XCTAssertEqual(pose.body.count, 6)
                 if pose.part("Head") != nil { XCTAssertEqual(pose.head.count, idle?.head.count, member.pose(for: act)) }
             }
-            XCTAssertEqual(idle?.lids.count, 2, "\(member) can close its eyes")
+            // The dragon's eyes glow; everybody else can close them.
+            if member != .ember { XCTAssertEqual(idle?.lids.count, 2, "\(member) can close its eyes") }
         }
     }
 
@@ -134,12 +152,15 @@ final class CastTests: XCTestCase {
         XCTAssertEqual(CastMember.allCases.filter { $0.realm == nil }, [.spark, .wizard])
         for realm in AtlasRealm.allCases {
             let friends = CastMember.friends(of: realm), master = RealmMaster.of(realm: realm).member
-            XCTAssertFalse(friends.isEmpty)
+            // The masters of the reef and of Emberpeak rule alone; friends from the other kingdoms come along.
+            XCTAssertEqual(friends.isEmpty, realm == .sapphire || realm == .ember)
             XCTAssertTrue((friends + [master]).allSatisfy { $0.realm == realm })
         }
         for level in 1...90 {
             XCTAssertNil(CastMember.friend(for: level, met: []))
-            XCTAssertEqual(CastMember.friend(for: level, met: CastMember.animals)?.realm, .containing(level: level))
+            let friend = CastMember.friend(for: level, met: CastMember.animals), realm = AtlasRealm.containing(level: level)
+            XCTAssertNotNil(friend)
+            if !CastMember.friends(of: realm).isEmpty { XCTAssertEqual(friend?.realm, realm) }
         }
         XCTAssertEqual(CastMember.friend(for: 15, met: [.petal, .nova]), .nova, "The last friend comes along into a new kingdom.")
         for realm in AtlasRealm.allCases { XCTAssertTrue(CastMember.friends(of: realm).allSatisfy { $0.starsToMeet != nil }) }

@@ -180,16 +180,16 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(after.boosterStock.values.reduce(0, +), Booster.packSize, "The seventh day adds a pack.")
     }
 
-    func testEveryJourneyCoversItsThirtyLevels() {
-        XCTAssertEqual(Journey(level: 30).index, 0)
-        XCTAssertEqual(Journey(level: 31).index, 1)
-        XCTAssertEqual(Journey(level: 31).levels, 31...60)
-        XCTAssertEqual(Journey.place(of: 60), 30)
-        XCTAssertEqual(Journey(level: 31).reached(by: 30), 0)
-        XCTAssertEqual(Journey(level: 31).reached(by: 42), 12)
-        XCTAssertEqual(Journey(level: 1).reached(by: 42), 30)
-        XCTAssertEqual(Journey(level: 31).stars(in: [30: 3, 31: 2, 60: 1, 61: 3]), [1: 2, 30: 1])
-        XCTAssertEqual(AtlasRealm.containing(level: 41), .crystal)
+    func testEveryJourneyCoversItsFiftyLevels() {
+        XCTAssertEqual(Journey(level: 50).index, 0)
+        XCTAssertEqual(Journey(level: 51).index, 1)
+        XCTAssertEqual(Journey(level: 51).levels, 51...100)
+        XCTAssertEqual(Journey.place(of: 100), 50)
+        XCTAssertEqual(Journey(level: 51).reached(by: 50), 0)
+        XCTAssertEqual(Journey(level: 51).reached(by: 62), 12)
+        XCTAssertEqual(Journey(level: 1).reached(by: 62), 50)
+        XCTAssertEqual(Journey(level: 51).stars(in: [50: 3, 51: 2, 100: 1, 101: 3]), [1: 2, 50: 1])
+        XCTAssertEqual([31, 41, 61, 150].map(AtlasRealm.containing(level:)), [.sapphire, .ember, .crystal, .ember])
     }
 
     private final class PretendCloud: BackupStore {
@@ -994,7 +994,7 @@ final class GameSessionTests: XCTestCase {
 
     func testAchievementCardsAgreeWithGameCenter() {
         let cards = AchievementsPage.cards(levels: 12, stars: 40), known = Standing(stars: 40, score: 0, levels: 12).achievements
-        XCTAssertEqual(cards.count, Paging.perPage)
+        XCTAssertEqual(cards.count, known.count)
         XCTAssertEqual(cards.filter(\.isFound).count, known.values.filter { $0 >= 100 }.count)
         XCTAssertEqual(cards.first { $0.id == "badge.crystal" }?.progress, "12/20")
     }

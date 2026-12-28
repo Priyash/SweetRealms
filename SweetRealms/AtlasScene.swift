@@ -77,11 +77,17 @@ final class AtlasScene: SKScene {
     private var bubbles: [CastMember: SKNode] = [:]
     /// Where each animal lives, and how tall it stands there.
     static let homes: [(member: CastMember, place: CGPoint, height: CGFloat)] = [(.petal, CGPoint(x: 382, y: 262), 66), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 376, y: 1_770), 76), (.hoot, CGPoint(x: 62, y: 1_690), 66)]
+    /// The masters of the later kingdoms live beside the road, in the open.
+    static let thrones: [(member: CastMember, place: CGPoint, height: CGFloat)] = [(.reef, CGPoint(x: 52, y: 2_336), 104), (.ember, CGPoint(x: 80, y: 3_034), 74)]
     private var delights: [Delight] = []
     private var props: [SKNode] = []
     private let life = AtlasLife()
     /// The veils of northern light over the Aurora Kingdom.
     private var veils: [SKNode] = []
+    /// Blossom near the lens, and the veils: each in its own net, in the wind of the map.
+    private var foliage: [(mesh: LivingMesh, node: SKNode)] = []
+    private var stones: [AtlasMote.Stone] = []
+    private var livesWith: TimeInterval = 0
     private(set) var detail = SceneryDetail.full
     private var watchers: [NSObjectProtocol] = []
     private var culledCamera: CGFloat = -.infinity
@@ -209,6 +215,8 @@ final class AtlasScene: SKScene {
         props.removeAll()
         propsNeedCulling = true
         veils.removeAll()
+        foliage.removeAll()
+        stones = (1...Journey.length).map { AtlasMote.Stone(place: AtlasWorld.position(of: $0), reach: AtlasWorld.nodeSize(of: $0) * 0.66) }
         detail = .now(motion: motionEnabled)
         spark.removeAllChildren()
         spark.removeAllActions()
@@ -226,7 +234,7 @@ final class AtlasScene: SKScene {
         buildLensFrame()
         life.build(on: world, reached: pendingUnlock.map { $0 - 1 } ?? progress.highestUnlocked, detail: detail)
         buildRoute()
-        for level in 1...30 { buildMedallion(level) }
+        for level in 1...Journey.length { buildMedallion(level) }
         buildDelights()
         buildSpark()
         layoutWorld()
@@ -276,21 +284,13 @@ final class AtlasScene: SKScene {
         }
 
         guard motionEnabled, progress.highestUnlocked >= realm.levels.lowerBound else { return }
-        let area = CGSize(width: AtlasWorld.width, height: landHeight)
-        for kind in RealmArt.ambiences(for: realm) {
-            let emitter = RealmArt.ambience(kind, area: area)
-            emitter.particleBirthRate *= detail.share
-            emitter.position = CGPoint(x: AtlasWorld.width / 2, y: geometry.landBottom + landHeight / 2)
-            emitter.zPosition = 30
-            emitter.advanceSimulationTime(5)
-            world.addChild(emitter)
-            landNodes.append((emitter, geometry.landBottom...geometry.landTop))
-        }
         let tints: [AtlasRealm: UIColor] = [
             .emerald: UIColor(red: 1, green: 0.80, blue: 0.36, alpha: 1),
             .crystal: UIColor(red: 0.56, green: 0.88, blue: 1, alpha: 1),
             .celestial: UIColor(red: 1, green: 0.74, blue: 0.86, alpha: 1)
         ]
+        // Nothing with thin wings lives under water or in the fire.
+        guard tints[realm] != nil else { return }
         for index in 0..<(detail == .full ? 4 : 1) {
             let fraction = (CGFloat(index) + 0.5) / 4
             let butterfly = RealmArt.butterfly(tint: tints[realm] ?? .white,
@@ -322,25 +322,24 @@ final class AtlasScene: SKScene {
             guard motionEnabled else { continue }
             func pace(_ kind: Int, _ low: Double, _ high: Double) -> Double { AtlasLandmark.pace(index, 50 + kind, from: low, to: high) }
             veil.run(.repeatForever(.sequence([ease(.fadeAlpha(to: item.alpha * 0.48, duration: pace(1, 3.1, 5.9))), ease(.fadeAlpha(to: item.alpha, duration: pace(2, 2.7, 5.2)))])))
-            veil.run(.repeatForever(.sequence([ease(.scaleX(to: 1.12, duration: pace(3, 5.2, 9.1))), ease(.scaleX(to: 0.94, duration: pace(4, 4.8, 8.7)))])))
-            veil.run(.repeatForever(.sequence([ease(.scaleY(to: 1.20, duration: pace(5, 2.9, 4.9))), ease(.scaleY(to: 0.90, duration: pace(6, 3.3, 5.6)))])))
-            veil.run(.repeatForever(.sequence([ease(.rotate(toAngle: 0.05, duration: pace(7, 6.1, 10.3))), ease(.rotate(toAngle: -0.05, duration: pace(8, 6.7, 11.1)))])))
+            foliage.append((LivingMesh(veil, as: .curtain, seed: CGFloat(pace(3, 0, 1)), sail: 0), holder))
         }
     }
 
     /// Layer 1: islands and cloud banks so distant that they barely move.
     private func buildHorizon() {
         let travel = AtlasWorld.height * AtlasWorld.Layer.horizon
-        for index in 0..<13 {
-            let share = CGFloat(index) / 12, realm = realm(at: share * AtlasWorld.height)
-            let tint = Self.mood(of: realm).light, isIsland = realm != .emerald && index.isMultiple(of: 3)
+        let pieces = Int(AtlasWorld.height / 165)
+        for index in 0..<pieces {
+            let share = CGFloat(index) / CGFloat(pieces - 1), realm = realm(at: share * AtlasWorld.height)
+            let tint = Self.mood(of: realm).light, isIsland = realm != .emerald && realm != .sapphire && index.isMultiple(of: 3)
             let texture = RealmArt.texture(isIsland ? (realm == .crystal ? "FXCrystalA" : "WorldCloud2") : "WorldCloud\(index % 3 + 1)")
             let piece = SKSpriteNode(texture: texture)
             let width: CGFloat = isIsland && realm == .crystal ? 34 : 210 + CGFloat((index * 37) % 5) * 26
             piece.size = CGSize(width: width, height: width * texture.size().height / max(1, texture.size().width))
             // The Aurora Kingdom keeps a dark, clear night for its lights.
-            let isNight = realm == .crystal
-            piece.color = isNight ? UIColor(red: 0.30, green: 0.42, blue: 0.86, alpha: 1) : tint
+            let isNight = realm == .crystal || realm == .sapphire || realm == .ember
+            piece.color = realm == .ember ? UIColor(red: 0.52, green: 0.20, blue: 0.42, alpha: 1) : isNight ? UIColor(red: 0.30, green: 0.42, blue: 0.86, alpha: 1) : tint
             piece.colorBlendFactor = isNight ? 0.72 : 0.42
             piece.alpha = isNight ? 0.26 : isIsland ? 0.42 : 0.52
             piece.zPosition = -150 - CGFloat(index % 3)
@@ -351,7 +350,7 @@ final class AtlasScene: SKScene {
 
     /// Clouds hide every join, so the journey reads as one place.
     private func buildCloudBanks() {
-        for (realm, seam) in [(AtlasRealm.crystal, AtlasWorld.border(below: .crystal)), (.celestial, AtlasWorld.border(below: .celestial))] {
+        for (realm, seam) in AtlasRealm.allCases.dropFirst().map({ ($0, AtlasWorld.border(below: $0)) }) {
             // A deep fog bank fills the whole transition zone.
             for index in 0..<8 {
                 let share = CGFloat(index) / 7 - 0.5
@@ -365,7 +364,7 @@ final class AtlasScene: SKScene {
                     depth: index.isMultiple(of: 2) ? 0.05 : Plane.bank, drift: 22, phase: CGFloat(index) * 0.8, halfHeight: 110)
             }
             // The lower realm hangs down into the border and the upper one grows out of it.
-            let hanging: [(asset: String, right: Bool, y: CGFloat, width: CGFloat, flips: Bool)] = realm == .crystal
+            let hanging: [(asset: String, right: Bool, y: CGFloat, width: CGFloat, flips: Bool)] = realm == .ember ? [("LensCrystals", true, 60, 84, false)] : realm == .sapphire ? [("LensBlossomLeft", false, -64, 96, false), ("LensBlossomRight", true, -26, 92, false)] : realm == .crystal
                 ? [("LensBlossomLeft", false, 96, 104, true), ("LensBlossomRight", true, 74, 98, true), ("LensCrystals", true, -58, 86, false)]
                 : [("LensCrystals", false, 88, 92, true), ("LensBlossomRight", true, 80, 96, true), ("LensCrystals", false, -66, 80, false)]
             for (index, item) in hanging.enumerated() {
@@ -378,9 +377,11 @@ final class AtlasScene: SKScene {
                 sprite.zPosition = 38
                 add(sprite, home: CGPoint(x: item.right ? AtlasWorld.width + 6 : -6, y: seam + item.y), depth: -0.20, drift: 2,
                     phase: CGFloat(index) * 2.1, lean: item.right ? -1 : 1, halfHeight: 120)
+                sway(sprite, drawnOnRight: drawnOnRight, isStone: item.asset == "LensCrystals", seed: index + realm.rawValue * 5)
             }
         }
-        for seam in [AtlasWorld.realms[.crystal]!.base, AtlasWorld.realms[.celestial]!.base] {
+        for realm in AtlasRealm.allCases.dropFirst() {
+            let seam = AtlasWorld.border(below: realm)
             let banks: [(x: CGFloat, y: CGFloat, width: CGFloat, z: CGFloat, depth: CGFloat, alpha: CGFloat)] = [
                 (70, 6, 330, -60, Plane.sea, 0.92), (360, 26, 360, -61, Plane.sea, 0.90), (215, 58, 300, -62, Plane.sea, 0.72),
                 (40, -6, 290, -40, Plane.bank, 0.96), (404, 4, 310, -39, Plane.bank, 0.96), (222, -30, 330, -38, Plane.bank, 0.88)
@@ -390,11 +391,16 @@ final class AtlasScene: SKScene {
                 cloud.size = CGSize(width: bank.width, height: bank.width * 300 / 860)
                 cloud.zPosition = bank.z
                 cloud.alpha = bank.alpha
+                if realm == .ember {
+                    // Smoke, lit from below.
+                    cloud.color = UIColor(red: 0.86, green: 0.48, blue: 0.62, alpha: 1)
+                    cloud.colorBlendFactor = 0.55
+                }
                 add(cloud, home: CGPoint(x: bank.x, y: seam + bank.y), depth: bank.depth,
                     drift: 16 + CGFloat(index) * 3, phase: CGFloat(index) * 1.3)
             }
         }
-        for (index, y) in stride(from: CGFloat(330), to: 2_050, by: 285).enumerated() {
+        for (index, y) in stride(from: CGFloat(330), to: AtlasWorld.height - 60, by: 285).enumerated() {
             let wisp = SKSpriteNode(texture: RealmArt.texture("WorldCloud\(index % 3 + 1)"))
             wisp.size = CGSize(width: 210, height: 73)
             wisp.alpha = 0.26
@@ -414,7 +420,10 @@ final class AtlasScene: SKScene {
             ("LensBlossomRight", true, 1_190, 92, UIColor(red: 0.72, green: 0.52, blue: 1, alpha: 1)),
             ("LensBlossomLeft", false, 1_500, 92, nil),
             ("LensBlossomRight", true, 1_672, 92, UIColor(red: 1, green: 0.80, blue: 0.72, alpha: 1)),
-            ("LensBlossomLeft", false, 1_862, 90, UIColor(red: 1, green: 0.86, blue: 0.70, alpha: 1))
+            ("LensBlossomLeft", false, 1_862, 90, UIColor(red: 1, green: 0.86, blue: 0.70, alpha: 1)),
+            ("LensBlossomRight", true, 2_446, 88, UIColor(red: 0.74, green: 0.56, blue: 1, alpha: 1)),
+            ("LensCrystals", false, 2_954, 74, UIColor(red: 1, green: 0.46, blue: 0.20, alpha: 1)),
+            ("LensCrystals", true, 3_116, 78, UIColor(red: 1, green: 0.40, blue: 0.22, alpha: 1))
         ]
         for (index, item) in frame.enumerated() {
             let texture = RealmArt.texture(item.asset)
@@ -431,7 +440,14 @@ final class AtlasScene: SKScene {
             sprite.zPosition = 40
             add(sprite, home: CGPoint(x: item.onRight ? AtlasWorld.width + 8 : -8, y: item.y), depth: Plane.lens,
                 drift: 2.5, phase: CGFloat(index) * 1.7, lean: item.onRight ? -1 : 1, halfHeight: 130)
+            sway(sprite, drawnOnRight: drawnOnRight, isStone: item.asset == "LensCrystals", seed: index)
         }
+    }
+
+    /// Branches bend in their nets; crystals are stone and only lean.
+    private func sway(_ sprite: SKSpriteNode, drawnOnRight: Bool, isStone: Bool, seed: Int) {
+        guard motionEnabled, !isStone else { return }
+        foliage.append((LivingMesh(sprite, as: .branch(fromRight: drawnOnRight), seed: CGFloat(AtlasLandmark.pace(seed, 77, from: 0, to: 1)), sail: 0.9), sprite))
     }
 
     private func add(_ node: SKNode, home: CGPoint, depth: CGFloat, drift: CGFloat, phase: CGFloat,
@@ -447,14 +463,14 @@ final class AtlasScene: SKScene {
     private func buildRoute() {
         if beadPoints.isEmpty {
             beadPoints = AtlasWorld.samples(every: 12)
-            for level in 1...30 {
+            for level in 1...Journey.length {
                 let target = AtlasWorld.position(of: level)
                 levelBeadIndex[level] = beadPoints.indices.min { left, right in
                     distance(beadPoints[left], target) < distance(beadPoints[right], target)
                 }
             }
         }
-        let reached = levelBeadIndex[pendingUnlock.map { max(1, $0 - 1) } ?? min(30, progress.highestUnlocked)] ?? 0
+        let reached = levelBeadIndex[pendingUnlock.map { max(1, $0 - 1) } ?? min(Journey.length, progress.highestUnlocked)] ?? 0
         for (index, point) in beadPoints.enumerated() {
             let bead = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
             bead.size = CGSize(width: 15, height: 15)
@@ -504,7 +520,7 @@ final class AtlasScene: SKScene {
         let node = SKNode()
         node.position = AtlasWorld.position(of: level)
         // Nearer (lower) medallions overlap farther ones.
-        node.zPosition = CGFloat(31 - level) * 0.1
+        node.zPosition = CGFloat(Journey.length + 1 - level) * 0.06
         populate(node, level: level, unlocked: unlocked, isCurrent: isCurrent)
         world.addChild(node)
         medallions[level] = node
@@ -595,7 +611,7 @@ final class AtlasScene: SKScene {
             }
         }
         // A Realm Master stands behind the last level of its kingdom, and smiles once it has been won.
-        if let master = RealmMaster.guarding(level + progress.firstNumber - 1) {
+        if let master = RealmMaster.guarding(level + progress.firstNumber - 1), !Self.thrones.contains(where: { $0.member == master.member }) {
             let texture = RealmArt.texture(master.art((progress.stars[level] ?? 0) > 0 ? .friend : .proud)), tall = AtlasWorld.nodeSize(of: level) * 1.36
             let figure = SKSpriteNode(texture: texture)
             figure.size = CGSize(width: tall * texture.size().width / max(1, texture.size().height), height: tall)
@@ -667,7 +683,25 @@ final class AtlasScene: SKScene {
             perch.run(.repeatForever(.sequence([ease(.moveBy(x: 0, y: 6, duration: 1.6)), ease(.moveBy(x: 0, y: -6, duration: 1.6))])))
             if character == .skye, isFree { perch.run(.repeatForever(.sequence([ease(.moveBy(x: -30, y: 14, duration: 2.7)), ease(.moveBy(x: 30, y: -14, duration: 3.1))]))) }
         }
-        let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(402, 324, .emerald), (106, 468, .emerald), (402, 636, .emerald), (106, 974, .crystal), (402, 1224, .crystal), (106, 1606, .celestial), (34, 1774, .celestial), (106, 1976, .celestial)]
+        for (index, (character, place, height)) in Self.thrones.enumerated() {
+            let reached = pendingUnlock.map { $0 - 1 } ?? progress.highestUnlocked, isAwake = reached >= (character.realm ?? .emerald).levels.lowerBound, lord = CastNode(character, height: height), perch = SKNode()
+            lord.plenty = 12
+            lord.room = 0.3
+            lord.isAnimated = motionEnabled
+            if !isAwake { lord.base = .sleep; lord.hasWhims = false; lord.alpha = 0.55 }
+            lord.position = CGPoint(x: 0, y: -height / 2)
+            perch.addChild(lord)
+            perch.position = CGPoint(x: place.x, y: place.y + height / 2)
+            // Over the painted ground, under the lights of the road and the levels.
+            perch.zPosition = -29
+            world.addChild(perch)
+            companions.append(lord)
+            guard motionEnabled, character == .reef else { continue }
+            let up = ease(.moveBy(x: 0, y: 11, duration: 2.3 + Double(index) * 0.4)), aside = ease(.moveBy(x: 9, y: 0, duration: 3.7))
+            perch.run(.repeatForever(.sequence([up, ease(up.reversed())])))
+            perch.run(.repeatForever(.sequence([aside, ease(aside.reversed())])))
+        }
+        let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(402, 324, .emerald), (106, 468, .emerald), (402, 636, .emerald), (106, 974, .crystal), (402, 1224, .crystal), (106, 1606, .celestial), (34, 1774, .celestial), (106, 1976, .celestial), (402, 2_188, .sapphire), (404, 2_900, .ember), (34, 3_140, .ember)]
         for (index, place) in lanterns.enumerated() {
             let lantern = SKNode(), art = SKSpriteNode(texture: RealmArt.texture("AtlasLantern")), glow = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
             art.size = CGSize(width: 26, height: 40)
@@ -685,7 +719,7 @@ final class AtlasScene: SKScene {
             guard motionEnabled else { continue }
             glow.run(.repeatForever(.sequence([ease(.fadeAlpha(to: 0.78, duration: 1.1 + Double(index % 3) * 0.2)), ease(.fadeAlpha(to: 0.38, duration: 1.3))])))
         }
-        let runes: [(CGFloat, CGFloat, AtlasRealm)] = [(330, 236, .emerald), (152, 560, .emerald), (336, 868, .crystal), (120, 960, .crystal), (330, 1_640, .celestial), (92, 1_730, .celestial)]
+        let runes: [(CGFloat, CGFloat, AtlasRealm)] = [(330, 236, .emerald), (152, 560, .emerald), (336, 868, .crystal), (120, 960, .crystal), (330, 1_640, .celestial), (92, 1_730, .celestial), (314, 2_140, .sapphire), (120, 2_268, .sapphire), (336, 2_800, .ember), (246, 2_980, .ember)]
         for (index, place) in runes.enumerated() {
             let rune = SKSpriteNode(texture: RealmArt.texture("AtlasRune\(index % 3 + 1)"))
             rune.size = CGSize(width: 34, height: 34)
@@ -702,7 +736,7 @@ final class AtlasScene: SKScene {
         }
         guard motionEnabled else { return }
         // Shy wisps wander in small groups and scatter when touched.
-        for (index, place) in [(CGFloat(232), CGFloat(392), AtlasRealm.emerald), (200, 1_120, .crystal), (240, 1_800, .celestial)].enumerated() {
+        for (index, place) in [(CGFloat(232), CGFloat(392), AtlasRealm.emerald), (200, 1_120, .crystal), (240, 1_800, .celestial), (330, 2_420, .sapphire), (150, 2_960, .ember)].enumerated() {
             let group = SKNode()
             group.position = CGPoint(x: place.0, y: place.1)
             group.zPosition = 24
@@ -901,9 +935,9 @@ final class AtlasScene: SKScene {
                 bit = RealmArt.butterfly(tint: tint, loop: CGSize(width: 14, height: 8), duration: 1.2, motion: true)
                 bit.setScale(0.7)
             } else {
-                let sprite = SKSpriteNode(texture: RealmArt.texture(realm == .crystal ? "FXCrystalA" : "FXSpark"))
+                let sprite = SKSpriteNode(texture: RealmArt.texture(realm == .crystal ? "FXCrystalA" : realm == .sapphire ? "FXBubble" : "FXSpark"))
                 sprite.size = realm == .crystal ? CGSize(width: 12, height: 22) : CGSize(width: 22, height: 22)
-                if realm == .celestial { sprite.color = tint; sprite.colorBlendFactor = 1; sprite.blendMode = .add }
+                if realm == .celestial || realm == .ember { sprite.color = tint; sprite.colorBlendFactor = 1; sprite.blendMode = .add }
                 bit = sprite
             }
             bit.position = place
@@ -921,6 +955,8 @@ final class AtlasScene: SKScene {
         case .emerald: return (UIColor(red: 1, green: 0.80, blue: 0.34, alpha: 1), UIColor(red: 1, green: 0.86, blue: 0.48, alpha: 1), 0.14)
         case .crystal: return (UIColor(red: 0.30, green: 0.46, blue: 1, alpha: 1), UIColor(red: 0.56, green: 0.84, blue: 1, alpha: 1), 0.86)
         case .celestial: return (UIColor(red: 1, green: 0.56, blue: 0.48, alpha: 1), UIColor(red: 1, green: 0.74, blue: 0.58, alpha: 1), 0.5)
+        case .sapphire: return (UIColor(red: 0.16, green: 0.56, blue: 1, alpha: 1), UIColor(red: 0.50, green: 0.90, blue: 1, alpha: 1), 0.30)
+        case .ember: return (UIColor(red: 1, green: 0.34, blue: 0.16, alpha: 1), UIColor(red: 1, green: 0.62, blue: 0.30, alpha: 1), 0.62)
         }
     }
 
@@ -948,7 +984,7 @@ final class AtlasScene: SKScene {
         guard !isFirst, motionEnabled else { return }
         // A curtain of the new realm's own matter sweeps past the lens.
         let curtain = SKEmitterNode()
-        curtain.particleTexture = RealmArt.texture(here == .emerald ? "FXPetal" : (here == .crystal ? "FXBolt" : "FXSpark"))
+        curtain.particleTexture = RealmArt.texture(here == .emerald ? "FXPetal" : (here == .crystal ? "FXBolt" : here == .sapphire ? "FXBubble" : "FXSpark"))
         curtain.particleBirthRate = 150
         curtain.numParticlesToEmit = 90
         curtain.particleLifetime = 1.7
@@ -959,14 +995,14 @@ final class AtlasScene: SKScene {
         curtain.emissionAngleRange = 0.7
         curtain.particleSpeed = size.height * 0.62
         curtain.particleSpeedRange = size.height * 0.3
-        curtain.particleScale = here == .celestial ? 0.34 : (here == .crystal ? 0.05 : 0.12)
-        curtain.particleScaleRange = here == .crystal ? 0.03 : 0.12
+        curtain.particleScale = here == .sapphire ? 14 / max(1, RealmArt.texture("FXBubble").size().height) : here == .celestial || here == .ember ? 0.34 : (here == .crystal ? 0.05 : 0.12)
+        curtain.particleScaleRange = here == .sapphire ? 10 / max(1, RealmArt.texture("FXBubble").size().height) : here == .crystal ? 0.03 : 0.12
         curtain.particleRotationRange = .pi
         curtain.particleRotationSpeed = 2
         curtain.particleAlphaSpeed = -0.5
         curtain.particleColor = look.light
         curtain.particleColorBlendFactor = here == .emerald ? 0.3 : 1
-        curtain.particleBlendMode = here == .emerald ? .alpha : .add
+        curtain.particleBlendMode = here == .emerald || here == .sapphire ? .alpha : .add
         curtain.zPosition = 62
         addChild(curtain)
         curtain.run(.sequence([.wait(forDuration: 3), .removeFromParent()]))
@@ -1164,7 +1200,7 @@ final class AtlasScene: SKScene {
     private func skyColor(at y: CGFloat) -> UIColor {
         let stops: [(CGFloat, (CGFloat, CGFloat, CGFloat))] = [
             (0, (0.05, 0.20, 0.24)), (520, (0.34, 0.62, 0.80)), (900, (0.24, 0.18, 0.52)),
-            (1_500, (0.36, 0.30, 0.66)), (AtlasWorld.height, (0.22, 0.24, 0.62))
+            (1_500, (0.36, 0.30, 0.66)), (2_060, (0.22, 0.24, 0.62)), (2_400, (0.06, 0.24, 0.58)), (2_760, (0.34, 0.14, 0.42)), (AtlasWorld.height, (0.20, 0.07, 0.28))
         ]
         let clamped = min(AtlasWorld.height, max(0, y))
         guard let upper = stops.firstIndex(where: { $0.0 >= clamped }), upper > 0 else {
@@ -1186,6 +1222,15 @@ final class AtlasScene: SKScene {
         applyParallax(time: currentTime)
         updateMood()
         let reach = size.height / max(0.1, worldScale) / 2 + 130
+        // Meshes and everything in the air, at most sixty times a second.
+        livesWith += delta
+        if livesWith >= 1.0 / 61 {
+            let step = CGFloat(min(0.05, livesWith)), half = size.height / max(0.1, worldScale) / 2
+            livesWith = 0
+            let seen = (camera - half)...(camera + half), reached = progress.highestUnlocked
+            life.live(step, over: seen, travel: motionEnabled ? velocity : 0, stones: stones.filter { $0.place.y > camera - half - 60 && $0.place.y < camera + half + 60 }, realm: realm(at:), isAwake: { reached >= $0.levels.lowerBound })
+            for (mesh, node) in foliage where !node.isHidden { mesh.live(step, wind: life.air.wind.at(node.position)) }
+        }
         for friend in companions where abs((friend.parent?.position.y ?? 0) - camera) < reach { friend.tick(currentTime) }
     }
 

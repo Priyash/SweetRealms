@@ -1076,7 +1076,7 @@ final class GameScene: SKScene {
                 GameAudioManager.shared.play(.victory)
                 if session?.victoryMilestoneTitle != nil {
                     GameAudioManager.shared.play(.restoration)
-                    if [10, 20, 30].contains(session?.level ?? 0) {
+                    if (session?.level ?? 1).isMultiple(of: 10) {
                         GameAudioManager.shared.play(.chapterTransition)
                     } else {
                         GameAudioManager.shared.play(.starAward)

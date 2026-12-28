@@ -3,7 +3,7 @@ import XCTest
 
 final class AtlasWorldTests: XCTestCase {
     func testEveryLevelSitsInsideTheWorld() {
-        for level in 1...30 {
+        for level in 1...Journey.length {
             let point = AtlasWorld.position(of: level)
             let radius = AtlasWorld.nodeSize(of: level) / 2
             XCTAssertGreaterThanOrEqual(point.x - radius, 0, "Level \(level)")
@@ -13,8 +13,8 @@ final class AtlasWorldTests: XCTestCase {
     }
 
     func testLevelMedallionsNeverOverlapEnoughToStealTaps() {
-        for first in 1..<30 {
-            for second in (first + 1)...30 {
+        for first in 1..<Journey.length {
+            for second in (first + 1)...Journey.length {
                 let a = AtlasWorld.position(of: first), b = AtlasWorld.position(of: second)
                 XCTAssertGreaterThan(hypot(a.x - b.x, a.y - b.y), 40, "Levels \(first) and \(second)")
             }
@@ -30,7 +30,7 @@ final class AtlasWorldTests: XCTestCase {
     }
 
     func testRealmsCrossFadeOnlyInsideTheirTransitionZone() {
-        for realm in [AtlasRealm.crystal, .celestial] {
+        for realm in AtlasRealm.allCases.dropFirst() {
             let border = AtlasWorld.border(below: realm), half = AtlasWorld.transitionZone / 2
             XCTAssertEqual(AtlasWorld.presence(of: realm, at: border - half), 0, accuracy: 0.001)
             XCTAssertEqual(AtlasWorld.presence(of: realm, at: border), 0.5, accuracy: 0.001)

@@ -351,8 +351,10 @@ struct ProfilePanel: View {
     private var badges: [Badge] {
         [Badge(title: "First win", art: "MenuProfile", earned: game.completedCampaignLevels >= 1),
          Badge(title: "Emerald", art: "Emerald", earned: game.completedCampaignLevels >= 10),
-         Badge(title: "Aurora", art: "Sapphire", earned: game.completedCampaignLevels >= 20),
+         Badge(title: "Aurora", art: "Amethyst", earned: game.completedCampaignLevels >= 20),
          Badge(title: "Celestial", art: "StarCrystal", earned: game.completedCampaignLevels >= 30),
+         Badge(title: "Sapphire", art: "Sapphire", earned: game.completedCampaignLevels >= 40),
+         Badge(title: "Ember", art: "Ruby", earned: game.completedCampaignLevels >= 50),
          Badge(title: "30 stars", art: "NodeStar", earned: game.totalCampaignStars >= 30),
          Badge(title: "Royal", art: "HeartlightOverdrive", earned: game.totalCampaignStars >= 90)]
     }

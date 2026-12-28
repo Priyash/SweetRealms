@@ -215,7 +215,7 @@ final class HomeAtlasTests: XCTestCase {
             XCTAssertEqual(mark == .boss, plan.role == .boss, "level \(level)")
             if mark == .milestone { XCTAssertTrue(plan.introduces != nil || level.isMultiple(of: 10), "level \(level)") }
         }
-        for level in [10, 20, 30, 90, 150] { XCTAssertEqual(LevelMark.of(level), .boss) }
+        for level in [10, 20, 30, 40, 50, 90, 150] { XCTAssertEqual(LevelMark.of(level), .boss) }
         XCTAssertNil(LevelMark.of(1))
         XCTAssertNil(LevelMark.of(24))
     }
@@ -278,5 +278,98 @@ final class HomeAtlasTests: XCTestCase {
         }
         XCTAssertEqual(ReminderNote.plan(at: .now, missingHearts: 0, secondsToNextHeart: 0, hasEndlessLives: false, treasureIsWaiting: true).map(\.id), [ReminderNote.treasure])
         XCTAssertEqual(ReminderNote.plan(at: .now, missingHearts: 4, secondsToNextHeart: 0, hasEndlessLives: true, treasureIsWaiting: true).map(\.id), [ReminderNote.treasure])
+    }
+
+    /// The map's own physics: springs that settle, a hop that comes down again, and air that keeps to its rules.
+    func testSpringsSettleAtEveryFrameRate() {
+        for pace in [24.0, 60, 120] {
+            var spring = MeshBody.bush.spring
+            spring.speed = 3
+            var most: CGFloat = 0
+            for _ in 0..<Int(pace * 6) { spring.move(CGFloat(1 / pace), towards: 0); most = max(most, abs(spring.place)) }
+            XCTAssertGreaterThan(most, 0.15)
+            XCTAssertLessThan(most, 0.45)
+            XCTAssertEqual(spring.place, 0, accuracy: 0.004, "\(pace) frames a second")
+        }
+    }
+
+    func testNetsStayWholeAndNeverStandStill() {
+        for body in [MeshBody.beast, .bush, .lily, .jelly, .ray, .bird, .whale, .branch(fromRight: true), .curtain] {
+            let cells = body.cells
+            var last: [CGPoint] = []
+            for frame in 0..<240 {
+                let pose = MeshPose(clock: CGFloat(frame) / 30, seed: 0.37, bend: 0.2, squash: -0.1, alarm: 0.5)
+                let points = (0...cells.rows).flatMap { row in (0...cells.columns).map { pose.place(CGPoint(x: CGFloat($0) / CGFloat(cells.columns), y: CGFloat(row) / CGFloat(cells.rows)), of: body) } }
+                for row in 0...cells.rows { for column in 0..<cells.columns { XCTAssertLessThan(points[row * (cells.columns + 1) + column].x, points[row * (cells.columns + 1) + column + 1].x, "\(body) folds over itself") } }
+                XCTAssertTrue(points.allSatisfy { $0.x > -0.8 && $0.x < 1.8 && $0.y > -0.6 && $0.y < 1.6 }, "\(body)")
+                if !last.isEmpty {
+                    let steps = zip(points, last).map { hypot($0.x - $1.x, $0.y - $1.y) }
+                    XCTAssertGreaterThan(steps.max() ?? 0, 0.000_01, "\(body) stands still")
+                    XCTAssertLessThan(steps.max() ?? 1, 0.09, "\(body) jumps")
+                }
+                last = points
+            }
+        }
+    }
+
+    func testAirFollowsItsRules() {
+        let still = CGVector(dx: 0, dy: 0), stone = AtlasMote.Stone(place: CGPoint(x: 100, y: 100), reach: 40)
+        func fly(_ kind: AtlasMote.Kind, from place: CGPoint, stones: [AtlasMote.Stone] = [], seconds: Int = 4, watch: (AtlasMote) -> Void = { _ in }) -> AtlasMote {
+            var mote = AtlasMote(kind: kind, place: place, speed: still, size: 10, life: 60)
+            for _ in 0..<(seconds * 60) { mote.move(1 / 60, wind: still, stones: stones); watch(mote) }
+            return mote
+        }
+        XCTAssertLessThan(fly(.snow, from: CGPoint(x: 0, y: 300)).place.y, 240, "Snow falls.")
+        XCTAssertGreaterThan(fly(.bubble, from: CGPoint(x: 0, y: 0)).place.y, 60, "Bubbles rise.")
+        XCTAssertGreaterThan(fly(.ember, from: CGPoint(x: 0, y: 0)).place.y, 80, "Sparks rise with the heat.")
+        var lay = false
+        _ = fly(.snow, from: CGPoint(x: 100, y: 190), stones: [stone], seconds: 8) { mote in
+            lay = lay || mote.rests > 0
+            XCTAssertGreaterThan(hypot(mote.place.x - 100, (mote.place.y - 100) * 1.35), 33, "Nothing flies through a station.")
+        }
+        XCTAssertTrue(lay, "Snow lies on a station for a moment.")
+        var cinder = AtlasMote(kind: .cinder, place: .zero, speed: CGVector(dx: 20, dy: 120), size: 6, life: 9)
+        cinder.ground = -5
+        var bounced = false
+        for _ in 0..<240 { let before = cinder.speed.dy; cinder.move(1 / 60, wind: still, stones: []); if before < 0, cinder.speed.dy > 0 { bounced = true } }
+        XCTAssertTrue(bounced)
+        XCTAssertGreaterThanOrEqual(cinder.place.y, -5.001)
+    }
+
+    func testAJellyfishSwimsNearItsHome() {
+        for start in Swimmer.all {
+            var swimmer = start, shut: CGFloat = 0, low: CGFloat = 0, high: CGFloat = 0
+            for frame in 0..<3_600 {
+                let next = MeshPose.pulse(CGFloat(frame) / 60, 0.2)
+                swimmer.move(1 / 60, shut: next, before: shut, wind: CGVector(dx: 12, dy: 0))
+                shut = next
+                low = min(low, swimmer.place.y - start.home.y)
+                high = max(high, swimmer.place.y - start.home.y)
+                XCTAssertLessThan(hypot(swimmer.place.x - start.home.x, swimmer.place.y - start.home.y), start.roam * 1.6)
+            }
+            XCTAssertGreaterThan(high - low, 3, "It really swims.")
+        }
+    }
+
+    func testThePlayersAirIsFullButNeverCrowded() {
+        let air = AtlasAir(seed: 5), world = SKNode()
+        for detail in [SceneryDetail.still, .light, .full] {
+            air.build(on: world, detail: detail)
+            for _ in 0..<600 { air.live(1 / 60, over: 2_720...3_540, travel: 0, stones: [], realm: { _ in .ember }, isAwake: { _ in true }) }
+            XCTAssertLessThanOrEqual(air.count, AtlasAir.most(detail) + 60)
+            XCTAssertGreaterThanOrEqual(air.count, AtlasAir.most(detail) * 3 / 4)
+        }
+    }
+
+    /// Five kingdoms, one above the other, each with its ten levels, its sign and its gate.
+    func testFiveKingdomsStandOnOneRoad() {
+        XCTAssertEqual(AtlasRealm.allCases.count * 10, Journey.length)
+        for (below, above) in zip(AtlasRealm.allCases, AtlasRealm.allCases.dropFirst()) {
+            XCTAssertLessThan(AtlasWorld.realms[below]!.base, AtlasWorld.realms[above]!.base)
+            let gate = AtlasWorld.gates[above.rawValue]!
+            XCTAssertGreaterThan(gate.y, AtlasWorld.position(of: below.levels.upperBound).y)
+            XCTAssertLessThan(gate.y, AtlasWorld.position(of: above.levels.lowerBound).y)
+        }
+        XCTAssertGreaterThan(AtlasWorld.height, AtlasWorld.realms[.ember]!.landTop)
     }
 }

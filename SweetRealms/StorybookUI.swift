@@ -15,6 +15,8 @@ enum StoryPalette {
         case .emerald: return Color(red: 0.48, green: 0.96, blue: 0.62)
         case .crystal: return Color(red: 0.56, green: 0.86, blue: 1)
         case .celestial: return Color(red: 1, green: 0.80, blue: 0.48)
+        case .sapphire: return Color(red: 0.32, green: 0.80, blue: 1)
+        case .ember: return Color(red: 1, green: 0.52, blue: 0.24)
         }
     }
 
@@ -23,6 +25,8 @@ enum StoryPalette {
         case .emerald: return [Color(red: 0.06, green: 0.36, blue: 0.20), Color(red: 0.02, green: 0.18, blue: 0.12)]
         case .crystal: return [Color(red: 0.34, green: 0.16, blue: 0.62), Color(red: 0.15, green: 0.07, blue: 0.36)]
         case .celestial: return [Color(red: 0.46, green: 0.20, blue: 0.44), Color(red: 0.22, green: 0.08, blue: 0.30)]
+        case .sapphire: return [Color(red: 0.05, green: 0.26, blue: 0.62), Color(red: 0.02, green: 0.10, blue: 0.34)]
+        case .ember: return [Color(red: 0.56, green: 0.13, blue: 0.10), Color(red: 0.26, green: 0.04, blue: 0.10)]
         }
     }
 }

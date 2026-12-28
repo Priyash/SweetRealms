@@ -200,11 +200,12 @@ enum CollectionFamily: String, CaseIterable, Identifiable {
     }
 }
 
-/// The twelve landmarks along the road, each shown where it stands on the map.
+/// The twenty landmarks along the road, each shown where it stands on the map.
 enum Landmark {
     static let all: [(level: Int, name: String)] = [
         (3, "Heartflowers"), (5, "Crystal Bridge"), (7, "Lanterns"), (10, "Heart-tree Castle"), (13, "Crystal Garden"), (15, "Floating Bridge"),
-        (17, "Observatory"), (20, "Crystal Palace"), (23, "Celestial Garden"), (25, "Sun Bridge"), (27, "Temple Lights"), (30, "Celestial Crown")
+        (17, "Observatory"), (20, "Crystal Palace"), (23, "Celestial Garden"), (25, "Sun Bridge"), (27, "Temple Lights"), (30, "Celestial Crown"),
+        (33, "Coral Garden"), (35, "Pearl Spring"), (37, "Reef Arch"), (40, "Tidal Palace"), (43, "Ember Bridge"), (45, "Great Forge"), (47, "Lava Mill"), (50, "Emberpeak Castle")
     ]
 }
 
@@ -347,8 +348,10 @@ struct AchievementsPage: View {
         return [
             card("first", "First Win", "HomeTrophy", levels, 1, "Win your first level."),
             card("emerald", "Emerald", "Emerald", levels, 10, "Win ten levels and restore the Emerald Kingdom."),
-            card("crystal", "Aurora", "Sapphire", levels, 20, "Win twenty levels and restore the Aurora Kingdom."),
+            card("crystal", "Aurora", "Amethyst", levels, 20, "Win twenty levels and restore the Aurora Kingdom."),
             card("celestial", "Celestial", "StarCrystal", levels, 30, "Win thirty levels and restore the Celestial Kingdom."),
+            card("sapphire", "Sapphire", "Sapphire", levels, 40, "Win forty levels and restore the Sapphire Reef Kingdom."),
+            card("ember", "Emberpeak", "Ruby", levels, 50, "Win fifty levels and restore the Emberpeak Kingdom."),
             card("stars30", "30 Stars", "NodeStar", stars, 30, "Win thirty stars."),
             card("stars90", "90 Stars", "HeartlightOverdrive", stars, 90, "Win ninety stars.")
         ]

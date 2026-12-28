@@ -768,6 +768,8 @@ struct FantasyBackdrop: View {
     private var artName: String {
         if realm.localizedCaseInsensitiveContains("Crystal") { return "Crystal" }
         if realm.localizedCaseInsensitiveContains("Celestial") { return "Celestial" }
+        if realm.localizedCaseInsensitiveContains("Sapphire") { return "Sapphire" }
+        if realm.localizedCaseInsensitiveContains("Ember") { return "Ember" }
         return "Emerald"
     }
 

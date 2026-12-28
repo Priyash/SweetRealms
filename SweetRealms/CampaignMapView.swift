@@ -25,12 +25,26 @@ private struct RealmLandmarkMilestone: Identifiable {
                 RealmLandmarkMilestone(level: 17, title: "Observatory lights awaken", symbol: "telescope", shortTitle: "Observatory"),
                 RealmLandmarkMilestone(level: 20, title: "Crystal Palace awakens", symbol: "building.2.fill", shortTitle: "Palace")
             ]
-        default:
+        case 3:
             return [
                 RealmLandmarkMilestone(level: 23, title: "Celestial garden blooms", symbol: "leaf.fill", shortTitle: "Garden"),
                 RealmLandmarkMilestone(level: 25, title: "Sun bridge returns", symbol: "sun.max.fill", shortTitle: "Sun bridge"),
                 RealmLandmarkMilestone(level: 27, title: "Temple lights awaken", symbol: "building.columns.fill", shortTitle: "Temple"),
                 RealmLandmarkMilestone(level: 30, title: "Celestial Crown restored", symbol: "crown.fill", shortTitle: "Crown")
+            ]
+        case 4:
+            return [
+                RealmLandmarkMilestone(level: 33, title: "Coral garden glows again", symbol: "camera.macro", shortTitle: "Coral"),
+                RealmLandmarkMilestone(level: 35, title: "Pearl spring opens", symbol: "drop.fill", shortTitle: "Pearl"),
+                RealmLandmarkMilestone(level: 37, title: "Reef arch restored", symbol: "water.waves", shortTitle: "Arch"),
+                RealmLandmarkMilestone(level: 40, title: "Tidal Palace awakens", symbol: "building.2.fill", shortTitle: "Palace")
+            ]
+        default:
+            return [
+                RealmLandmarkMilestone(level: 43, title: "Ember bridge stands again", symbol: "flame.fill", shortTitle: "Bridge"),
+                RealmLandmarkMilestone(level: 45, title: "The great forge burns", symbol: "hammer.fill", shortTitle: "Forge"),
+                RealmLandmarkMilestone(level: 47, title: "Lava mill turns", symbol: "gearshape.fill", shortTitle: "Mill"),
+                RealmLandmarkMilestone(level: 50, title: "Emberpeak Castle awakens", symbol: "building.2.fill", shortTitle: "Castle")
             ]
         }
     }
@@ -352,7 +366,7 @@ struct CampaignMapView: View {
                         .position(screenPoint(geometry.plaque, scale: scale))
                 }
             }
-            ForEach([2, 3], id: \.self) { destination in
+            ForEach(2...AtlasRealm.allCases.count, id: \.self) { destination in
                 if let gate = AtlasWorld.gates[destination], let realm = AtlasRealm(rawValue: destination) {
                     RealmGateBadge(realm: realm, isUnlocked: journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound)
                         .position(screenPoint(CGPoint(x: gate.x + 6, y: gate.y - (destination == 2 ? 52 : 54)), scale: scale))
@@ -410,8 +424,8 @@ struct CampaignMapView: View {
                     }
                 }
                 Spacer()
-                RealmCounter(art: "HomeStar", count: journeyStars, note: "of 90").padding(.top, -4)
-                    .accessibilityLabel("\(journeyStars) of 90 stars")
+                RealmCounter(art: "HomeStar", count: journeyStars, note: "of \(Journey.length * 3)").padding(.top, -4)
+                    .accessibilityLabel("\(journeyStars) of \(Journey.length * 3) stars")
                 if game.canClaimDailyReward {
                     Button { game.claimDailyReward() } label: {
                         VStack(spacing: -3) {
@@ -508,6 +522,8 @@ private struct RealmPlaque: View {
         case .emerald: return (312 / 476, 0.392)
         case .crystal: return (369 / 470, 0.440)
         case .celestial: return (285 / 492, 0.316)
+        case .sapphire: return (375 / 510, 0.475)
+        case .ember: return (369 / 510, 0.452)
         }
     }
 
@@ -538,7 +554,7 @@ private struct RealmPlaque: View {
     }
 }
 
-/// Three small seals under the title: a tap leads to the kingdom, and the one on screen shines.
+/// Five small seals under the title: a tap leads to the kingdom, and the one on screen shines.
 private struct KingdomSeals: View {
     let shown: AtlasRealm?
     let isOpen: (AtlasRealm) -> Bool
@@ -549,12 +565,12 @@ private struct KingdomSeals: View {
             ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
                 let isHere = realm == shown
                 Button { go(realm) } label: {
-                    Image(realm == .emerald ? "Emerald" : realm == .crystal ? "Sapphire" : "Pearl")
+                    Image(realm.gem)
                         .resizable().scaledToFit()
                         .frame(width: isHere ? 27 : 21, height: isHere ? 27 : 21)
                         .saturation(isOpen(realm) ? 1 : 0.2)
                         .shadow(color: StoryPalette.accent(for: realm).opacity(isHere ? 0.95 : 0), radius: 6)
-                        .frame(width: 44, height: 40)
+                        .frame(width: 40, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(StoryPressStyle())

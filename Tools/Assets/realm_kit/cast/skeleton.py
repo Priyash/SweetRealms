@@ -6,7 +6,8 @@ HEAD=dict(
  Spark='eyeL eyeR nose crown cheekL cheekR earL earR',Wizard='eyeL eyeR nose crown cheekL cheekR earL brim',
  Oak='eyeL eyeR nose crown hornL hornR beard earL',Frost='eyeL eyeR nose crown gemL earL hairR chin',Sol='eyeL eyeR nose crown rayL earL hairR chin',
  Petal='eyeL eyeR nose crown flower leaf cheekR chin',Nova='eyeL eyeR nose gogL gogR cheekL cheekR strap',Skye='eyeL eyeR nose gogL gogR cheekL cheekR strap',
- Pip='eyeL eyeR nose crown hornL hornR jaw cheekL',Hoot='eyeL eyeR nose gogL gogR cheekL cheekR strap')
+ Pip='eyeL eyeR nose crown hornL hornR jaw cheekL',Hoot='eyeL eyeR nose gogL gogR cheekL cheekR strap',
+ Reef='eyeL eyeR nose crown finL finR jaw cheekL',Ember='eyeL eyeR nose crown hornL hornR jaw cheekL')
 POSES={}
 def pose(n,head,body,*layers): POSES[n]=dict(head=P(head),body=P(body),layers=[(a,z,P(o),*P(b)) for a,z,o,b in layers])
 # body marks: neck, chest, left foot, right foot, hip, shoulder
@@ -194,3 +195,12 @@ pose('HootCheer','.42 .66 .65 .77 .58 .685 .285 .88 .52 .945 .28 .47 .81 .62 .18
  ('armL',5,'.26 .24 .32 .40 .42 .42 .55 .42 .69 .37 .65 .28 .62 .20 .50 .13 .37 .13','.38 .36 .62 .30'),
  ('armR',5,'.83 .35 .86 .45 .95 .49 1 .40 .99 .20 .92 .12 .82 .15 .88 .25','.93 .42 .90 .18'),
  ('head',3,'.11 .65 .14 .83 .25 .94 .40 .98 .50 1 .64 .96 .73 .82 .82 .70 .81 .60 .75 .50 .68 .42 .50 .42 .30 .42 .22 .47 .14 .49','.50 .42 .41 .94'))
+# the masters of the two later kingdoms have one painting each; everything they do is done by their bones
+pose('ReefIdle','0.603 0.773 0.624 0.773 0.956 0.693 0.520 0.955 0.208 0.898 0.374 0.977 0.686 0.676 0.416 0.739','0.395 0.648 0.686 0.466 0.249 0.023 0.541 0.023 0.395 0.261 0.416 0.500',
+ ('tail',-1,'0.125 0.216 0.291 0.216 0.426 0.227 0.416 0.170 0.603 0.210 0.748 0.153 0.728 0.080 0.561 0.000 0.374 0.000 0.177 0.011 0.177 0.114','0.312 0.199 0.582 0.136'),
+ ('wing',-1,'0.042 0.494 0.312 0.472 0.405 0.432 0.353 0.364 0.260 0.273 0.104 0.250 0.000 0.364 0.000 0.455','0.343 0.409 0.062 0.375'),
+ ('head',3,'0.000 0.756 0.062 0.892 0.166 0.966 0.374 1.000 0.561 1.000 0.686 0.932 0.821 0.841 1.000 0.727 1.000 0.648 0.915 0.619 0.686 0.659 0.561 0.648 0.468 0.631 0.395 0.619 0.312 0.653 0.208 0.693 0.104 0.722','0.395 0.648 0.520 0.955'))
+pose('EmberIdle','0.917 0.744 0.925 0.744 0.983 0.682 0.844 0.852 0.774 0.932 0.859 0.915 0.913 0.699 0.820 0.773','0.693 0.636 0.728 0.477 0.689 0.216 0.759 0.216 0.495 0.364 0.642 0.523',
+ ('tail',-1,'0.484 0.534 0.468 0.409 0.402 0.335 0.352 0.273 0.344 0.182 0.387 0.108 0.464 0.108 0.511 0.108 0.588 0.000 0.542 0.000 0.495 0.057 0.433 0.040 0.325 0.102 0.279 0.216 0.286 0.318 0.356 0.438 0.410 0.489','0.441 0.409 0.433 0.074'),
+ ('wing',2,'0.000 0.756 0.000 0.784 0.101 0.909 0.201 0.989 0.387 1.000 0.542 1.000 0.619 1.000 0.673 1.000 0.712 0.932 0.700 0.881 0.658 0.915 0.619 0.869 0.604 0.795 0.600 0.727 0.588 0.682 0.650 0.602 0.646 0.545 0.619 0.500 0.542 0.534 0.495 0.551 0.422 0.511 0.402 0.489 0.391 0.602 0.356 0.619 0.271 0.517 0.255 0.545 0.271 0.693 0.232 0.778 0.155 0.812','0.623 0.540 0.232 0.932'),
+ ('head',3,'0.619 0.739 0.658 0.841 0.685 0.886 0.728 0.898 0.762 0.960 0.851 0.943 0.906 0.898 0.967 0.841 1.000 0.727 1.000 0.625 0.960 0.625 0.913 0.676 0.867 0.676 0.813 0.648 0.774 0.665 0.747 0.642 0.728 0.602 0.658 0.619 0.642 0.659 0.654 0.716','0.693 0.636 0.844 0.852'))

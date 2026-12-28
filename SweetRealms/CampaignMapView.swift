@@ -81,6 +81,7 @@ struct CampaignMapView: View {
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
     @State private var realmTitleTask: Task<Void, Never>?
+    @State private var headerHeight: CGFloat = 150
     @State private var scene = AtlasScene(size: CGSize(width: 390, height: 844))
     let onSelectLevel: (Int) -> Void
     var onOpenShop: () -> Void = {}
@@ -140,6 +141,14 @@ struct CampaignMapView: View {
                         await openAtCurrentLevel(road, scale: scale, viewport: viewport.size.height)
                         await meet(road)
                     }
+                    // Signs fade out before they reach the bars at the top, so nothing ever peeks out between them.
+                    .mask {
+                        VStack(spacing: 0) {
+                            Color.clear.frame(height: max(12, viewport.safeAreaInsets.top) + headerHeight - 6)
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 34)
+                            Color.black
+                        }
+                    }
                     .overlay(alignment: .bottom) {
                         VStack(spacing: 4) {
                             if let edge = currentLevelIs {
@@ -171,13 +180,13 @@ struct CampaignMapView: View {
                     .padding(.horizontal, 12)
                 if let welcomed {
                     FriendWelcome(member: welcomed)
-                        .padding(.top, viewport.size.height * 0.17)
+                        .padding(.top, max(12, viewport.safeAreaInsets.top) + headerHeight + 10)
                         .allowsHitTesting(false)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
                 } else if let enteredRealm {
                     RealmTitle(realm: enteredRealm, key: isOpen(enteredRealm) ? nil : key(to: enteredRealm))
                         .id(enteredRealm)
-                        .padding(.top, viewport.size.height * 0.24)
+                        .padding(.top, max(viewport.size.height * 0.24, max(12, viewport.safeAreaInsets.top) + headerHeight + 10))
                         .allowsHitTesting(false)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                 }
@@ -416,14 +425,18 @@ struct CampaignMapView: View {
     private var header: some View {
         VStack(spacing: 7) {
             RealmCounts(page: .map, onLives: { onGo(.lives) }, onShop: onOpenShop, onSettings: { onGo(.settings) }).padding(.horizontal, -8)
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 8) {
                 AssetCloseButton(label: "Close world map", identifier: "campaign.map.close") { dismiss() }
-                VStack(alignment: .leading, spacing: 3) {
+                // The name and the kingdoms are one block: same edges, same width, on every phone.
+                VStack(spacing: 4) {
                     Text("THE REALM ATLAS")
                         .storyLettering(14)
                         .tracking(1)
-                        .padding(.horizontal, 26)
-                        .padding(.vertical, 8)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 22)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
                         .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
                         .accessibilityIdentifier("campaign.map.title")
                     KingdomSeals(shown: shownRealm, isOpen: isOpen) { realm in
@@ -432,22 +445,29 @@ struct CampaignMapView: View {
                         wantedRealm = realm
                     }
                 }
-                Spacer()
-                RealmCounter(art: "HomeStar", count: journeyStars, note: "of \(Journey.length * 3)").padding(.top, -4)
-                    .accessibilityLabel("\(journeyStars) of \(Journey.length * 3) stars")
-                if game.canClaimDailyReward {
-                    Button { game.claimDailyReward() } label: {
-                        VStack(spacing: -3) {
-                            Image("NavRewards").resizable().scaledToFit().frame(width: 46, height: 46)
-                            Text("Daily").storyLettering(11)
+                .frame(maxWidth: 222)
+                .padding(.top, 2)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 2) {
+                    RealmCounter(art: "HomeStar", count: journeyStars, note: "of \(Journey.length * 3)")
+                        .fixedSize()
+                        .padding(.top, 3)
+                        .accessibilityLabel("\(journeyStars) of \(Journey.length * 3) stars")
+                    if game.canClaimDailyReward {
+                        Button { game.claimDailyReward() } label: {
+                            VStack(spacing: -3) {
+                                Image("NavRewards").resizable().scaledToFit().frame(width: 46, height: 46)
+                                Text("Daily").storyLettering(11)
+                            }
                         }
+                        .buttonStyle(StoryPressStyle())
+                        .accessibilityLabel("Claim daily treasure")
+                        .accessibilityIdentifier("atlas.daily")
                     }
-                    .buttonStyle(StoryPressStyle())
-                    .accessibilityLabel("Claim daily treasure")
-                    .accessibilityIdentifier("atlas.daily")
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
         .background(alignment: .top) {
             LinearGradient(colors: [StoryPalette.night.opacity(0.62), .clear], startPoint: .top, endPoint: .bottom)
                 .frame(height: 150)
@@ -598,7 +618,8 @@ private struct KingdomSeals: View {
                         .resizable().scaledToFit()
                         .frame(width: isHere ? 27 : 21, height: isHere ? 27 : 21)
                         .shadow(color: StoryPalette.accent(for: realm).opacity(isHere ? 0.95 : 0), radius: 6)
-                        .frame(width: 44, height: 44)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(StoryPressStyle())
@@ -607,8 +628,8 @@ private struct KingdomSeals: View {
                 .accessibilityIdentifier("atlas.kingdom.\(realm.rawValue)")
             }
         }
-        .padding(.horizontal, 10)
-        .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
+        .padding(.horizontal, 14)
+        .background { Image("StoryButtonPurple").resizable().frame(height: 42).accessibilityHidden(true) }
     }
 }
 

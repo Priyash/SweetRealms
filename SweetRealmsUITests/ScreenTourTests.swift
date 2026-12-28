@@ -232,7 +232,8 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(app.buttons["campaign.level.54"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["campaign.level.3"].exists)
         let own = app.buttons["campaign.level.54"]
-        for _ in 0..<8 where !own.isHittable { Thread.sleep(forTimeInterval: 0.5) }   // the map is still sliding in
+        // The map first greets a friend who has woken up, and then comes back.
+        for _ in 0..<40 where !own.isHittable { Thread.sleep(forTimeInterval: 0.5) }
         if !own.isHittable { print("NOT REACHABLE campaign.level.54 at \(own.frame)\n\(app.debugDescription)") }
         XCTAssertTrue(own.isHittable, "The map must open at the player's own level.")
         keep("28-second-journey")

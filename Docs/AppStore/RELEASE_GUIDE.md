@@ -42,7 +42,7 @@ Put both subscriptions in one group called Royal Pass. Submit the products toget
 
 ### Game Center
 
-Under Services, Game Center, create three leaderboards (integer, high to low) and six achievements with these IDs. Everything works without them; only the boards stay empty.
+Under Services, Game Center, create three leaderboards (integer, high to low) and eight achievements with these IDs. Everything works without them; only the boards stay empty.
 
 | Leaderboard ID | Name |
 |---|---|
@@ -85,5 +85,5 @@ Until then the free-life offer is hidden and no ad is ever requested. Launching 
 1. In Xcode: Product, Archive, Distribute, App Store Connect.
 2. Test with a sandbox Apple Account: buy each product, cancel one, buy lives with full hearts, close the app in the middle of a purchase, restore on a second phone, let a subscription expire.
 3. Let at least ten people play the first 20 levels. If they lose more than the bots do, `LevelForge tune` changes a level without touching code.
-4. Take screenshots on the largest iPhone at the size App Store Connect asks for. Good ones: a board mid-explosion, a heart-shaped board, the Atlas, Level Complete, Collections.
+4. Take screenshots on the largest iPhone at the size App Store Connect asks for. Good ones: a board mid-explosion, a heart-shaped board, the map with a portal, a kingdom behind its clouds, Level Complete, Collections.
 5. Submit.

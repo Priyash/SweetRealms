@@ -96,6 +96,8 @@ struct CampaignMapView: View {
     var body: some View {
         GeometryReader { viewport in
             let scale = viewport.size.width / AtlasWorld.width
+            // The road runs behind the notch and the home bar, so its window is the whole screen.
+            let screen = viewport.size.height + viewport.safeAreaInsets.top + viewport.safeAreaInsets.bottom
             ZStack(alignment: .top) {
                 SpriteView(scene: scene, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(savesPower), options: [.ignoresSiblingOrder])
                     .accessibilityHidden(true)
@@ -121,7 +123,7 @@ struct CampaignMapView: View {
                                     .onChange(of: top) { _, value in
                                         sense.top = value
                                         scene.scroll(contentTop: value)
-                                        trackCurrentLevel(contentTop: value, scale: scale, viewport: viewport.size.height)
+                                        trackCurrentLevel(contentTop: value, scale: scale, viewport: screen)
                                     }
                             }
                         }
@@ -135,12 +137,12 @@ struct CampaignMapView: View {
                 .onChange(of: chosenJourney) { _, _ in showJourney() }
                 .onChange(of: wantedRealm) { _, realm in
                     guard let realm else { return }
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.0)) { road.scrollTo(y: offset(showing: landing(in: realm), scale: scale, viewport: viewport.size.height)) }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.0)) { road.scrollTo(y: offset(showing: landing(in: realm), scale: scale, viewport: screen)) }
                     wantedRealm = nil
                 }
                 .task(id: chosenJourney) {
-                    await openAtCurrentLevel(scale: scale, viewport: viewport.size.height)
-                    await meet(scale: scale, viewport: viewport.size.height)
+                    await openAtCurrentLevel(scale: scale, viewport: screen)
+                    await meet(scale: scale, viewport: screen)
                 }
                 // Signs fade out before they reach the bars at the top, so nothing ever peeks out between them.
                 .mask {
@@ -153,7 +155,7 @@ struct CampaignMapView: View {
                 .overlay(alignment: .bottom) {
                     VStack(spacing: 4) {
                         if let edge = currentLevelIs {
-                            jumpButton(edge) { glide(scale: scale, viewport: viewport.size.height) }
+                            jumpButton(edge) { glide(scale: scale, viewport: screen) }
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                                 .padding(.trailing, 6)
                                 .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
@@ -162,7 +164,7 @@ struct CampaignMapView: View {
                         playButton
                         RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.questsReady) { place in
                             switch place {
-                            case .map: glide(scale: scale, viewport: viewport.size.height)
+                            case .map: glide(scale: scale, viewport: screen)
                             case .shop: onOpenShop()
                             case .collection: onOpenCollection()
                             case .powers: showingPowers = true
@@ -186,7 +188,7 @@ struct CampaignMapView: View {
                 } else if let enteredRealm {
                     RealmTitle(realm: enteredRealm, key: isOpen(enteredRealm) ? nil : key(to: enteredRealm))
                         .id(enteredRealm)
-                        .padding(.top, max(viewport.size.height * 0.24, max(12, viewport.safeAreaInsets.top) + headerHeight + 10))
+                        .padding(.top, max(screen * 0.24, max(12, viewport.safeAreaInsets.top) + headerHeight + 10))
                         .allowsHitTesting(false)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                 }
@@ -297,6 +299,11 @@ struct CampaignMapView: View {
     /// A quest is done: the map glides to the friend, the bubble breaks, and the way leads back to the level.
     private func meet(scale: CGFloat, viewport: CGFloat) async {
         guard let friend = meeting, let home = AtlasScene.homes.first(where: { $0.member == friend }) else { return }
+        // One wonder at a time: when a kingdom is opening, its clouds part and the fox crosses over first.
+        if opening != nil {
+            for _ in 0..<40 where opening != nil && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(250)) }
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 300 : 4_500))
+        }
         try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 1_500))
         guard !Task.isCancelled else { return }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.1)) { road.scrollTo(y: offset(showing: home.place.y, scale: scale, viewport: viewport)) }

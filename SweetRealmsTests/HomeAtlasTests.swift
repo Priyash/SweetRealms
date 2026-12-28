@@ -419,4 +419,28 @@ final class HomeAtlasTests: XCTestCase {
     func testEveryKingdomHasACastForItsLevelCard() {
         for realm in AtlasRealm.allCases { XCTAssertEqual(LevelStartCard.cast(in: realm).first?.member, .spark) }
     }
+
+    /// A kingdom about to open is already painted, unseen, behind its clouds. When the lock breaks nothing is drawn anew; it only fades in.
+    func testAKingdomOpensWithoutAJump() {
+        let scene = AtlasScene(size: CGSize(width: 440, height: 956))
+        scene.scroll(contentTop: 478 - (AtlasWorld.height - 1_420))
+        scene.configure(AtlasProgress(currentLevel: 20, highestUnlocked: 20, stars: [19: 2]))
+        scene.didMove(to: SKView())
+        XCTAssertEqual(scene.lands.map(\.isSeen), [true, true])
+        var opened: AtlasRealm?
+        scene.onKingdomOpened = { opened = $0 }
+        scene.configure(AtlasProgress(currentLevel: 21, highestUnlocked: 21, stars: [19: 2, 20: 3]), celebrating: 21)
+        let before = scene.lands
+        XCTAssertEqual(before.map(\.isSeen), [true, true, false], "the clouds still lie over the new kingdom")
+        XCTAssertTrue(scene.sealed.contains(.celestial))
+        XCTAssertNil(opened)
+        scene.partTheClouds(over: .celestial)
+        XCTAssertEqual(opened, .celestial)
+        XCTAssertEqual(scene.lands.map(\.piece), before.map(\.piece), "nothing is drawn anew")
+        XCTAssertEqual(scene.lands.map(\.isSeen), [true, true, true])
+        XCTAssertFalse(scene.sealed.contains(.celestial))
+        XCTAssertTrue(scene.sealed.contains(.sapphire))
+        scene.partTheClouds(over: .celestial)
+        XCTAssertEqual(scene.lands.count, 3)
+    }
 }

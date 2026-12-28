@@ -79,6 +79,8 @@ struct CampaignMapView: View {
     @State private var wantedRealm: AtlasRealm?
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
+    /// The kingdom whose clouds are about to part. Until then the map still speaks of it as hidden.
+    @State private var opening: AtlasRealm?
     @State private var realmTitleTask: Task<Void, Never>?
     @State private var headerHeight: CGFloat = 150
     @State private var scene = AtlasScene(size: CGSize(width: 390, height: 844))
@@ -221,6 +223,8 @@ struct CampaignMapView: View {
         GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(realm.levels.lowerBound))
         realmTitleTask?.cancel()
         withAnimation(.easeOut(duration: 0.25)) { shownRealm = realm }
+        // Its name comes with its light, not before.
+        guard realm != opening else { return }
         if !isArrival {
             GameAudioManager.shared.play(.chapterTransition)
             GameHaptics.impact(.medium)
@@ -251,10 +255,31 @@ struct CampaignMapView: View {
                 game.toast = "Win \(stars) stars in the \(realm.kingdom) Kingdom to wake \(member.name)"
             }
         }
+        scene.onKingdomOpened = { realm in
+            Task { @MainActor in welcome(to: realm) }
+        }
         meeting = game.friendToMeet
         let isNew = game.highestUnlockedLevel > lastSeenUnlocked && game.highestUnlockedLevel == game.level
+        if isNew, let realm = AtlasRealm.allCases.dropFirst().first(where: { $0.levels.lowerBound == place }) {
+            opening = realm
+            // Whatever happens to the scene, the signs never stay behind.
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(9))
+                welcome(to: realm)
+            }
+        }
         showJourney(celebrating: isNew && Journey.place(of: game.level) > 1 ? Journey.place(of: game.level) : nil)
         lastSeenUnlocked = max(lastSeenUnlocked, game.highestUnlockedLevel)
+    }
+
+    /// The clouds part: signs and seals change softly, and the kingdom says its name once it can be seen.
+    private func welcome(to realm: AtlasRealm) {
+        guard opening == realm else { return }
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 1.2)) { opening = nil }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 1.6))
+            enter(realm)
+        }
     }
 
     private var journey: Journey { chosenJourney ?? Journey(level: game.level) }
@@ -372,7 +397,7 @@ struct CampaignMapView: View {
         .frame(width: AtlasWorld.width * scale, height: AtlasWorld.height * scale)
     }
 
-    private func isOpen(_ realm: AtlasRealm) -> Bool { journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound }
+    private func isOpen(_ realm: AtlasRealm) -> Bool { realm != opening && journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound }
     /// The level that opens a kingdom, as the player knows its number.
     private func key(to realm: AtlasRealm) -> Int { journey.levels.lowerBound + realm.levels.lowerBound - 2 }
     /// Where a seal leads: into the middle of an open kingdom, and to the gate of a locked one.

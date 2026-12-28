@@ -129,7 +129,8 @@ final class KingdomRoad {
 
     let plan: CrossingPlan, path: CrossingPath
     var realm: AtlasRealm { plan.realm }
-    private let root = SKNode(), portal = SKNode()
+    let root = SKNode()
+    private let portal = SKNode(), inside = SKNode(), light: UIColor
     private var slabs: [Slab] = [], isles: [Isle] = [], lamps: [Lamp] = []
     private var flags: [LivingMesh] = []
     private var ribbons: [(node: SKSpriteNode, width: CGFloat, phase: CGFloat, alpha: CGFloat)] = []
@@ -153,6 +154,7 @@ final class KingdomRoad {
         guard let plan = CrossingPlan.into(realm) else { return nil }
         self.plan = plan
         self.isOpen = isOpen
+        self.light = light
         self.detail = detail
         path = CrossingPath(AtlasWorld.smooth(plan.points, segments: 10))
         built = isOpen ? 1 : 0
@@ -231,9 +233,26 @@ final class KingdomRoad {
         portal.position = plan.portal.foot
         portal.zPosition = -26.5
         root.addChild(portal)
-        let width = plan.portal.width
-        gateArt = sprite(isOpen ? plan.portal.art : "PortalLocked", width: isOpen ? width : width * 1.18, foot: CGPoint(x: 0, y: isOpen ? 0 : -8), z: 0, on: portal)
-        guard isOpen else { return }
+        if isOpen { fillPortal(light) } else { gateArt = sprite("PortalLocked", width: plan.portal.width * 1.18, foot: CGPoint(x: 0, y: -8), z: 0, on: portal) }
+    }
+
+    /// The closed gate melts away while the open one grows bright in its place.
+    func wakePortal() {
+        guard swirls.isEmpty else { return }
+        let shut = gateArt
+        shut.zPosition = 0.2
+        fillPortal(light)
+        inside.alpha = 0
+        inside.setScale(0.92)
+        func ease(_ action: SKAction) -> SKAction { action.timingMode = .easeInEaseOut; return action }
+        inside.run(.group([ease(.fadeIn(withDuration: 0.7)), ease(.scale(to: 1, duration: 0.9))]))
+        shut.run(.sequence([.wait(forDuration: 0.15), .group([ease(.fadeOut(withDuration: 0.95)), ease(.scale(to: 1.16, duration: 0.95))]), .removeFromParent()]))
+    }
+
+    private func fillPortal(_ light: UIColor) {
+        let width = plan.portal.width, portal = inside
+        if inside.parent == nil { self.portal.addChild(inside) }
+        gateArt = sprite(plan.portal.art, width: width, foot: .zero, z: 0, on: inside)
         let middle = CGPoint(x: 0, y: width * 0.36), side = width * 0.52
         heart = shine("FXGlow", size: CGSize(width: width * 1.5, height: width * 1.5), colour: light, alpha: 0.5, z: 0.01, on: portal)
         heart.position = middle
@@ -425,7 +444,8 @@ final class KingdomSeal {
     private struct Crystal { let node: SKSpriteNode, home: CGPoint, seed: CGFloat; var rise = MeshSpring(pace: 1.9, calm: 0.2) }
 
     let realm: AtlasRealm
-    private let root = SKNode(), locks = SKNode(), padlock = SKSpriteNode(texture: RealmArt.texture("GateLock"))
+    let root = SKNode()
+    private let locks = SKNode(), padlock = SKSpriteNode(texture: RealmArt.texture("GateLock"))
     private var ropes: [ChainRope] = []
     private var links: [[SKSpriteNode]] = []
     private var clouds: [Cloud] = [], crystals: [Crystal] = []
@@ -439,7 +459,7 @@ final class KingdomSeal {
     private(set) var isBroken = false
     private let detail: SceneryDetail
     let gate: CGPoint, low: CGFloat, high: CGFloat, isNext: Bool
-    var isGone: Bool { isBroken && parted >= 3.4 }
+    var isGone: Bool { isBroken && parted >= 3.7 }
 
     /// Who may be seen as a shadow behind the clouds, and how it moves.
     static func passer(of realm: AtlasRealm) -> (art: String, body: MeshBody, width: CGFloat) {
@@ -658,7 +678,7 @@ final class KingdomSeal {
         if isBroken { parted += step }
         for cloud in clouds where !cloud.node.isHidden {
             // Each depth lags behind the scroll by its own share.
-            let u = min(1, max(0, (parted - cloud.delay) / 1.7)), gone = u * u * (3 - 2 * u), side: CGFloat = cloud.home.x < AtlasWorld.width / 2 ? -1 : 1, air = wind(cloud.home)
+            let u = min(1, max(0, (parted - cloud.delay) / 2.3)), gone = u * u * (3 - 2 * u), side: CGFloat = cloud.home.x < AtlasWorld.width / 2 ? -1 : 1, air = wind(cloud.home)
             var x = cloud.home.x + cloud.drift * sin(clock * (0.16 + cloud.seed * 0.12) + cloud.seed * 9) + air.dx * (cloud.speed == 0 ? 0.22 : 0)
             if cloud.speed != 0 { let span = AtlasWorld.width + 340, way = (cloud.home.x + clock * cloud.speed).truncatingRemainder(dividingBy: span); x = (way < 0 ? way + span : way) - 170 }
             let lag = min(60, max(-60, (camera - cloud.home.y) * cloud.depth))
@@ -666,7 +686,7 @@ final class KingdomSeal {
             cloud.node.alpha = cloud.alpha * (1 - gone)
             cloud.mesh?.live(step, wind: air)
         }
-        let veil = 1 - min(1, max(0, (parted - 0.3) / 1.2))
+        let veil = 1 - min(1, max(0, parted / 1.6))
         castle.alpha = (0.86 + 0.10 * sin(clock * 0.5)) * veil
         door.alpha = (0.42 + 0.26 * sin(clock * 1.3) * sin(clock * 0.47)) * veil
         riddle.alpha = (0.80 + 0.20 * sin(clock * 1.1)) * max(0, 1 - parted * 2.2)

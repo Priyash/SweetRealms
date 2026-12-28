@@ -92,7 +92,7 @@ final class AtlasScene: SKScene {
     /// The crystal bubbles of those who are not free yet.
     private var bubbles: [CastMember: SKNode] = [:]
     /// Where each animal lives, and how tall it stands there.
-    static let homes: [(member: CastMember, place: CGPoint, height: CGFloat)] = [(.petal, CGPoint(x: 382, y: 262), 66), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 376, y: 1_770), 76), (.hoot, CGPoint(x: 62, y: 1_690), 66)]
+    static let homes: [(member: CastMember, place: CGPoint, height: CGFloat)] = [(.petal, CGPoint(x: 382, y: 262), 66), (.nova, CGPoint(x: 64, y: 448), 70), (.skye, CGPoint(x: 132, y: 1_012), 66), (.pip, CGPoint(x: 342, y: 1_707), 76), (.hoot, CGPoint(x: 58, y: 1_669), 66)]
     /// The masters of the later kingdoms live beside the road, in the open.
     static let thrones: [(member: CastMember, place: CGPoint, height: CGFloat)] = [(.reef, CGPoint(x: 52, y: 2_336), 104), (.ember, CGPoint(x: 80, y: 3_034), 74)]
     private var delights: [Delight] = []
@@ -1130,6 +1130,13 @@ final class AtlasScene: SKScene {
         glow.alpha = 0.45
         glow.zPosition = -0.1
         spark.addChild(glow)
+        // She never sits on nothing: a small cloud of her own carries her from level to level.
+        let seat = SKSpriteNode(texture: RealmArt.texture("CloudPuff1")), wide: CGFloat = 78
+        seat.size = CGSize(width: wide, height: wide * seat.texture!.size().height / max(1, seat.texture!.size().width))
+        seat.position = CGPoint(x: 0, y: -38)
+        seat.zPosition = -0.05
+        spark.addChild(seat)
+        if motionEnabled { seat.run(.repeatForever(.sequence([.group([ease(.scaleX(to: 1.05, duration: 1.3)), ease(.scaleY(to: 0.94, duration: 1.3))]), .group([ease(.scaleX(to: 0.97, duration: 1.5)), ease(.scaleY(to: 1.04, duration: 1.5))])]))) }
         spark.addChild(sprite)
         spark.zPosition = 22
         spark.removeFromParent()

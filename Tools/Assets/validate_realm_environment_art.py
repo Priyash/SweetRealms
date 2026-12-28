@@ -18,6 +18,8 @@ REALMS = {
     "Crystal": "Crystal Aurora",
     "Celestial": "Celestial Kingdom",
 }
+# The two later kingdoms have painted planes only and no vector set, but a person signs them off like the others.
+SIGNED_REALMS = [*REALMS, "Sapphire", "Ember"]
 PLANES = ("Far", "Mid", "Foreground", "Atmosphere")
 MIN_ASPECT = 0.40
 MAX_ASPECT = 0.45
@@ -117,11 +119,11 @@ def check_realm(repo_root: Path, prefix: str) -> tuple[list[str], str, str]:
 def check_visual_approval(repo_root: Path) -> tuple[list[str], dict[str, str]]:
     approval_path = repo_root / "Docs" / "Art" / "REALM_ART_APPROVAL.json"
     if not approval_path.is_file():
-        return ["Missing REALM_ART_APPROVAL.json; explicit sign-off is required"], {realm: "PENDING" for realm in REALMS}
+        return ["Missing REALM_ART_APPROVAL.json; explicit sign-off is required"], {realm: "PENDING" for realm in SIGNED_REALMS}
     try:
         payload = json.loads(approval_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        return [f"Cannot read art approval record ({error})"], {realm: "INVALID" for realm in REALMS}
+        return [f"Cannot read art approval record ({error})"], {realm: "INVALID" for realm in SIGNED_REALMS}
     failures: list[str] = []
     statuses: dict[str, str] = {}
     if payload.get("schemaVersion") != 1:
@@ -133,7 +135,7 @@ def check_visual_approval(repo_root: Path) -> tuple[list[str], dict[str, str]]:
         ("physicalDeviceReviewed", "physical-device review"),
         ("provenanceVerified", "provenance verification"),
     )
-    for realm in REALMS:
+    for realm in SIGNED_REALMS:
         record = payload.get("realms", {}).get(realm, {})
         missing = [label for key, label in keys if record.get(key) is not True]
         reviewer = record.get("reviewer")

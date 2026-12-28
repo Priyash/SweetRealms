@@ -77,8 +77,8 @@ Until then the free-life offer is hidden and no ad is ever requested. Launching 
 
 ## 6. Rights
 
-- Confirm that you may use the dragon picture (`Art/References/companion-dragon.webp`) in a product you sell. If you are not sure, tell me and it can be replaced.
-- Confirm the same for the other pictures you supplied. `Docs/ASSET_PROVENANCE.csv` lists where everything came from.
+- Done: on 28 December 2026 the owner confirmed that all supplied pictures, the dragon included, are their own. `Docs/ASSET_PROVENANCE.csv` lists where everything came from.
+- Look at the three kingdoms on a small and a large simulator and on an iPhone, then set the three review lines in `Docs/Art/REALM_ART_APPROVAL.json` to true.
 
 ## 7. TestFlight, then review
 

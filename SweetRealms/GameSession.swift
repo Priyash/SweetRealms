@@ -105,7 +105,11 @@ final class GameSession: ObservableObject {
         13: "Crystal garden illuminates", 15: "Floating bridge restored",
         17: "Observatory lights awaken", 20: "Crystal Palace awakens",
         23: "Celestial garden blooms", 25: "Sun bridge returns",
-        27: "Temple lights awaken", 30: "Celestial Crown restored"
+        27: "Temple lights awaken", 30: "Celestial Crown restored",
+        33: "Coral garden glows again", 35: "Pearl spring opens",
+        37: "Reef arch restored", 40: "Tidal Palace awakens",
+        43: "Ember bridge stands again", 45: "The great forge burns",
+        47: "Lava mill turns", 50: "Emberpeak Castle awakens"
     ]
     private var appliedPurchaseTransactionIDs: Set<String>
     private var lifeTask: Task<Void, Never>?
@@ -200,7 +204,7 @@ final class GameSession: ObservableObject {
     func stars(for levelNumber: Int) -> Int { levelStars[levelNumber] ?? 0 }
 
     func restoredLandmarkCount(in chapter: Int) -> Int {
-        let milestones: [[Int]] = [[3, 5, 7, 10], [13, 15, 17, 20], [23, 25, 27, 30]]
+        let milestones: [[Int]] = [[3, 5, 7, 10], [13, 15, 17, 20], [23, 25, 27, 30], [33, 35, 37, 40], [43, 45, 47, 50]]
         guard (1...milestones.count).contains(chapter) else { return 0 }
         return milestones[chapter - 1].filter { $0 <= completedCampaignLevels }.count
     }

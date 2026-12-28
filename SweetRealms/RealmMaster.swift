@@ -5,7 +5,7 @@ import SwiftUI
 /// Who rules a kingdom. A master waits on the last level of each of its stretches of road (10, 20, 30, …), loses
 /// heart as the goals are met, and is a friend once the level is won. The rules of the board stay as they are.
 enum RealmMaster: String, CaseIterable, Identifiable {
-    case oakheart, glacira, astrion
+    case oakheart, glacira, astrion, coralyn, ignar
 
     enum Mood { case proud, friend }
 
@@ -15,6 +15,8 @@ enum RealmMaster: String, CaseIterable, Identifiable {
         case .oakheart: return .emerald
         case .glacira: return .crystal
         case .astrion: return .celestial
+        case .coralyn: return .sapphire
+        case .ignar: return .ember
         }
     }
     var member: CastMember {
@@ -22,6 +24,8 @@ enum RealmMaster: String, CaseIterable, Identifiable {
         case .oakheart: return .oak
         case .glacira: return .frost
         case .astrion: return .sol
+        case .coralyn: return .reef
+        case .ignar: return .ember
         }
     }
     var name: String { member.name }
@@ -32,6 +36,8 @@ enum RealmMaster: String, CaseIterable, Identifiable {
         case .oakheart: return .key
         case .glacira: return .potion
         case .astrion: return .meteor
+        case .coralyn: return .swarm
+        case .ignar: return .blast
         }
     }
     /// The still picture, for lists and the map. The living one is `CastView`.

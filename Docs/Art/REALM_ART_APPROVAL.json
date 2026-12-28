@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "status": "art approved, device review open",
-  "note": "On 28 December 2026 the owner approved all the art and confirmed that it is their own. provenanceVerified rests on that statement. The simulator and iPhone reviews are for a person who has looked at the maps there; automated runs do not count.",
+  "note": "On 28 December 2026 the owner approved all the art and confirmed that it is their own. provenanceVerified rests on that statement. The simulator and iPhone reviews are for a person who has looked at the maps there; automated runs do not count. Sapphire and Ember were added the same day from the owner's own pictures; their finished look on the map is not signed off yet.",
   "realms": {
     "Emerald": {
       "approved": true,
@@ -26,6 +26,22 @@
       "physicalDeviceReviewed": false,
       "provenanceVerified": true,
       "reviewer": "Priyash (project owner)"
+    },
+    "Sapphire": {
+      "approved": false,
+      "compactSimulatorReviewed": false,
+      "largeSimulatorReviewed": false,
+      "physicalDeviceReviewed": false,
+      "provenanceVerified": true,
+      "reviewer": ""
+    },
+    "Ember": {
+      "approved": false,
+      "compactSimulatorReviewed": false,
+      "largeSimulatorReviewed": false,
+      "physicalDeviceReviewed": false,
+      "provenanceVerified": true,
+      "reviewer": ""
     }
   }
 }

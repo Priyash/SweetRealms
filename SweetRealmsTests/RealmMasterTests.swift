@@ -13,9 +13,9 @@ final class RealmMasterTests: XCTestCase {
     }
 
     func testEveryKingdomHasItsOwnMasterOnItsLastLevels() {
-        XCTAssertEqual(AtlasRealm.allCases.map { RealmMaster.of(realm: $0).levels }, [[10, 40, 70, 100, 130], [20, 50, 80, 110, 140], [30, 60, 90, 120, 150]])
-        XCTAssertEqual(Set(AtlasRealm.allCases.map(RealmMaster.of(realm:))).count, 3)
-        for level in 1...120 {
+        XCTAssertEqual(AtlasRealm.allCases.map { RealmMaster.of(realm: $0).levels }, [[10, 60, 110], [20, 70, 120], [30, 80, 130], [40, 90, 140], [50, 100, 150]])
+        XCTAssertEqual(Set(AtlasRealm.allCases.map(RealmMaster.of(realm:))).count, 5)
+        for level in 1...150 {
             XCTAssertEqual(RealmMaster.guarding(level) != nil, level % 10 == 0, "level \(level)")
             if let master = RealmMaster.guarding(level) { XCTAssertEqual(master.realm, .containing(level: level)) }
         }
@@ -46,7 +46,7 @@ final class RealmMasterTests: XCTestCase {
         game.collectEverything()
         XCTAssertGreaterThanOrEqual(game.stock(of: .potion), potions + 1)
         XCTAssertEqual(game.masterQuests.filter(\.isReady).count, 0)
-        XCTAssertEqual(game.masterQuests.map { $0.gift?.count }, [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5])
+        XCTAssertEqual(game.masterQuests.map { $0.gift?.count }, [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3])
     }
 
     func testMastersJoinTheCompanionsOnceBeaten() {

@@ -30,7 +30,7 @@ def cut(name):
         i=ids[n]; own=ws==i
         if own.sum()<60: print('empty',name,n); continue
         above=np.isin(ws,[ids[q] for q,zz in order if zz>z and q!=n]); under=np.isin(ws,[ids[q] for q,zz in order if zz<z])|(ws==0)
-        reach=h*(.10 if n=='body' else .075); d,ind=nd.distance_transform_edt(~own,return_indices=True); hid=above&(d<reach)
+        reach=h*((.10 if name not in ('ReefIdle','EmberIdle') else .045) if n=='body' else .075); d,ind=nd.distance_transform_edt(~own,return_indices=True); hid=above&(d<reach)
         if n not in('body','head'):
             # a limb is only covered where it joins; further out nothing may peep out when it swings
             rx,ry=next(l[3] for l in p['layers'] if l[0]==n); tx,ty=next(l[4] for l in p['layers'] if l[0]==n); yy,xx=np.mgrid[0:h,0:w]; far=np.hypot(xx-rx*w,yy-(1-ry)*h)/max(1,np.hypot((tx-rx)*w,(ty-ry)*h)); hid&=d<reach*np.clip(1.15-far*2.1,.10,1)*(.6 if n.startswith('arm') else 1)
@@ -85,22 +85,23 @@ def lids(name,im,eyes,blink=None):
         ys,xs=np.where(a>.02); x0,x1,y0,y1=max(0,xs.min()-3),xs.max()+4,max(0,ys.min()-3),ys.max()+4
         out.append(((x0/w,1-y1/h,(x1-x0)/w,(y1-y0)/h),np.dstack([np.clip(c,0,255),a*255]).round().astype(np.uint8)[y0:y1,x0:x1]))
     return out
-LASH=dict(Spa=(16,22,44),Wiz=(16,22,44),Pet=(30,20,50),Nov=(40,34,52),Sky=(60,24,28),Hoo=(24,26,44),Pip=(20,18,50),Fro=(70,40,50),Sol=(60,28,48),Oak=(20,34,52))
+LASH=dict(Spa=(16,22,44),Wiz=(16,22,44),Pet=(30,20,50),Nov=(40,34,52),Sky=(60,24,28),Hoo=(24,26,44),Pip=(20,18,50),Fro=(70,40,50),Sol=(60,28,48),Oak=(20,34,52),Ree=(40,60,150),Emb=(20,18,50))
 def rim(px):
     """Light along the edge, strongest from the upper right, where the magic is."""
     a=cv2.copyMakeBorder(px[...,3],12,12,12,12,cv2.BORDER_CONSTANT).astype(np.float32)/255; a=cv2.resize(a,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA); inn=cv2.GaussianBlur(a,(0,0),5); gx=cv2.Sobel(inn,cv2.CV_32F,1,0,ksize=5)/20; gy=cv2.Sobel(inn,cv2.CV_32F,0,1,ksize=5)/20
     r=np.clip(-(gx*.75)+gy*.66,0,None)*1.0+.25*np.hypot(gx,gy); r=np.clip(r*2.1,0,1)*a; r=cv2.GaussianBlur(r,(0,0),.8); r=r[6:-6,6:-6]; return np.dstack([np.full(r.shape,255,np.uint8)]*3+[(r*255).astype(np.uint8)])
-def generate(assets):
+def generate(assets,only=None):
     import shutil,re
-    M=old(); T=assets+'/CastParts'; shutil.rmtree(T,ignore_errors=True); os.makedirs(T); open(T+'/Contents.json','w').write('{"info":{"author":"xcode","version":1}}')
+    M=old(); T=assets+'/CastParts'; only or shutil.rmtree(T,ignore_errors=True); os.makedirs(T,exist_ok=True); open(T+'/Contents.json','w').write('{"info":{"author":"xcode","version":1}}')
     def put(n,px):
-        d=f'{T}/{n}.imageset'; os.makedirs(d); cv2.imwrite(f'{d}/{n}.png',px,[cv2.IMWRITE_PNG_COMPRESSION,9]); json.dump({'images':[{'idiom':'universal','filename':n+'.png'}],'info':{'author':'xcode','version':1}},open(d+'/Contents.json','w'))
+        d=f'{T}/{n}.imageset'; os.makedirs(d,exist_ok=True); cv2.imwrite(f'{d}/{n}.png',px,[cv2.IMWRITE_PNG_COMPRESSION,9]); json.dump({'images':[{'idiom':'universal','filename':n+'.png'}],'info':{'author':'xcode','version':1}},open(d+'/Contents.json','w'))
     f=lambda v:('%.4f'%v).rstrip('0').rstrip('.') if abs(v)>5e-5 else '0'
     L=['import CoreGraphics','','/// Every pose, cut into parts on bones. Written by Tools/Assets/realm_kit/cast/parts.py; do not edit by hand.','/// Lengths are heights of the standing character, measured from the point between its feet.','extension CastPose {','    private typealias P = CastPart','    private typealias J = CastJoint','    private static func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }','    private static func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y, width: w, height: h) }','']
     names=[n for n in POSES if n!='SparkBlink']; members={}
     for n in names: members.setdefault(re.match('[A-Z][a-z]+',n).group(0),[]).append(n)
     L.append('    static let all: [String: CastPose] = ['+', '.join(f'"{n}": {n[0].lower()+n[1:]}' for n in names)+']'); L.append('')
-    for n in names:
+    start=len(L)
+    for n in only or names:
         parts,(w,h),_=cut(n); m=M[n]; W,H=m['size']; fx,fy=m['foot']; U=lambda p:((p[0]-fx)*W,(p[1]-fy)*H); pt=lambda p:'at(%s, %s)'%tuple(map(f,U(p))); bx=lambda b:'box(%s, %s, %s, %s)'%(f((b[0]-fx)*W),f((b[1]-fy)*H),f(b[2]*W),f(b[3]*H))
         rows=[]; q=POSES[n]; bones={l[0]:(l[3],l[4]) for l in q['layers']}
         for r in sorted(parts,key=lambda r:r['z']):
@@ -129,7 +130,13 @@ def generate(assets):
         hand=', hand: '+pt(m['hand']) if m.get('hand') else ''
         L+=[f'    private static let {n[0].lower()+n[1:]} = CastPose(parts: [','        '+',\n        '.join(rows),'    ],',f'        head: [{", ".join(pt(p) for p in q["head"])}],',f'        body: [{", ".join(pt(p) for p in q["body"])}]'+(f',\n        joints: [{", ".join(js)}]' if js else '')+lid+aura+hand+(', flies: true' if m.get('flies') else '')+')']
         print(n,len(rows),flush=True)
+    if only:
+        # new poses join the file; what is there stays as it is
+        f_=ROOT+'/SweetRealms/CastPoses.swift'; s=open(f_).read()
+        for n in only: s=s.replace('"HootCheer": hootCheer',f'"{n}": {n[0].lower()+n[1:]}, "HootCheer": hootCheer')
+        open(f_,'w').write(s.rstrip()[:-1]+'\n'.join(L[start:])+'\n}\n'); return
     L.append('}'); open(ROOT+'/SweetRealms/CastPoses.swift','w').write('\n'.join(L)+'\n')
+if '--add' in sys.argv: generate(ROOT+'/SweetRealms/Assets.xcassets',sys.argv[sys.argv.index('--add')+1:]); sys.exit()
 if '--write' in sys.argv: generate(ROOT+'/SweetRealms/Assets.xcassets'); sys.exit()
 if __name__=='__main__':
     names=sys.argv[1:] or list(POSES); rows=[]

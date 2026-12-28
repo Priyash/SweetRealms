@@ -46,7 +46,7 @@ Coins always pay first. While lives are endless, losing or restarting costs none
 
 ## Levels
 
-A hundred and fifty designed levels: five journeys of thirty along the same road through the three realms. After level 150 the levels go on with changed colours and rising difficulty. See [LEVEL_SYSTEM.md](LEVEL_SYSTEM.md).
+A hundred and fifty designed levels: three journeys of fifty along the same road through the five kingdoms. After level 150 the levels go on with changed colours and rising difficulty. See [LEVEL_SYSTEM.md](LEVEL_SYSTEM.md).
 
 ## Reasons to come back
 

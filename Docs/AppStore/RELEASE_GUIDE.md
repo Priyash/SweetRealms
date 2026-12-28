@@ -42,7 +42,7 @@ Put both subscriptions in one group called Royal Pass. Submit the products toget
 
 ### Game Center
 
-Under Services, Game Center, create three leaderboards (integer, high to low) and six achievements with these IDs. Everything works without them; only the boards stay empty.
+Under Services, Game Center, create three leaderboards (integer, high to low) and eight achievements with these IDs. Everything works without them; only the boards stay empty.
 
 | Leaderboard ID | Name |
 |---|---|
@@ -53,7 +53,7 @@ Under Services, Game Center, create three leaderboards (integer, high to low) an
 | Achievement ID | Reached by |
 |---|---|
 | `com.priyash.sweetrealms.first.win` | Winning level 1 |
-| `com.priyash.sweetrealms.emerald`, `.crystal`, `.celestial` | Winning 10, 20 and 30 levels |
+| `com.priyash.sweetrealms.emerald`, `.crystal`, `.celestial`, `.sapphire`, `.ember` | Winning 10, 20, 30, 40 and 50 levels |
 | `com.priyash.sweetrealms.stars.30`, `.stars.90` | 30 and 90 stars |
 
 ## 4. Privacy
@@ -78,12 +78,12 @@ Until then the free-life offer is hidden and no ad is ever requested. Launching 
 ## 6. Rights
 
 - Done: on 28 December 2026 the owner confirmed that all supplied pictures, the dragon included, are their own. `Docs/ASSET_PROVENANCE.csv` lists where everything came from.
-- Look at the three kingdoms on a small and a large simulator and on an iPhone, then set the three review lines in `Docs/Art/REALM_ART_APPROVAL.json` to true.
+- Look at the five kingdoms on a small and a large simulator and on an iPhone, then set the three review lines in `Docs/Art/REALM_ART_APPROVAL.json` to true.
 
 ## 7. TestFlight, then review
 
 1. In Xcode: Product, Archive, Distribute, App Store Connect.
 2. Test with a sandbox Apple Account: buy each product, cancel one, buy lives with full hearts, close the app in the middle of a purchase, restore on a second phone, let a subscription expire.
 3. Let at least ten people play the first 20 levels. If they lose more than the bots do, `LevelForge tune` changes a level without touching code.
-4. Take screenshots on the largest iPhone at the size App Store Connect asks for. Good ones: a board mid-explosion, a heart-shaped board, the Atlas, Level Complete, Collections.
+4. Take screenshots on the largest iPhone at the size App Store Connect asks for. Good ones: a board mid-explosion, a heart-shaped board, the map with a portal, a kingdom behind its clouds, Level Complete, Collections.
 5. Submit.

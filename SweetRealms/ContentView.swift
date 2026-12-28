@@ -266,7 +266,7 @@ struct ContentView: View {
                     game.configureCampaignProgressForUITesting()
                 }
                 if testArguments.contains("--uitesting-second-journey") {
-                    game.absorb(PlayerBackup(highestLevel: 34, stars: Dictionary(uniqueKeysWithValues: (1...33).map { ($0, 2) })))
+                    game.absorb(PlayerBackup(highestLevel: 54, stars: Dictionary(uniqueKeysWithValues: (1...53).map { ($0, 2) })))
                 }
                 if testArguments.contains("--uitesting-master") {
                     game.absorb(PlayerBackup(highestLevel: 10))
@@ -768,6 +768,8 @@ struct FantasyBackdrop: View {
     private var artName: String {
         if realm.localizedCaseInsensitiveContains("Crystal") { return "Crystal" }
         if realm.localizedCaseInsensitiveContains("Celestial") { return "Celestial" }
+        if realm.localizedCaseInsensitiveContains("Sapphire") { return "Sapphire" }
+        if realm.localizedCaseInsensitiveContains("Ember") { return "Ember" }
         return "Emerald"
     }
 

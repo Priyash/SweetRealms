@@ -151,20 +151,20 @@ enum LevelNames {
         "Crystal Grove", "Frostspire", "Ember Peaks", "Moonberry Gardens", "Whispering Falls", "Glacier Gate", "Cinder Crossing", "Starlit Orchard", "Crystal Catacombs", "Aurora Bridge",
         "Dragon's Anvil", "Silvermoon Lake", "Thornwood Maze", "Frost King's Hall", "Magmaheart Forge", "Moonfall Observatory", "Sunken Reliquary", "Winterglass Keep", "Ashen Dragonpass", "Dreamweaver Glade",
         "Prism Caverns", "Northstar Summit", "Phoenix Caldera", "Eclipse Sanctuary", "Royal Vault", "Glacial Crown", "Inferno Throne", "Celestial Conservatory", "Heart of the Kingdom", "The Enchanted Crown",
+        "Bubblewhisper Cove", "Coral Lanterns", "The Pearl Nursery", "Seahorse Stables", "Jellylight Drift", "Tidepool Theatre", "The Sunken Galleon", "Mermaid's Mirror", "Whalesong Trench", "The Tidal Palace",
+        "Cinderbloom Path", "Sparkfall Bridge", "The Coal Market", "Emberwheel Mill", "Furnace Gate", "Obsidian Stair", "The Smouldering Mine", "Dragonwatch", "Lavalight Terrace", "Emberpeak Castle",
         "Moonlit Clover", "Lanternwood", "Dewdrop Hollow", "Firefly Ferry", "The Mossy Stair", "Nightbloom Gate", "Owlfeather Rest", "Willow Lantern", "Bramble Court", "Heartroot Hall",
         "Opal Shallows", "Echoing Geode", "Silver Icefall", "Aurora Loom", "The Mirror Stair", "Snowglass Garden", "Comet Harbour", "Frozen Carillon", "Sapphire Vault", "Palace of Echoes",
         "Cloud Orchard", "Sunbell Terrace", "Halo Crossing", "Featherlight Isles", "The Gilded Orrery", "Starwoven Bridge", "Evening Temple", "Skylark Steps", "Dawn Conservatory", "Crown of Moonlight",
+        "Starfish Steps", "The Kelp Cathedral", "Mantaray Gate", "Shimmer Shoals", "The Singing Conch", "Anemone Alley", "Lagoon of Lights", "The Drowned Clock", "Abyss Garden", "Throne of Tides",
+        "Ashwillow Rise", "The Firefly Forge", "Brimstone Crossing", "Molten Mirror", "The Glowing Quarry", "Salamander Steps", "Kiln of Stars", "The Burning Bell", "Magma Falls", "Throne of Embers",
         "Starfall Meadow", "Petalwind Rise", "Golden Thicket", "Honeybee Hamlet", "The Singing Roots", "Foxglove Fair", "Rainleaf Pavilion", "Sunpatch Mill", "Amber Undergrowth", "The Elder Tree",
         "Glimmer Quarry", "Prismatic Falls", "Frostlace Bridge", "The Blue Cathedral", "Shiver Lagoon", "Crystal Menagerie", "Polar Lantern", "Hall of Facets", "Diamond Drift", "The Aurora Throne",
         "Meteor Garden", "Nimbus Market", "Skyglass Tower", "The Winged Library", "Sunrise Causeway", "Constellation Court", "Cloudpiercer", "The Star Foundry", "Gate of Seven Lights", "The Eternal Crown",
-        "Fernwhisper Glen", "Acorn Observatory", "The Hollow Lantern", "Butterfly Weir", "Mosslight Mill", "Deerwalk Ridge", "The Lotus Steps", "Greenglass Pond", "Ivy Carillon", "Throne of Roots",
-        "Snowbell Pass", "The Ice Orchard", "Whitepaw Bay", "Frostfire Forge", "Glasswing Cliff", "The Silent Glacier", "Stagheart Crossing", "Winterlight Vault", "The Snow Loom", "Crown of Icicles",
-        "Moonwhale Bay", "Sunfeather Roost", "The Comet Stair", "Astral Vineyard", "Gate of Dawn", "Cloudsong Hall", "Unicorn Heights", "The Velvet Nebula", "Starlight Regatta", "The Golden Eclipse",
-        "Willowwisp Fen", "Honeysuckle Arch", "The Painted Burrow", "Rosewater Rapids", "Thistledown Keep", "Beetle Bazaar", "Treetop Theatre", "Summerleaf Harbour", "The Emerald Labyrinth", "Heart of the Grove",
-        "Hoarfrost Harbour", "The Crystal Organ", "Northlight Arcade", "Icicle Theatre", "Blizzard Gate", "The Pearl Glacier", "Sleighbell Terrace", "Diamond Hearth", "The Frozen Sea", "Citadel of Aurora",
-        "Zephyr Gardens", "The Moon Clockwork", "Rainbow Aqueduct", "Phoenix Terrace", "The Astral Gate", "Cirrus Palace", "The Lantern Fleet", "Zenith Library", "The Last Constellation", "Throne of the Realms"
+        "Saltglass Harbour", "The Coral Maze", "Turtleback Reef", "Moonwake Bay", "Gate of Pearls", "The Deep Observatory", "Riptide Run", "Sapphire Grotto", "The Last Lighthouse", "Crown of the Reef",
+        "Sootfeather Pass", "The Copper Dragon", "Flintlock Tower", "Redglass Canyon", "The Ever-Burning Lamp", "Volcano's Cradle", "Smokeveil Ridge", "The Last Anvil", "Heart of the Mountain", "Crown of Fire"
     ]
     static func name(of level: Int) -> String { campaign[(max(1, level) - 1) % campaign.count] }
-/// The road leads through the three realms again and again.
-    static func region(of chapter: Int) -> String { ["EMERALD KINGDOM", "AURORA KINGDOM", "CELESTIAL KINGDOM"][(max(1, chapter) - 1) % 3] }
+    /// The road leads through the five realms again and again.
+    static func region(of chapter: Int) -> String { ["EMERALD KINGDOM", "AURORA KINGDOM", "CELESTIAL KINGDOM", "SAPPHIRE REEF KINGDOM", "EMBERPEAK KINGDOM"][(max(1, chapter) - 1) % 5] }
 }

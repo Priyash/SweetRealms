@@ -162,7 +162,7 @@ enum CastMotion {
         hold.wings += calm * (0.10 * sin(r * 13) + 0.10 * sin(r * 5.2))
         hold.tail += calm * 0.22 * sin(r * 4.1)
         hold.light = 0.25 + 0.45 * charge + 0.06 * sin(r * 21) * charge
-        if member == .pip {
+        if member.breathesFire {
             // Breathing fire shakes the whole dragon.
             hold.lean += 0.007 * sin(r * 39) * calm
             hold.squash += 0.008 * sin(r * 47) * calm

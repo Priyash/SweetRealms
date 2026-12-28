@@ -5,7 +5,7 @@ import GameCore
 /// Everyone who lives in the game, painted by the owner in several poses each. Spark is the hero and the only face of
 /// the game; everybody else belongs to a kingdom.
 enum CastMember: String, CaseIterable, Identifiable {
-    case spark, wizard, oak, frost, sol, petal, nova, skye, pip, hoot
+    case spark, wizard, oak, frost, sol, petal, nova, skye, pip, hoot, reef, ember
 
     var id: String { rawValue }
     /// The character whose standing picture this is, if it is one.
@@ -23,6 +23,8 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .oak: return 11
         case .frost: return 21
         case .sol: return 31
+        case .reef: return 41
+        case .ember: return 51
         }
     }
     /// The first part of the names of its pictures.
@@ -40,6 +42,8 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .skye: return "Skye"
         case .pip: return "Pip"
         case .hoot: return "Hoot"
+        case .reef: return "Coralyn"
+        case .ember: return "Ignar"
         }
     }
 
@@ -50,6 +54,8 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .oak, .petal, .nova: return .emerald
         case .frost, .skye: return .crystal
         case .sol, .pip, .hoot: return .celestial
+        case .reef: return .sapphire
+        case .ember: return .ember
         }
     }
 
@@ -59,6 +65,7 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .emerald: return [.petal, .nova]
         case .crystal: return [.skye]
         case .celestial: return [.pip, .hoot]
+        case .sapphire, .ember: return []
         }
     }
     /// An animal of a kingdom makes friends when the player has won this many stars there. Nobody else is won this way.
@@ -89,6 +96,8 @@ enum CastMember: String, CaseIterable, Identifiable {
 
     /// The painting for a doing at its height.
     func pose(for act: Act) -> String {
+        // The two masters of the later kingdoms have one painting each. Their bones do all of it, so nothing is ever swapped.
+        guard self != .reef, self != .ember else { return art + "Idle" }
         let name: String
         switch (self, act) {
         case (.spark, .magic), (.wizard, .magic), (.nova, .magic): name = "Cast"
@@ -121,10 +130,14 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .skye: return (0.94, 1, 1, 0.006)
         case .pip: return (1, 0.9, 1, 0.006)
         case .hoot: return (1.04, 1, 0.9, 0.006)
+        case .reef: return (1.10, 0.9, 0.5, 0.034)
+        case .ember: return (1.34, 0.55, 0.35, 0)
         }
     }
     /// Beats of its wings in a second, if it can fly.
     var beats: CGFloat { switch self { case .skye: return 2.75; case .hoot: return 2.5; case .pip: return 2.25; case .petal: return 5; default: return 0 } }
+    /// Fire comes out of its mouth.
+    var breathesFire: Bool { self == .pip || self == .ember }
     /// Its arms are its wings.
     var isBird: Bool { self == .skye || self == .hoot }
     /// The two colours of its magic.
@@ -140,6 +153,8 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .skye: return (CastLight(1, 0.45, 0.95), CastLight(0.38, 0.66, 1))
         case .pip: return (CastLight(1, 0.55, 0.14), CastLight(1, 0.30, 0.55))
         case .hoot: return (CastLight(1, 0.82, 0.28), CastLight(0.36, 0.72, 1))
+        case .reef: return (CastLight(0.36, 0.86, 1), CastLight(1, 0.56, 0.86))
+        case .ember: return (CastLight(1, 0.56, 0.16), CastLight(1, 0.26, 0.14))
         }
     }
 
@@ -148,7 +163,7 @@ enum CastMember: String, CaseIterable, Identifiable {
         switch self {
         case .spark: return [[(.cheer, 3.0)], [(.magic, 3.1)], [(.crouch, 0.62), (.leap, 0.62), (.land, 0.50)], [(.laugh, 3.0)]]
         case .wizard, .nova: return [[(.magic, 3.1)], [(.cheer, 2.8)]]
-        case .oak, .frost, .sol: return [[(.magic, 3.5)], [(.cheer, 3.0)]]
+        case .oak, .frost, .sol, .reef, .ember: return [[(.magic, 3.5)], [(.cheer, 3.0)]]
         case .petal: return [[(.cheer, 2.8)], [(.magic, 3.0)]]
         case .skye, .hoot: return [[(.cheer, 3.0)], [(.magic, 3.1)]]
         case .pip: return [[(.magic, 3.0)], [(.cheer, 3.0)]]
@@ -168,6 +183,8 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .skye: return [.gem, .spark, .gem]
         case .pip: return [.ember, .spark]
         case .hoot: return [.star, .leaf, .spark]
+        case .reef: return [.gem, .spark, .star]
+        case .ember: return [.ember, .spark]
         }
     }
 }

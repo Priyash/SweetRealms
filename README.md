@@ -4,7 +4,7 @@ An original fantasy match-3 adventure for iOS, built with SwiftUI, SpriteKit and
 
 ## What is in the game
 
-- **Levels:** 90 tuned levels on 19 board shapes, three journeys through three realms, each kingdom with its own Realm Master, and endless ones after that. See [Level system](Docs/LEVEL_SYSTEM.md).
+- **Levels:** 150 tuned levels on 19 board shapes, three journeys through five kingdoms, each kingdom with its own Realm Master, and endless ones after that. See [Level system](Docs/LEVEL_SYSTEM.md).
 - **Play:** six jewels, seven power jewels, twelve boosters, seven obstacles, four kinds of held jewel, Prismatic Surge and Heartlight Overdrive. One continuous physics board.
 - **Around it:** Home, the living Realm Atlas, Shop, Collections, Events, Inbox, daily treasure, daily quests, profile and settings.
 - **Sound:** four themes, four ambience beds and 37 effects, all original. See [Sound](Docs/SOUND.md).

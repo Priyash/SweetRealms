@@ -5,7 +5,7 @@ extension CastMember {
     /// Who may be met at this level, in turns: every page asks with its own number and gets its own company. Only friends the
     /// player has made come. The fox is not among them: he has Home, the collection and the win and loss pages to himself.
     static func company(at level: Int, turn: Int, count: Int, met: [CastMember]) -> [CastMember] {
-        let level = max(1, level), masters: [CastMember] = [.oak, .frost, .sol].filter { level >= $0.joins }
+        let level = max(1, level), masters: [CastMember] = [.oak, .frost, .sol, .reef, .ember].filter { level >= $0.joins }
         let kingdom = friends(of: .containing(level: level)).filter { met.contains($0) }, others = animals.filter { met.contains($0) && !kingdom.contains($0) }
         let pool = kingdom + masters.suffix(1) + others.suffix(max(0, 3 - kingdom.count))
         return (0..<min(count, pool.count)).map { pool[($0 + max(0, turn)) % pool.count] }
@@ -25,6 +25,8 @@ extension CastMember {
         case .skye: return (0.97, 1.37)
         case .pip: return (1.12, 1.38)
         case .hoot: return (1.09, 1.35)
+        case .reef: return (0.6, 1.3)
+        case .ember: return (1.4, 1.66)
         }
     }
     /// A small step above the ground it stands on, in heights, and how much of a leap it is allowed on the board.
@@ -34,7 +36,8 @@ extension CastMember {
     var stature: CGFloat {
         switch self {
         case .oak: return 1.12
-        case .frost, .sol: return 1.05
+        case .frost, .sol, .reef: return 1.05
+        case .ember: return 0.86
         case .spark, .wizard: return 1
         default: return 0.92
         }

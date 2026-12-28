@@ -137,11 +137,12 @@ final class CastNode: SKNode {
     private func wear(_ next: String, softly: Bool) {
         guard next != suit?.name, let pose = CastPose.all[next] else { return }
         take(&leaving)
-        if softly, suit != nil { leaving = suit; changed = 0; changeTime = 0.15 * member.temper.pace } else { take(&suit); changed = 1 }
+        if softly, suit != nil { leaving = suit; changed = 0; changeTime = (member.beats > 0 ? 0.30 : 0.15) * member.temper.pace } else { take(&suit); changed = 1 }
         let new = Suit(next, pose), isSmall = height < 110
         for part in pose.parts {
             let lit = !isSmall && (part.name == "Head" || part.name == "Body"), piece = Piece(part, art: next + part.name, rim: lit ? next + part.name + "Rim" : nil, isSmall: isSmall)
             piece.node.zPosition = CGFloat(part.order) * 0.05
+            if isWing(part) { piece.node.name = "wing" }
             figure.addChild(piece.node)
             if let shine = piece.shine {
                 shine.zPosition = piece.node.zPosition + 0.01
@@ -213,7 +214,7 @@ final class CastNode: SKNode {
         draw()
         play()
         let isCasting = act == .magic && suit?.name == member.pose(for: .magic), at = CastMotion.stages(member, .magic, length), charges = isCasting && into < at.strike + 0.05
-        magic.move(step, clock: clock, act: act, casts: charges && member != .pip, breathesFire: isCasting && member == .pip && into > at.act + 0.16 && into < at.back - 0.10, hand: hand)
+        magic.move(step, clock: clock, act: act, casts: charges && !member.breathesFire, breathesFire: isCasting && member.breathesFire && into > at.act + 0.16 && into < at.back - 0.10, hand: hand)
     }
     private func magicRoll(_ range: ClosedRange<CGFloat>) -> CGFloat { var dice = CastDice(UInt64(clock * 1000) &+ UInt64(greeting + 1) &* 77 &+ UInt64(member.name.count) &* 131); _ = dice.next(); return dice.roll(range) }
 
@@ -225,11 +226,11 @@ final class CastNode: SKNode {
             case .trail:
                 if act == .magic {
                     let at = CastMotion.stages(member, .magic, length)
-                    if member != .pip { magic.wind(to: { [weak self] in self?.hand ?? .zero }, for: at.strike - into) }
+                    if !member.breathesFire { magic.wind(to: { [weak self] in self?.hand ?? .zero }, for: at.strike - into) }
                 } else {
                     magic.trail(after: [{ [weak self] in self?.rightHand ?? .zero }, { [weak self] in self?.tailTip ?? .zero }], for: act == .leap ? 0.55 : 0.62)
                 }
-            case .strike: magic.strike(at: member == .pip ? CGPoint(x: hand.x + 0.42, y: hand.y) : hand)
+            case .strike: magic.strike(at: member.breathesFire ? CGPoint(x: hand.x + 0.42, y: hand.y) : hand)
             case .dust: if held.lift < 0.12 { magic.dust(member.beats > 0 ? 0.6 : 1) }
             case .pop: magic.pop(at: CGPoint(x: held.across, y: 0.55 + held.lift))
             case .shine: magic.twinkle(at: CGPoint(x: held.across + magicRoll(-0.35...0.35), y: 0.75 + held.lift))
@@ -258,24 +259,33 @@ final class CastNode: SKNode {
     private func draw() {
         guard let suit else { return }
         figure.position = CGPoint(x: held.across * height, y: held.lift * height)
-        let isChanging = leaving != nil && changed < 1
-        if let leaving, isChanging { draw(leaving, towards: suit.pose, share: eased, seen: 1 - CastMotion.smooth((changed - 0.50) / 0.42)) }
-        draw(suit, towards: isChanging ? leaving?.pose : nil, share: isChanging ? 1 - eased : 0, seen: isChanging ? CastMotion.smooth((changed - 0.12) / 0.38) : 1)
+        // Both paintings lean towards each other. Whoever has wings changes over in the one moment when they meet, with the wings
+        // half folded, so no wing is ever seen through another; the others melt into each other.
+        let isChanging = leaving != nil && changed < 1, flies = member.beats > 0
+        if let leaving, isChanging { draw(leaving, towards: suit.pose, share: eased, seen: flies ? (changed < 0.5 ? 1 : 0) : 1 - CastMotion.smooth((changed - 0.50) / 0.42), open: 1 - 0.48 * CastMotion.smooth(changed / 0.5)) }
+        draw(suit, towards: isChanging ? leaving?.pose : nil, share: isChanging ? 1 - eased : 0, seen: isChanging ? (flies ? (changed < 0.5 ? 0 : 1) : CastMotion.smooth((changed - 0.12) / 0.38)) : 1, open: isChanging ? 0.52 + 0.48 * CastMotion.smooth((changed - 0.5) / 0.5) : 1)
         shade.size = CGSize(width: height * 0.95, height: height * 0.17)
         shade.position = CGPoint(x: held.across * height, y: 0)
         shade.alpha = 0.42 * max(0.25, 1 - held.lift * 1.6)
         shade.setScale(max(0.5, 1 - held.lift * 0.8) * (1 - held.squash * 0.6))
     }
 
-    private func draw(_ suit: Suit, towards other: CastPose?, share: CGFloat, seen: CGFloat) {
+    private func draw(_ suit: Suit, towards other: CastPose?, share: CGFloat, seen: CGFloat, open: CGFloat) {
         let body = CastSkeleton(pose: suit.pose, hold: held, other: other, share: share)
         var joints: [String: [(CastJoint, CastChain)]] = [:]
         for (index, joint) in suit.pose.joints.enumerated() { if let chain = chains[key(joint, index)] { joints[joint.part, default: []].append((joint, chain)) } }
         let light = min(1, max(0, held.light)), isFront = suit === self.suit
         for piece in suit.parts {
             let place = body.placer(for: piece.part, chain: chains[piece.part.name], joints: joints[piece.part.name] ?? [])
-            lay(piece, place)
-            piece.node.alpha = seen
+            if open < 1, isWing(piece.part) {
+                // The old wing folds towards its shoulder, and the new one opens from there.
+                let root = place(piece.part.root)
+                lay(piece) { let p = place($0); return CGPoint(x: root.x + (p.x - root.x) * open, y: root.y + (p.y - root.y) * open) }
+                piece.node.alpha = seen
+            } else {
+                lay(piece, place)
+                piece.node.alpha = seen
+            }
             piece.node.zPosition = CGFloat(piece.part.order) * 0.05 + (isFront ? 0.004 : 0)
             piece.shine?.alpha = min(1, light * 1.35) * seen
             guard isFront else { continue }
@@ -310,9 +320,10 @@ final class CastNode: SKNode {
             }
         }
     }
+    private func isWing(_ part: CastPart) -> Bool { part.name.hasPrefix("Wing") || member.isBird && (part.name == "ArmL" || part.name == "ArmR") }
     private func lifted(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + held.across, y: p.y + held.lift) }
     /// The part the magic comes from.
-    private func holder(_ pose: CastPose) -> String { member == .pip ? "Head" : pose.part("Gem") != nil ? "Gem" : pose.part("ArmR") != nil ? "ArmR" : "Body" }
+    private func holder(_ pose: CastPose) -> String { member.breathesFire || member == .reef ? "Head" : pose.part("Gem") != nil ? "Gem" : pose.part("ArmR") != nil ? "ArmR" : "Body" }
 
     private func lay(_ piece: Piece, _ place: (CGPoint) -> CGPoint, box other: CGRect? = nil) {
         let box = other ?? piece.part.box, w = Float(1 / box.width), h = Float(1 / box.height), x = Float(box.minX), y = Float(box.minY)

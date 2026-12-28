@@ -2844,7 +2844,7 @@
       ],
       "levelId": 31,
       "moves": 20,
-      "name": "Moonlit Clover",
+      "name": "Bubblewhisper Cove",
       "objectives": [
         {
           "target": 5000,
@@ -2862,7 +2862,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.9,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "relief",
       "seed": 6337954701389588,
       "shape": "lantern",
@@ -2909,7 +2909,7 @@
       "introduces": "moss",
       "levelId": 32,
       "moves": 18,
-      "name": "Lanternwood",
+      "name": "Coral Lanterns",
       "objectives": [
         {
           "target": 16000,
@@ -2947,7 +2947,7 @@
         }
       ],
       "parMoves": 8.5,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "tutorial",
       "seed": 1911770343794140,
       "shape": "square",
@@ -2994,7 +2994,7 @@
       "heldJewels": [],
       "levelId": 33,
       "moves": 21,
-      "name": "Dewdrop Hollow",
+      "name": "The Pearl Nursery",
       "objectives": [
         {
           "target": 12000,
@@ -3056,7 +3056,7 @@
         }
       ],
       "parMoves": 19.3,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 6340549670501981,
       "shape": "gemstone",
@@ -3104,7 +3104,7 @@
       "heldJewels": [],
       "levelId": 34,
       "moves": 20,
-      "name": "Firefly Ferry",
+      "name": "Seahorse Stables",
       "objectives": [
         {
           "target": 7000,
@@ -3147,7 +3147,7 @@
         }
       ],
       "parMoves": 15.3,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 2200589489190851,
       "shape": "palace",
@@ -3195,7 +3195,7 @@
       "heldJewels": [],
       "levelId": 35,
       "moves": 16,
-      "name": "The Mossy Stair",
+      "name": "Jellylight Drift",
       "objectives": [
         {
           "target": 7000,
@@ -3262,7 +3262,7 @@
         }
       ],
       "parMoves": 21.7,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "gatekeeper",
       "seed": 3320012329681579,
       "shape": "sunburst",
@@ -3309,7 +3309,7 @@
       "heldJewels": [],
       "levelId": 36,
       "moves": 18,
-      "name": "Nightbloom Gate",
+      "name": "Tidepool Theatre",
       "objectives": [
         {
           "target": 11000,
@@ -3323,7 +3323,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.4,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "relief",
       "seed": 7995728753018799,
       "shape": "hourglass",
@@ -3370,7 +3370,7 @@
       "introduces": "chainedStone",
       "levelId": 37,
       "moves": 18,
-      "name": "Owlfeather Rest",
+      "name": "The Sunken Galleon",
       "objectives": [
         {
           "target": 19500,
@@ -3408,7 +3408,7 @@
         }
       ],
       "parMoves": 7.4,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "tutorial",
       "seed": 2515384019614486,
       "shape": "square",
@@ -3455,7 +3455,7 @@
       "heldJewels": [],
       "levelId": 38,
       "moves": 22,
-      "name": "Willow Lantern",
+      "name": "Mermaid's Mirror",
       "objectives": [
         {
           "target": 13000,
@@ -3517,7 +3517,7 @@
         }
       ],
       "parMoves": 14.5,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 8062249148721017,
       "shape": "clover",
@@ -3565,7 +3565,7 @@
       "heldJewels": [],
       "levelId": 39,
       "moves": 20,
-      "name": "Bramble Court",
+      "name": "Whalesong Trench",
       "objectives": [
         {
           "target": 6500,
@@ -3632,7 +3632,7 @@
         }
       ],
       "parMoves": 18,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 3081245374713852,
       "shape": "gemstone",
@@ -3680,7 +3680,7 @@
       "heldJewels": [],
       "levelId": 40,
       "moves": 25,
-      "name": "Heartroot Hall",
+      "name": "The Tidal Palace",
       "objectives": [
         {
           "target": 10000,
@@ -3771,7 +3771,7 @@
         }
       ],
       "parMoves": 25.8,
-      "region": "EMERALD KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "boss",
       "seed": 4453110828646283,
       "shape": "palace",
@@ -3819,7 +3819,7 @@
       "heldJewels": [],
       "levelId": 41,
       "moves": 20,
-      "name": "Opal Shallows",
+      "name": "Cinderbloom Path",
       "objectives": [
         {
           "target": 9500,
@@ -3862,7 +3862,7 @@
         }
       ],
       "parMoves": 11.7,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "relief",
       "seed": 10150080489997,
       "shape": "butterfly",
@@ -3909,7 +3909,7 @@
       "introduces": "thorn",
       "levelId": 42,
       "moves": 18,
-      "name": "Echoing Geode",
+      "name": "Sparkfall Bridge",
       "objectives": [
         {
           "target": 23000,
@@ -3959,7 +3959,7 @@
         }
       ],
       "parMoves": 8.4,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "tutorial",
       "seed": 3493796231326394,
       "shape": "square",
@@ -4006,7 +4006,7 @@
       "heldJewels": [],
       "levelId": 43,
       "moves": 16,
-      "name": "Silver Icefall",
+      "name": "The Coal Market",
       "objectives": [
         {
           "target": 12000,
@@ -4068,7 +4068,7 @@
         }
       ],
       "parMoves": 13.9,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 6525872191936062,
       "shape": "twinIsles",
@@ -4116,7 +4116,7 @@
       "heldJewels": [],
       "levelId": 44,
       "moves": 17,
-      "name": "Aurora Loom",
+      "name": "Emberwheel Mill",
       "objectives": [
         {
           "target": 7500,
@@ -4195,7 +4195,7 @@
         }
       ],
       "parMoves": 17.8,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 3918120055493207,
       "shape": "icicles",
@@ -4268,7 +4268,7 @@
       ],
       "levelId": 45,
       "moves": 15,
-      "name": "The Mirror Stair",
+      "name": "Furnace Gate",
       "objectives": [
         {
           "target": 7500,
@@ -4327,7 +4327,7 @@
         }
       ],
       "parMoves": 21.1,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "gatekeeper",
       "seed": 6651498441149295,
       "shape": "cloud",
@@ -4374,7 +4374,7 @@
       "heldJewels": [],
       "levelId": 46,
       "moves": 17,
-      "name": "Snowglass Garden",
+      "name": "Obsidian Stair",
       "objectives": [
         {
           "target": 9500,
@@ -4388,7 +4388,7 @@
       ],
       "obstacles": [],
       "parMoves": 8,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "relief",
       "seed": 6186221994056398,
       "shape": "throne",
@@ -4460,7 +4460,7 @@
       "introduces": "vineJewels",
       "levelId": 47,
       "moves": 17,
-      "name": "Comet Harbour",
+      "name": "The Smouldering Mine",
       "objectives": [
         {
           "target": 20000,
@@ -4473,7 +4473,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.2,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "tutorial",
       "seed": 6997017779545977,
       "shape": "square",
@@ -4557,7 +4557,7 @@
       ],
       "levelId": 48,
       "moves": 22,
-      "name": "Frozen Carillon",
+      "name": "Dragonwatch",
       "objectives": [
         {
           "target": 12000,
@@ -4570,7 +4570,7 @@
       ],
       "obstacles": [],
       "parMoves": 12,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 7688681971935685,
       "shape": "halo",
@@ -4667,7 +4667,7 @@
       ],
       "levelId": 49,
       "moves": 21,
-      "name": "Sapphire Vault",
+      "name": "Lavalight Terrace",
       "objectives": [
         {
           "target": 7000,
@@ -4685,7 +4685,7 @@
       ],
       "obstacles": [],
       "parMoves": 17.8,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 599715594904017,
       "shape": "leaf",
@@ -4782,7 +4782,7 @@
       ],
       "levelId": 50,
       "moves": 19,
-      "name": "Palace of Echoes",
+      "name": "Emberpeak Castle",
       "objectives": [
         {
           "target": 9500,
@@ -4829,7 +4829,7 @@
         }
       ],
       "parMoves": 24.2,
-      "region": "AURORA KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "boss",
       "seed": 2160319569469323,
       "shape": "crown",
@@ -4877,7 +4877,7 @@
       "heldJewels": [],
       "levelId": 51,
       "moves": 19,
-      "name": "Cloud Orchard",
+      "name": "Moonlit Clover",
       "objectives": [
         {
           "target": 10500,
@@ -4920,7 +4920,7 @@
         }
       ],
       "parMoves": 12.2,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 6935721925818269,
       "shape": "heart",
@@ -4992,7 +4992,7 @@
       "introduces": "frozenJewels",
       "levelId": 52,
       "moves": 17,
-      "name": "Sunbell Terrace",
+      "name": "Lanternwood",
       "objectives": [
         {
           "target": 20000,
@@ -5005,7 +5005,7 @@
       ],
       "obstacles": [],
       "parMoves": 7,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 8831853433176212,
       "shape": "square",
@@ -5113,7 +5113,7 @@
       ],
       "levelId": 53,
       "moves": 21,
-      "name": "Halo Crossing",
+      "name": "Dewdrop Hollow",
       "objectives": [
         {
           "target": 14000,
@@ -5126,7 +5126,7 @@
       ],
       "obstacles": [],
       "parMoves": 13.8,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 94926834382663,
       "shape": "palace",
@@ -5223,7 +5223,7 @@
       ],
       "levelId": 54,
       "moves": 19,
-      "name": "Featherlight Isles",
+      "name": "Firefly Ferry",
       "objectives": [
         {
           "target": 6500,
@@ -5241,7 +5241,7 @@
       ],
       "obstacles": [],
       "parMoves": 17.6,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 6863210938257988,
       "shape": "sunburst",
@@ -5326,7 +5326,7 @@
       ],
       "levelId": 55,
       "moves": 19,
-      "name": "The Gilded Orrery",
+      "name": "The Mossy Stair",
       "objectives": [
         {
           "target": 8000,
@@ -5373,7 +5373,7 @@
         }
       ],
       "parMoves": 20.5,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "gatekeeper",
       "seed": 3897790007402751,
       "shape": "hourglass",
@@ -5420,7 +5420,7 @@
       "heldJewels": [],
       "levelId": 56,
       "moves": 18,
-      "name": "Starwoven Bridge",
+      "name": "Nightbloom Gate",
       "objectives": [
         {
           "target": 12000,
@@ -5434,7 +5434,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 7488916515683712,
       "shape": "crown",
@@ -5506,7 +5506,7 @@
       "introduces": "honeyedJewels",
       "levelId": 57,
       "moves": 17,
-      "name": "Evening Temple",
+      "name": "Owlfeather Rest",
       "objectives": [
         {
           "target": 20000,
@@ -5519,7 +5519,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.8,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 2182380195607481,
       "shape": "square",
@@ -5627,7 +5627,7 @@
       ],
       "levelId": 58,
       "moves": 23,
-      "name": "Skylark Steps",
+      "name": "Willow Lantern",
       "objectives": [
         {
           "target": 14000,
@@ -5640,7 +5640,7 @@
       ],
       "obstacles": [],
       "parMoves": 16.4,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 4130054032066770,
       "shape": "palace",
@@ -5737,7 +5737,7 @@
       ],
       "levelId": 59,
       "moves": 22,
-      "name": "Dawn Conservatory",
+      "name": "Bramble Court",
       "objectives": [
         {
           "target": 6000,
@@ -5755,7 +5755,7 @@
       ],
       "obstacles": [],
       "parMoves": 19.1,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 6948606796319851,
       "shape": "star",
@@ -5828,7 +5828,7 @@
       ],
       "levelId": 60,
       "moves": 25,
-      "name": "Crown of Moonlight",
+      "name": "Heartroot Hall",
       "objectives": [
         {
           "target": 9000,
@@ -5875,7 +5875,7 @@
         }
       ],
       "parMoves": 22.9,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "boss",
       "seed": 6808733783952516,
       "shape": "butterfly",
@@ -5948,7 +5948,7 @@
       ],
       "levelId": 61,
       "moves": 18,
-      "name": "Starfall Meadow",
+      "name": "Opal Shallows",
       "objectives": [
         {
           "target": 8000,
@@ -5966,7 +5966,7 @@
       ],
       "obstacles": [],
       "parMoves": 12.1,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 3165955103502800,
       "shape": "crystal",
@@ -6013,7 +6013,7 @@
       "introduces": "blossom",
       "levelId": 62,
       "moves": 16,
-      "name": "Petalwind Rise",
+      "name": "Echoing Geode",
       "objectives": [
         {
           "target": 27500,
@@ -6075,7 +6075,7 @@
         }
       ],
       "parMoves": 9.9,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "tutorial",
       "seed": 8218587168809197,
       "shape": "square",
@@ -6122,7 +6122,7 @@
       "heldJewels": [],
       "levelId": 63,
       "moves": 15,
-      "name": "Golden Thicket",
+      "name": "Silver Icefall",
       "objectives": [
         {
           "target": 37500,
@@ -6220,7 +6220,7 @@
         }
       ],
       "parMoves": 26.4,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 7536418095024923,
       "shape": "icicles",
@@ -6268,7 +6268,7 @@
       "heldJewels": [],
       "levelId": 64,
       "moves": 13,
-      "name": "Honeybee Hamlet",
+      "name": "Aurora Loom",
       "objectives": [
         {
           "target": 7500,
@@ -6335,7 +6335,7 @@
         }
       ],
       "parMoves": 17.4,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 8891661071498588,
       "shape": "cloud",
@@ -6420,7 +6420,7 @@
       ],
       "levelId": 65,
       "moves": 17,
-      "name": "The Singing Roots",
+      "name": "The Mirror Stair",
       "objectives": [
         {
           "target": 10000,
@@ -6479,7 +6479,7 @@
         }
       ],
       "parMoves": 20.5,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "gatekeeper",
       "seed": 8682442529030585,
       "shape": "throne",
@@ -6526,7 +6526,7 @@
       "heldJewels": [],
       "levelId": 66,
       "moves": 19,
-      "name": "Foxglove Fair",
+      "name": "Snowglass Garden",
       "objectives": [
         {
           "target": 12000,
@@ -6540,7 +6540,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 3087389785787668,
       "shape": "snowflake",
@@ -6586,7 +6586,7 @@
       "heldJewels": [],
       "levelId": 67,
       "moves": 20,
-      "name": "Rainleaf Pavilion",
+      "name": "Comet Harbour",
       "objectives": [
         {
           "target": 5000,
@@ -6600,7 +6600,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "warmUp",
       "seed": 7192943552739791,
       "shape": "halo",
@@ -6648,7 +6648,7 @@
       "heldJewels": [],
       "levelId": 68,
       "moves": 14,
-      "name": "Sunpatch Mill",
+      "name": "Frozen Carillon",
       "objectives": [
         {
           "target": 6500,
@@ -6715,7 +6715,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 5943049473329488,
       "shape": "leaf",
@@ -6776,7 +6776,7 @@
       ],
       "levelId": 69,
       "moves": 21,
-      "name": "Amber Undergrowth",
+      "name": "Sapphire Vault",
       "objectives": [
         {
           "target": 6500,
@@ -6823,7 +6823,7 @@
         }
       ],
       "parMoves": 14.7,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 4491296608486205,
       "shape": "lantern",
@@ -6871,7 +6871,7 @@
       "heldJewels": [],
       "levelId": 70,
       "moves": 18,
-      "name": "The Elder Tree",
+      "name": "Palace of Echoes",
       "objectives": [
         {
           "target": 7500,
@@ -6950,7 +6950,7 @@
         }
       ],
       "parMoves": 23.9,
-      "region": "EMERALD KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "boss",
       "seed": 6826275466207999,
       "shape": "heart",
@@ -7035,7 +7035,7 @@
       ],
       "levelId": 71,
       "moves": 19,
-      "name": "Glimmer Quarry",
+      "name": "Cloud Orchard",
       "objectives": [
         {
           "target": 11500,
@@ -7053,7 +7053,7 @@
       ],
       "obstacles": [],
       "parMoves": 13.3,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "relief",
       "seed": 691421248117639,
       "shape": "gemstone",
@@ -7099,7 +7099,7 @@
       "heldJewels": [],
       "levelId": 72,
       "moves": 20,
-      "name": "Prismatic Falls",
+      "name": "Sunbell Terrace",
       "objectives": [
         {
           "target": 5500,
@@ -7113,7 +7113,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.3,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "warmUp",
       "seed": 3314629085967728,
       "shape": "palace",
@@ -7161,7 +7161,7 @@
       "heldJewels": [],
       "levelId": 73,
       "moves": 15,
-      "name": "Frostlace Bridge",
+      "name": "Halo Crossing",
       "objectives": [
         {
           "target": 6000,
@@ -7228,7 +7228,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 865839864166770,
       "shape": "sunburst",
@@ -7301,7 +7301,7 @@
       ],
       "levelId": 74,
       "moves": 20,
-      "name": "The Blue Cathedral",
+      "name": "Featherlight Isles",
       "objectives": [
         {
           "target": 7000,
@@ -7348,7 +7348,7 @@
         }
       ],
       "parMoves": 17.7,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 369095266857902,
       "shape": "hourglass",
@@ -7421,7 +7421,7 @@
       ],
       "levelId": 75,
       "moves": 16,
-      "name": "Shiver Lagoon",
+      "name": "The Gilded Orrery",
       "objectives": [
         {
           "target": 9500,
@@ -7480,7 +7480,7 @@
         }
       ],
       "parMoves": 20.2,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "gatekeeper",
       "seed": 2709027456347083,
       "shape": "crown",
@@ -7527,7 +7527,7 @@
       "heldJewels": [],
       "levelId": 76,
       "moves": 19,
-      "name": "Crystal Menagerie",
+      "name": "Starwoven Bridge",
       "objectives": [
         {
           "target": 12000,
@@ -7541,7 +7541,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "relief",
       "seed": 7055058526571366,
       "shape": "clover",
@@ -7587,7 +7587,7 @@
       "heldJewels": [],
       "levelId": 77,
       "moves": 18,
-      "name": "Polar Lantern",
+      "name": "Evening Temple",
       "objectives": [
         {
           "target": 5000,
@@ -7601,7 +7601,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "warmUp",
       "seed": 6230816180455262,
       "shape": "crown",
@@ -7649,7 +7649,7 @@
       "heldJewels": [],
       "levelId": 78,
       "moves": 18,
-      "name": "Hall of Facets",
+      "name": "Skylark Steps",
       "objectives": [
         {
           "target": 5500,
@@ -7716,7 +7716,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 3910287723678594,
       "shape": "star",
@@ -7764,7 +7764,7 @@
       "heldJewels": [],
       "levelId": 79,
       "moves": 15,
-      "name": "Diamond Drift",
+      "name": "Dawn Conservatory",
       "objectives": [
         {
           "target": 7500,
@@ -7831,7 +7831,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 2063195824241562,
       "shape": "butterfly",
@@ -7892,7 +7892,7 @@
       ],
       "levelId": 80,
       "moves": 18,
-      "name": "The Aurora Throne",
+      "name": "Crown of Moonlight",
       "objectives": [
         {
           "target": 6000,
@@ -7951,7 +7951,7 @@
         }
       ],
       "parMoves": 24,
-      "region": "AURORA KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "boss",
       "seed": 2495127816465830,
       "shape": "crystal",
@@ -8036,7 +8036,7 @@
       ],
       "levelId": 81,
       "moves": 19,
-      "name": "Meteor Garden",
+      "name": "Starfish Steps",
       "objectives": [
         {
           "target": 11500,
@@ -8054,7 +8054,7 @@
       ],
       "obstacles": [],
       "parMoves": 13.3,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "relief",
       "seed": 5870141820018086,
       "shape": "twinIsles",
@@ -8100,7 +8100,7 @@
       "heldJewels": [],
       "levelId": 82,
       "moves": 17,
-      "name": "Nimbus Market",
+      "name": "The Kelp Cathedral",
       "objectives": [
         {
           "target": 5500,
@@ -8114,7 +8114,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.3,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "warmUp",
       "seed": 2448180340071258,
       "shape": "icicles",
@@ -8162,7 +8162,7 @@
       "heldJewels": [],
       "levelId": 83,
       "moves": 17,
-      "name": "Skyglass Tower",
+      "name": "Mantaray Gate",
       "objectives": [
         {
           "target": 6500,
@@ -8229,7 +8229,7 @@
         }
       ],
       "parMoves": 17.6,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 6755195525602975,
       "shape": "cloud",
@@ -8277,7 +8277,7 @@
       "heldJewels": [],
       "levelId": 84,
       "moves": 18,
-      "name": "The Winged Library",
+      "name": "Shimmer Shoals",
       "objectives": [
         {
           "target": 7500,
@@ -8356,7 +8356,7 @@
         }
       ],
       "parMoves": 17.6,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 4195206793203610,
       "shape": "throne",
@@ -8429,7 +8429,7 @@
       ],
       "levelId": 85,
       "moves": 16,
-      "name": "Sunrise Causeway",
+      "name": "The Singing Conch",
       "objectives": [
         {
           "target": 9500,
@@ -8488,7 +8488,7 @@
         }
       ],
       "parMoves": 20.2,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "gatekeeper",
       "seed": 2028952071657676,
       "shape": "snowflake",
@@ -8535,7 +8535,7 @@
       "heldJewels": [],
       "levelId": 86,
       "moves": 17,
-      "name": "Constellation Court",
+      "name": "Anemone Alley",
       "objectives": [
         {
           "target": 8500,
@@ -8549,7 +8549,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.5,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "relief",
       "seed": 6884391188670662,
       "shape": "halo",
@@ -8595,7 +8595,7 @@
       "heldJewels": [],
       "levelId": 87,
       "moves": 16,
-      "name": "Cloudpiercer",
+      "name": "Lagoon of Lights",
       "objectives": [
         {
           "target": 4500,
@@ -8609,7 +8609,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.2,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "warmUp",
       "seed": 7696964901684144,
       "shape": "leaf",
@@ -8657,7 +8657,7 @@
       "heldJewels": [],
       "levelId": 88,
       "moves": 21,
-      "name": "The Star Foundry",
+      "name": "The Drowned Clock",
       "objectives": [
         {
           "target": 6500,
@@ -8712,7 +8712,7 @@
         }
       ],
       "parMoves": 14.1,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 5580320844618752,
       "shape": "lantern",
@@ -8760,7 +8760,7 @@
       "heldJewels": [],
       "levelId": 89,
       "moves": 17,
-      "name": "Gate of Seven Lights",
+      "name": "Abyss Garden",
       "objectives": [
         {
           "target": 6000,
@@ -8827,7 +8827,7 @@
         }
       ],
       "parMoves": 17.3,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 444653075915095,
       "shape": "heart",
@@ -8900,7 +8900,7 @@
       ],
       "levelId": 90,
       "moves": 16,
-      "name": "The Eternal Crown",
+      "name": "Throne of Tides",
       "objectives": [
         {
           "target": 12000,
@@ -8983,7 +8983,7 @@
         }
       ],
       "parMoves": 28.1,
-      "region": "CELESTIAL KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "boss",
       "seed": 45555736950019,
       "shape": "gemstone",
@@ -9056,7 +9056,7 @@
       ],
       "levelId": 91,
       "moves": 18,
-      "name": "Fernwhisper Glen",
+      "name": "Ashwillow Rise",
       "objectives": [
         {
           "target": 11500,
@@ -9074,7 +9074,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.8,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "relief",
       "seed": 8983955268605760,
       "shape": "palace",
@@ -9120,7 +9120,7 @@
       "heldJewels": [],
       "levelId": 92,
       "moves": 17,
-      "name": "Acorn Observatory",
+      "name": "The Firefly Forge",
       "objectives": [
         {
           "target": 4500,
@@ -9134,7 +9134,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.9,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "warmUp",
       "seed": 2297269779879251,
       "shape": "sunburst",
@@ -9182,7 +9182,7 @@
       "heldJewels": [],
       "levelId": 93,
       "moves": 22,
-      "name": "The Hollow Lantern",
+      "name": "Brimstone Crossing",
       "objectives": [
         {
           "target": 6500,
@@ -9249,7 +9249,7 @@
         }
       ],
       "parMoves": 18.1,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 1152041849218173,
       "shape": "hourglass",
@@ -9297,7 +9297,7 @@
       "heldJewels": [],
       "levelId": 94,
       "moves": 16,
-      "name": "Butterfly Weir",
+      "name": "Molten Mirror",
       "objectives": [
         {
           "target": 7500,
@@ -9376,7 +9376,7 @@
         }
       ],
       "parMoves": 17.8,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 1494935863623520,
       "shape": "crown",
@@ -9424,7 +9424,7 @@
       "heldJewels": [],
       "levelId": 95,
       "moves": 17,
-      "name": "Mosslight Mill",
+      "name": "The Glowing Quarry",
       "objectives": [
         {
           "target": 11500,
@@ -9527,7 +9527,7 @@
         }
       ],
       "parMoves": 28.6,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "gatekeeper",
       "seed": 6571575348501484,
       "shape": "clover",
@@ -9574,7 +9574,7 @@
       "heldJewels": [],
       "levelId": 96,
       "moves": 19,
-      "name": "Deerwalk Ridge",
+      "name": "Salamander Steps",
       "objectives": [
         {
           "target": 15000,
@@ -9588,7 +9588,7 @@
       ],
       "obstacles": [],
       "parMoves": 14.6,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "relief",
       "seed": 2638215802312216,
       "shape": "gemstone",
@@ -9634,7 +9634,7 @@
       "heldJewels": [],
       "levelId": 97,
       "moves": 19,
-      "name": "The Lotus Steps",
+      "name": "Kiln of Stars",
       "objectives": [
         {
           "target": 4000,
@@ -9648,7 +9648,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.2,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "warmUp",
       "seed": 4102710340013039,
       "shape": "star",
@@ -9721,7 +9721,7 @@
       ],
       "levelId": 98,
       "moves": 22,
-      "name": "Greenglass Pond",
+      "name": "The Burning Bell",
       "objectives": [
         {
           "target": 7000,
@@ -9768,7 +9768,7 @@
         }
       ],
       "parMoves": 17.9,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 7879750336397329,
       "shape": "butterfly",
@@ -9816,7 +9816,7 @@
       "heldJewels": [],
       "levelId": 99,
       "moves": 16,
-      "name": "Ivy Carillon",
+      "name": "Magma Falls",
       "objectives": [
         {
           "target": 4500,
@@ -9871,7 +9871,7 @@
         }
       ],
       "parMoves": 17.3,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 5572970826562935,
       "shape": "crystal",
@@ -9919,7 +9919,7 @@
       "heldJewels": [],
       "levelId": 100,
       "moves": 19,
-      "name": "Throne of Roots",
+      "name": "Throne of Embers",
       "objectives": [
         {
           "target": 10000,
@@ -9998,7 +9998,7 @@
         }
       ],
       "parMoves": 27.3,
-      "region": "EMERALD KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "boss",
       "seed": 2137359378814402,
       "shape": "twinIsles",
@@ -10083,7 +10083,7 @@
       ],
       "levelId": 101,
       "moves": 20,
-      "name": "Snowbell Pass",
+      "name": "Starfall Meadow",
       "objectives": [
         {
           "target": 14000,
@@ -10101,7 +10101,7 @@
       ],
       "obstacles": [],
       "parMoves": 13.4,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 1379332025260116,
       "shape": "icicles",
@@ -10147,7 +10147,7 @@
       "heldJewels": [],
       "levelId": 102,
       "moves": 20,
-      "name": "The Ice Orchard",
+      "name": "Petalwind Rise",
       "objectives": [
         {
           "target": 6500,
@@ -10161,7 +10161,7 @@
       ],
       "obstacles": [],
       "parMoves": 14.4,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "warmUp",
       "seed": 2522605925172900,
       "shape": "cloud",
@@ -10209,7 +10209,7 @@
       "heldJewels": [],
       "levelId": 103,
       "moves": 21,
-      "name": "Whitepaw Bay",
+      "name": "Golden Thicket",
       "objectives": [
         {
           "target": 7500,
@@ -10288,7 +10288,7 @@
         }
       ],
       "parMoves": 17.9,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 2505677062619569,
       "shape": "throne",
@@ -10336,7 +10336,7 @@
       "heldJewels": [],
       "levelId": 104,
       "moves": 20,
-      "name": "Frostfire Forge",
+      "name": "Honeybee Hamlet",
       "objectives": [
         {
           "target": 7500,
@@ -10415,7 +10415,7 @@
         }
       ],
       "parMoves": 18.5,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 3759772616018306,
       "shape": "snowflake",
@@ -10463,7 +10463,7 @@
       "heldJewels": [],
       "levelId": 105,
       "moves": 17,
-      "name": "Glasswing Cliff",
+      "name": "The Singing Roots",
       "objectives": [
         {
           "target": 9000,
@@ -10566,7 +10566,7 @@
         }
       ],
       "parMoves": 23.6,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "gatekeeper",
       "seed": 4447948986705899,
       "shape": "halo",
@@ -10613,7 +10613,7 @@
       "heldJewels": [],
       "levelId": 106,
       "moves": 19,
-      "name": "The Silent Glacier",
+      "name": "Foxglove Fair",
       "objectives": [
         {
           "target": 15000,
@@ -10627,7 +10627,7 @@
       ],
       "obstacles": [],
       "parMoves": 14.6,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 6501365927429377,
       "shape": "leaf",
@@ -10673,7 +10673,7 @@
       "heldJewels": [],
       "levelId": 107,
       "moves": 17,
-      "name": "Stagheart Crossing",
+      "name": "Rainleaf Pavilion",
       "objectives": [
         {
           "target": 3500,
@@ -10687,7 +10687,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.3,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "warmUp",
       "seed": 1861759031167805,
       "shape": "lantern",
@@ -10760,7 +10760,7 @@
       ],
       "levelId": 108,
       "moves": 17,
-      "name": "Winterlight Vault",
+      "name": "Sunpatch Mill",
       "objectives": [
         {
           "target": 6000,
@@ -10807,7 +10807,7 @@
         }
       ],
       "parMoves": 17.5,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 7372505681783996,
       "shape": "heart",
@@ -10880,7 +10880,7 @@
       ],
       "levelId": 109,
       "moves": 16,
-      "name": "The Snow Loom",
+      "name": "Amber Undergrowth",
       "objectives": [
         {
           "target": 7000,
@@ -10927,7 +10927,7 @@
         }
       ],
       "parMoves": 17.9,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 2371632363250591,
       "shape": "gemstone",
@@ -10975,7 +10975,7 @@
       "heldJewels": [],
       "levelId": 110,
       "moves": 20,
-      "name": "Crown of Icicles",
+      "name": "The Elder Tree",
       "objectives": [
         {
           "target": 10000,
@@ -11054,7 +11054,7 @@
         }
       ],
       "parMoves": 23,
-      "region": "AURORA KINGDOM",
+      "region": "EMERALD KINGDOM",
       "role": "boss",
       "seed": 2577261271260036,
       "shape": "palace",
@@ -11139,7 +11139,7 @@
       ],
       "levelId": 111,
       "moves": 20,
-      "name": "Moonwhale Bay",
+      "name": "Glimmer Quarry",
       "objectives": [
         {
           "target": 12500,
@@ -11157,7 +11157,7 @@
       ],
       "obstacles": [],
       "parMoves": 15.7,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 6000722970934803,
       "shape": "sunburst",
@@ -11203,7 +11203,7 @@
       "heldJewels": [],
       "levelId": 112,
       "moves": 18,
-      "name": "Sunfeather Roost",
+      "name": "Prismatic Falls",
       "objectives": [
         {
           "target": 4500,
@@ -11217,7 +11217,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.2,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "warmUp",
       "seed": 7364446659069916,
       "shape": "hourglass",
@@ -11290,7 +11290,7 @@
       ],
       "levelId": 113,
       "moves": 19,
-      "name": "The Comet Stair",
+      "name": "Frostlace Bridge",
       "objectives": [
         {
           "target": 7500,
@@ -11349,7 +11349,7 @@
         }
       ],
       "parMoves": 18,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 2090729173834798,
       "shape": "crown",
@@ -11397,7 +11397,7 @@
       "heldJewels": [],
       "levelId": 114,
       "moves": 19,
-      "name": "Astral Vineyard",
+      "name": "The Blue Cathedral",
       "objectives": [
         {
           "target": 7500,
@@ -11476,7 +11476,7 @@
         }
       ],
       "parMoves": 18,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 359616842097733,
       "shape": "clover",
@@ -11524,7 +11524,7 @@
       "heldJewels": [],
       "levelId": 115,
       "moves": 17,
-      "name": "Gate of Dawn",
+      "name": "Shiver Lagoon",
       "objectives": [
         {
           "target": 9500,
@@ -11627,7 +11627,7 @@
         }
       ],
       "parMoves": 24.6,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "gatekeeper",
       "seed": 6228902179660913,
       "shape": "palace",
@@ -11674,7 +11674,7 @@
       "heldJewels": [],
       "levelId": 116,
       "moves": 18,
-      "name": "Cloudsong Hall",
+      "name": "Crystal Menagerie",
       "objectives": [
         {
           "target": 9500,
@@ -11688,7 +11688,7 @@
       ],
       "obstacles": [],
       "parMoves": 11.1,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 1431533006260288,
       "shape": "star",
@@ -11734,7 +11734,7 @@
       "heldJewels": [],
       "levelId": 117,
       "moves": 20,
-      "name": "Unicorn Heights",
+      "name": "Polar Lantern",
       "objectives": [
         {
           "target": 4500,
@@ -11748,7 +11748,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.2,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "warmUp",
       "seed": 6366542469485020,
       "shape": "butterfly",
@@ -11809,7 +11809,7 @@
       ],
       "levelId": 118,
       "moves": 16,
-      "name": "The Velvet Nebula",
+      "name": "Hall of Facets",
       "objectives": [
         {
           "target": 5000,
@@ -11856,7 +11856,7 @@
         }
       ],
       "parMoves": 17.3,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 3941481529270115,
       "shape": "crystal",
@@ -11929,7 +11929,7 @@
       ],
       "levelId": 119,
       "moves": 17,
-      "name": "Starlight Regatta",
+      "name": "Diamond Drift",
       "objectives": [
         {
           "target": 7000,
@@ -11976,7 +11976,7 @@
         }
       ],
       "parMoves": 17.6,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 6730098109603649,
       "shape": "twinIsles",
@@ -12049,7 +12049,7 @@
       ],
       "levelId": 120,
       "moves": 20,
-      "name": "The Golden Eclipse",
+      "name": "The Aurora Throne",
       "objectives": [
         {
           "target": 11500,
@@ -12132,7 +12132,7 @@
         }
       ],
       "parMoves": 27.1,
-      "region": "CELESTIAL KINGDOM",
+      "region": "AURORA KINGDOM",
       "role": "boss",
       "seed": 2911846330416951,
       "shape": "icicles",
@@ -12217,7 +12217,7 @@
       ],
       "levelId": 121,
       "moves": 20,
-      "name": "Willowwisp Fen",
+      "name": "Meteor Garden",
       "objectives": [
         {
           "target": 13500,
@@ -12235,7 +12235,7 @@
       ],
       "obstacles": [],
       "parMoves": 15.6,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "relief",
       "seed": 1404438346437908,
       "shape": "cloud",
@@ -12281,7 +12281,7 @@
       "heldJewels": [],
       "levelId": 122,
       "moves": 18,
-      "name": "Honeysuckle Arch",
+      "name": "Nimbus Market",
       "objectives": [
         {
           "target": 4000,
@@ -12295,7 +12295,7 @@
       ],
       "obstacles": [],
       "parMoves": 8,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "warmUp",
       "seed": 4167672880344635,
       "shape": "throne",
@@ -12343,7 +12343,7 @@
       "heldJewels": [],
       "levelId": 123,
       "moves": 16,
-      "name": "The Painted Burrow",
+      "name": "Skyglass Tower",
       "objectives": [
         {
           "target": 10000,
@@ -12446,7 +12446,7 @@
         }
       ],
       "parMoves": 25,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 3653581181011079,
       "shape": "snowflake",
@@ -12519,7 +12519,7 @@
       ],
       "levelId": 124,
       "moves": 21,
-      "name": "Rosewater Rapids",
+      "name": "The Winged Library",
       "objectives": [
         {
           "target": 7500,
@@ -12578,7 +12578,7 @@
         }
       ],
       "parMoves": 18,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 5884811291218375,
       "shape": "halo",
@@ -12626,7 +12626,7 @@
       "heldJewels": [],
       "levelId": 125,
       "moves": 19,
-      "name": "Thistledown Keep",
+      "name": "Sunrise Causeway",
       "objectives": [
         {
           "target": 11500,
@@ -12729,7 +12729,7 @@
         }
       ],
       "parMoves": 33.8,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "gatekeeper",
       "seed": 3004003347162430,
       "shape": "leaf",
@@ -12776,7 +12776,7 @@
       "heldJewels": [],
       "levelId": 126,
       "moves": 18,
-      "name": "Beetle Bazaar",
+      "name": "Constellation Court",
       "objectives": [
         {
           "target": 8500,
@@ -12790,7 +12790,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.5,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "relief",
       "seed": 8891005340649065,
       "shape": "lantern",
@@ -12836,7 +12836,7 @@
       "heldJewels": [],
       "levelId": 127,
       "moves": 17,
-      "name": "Treetop Theatre",
+      "name": "Cloudpiercer",
       "objectives": [
         {
           "target": 4000,
@@ -12850,7 +12850,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.3,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "warmUp",
       "seed": 1631882527646442,
       "shape": "heart",
@@ -12898,7 +12898,7 @@
       "heldJewels": [],
       "levelId": 128,
       "moves": 18,
-      "name": "Summerleaf Harbour",
+      "name": "The Star Foundry",
       "objectives": [
         {
           "target": 9000,
@@ -13001,7 +13001,7 @@
         }
       ],
       "parMoves": 26.7,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 1315018354944943,
       "shape": "gemstone",
@@ -13074,7 +13074,7 @@
       ],
       "levelId": 129,
       "moves": 17,
-      "name": "The Emerald Labyrinth",
+      "name": "Gate of Seven Lights",
       "objectives": [
         {
           "target": 8000,
@@ -13133,7 +13133,7 @@
         }
       ],
       "parMoves": 17.5,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "standard",
       "seed": 2627513472792255,
       "shape": "palace",
@@ -13230,7 +13230,7 @@
       ],
       "levelId": 130,
       "moves": 20,
-      "name": "Heart of the Grove",
+      "name": "The Eternal Crown",
       "objectives": [
         {
           "target": 9000,
@@ -13277,7 +13277,7 @@
         }
       ],
       "parMoves": 27.4,
-      "region": "EMERALD KINGDOM",
+      "region": "CELESTIAL KINGDOM",
       "role": "boss",
       "seed": 6277686870784057,
       "shape": "sunburst",
@@ -13350,7 +13350,7 @@
       ],
       "levelId": 131,
       "moves": 20,
-      "name": "Hoarfrost Harbour",
+      "name": "Saltglass Harbour",
       "objectives": [
         {
           "target": 12000,
@@ -13368,7 +13368,7 @@
       ],
       "obstacles": [],
       "parMoves": 12.6,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "relief",
       "seed": 5355267820559310,
       "shape": "hourglass",
@@ -13414,7 +13414,7 @@
       "heldJewels": [],
       "levelId": 132,
       "moves": 19,
-      "name": "The Crystal Organ",
+      "name": "The Coral Maze",
       "objectives": [
         {
           "target": 5000,
@@ -13428,7 +13428,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "warmUp",
       "seed": 8537847390903874,
       "shape": "crown",
@@ -13476,7 +13476,7 @@
       "heldJewels": [],
       "levelId": 133,
       "moves": 17,
-      "name": "Northlight Arcade",
+      "name": "Turtleback Reef",
       "objectives": [
         {
           "target": 7500,
@@ -13555,7 +13555,7 @@
         }
       ],
       "parMoves": 17.7,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 1681250053749919,
       "shape": "clover",
@@ -13603,7 +13603,7 @@
       "heldJewels": [],
       "levelId": 134,
       "moves": 17,
-      "name": "Icicle Theatre",
+      "name": "Moonwake Bay",
       "objectives": [
         {
           "target": 11000,
@@ -13706,7 +13706,7 @@
         }
       ],
       "parMoves": 28.5,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 631498281681306,
       "shape": "crown",
@@ -13791,7 +13791,7 @@
       ],
       "levelId": 135,
       "moves": 19,
-      "name": "Blizzard Gate",
+      "name": "Gate of Pearls",
       "objectives": [
         {
           "target": 12500,
@@ -13862,7 +13862,7 @@
         }
       ],
       "parMoves": 34.8,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "gatekeeper",
       "seed": 7189686626604892,
       "shape": "gemstone",
@@ -13909,7 +13909,7 @@
       "heldJewels": [],
       "levelId": 136,
       "moves": 18,
-      "name": "The Pearl Glacier",
+      "name": "The Deep Observatory",
       "objectives": [
         {
           "target": 11000,
@@ -13923,7 +13923,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.6,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "relief",
       "seed": 2251288043054660,
       "shape": "butterfly",
@@ -13969,7 +13969,7 @@
       "heldJewels": [],
       "levelId": 137,
       "moves": 17,
-      "name": "Sleighbell Terrace",
+      "name": "Riptide Run",
       "objectives": [
         {
           "target": 3500,
@@ -13983,7 +13983,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.8,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "warmUp",
       "seed": 3036088030930529,
       "shape": "crystal",
@@ -14031,7 +14031,7 @@
       "heldJewels": [],
       "levelId": 138,
       "moves": 17,
-      "name": "Diamond Hearth",
+      "name": "Sapphire Grotto",
       "objectives": [
         {
           "target": 6500,
@@ -14098,7 +14098,7 @@
         }
       ],
       "parMoves": 17.3,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 6102185074951870,
       "shape": "twinIsles",
@@ -14146,7 +14146,7 @@
       "heldJewels": [],
       "levelId": 139,
       "moves": 18,
-      "name": "The Frozen Sea",
+      "name": "The Last Lighthouse",
       "objectives": [
         {
           "target": 10000,
@@ -14249,7 +14249,7 @@
         }
       ],
       "parMoves": 24.2,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "standard",
       "seed": 3687426240198857,
       "shape": "icicles",
@@ -14346,7 +14346,7 @@
       ],
       "levelId": 140,
       "moves": 21,
-      "name": "Citadel of Aurora",
+      "name": "Crown of the Reef",
       "objectives": [
         {
           "target": 11500,
@@ -14405,7 +14405,7 @@
         }
       ],
       "parMoves": 32.5,
-      "region": "AURORA KINGDOM",
+      "region": "SAPPHIRE REEF KINGDOM",
       "role": "boss",
       "seed": 2654436470863666,
       "shape": "cloud",
@@ -14478,7 +14478,7 @@
       ],
       "levelId": 141,
       "moves": 20,
-      "name": "Zephyr Gardens",
+      "name": "Sootfeather Pass",
       "objectives": [
         {
           "target": 11500,
@@ -14496,7 +14496,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.4,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "relief",
       "seed": 2375645924466516,
       "shape": "throne",
@@ -14542,7 +14542,7 @@
       "heldJewels": [],
       "levelId": 142,
       "moves": 19,
-      "name": "The Moon Clockwork",
+      "name": "The Copper Dragon",
       "objectives": [
         {
           "target": 5000,
@@ -14556,7 +14556,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "warmUp",
       "seed": 8060765197589104,
       "shape": "snowflake",
@@ -14604,7 +14604,7 @@
       "heldJewels": [],
       "levelId": 143,
       "moves": 21,
-      "name": "Rainbow Aqueduct",
+      "name": "Flintlock Tower",
       "objectives": [
         {
           "target": 7500,
@@ -14683,7 +14683,7 @@
         }
       ],
       "parMoves": 17.7,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 4783909376746998,
       "shape": "halo",
@@ -14731,7 +14731,7 @@
       "heldJewels": [],
       "levelId": 144,
       "moves": 17,
-      "name": "Phoenix Terrace",
+      "name": "Redglass Canyon",
       "objectives": [
         {
           "target": 6500,
@@ -14798,7 +14798,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 7037706093618955,
       "shape": "leaf",
@@ -14846,7 +14846,7 @@
       "heldJewels": [],
       "levelId": 145,
       "moves": 12,
-      "name": "The Astral Gate",
+      "name": "The Ever-Burning Lamp",
       "objectives": [
         {
           "target": 12000,
@@ -14949,7 +14949,7 @@
         }
       ],
       "parMoves": 28.9,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "gatekeeper",
       "seed": 8006336356852425,
       "shape": "palace",
@@ -14996,7 +14996,7 @@
       "heldJewels": [],
       "levelId": 146,
       "moves": 20,
-      "name": "Cirrus Palace",
+      "name": "Volcano's Cradle",
       "objectives": [
         {
           "target": 13500,
@@ -15010,7 +15010,7 @@
       ],
       "obstacles": [],
       "parMoves": 14.5,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "relief",
       "seed": 7316100763360263,
       "shape": "heart",
@@ -15056,7 +15056,7 @@
       "heldJewels": [],
       "levelId": 147,
       "moves": 17,
-      "name": "The Lantern Fleet",
+      "name": "Smokeveil Ridge",
       "objectives": [
         {
           "target": 5000,
@@ -15070,7 +15070,7 @@
       ],
       "obstacles": [],
       "parMoves": 11.2,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "warmUp",
       "seed": 7256286523179676,
       "shape": "gemstone",
@@ -15118,7 +15118,7 @@
       "heldJewels": [],
       "levelId": 148,
       "moves": 18,
-      "name": "Zenith Library",
+      "name": "The Last Anvil",
       "objectives": [
         {
           "target": 7500,
@@ -15197,7 +15197,7 @@
         }
       ],
       "parMoves": 18.4,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 6864322836485400,
       "shape": "palace",
@@ -15245,7 +15245,7 @@
       "heldJewels": [],
       "levelId": 149,
       "moves": 16,
-      "name": "The Last Constellation",
+      "name": "Heart of the Mountain",
       "objectives": [
         {
           "target": 6000,
@@ -15312,7 +15312,7 @@
         }
       ],
       "parMoves": 17.4,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "standard",
       "seed": 6897507103923210,
       "shape": "sunburst",
@@ -15385,7 +15385,7 @@
       ],
       "levelId": 150,
       "moves": 20,
-      "name": "Throne of the Realms",
+      "name": "Crown of Fire",
       "objectives": [
         {
           "target": 10000,
@@ -15468,7 +15468,7 @@
         }
       ],
       "parMoves": 27.6,
-      "region": "CELESTIAL KINGDOM",
+      "region": "EMBERPEAK KINGDOM",
       "role": "boss",
       "seed": 8406147428346242,
       "shape": "hourglass",

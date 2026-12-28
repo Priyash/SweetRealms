@@ -85,7 +85,7 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
                 realm: {"approved": True, "compactSimulatorReviewed": True,
                         "largeSimulatorReviewed": True, "physicalDeviceReviewed": True,
                         "provenanceVerified": True, "reviewer": "QA"}
-                for realm in validator.REALMS
+                for realm in validator.SIGNED_REALMS
             }
         }
         path.write_text(json.dumps(payload), encoding="utf-8")

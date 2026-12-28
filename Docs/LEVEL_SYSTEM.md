@@ -1,6 +1,6 @@
 # Level system
 
-Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources`) holds 150 measured levels: five journeys of thirty, ten levels in each kingdom on every journey. After level 150 the last thirty return with other colours and new boards, but their difficulty is not balanced one by one: before levels 91 to 150 were balanced, a boss there was won 85 % of the time and a warm-up 60 %.
+Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources`) holds 150 measured levels: three journeys of fifty, ten levels in each kingdom on every journey. After level 150 the last thirty return with other colours and new boards, but their difficulty is not balanced one by one: before levels 91 to 150 were balanced, a boss there was won 85 % of the time and a warm-up 60 %.
 
 | File (in `Packages/GameCore/Sources/GameCore`) | Job |
 |---|---|
@@ -19,9 +19,9 @@ Each kingdom is one chapter of ten levels: relief, lesson, two levels of practic
 
 ## Realm Masters
 
-The boss level that ends each stretch of a kingdom belongs to its master: Oakheart (Emerald, levels 10, 40, 70, 100, 130), Glacira (Aurora, 20, 50, 80, 110, 140) and Astrion (Celestial, 30, 60, 90, 120, 150). The master stands in the free strip between board and shelf. Its heart bar is what is still missing from the level's goals, averaged over the goals, so it is empty exactly when the level is won. Rules, goals and moves of these levels are unchanged.
+The boss level that ends each stretch of a kingdom belongs to its master: Oakheart (Emerald, levels 10, 60, 110), Glacira (Aurora, 20, 70, 120), Astrion (Celestial, 30, 80, 130), Coralyn the seahorse (Sapphire Reef, 40, 90, 140) and Ignar the dragon (Emberpeak, 50, 100, 150). The master stands in the free strip between board and shelf. Its heart bar is what is still missing from the level's goals, averaged over the goals, so it is empty exactly when the level is won. Rules, goals and moves of these levels are unchanged.
 
-A master beaten for the first time leaves boosters in the Inbox, once per level: Golden Keys from Oakheart, Heart Potions from Glacira, Meteor Showers from Astrion; one on the first journey, two on the second, three on the third. It joins the Companions in the Collection and smiles on the map. Code: `RealmMaster.swift`.
+A master beaten for the first time leaves boosters in the Inbox, once per level: Golden Keys from Oakheart, Heart Potions from Glacira, Meteor Showers from Astrion, Butterfly Swarms from Coralyn, Blasts from Ignar; one on the first journey, two on the second, three on the third. It joins the Companions in the Collection and smiles on the map. Code: `RealmMaster.swift`.
 
 See [The cast](CAST.md) for how the characters live.
 

@@ -716,7 +716,8 @@ final class GameEngineTests: XCTestCase {
         let level60 = LevelDesign.definition(for: 60)
         let names = (1...150).map { LevelDesign.definition(for: $0).name }
         XCTAssertEqual(Set(names).count, 150, "Every designed level has a name of its own.")
-        XCTAssertEqual(level31.region, LevelDesign.definition(for: 1).region, "The second journey starts in the first realm.")
+        XCTAssertEqual([1, 11, 21, 31, 41].map { LevelDesign.definition(for: $0).region }, ["EMERALD KINGDOM", "AURORA KINGDOM", "CELESTIAL KINGDOM", "SAPPHIRE REEF KINGDOM", "EMBERPEAK KINGDOM"])
+        for level in [51, 101, 151] { XCTAssertEqual(LevelDesign.definition(for: level).region, LevelDesign.definition(for: 1).region, "Every journey starts in the first kingdom.") }
         XCTAssertGreaterThan(level60.config.targetDifficulty, level31.config.targetDifficulty)
         XCTAssertEqual(LevelDesign.definition(for: 60).config, level60.config, "Endless levels are the same every time")
     }

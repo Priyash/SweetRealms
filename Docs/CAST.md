@@ -8,6 +8,8 @@ Spark the fox is the only mascot and avatar. Everybody else belongs to a kingdom
 | Emerald | Oakheart | Petal, Nova |
 | Crystal | Glacira | Skye |
 | Celestial | Astrion | Pip, Hoot |
+| Sapphire Reef | Coralyn, a seahorse | none yet: friends from the other kingdoms come along |
+| Emberpeak | Ignar, a red dragon | none yet |
 
 ## Where they are
 

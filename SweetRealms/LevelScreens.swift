@@ -57,8 +57,11 @@ struct LevelStartCard: View {
     private static let headroom: CGFloat = 330
     private var realm: AtlasRealm { .containing(level: game.level) }
     private var master: RealmMaster? { game.masterOfLevel }
-    private var cast: [CastScene.Place] {
+    private var cast: [CastScene.Place] { Self.cast(in: realm) }
+    /// The fox, with one or two friends of the kingdom, if it has any.
+    static func cast(in realm: AtlasRealm) -> [CastScene.Place] {
         let friends = CastMember.friends(of: realm)
+        guard !friends.isEmpty else { return [.init(member: .spark, x: 0.5, tall: 0.96)] }
         return [.init(member: .spark, x: 0.5, tall: 0.96)] + (friends.count > 1 ? [.init(member: friends[0], x: 0.17, tall: 0.62, sunk: -0.34), .init(member: friends[1], x: 0.83, tall: 0.62, sunk: -0.34, turned: true)] : [.init(member: friends[0], x: 0.83, tall: 0.66, sunk: -0.30, turned: true)])
     }
     private var bill: Int { chosen.reduce(0) { $0 + $1.cost } }

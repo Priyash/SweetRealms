@@ -34,6 +34,8 @@ final class EnchantedBackdropScene: SKScene {
         case .emerald: return [UIColor(red: 0.72, green: 1, blue: 0.76, alpha: 1), UIColor(red: 1, green: 0.86, blue: 0.50, alpha: 1), UIColor(red: 1, green: 0.66, blue: 0.88, alpha: 1)]
         case .crystal: return [UIColor(red: 0.82, green: 0.66, blue: 1, alpha: 1), UIColor(red: 1, green: 0.60, blue: 0.92, alpha: 1), UIColor(red: 0.60, green: 0.86, blue: 1, alpha: 1)]
         case .celestial: return [UIColor(red: 1, green: 0.86, blue: 0.54, alpha: 1), UIColor(red: 1, green: 0.68, blue: 0.82, alpha: 1), UIColor(red: 0.82, green: 0.74, blue: 1, alpha: 1)]
+        case .sapphire: return [UIColor(red: 0.56, green: 0.90, blue: 1, alpha: 1), UIColor(red: 0.90, green: 0.66, blue: 1, alpha: 1), UIColor(red: 0.62, green: 1, blue: 0.92, alpha: 1)]
+        case .ember: return [UIColor(red: 1, green: 0.62, blue: 0.28, alpha: 1), UIColor(red: 1, green: 0.42, blue: 0.40, alpha: 1), UIColor(red: 1, green: 0.84, blue: 0.48, alpha: 1)]
         }
     }
 

@@ -8,7 +8,7 @@ extension CastPose {
     private static func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
     private static func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y, width: w, height: h) }
 
-    static let all: [String: CastPose] = ["SparkIdle": sparkIdle, "SparkCast": sparkCast, "SparkCrouch": sparkCrouch, "SparkLeap": sparkLeap, "SparkLand": sparkLand, "SparkCheer": sparkCheer, "SparkRoll": sparkRoll, "WizardIdle": wizardIdle, "WizardCast": wizardCast, "WizardCheer": wizardCheer, "OakIdle": oakIdle, "OakMagic": oakMagic, "OakCheer": oakCheer, "FrostIdle": frostIdle, "FrostMagic": frostMagic, "FrostCheer": frostCheer, "SolIdle": solIdle, "SolMagic": solMagic, "SolCheer": solCheer, "PetalIdle": petalIdle, "PetalCheer": petalCheer, "PetalSleep": petalSleep, "NovaIdle": novaIdle, "NovaCast": novaCast, "NovaCheer": novaCheer, "SkyeIdle": skyeIdle, "SkyeFly": skyeFly, "SkyeCheer": skyeCheer, "PipIdle": pipIdle, "PipFire": pipFire, "PipFly": pipFly, "HootIdle": hootIdle, "HootFly": hootFly, "HootCheer": hootCheer]
+    static let all: [String: CastPose] = ["SparkIdle": sparkIdle, "SparkCast": sparkCast, "SparkCrouch": sparkCrouch, "SparkLeap": sparkLeap, "SparkLand": sparkLand, "SparkCheer": sparkCheer, "SparkRoll": sparkRoll, "WizardIdle": wizardIdle, "WizardCast": wizardCast, "WizardCheer": wizardCheer, "OakIdle": oakIdle, "OakMagic": oakMagic, "OakCheer": oakCheer, "FrostIdle": frostIdle, "FrostMagic": frostMagic, "FrostCheer": frostCheer, "SolIdle": solIdle, "SolMagic": solMagic, "SolCheer": solCheer, "PetalIdle": petalIdle, "PetalCheer": petalCheer, "PetalSleep": petalSleep, "NovaIdle": novaIdle, "NovaCast": novaCast, "NovaCheer": novaCheer, "SkyeIdle": skyeIdle, "SkyeFly": skyeFly, "SkyeCheer": skyeCheer, "PipIdle": pipIdle, "PipFire": pipFire, "PipFly": pipFly, "HootIdle": hootIdle, "HootFly": hootFly, "ReefIdle": reefIdle, "EmberIdle": emberIdle, "HootCheer": hootCheer]
 
     private static let sparkIdle = CastPose(parts: [
         P("Tail", -3, box(-0.4869, 0.0029, 0.4194, 0.4464), at(-0.1362, 0.0913), at(-0.4332, 0.4177)),
@@ -355,4 +355,21 @@ extension CastPose {
     ],
         head: [at(-0.0882, 0.6854), at(0.1787, 0.8015), at(0.0975, 0.7118), at(-0.2448, 0.9176), at(0.0278, 0.9862), at(-0.2506, 0.4848), at(0.3644, 0.6432), at(-0.3667, 0.7065)],
         body: [at(0.0046, 0.4321), at(0.1207, 0.3582), at(-0.007, 0.0309), at(0.2715, 0.0415), at(-0.1694, 0.1998), at(-0.1114, 0.3898)], hand: at(0.2599, 0.4637))
+    private static let reefIdle = CastPose(parts: [
+        P("Tail", -1, box(-0.15, -0.0204, 0.3373, 0.2643), at(-0.0491, 0.1826), at(0.1015, 0.1183)),
+        P("Wing", -1, box(-0.2126, 0.2381, 0.2411, 0.2376), at(-0.0318, 0.3968), at(-0.1884, 0.3621)),
+        P("Body", 0, box(-0.1998, 0.1766, 0.4544, 0.5598), at(0, 0), at(-0.0028, 0.6406)),
+        P("Head", 3, box(-0.223, 0.6032, 0.5575, 0.3964), at(-0.0028, 0.6406), at(0.0669, 0.9537))
+    ],
+        head: [at(0.1132, 0.7681), at(0.1249, 0.7681), at(0.31, 0.6865), at(0.0669, 0.9537), at(-0.107, 0.8956), at(-0.0145, 0.9761), at(0.1595, 0.6691), at(0.0089, 0.7334)],
+        body: [at(-0.0028, 0.6406), at(0.1595, 0.4549), at(-0.0842, 0.0031), at(0.0786, 0.0031), at(-0.0028, 0.2458), at(0.0089, 0.4896)],
+        joints: [J(.ear, at(0.0112, 0.8772), at(-0.0084, 0.9894), 0.5, "Head"), J(.ear, at(-0.1059, 0.7344), at(-0.2007, 0.765), 0.4, "Head")], lids: [box(0.0714, 0.7631, 0.0788, 0.044), box(0.0702, 0.7284, 0.0811, 0.0788)], hand: at(0.2955, 0.6834))
+    private static let emberIdle = CastPose(parts: [
+        P("Tail", -1, box(-0.6533, -0.2894, 0.5619, 0.7005), at(-0.3522, 0.2586), at(-0.3679, -0.1903)),
+        P("Body", 0, box(-0.4173, -0.0245, 0.7492, 0.7142), at(0, 0), at(0.1436, 0.5628)),
+        P("Wing", 2, box(-1.2198, 0.3608, 1.3826, 0.6898), at(0.0059, 0.4342), at(-0.7633, 0.9594)),
+        P("Head", 3, box(0.0091, 0.4948, 0.7385, 0.4873), at(0.1436, 0.5628), at(0.4407, 0.8522))
+    ],
+        head: [at(0.5843, 0.7075), at(0.6, 0.7075), at(0.7142, 0.6244), at(0.4407, 0.8522), at(0.303, 0.9594), at(0.4702, 0.9367), at(0.5764, 0.6472), at(0.3935, 0.7464)],
+        body: [at(0.1436, 0.5628), at(0.2125, 0.3497), at(0.1357, 0), at(0.2735, 0), at(-0.2459, 0.1983), at(0.0433, 0.4114)], hand: at(0.6984, 0.595))
 }

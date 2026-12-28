@@ -51,13 +51,14 @@ enum RealmArt {
 
     /// Mask channels: red = water, green = foliage (aurora on far planes), blue = light.
     /// `vitality` 0 renders a locked realm asleep in moonlight; 1 is fully restored.
-    static func motionShader(mask: String, isFarPlane: Bool, vitality: Float, motion: Bool) -> SKShader {
+    static func motionShader(mask: String, isFarPlane: Bool, vitality: Float, motion: Bool, isLava: Bool = false) -> SKShader {
         let shader = SKShader(source: motionSource)
         shader.uniforms = [
             SKUniform(name: "u_mask", texture: texture(mask)),
             SKUniform(name: "u_motion", float: motion ? 1 : 0),
             SKUniform(name: "u_far", float: isFarPlane ? 1 : 0),
-            SKUniform(name: "u_vitality", float: vitality)
+            SKUniform(name: "u_vitality", float: vitality),
+            SKUniform(name: "u_lava", float: isLava ? 1 : 0)
         ]
         return shader
     }
@@ -91,10 +92,12 @@ enum RealmArt {
         vec4 around = texture2D(u_texture, p + soft) + texture2D(u_texture, p - soft)
             + texture2D(u_texture, p + vec2(soft.x, -soft.y)) + texture2D(u_texture, p + vec2(-soft.x, soft.y));
         color = mix(color, color * 0.24 + around * 0.19, u_far);
-        float streak = sr_noise(vec2(uv.x * 150.0, uv.y * 9.0 + t * 1.9));
-        float foam = sr_noise(vec2(uv.x * 64.0, uv.y * 24.0 + t * 3.1));
+        // Lava is thick: it runs at a third of the speed, in broader streams.
+        float run = t * mix(1.0, 0.34, u_lava);
+        float streak = sr_noise(vec2(uv.x * mix(150.0, 84.0, u_lava), uv.y * 9.0 + run * 1.9));
+        float foam = sr_noise(vec2(uv.x * mix(64.0, 38.0, u_lava), uv.y * 24.0 + run * 3.1));
         float water = smoothstep(0.52, 0.95, streak) * 0.62 + smoothstep(0.62, 0.98, foam) * 0.38;
-        color.rgb += falling * color.a * (water - 0.12) * vec3(0.42, 0.66, 0.70);
+        color.rgb += falling * color.a * (water - 0.12) * mix(vec3(0.42, 0.66, 0.70), vec3(0.95, 0.62, 0.16), u_lava);
         float ripple = pow(max(0.0, sin(uv.y * 190.0 + 5.0 * sr_noise(uv * 26.0 + vec2(t * 0.5, 0.0)) + t * 1.7)), 14.0);
         color.rgb += lake * color.a * ripple * vec3(0.62, 0.90, 1.0);
         float flicker = 0.5 + 0.5 * sin(t * 1.8 + uv.x * 31.0 + uv.y * 17.0);
@@ -116,7 +119,7 @@ enum RealmArt {
 
     // MARK: Particles
 
-    enum Ambience { case petals, glints, embers, fireflies, snow }
+    enum Ambience { case petals, glints, embers, fireflies, snow, bubbles }
 
     static func ambience(_ kind: Ambience, area: CGSize) -> SKEmitterNode {
         let emitter = SKEmitterNode()
@@ -155,6 +158,19 @@ enum RealmArt {
             emitter.particleRotationSpeed = 0.7
             emitter.particleScale = 6 / max(1, flake.size().height)
             emitter.particleScaleRange = 5 / max(1, flake.size().height)
+        case .bubbles:
+            let bubble = texture("FXBubble")
+            emitter.particleTexture = bubble
+            emitter.particleBlendMode = .alpha
+            emitter.particleBirthRate = 5
+            emitter.particleLifetime = 11
+            emitter.particleLifetimeRange = 4
+            emitter.particleSpeed = 34
+            emitter.particleSpeedRange = 20
+            emitter.emissionAngle = .pi / 2
+            emitter.emissionAngleRange = 0.35
+            emitter.particleScale = 11 / max(1, bubble.size().height)
+            emitter.particleScaleRange = 10 / max(1, bubble.size().height)
         case .glints:
             emitter.particleTexture = texture("FXSpark")
             emitter.particleBirthRate = 7
@@ -202,6 +218,8 @@ enum RealmArt {
         case .emerald: return [.petals, .fireflies]
         case .crystal: return [.snow, .glints]
         case .celestial: return [.embers, .glints]
+        case .sapphire: return [.bubbles, .glints]
+        case .ember: return [.embers]
         }
     }
 
@@ -244,6 +262,6 @@ struct RealmPlanes {
         far = SKSpriteNode(texture: RealmArt.texture(name + "Far"))
         land = SKSpriteNode(texture: RealmArt.texture(name + "Land"))
         far.shader = RealmArt.motionShader(mask: name + "FarMotion", isFarPlane: true, vitality: vitality, motion: motion)
-        land.shader = RealmArt.motionShader(mask: name + "LandMotion", isFarPlane: false, vitality: vitality, motion: motion)
+        land.shader = RealmArt.motionShader(mask: name + "LandMotion", isFarPlane: false, vitality: vitality, motion: motion, isLava: realm == .ember)
     }
 }

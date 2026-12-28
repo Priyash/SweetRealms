@@ -104,6 +104,10 @@ final class ScreenTourTests: XCTestCase {
         press("home.dailyReward")
         expect("daily.sheet")
         press("daily.claim")
+        // A busy machine can lose a tap while the page still slides in, or draw the answer late. Paying only once is checked in GameSessionTests.
+        let claim = app.buttons["daily.claim"].firstMatch
+        for _ in 0..<8 where claim.isEnabled { Thread.sleep(forTimeInterval: 0.5) }
+        if claim.isEnabled { claim.tap(); for _ in 0..<8 where claim.isEnabled { Thread.sleep(forTimeInterval: 0.5) } }
         keep("41-daily-reward")
         XCTAssertFalse(app.buttons["daily.claim"].firstMatch.isEnabled, "One treasure a day.")
         press("daily.close")

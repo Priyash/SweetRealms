@@ -1,3 +1,4 @@
+import GameCore
 import SpriteKit
 import XCTest
 @testable import SweetRealms
@@ -203,5 +204,79 @@ final class HomeAtlasTests: XCTestCase {
         fox.show(unit: 0.9)
         for step in 0..<60 { fox.update(Double(step) / 30) }
         XCTAssertGreaterThan(check(fox, "Home fox"), 0)
+    }
+
+    // MARK: Level stations and the living map (28 December)
+
+    /// A crown means a boss, a gem means a milestone, and neither says anything about stars.
+    func testLevelMarksComeFromTheLevelsThemselves() {
+        for level in 1...150 {
+            let plan = LevelDesign.config(for: level), mark = LevelMark.of(level)
+            XCTAssertEqual(mark == .boss, plan.role == .boss, "level \(level)")
+            if mark == .milestone { XCTAssertTrue(plan.introduces != nil || level.isMultiple(of: 10), "level \(level)") }
+        }
+        for level in [10, 20, 30, 90, 150] { XCTAssertEqual(LevelMark.of(level), .boss) }
+        XCTAssertNil(LevelMark.of(1))
+        XCTAssertNil(LevelMark.of(24))
+    }
+
+    func testStationsShowOnlyStarsThatWereWon() {
+        let scene = AtlasScene(size: CGSize(width: 440, height: 956)), view = SKView()
+        scene.didMove(to: view)
+        scene.configure(AtlasProgress(currentLevel: 5, highestUnlocked: 5, stars: [1: 3, 2: 1, 3: 2]))
+        XCTAssertEqual((1...6).map { scene.starsShown(on: $0) }, [3, 1, 2, 0, 0, 0])
+        scene.configure(AtlasProgress(currentLevel: 5, highestUnlocked: 6, stars: [1: 3, 2: 3, 3: 2, 5: 1]))
+        XCTAssertEqual((1...6).map { scene.starsShown(on: $0) }, [3, 3, 2, 0, 1, 0], "earlier results stay")
+    }
+
+    func testAHotOrSavingPhoneGetsACalmerMap() {
+        XCTAssertEqual(SceneryDetail.fitting(motion: false, saving: false, lowPower: false, isHot: false), .still)
+        XCTAssertEqual(SceneryDetail.fitting(motion: true, saving: false, lowPower: false, isHot: false), .full)
+        for load in [(true, false, false), (false, true, false), (false, false, true)] { XCTAssertEqual(SceneryDetail.fitting(motion: true, saving: load.0, lowPower: load.1, isHot: load.2), .light) }
+        let world = SKNode(), life = AtlasLife()
+        var counts: [Int] = []
+        for detail in [SceneryDetail.still, .light, .full] {
+            world.removeAllChildren()
+            life.build(on: world, reached: 30, detail: detail)
+            counts.append(life.count)
+        }
+        XCTAssertEqual(counts, counts.sorted())
+        XCTAssertEqual(counts[0], AtlasLandmark.all.count, "nothing travels while the map rests")
+    }
+
+    func testNothingOnTheMapMovesInStep() {
+        for kind in 0..<12 {
+            let paces = AtlasLandmark.all.indices.map { AtlasLandmark.pace($0, kind, from: 1, to: 2) }.sorted()
+            for (left, right) in zip(paces, paces.dropFirst()) { XCTAssertGreaterThan(right - left, 0.004) }
+        }
+        XCTAssertEqual(Set(SkyVoyage.all.map(\.crossing)).count, SkyVoyage.all.count)
+    }
+
+    /// Landmarks may never lie over a level: its number and its stars are always readable.
+    func testLandmarksLeaveTheLevelsFree() {
+        for mark in AtlasLandmark.all {
+            let art = RealmArt.texture(mark.art).size(), tall = mark.width * art.height / art.width
+            let piece = CGRect(x: mark.foot.x - mark.width * 0.4, y: mark.foot.y, width: mark.width * 0.8, height: tall * 0.96)
+            for level in 1...30 {
+                let place = AtlasWorld.position(of: level), size = AtlasWorld.nodeSize(of: level), station = CGRect(x: place.x - size * 0.60, y: place.y - size * 0.47, width: size * 1.2, height: size * 0.94)
+                XCTAssertFalse(piece.intersects(station), "\(mark.art) and level \(level)")
+            }
+        }
+    }
+
+    func testRemindersAreFewAndNeverAtNight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Kolkata"))
+        for hour in 0..<24 {
+            let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: hour, minute: 20)))
+            let notes = ReminderNote.plan(at: now, missingHearts: 5, secondsToNextHeart: 900, hasEndlessLives: false, treasureIsWaiting: false, calendar: calendar)
+            XCTAssertEqual(notes.count, 2)
+            for note in notes {
+                XCTAssertGreaterThan(note.date, now)
+                XCTAssertTrue((9..<21).contains(calendar.component(.hour, from: note.date)), "\(note.date)")
+            }
+        }
+        XCTAssertEqual(ReminderNote.plan(at: .now, missingHearts: 0, secondsToNextHeart: 0, hasEndlessLives: false, treasureIsWaiting: true).map(\.id), [ReminderNote.treasure])
+        XCTAssertEqual(ReminderNote.plan(at: .now, missingHearts: 4, secondsToNextHeart: 0, hasEndlessLives: true, treasureIsWaiting: true).map(\.id), [ReminderNote.treasure])
     }
 }

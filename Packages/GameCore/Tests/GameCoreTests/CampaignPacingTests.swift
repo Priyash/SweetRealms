@@ -28,10 +28,10 @@ final class CampaignPacingTests: XCTestCase {
 
     func testCampaignRealmIdentityMatchesTheThreeAtlasActs() {
         for level in 1...10 {
-            XCTAssertEqual(LevelDesign.definition(for: level).region, "EMERALD ENCHANTMENT")
+            XCTAssertEqual(LevelDesign.definition(for: level).region, "EMERALD KINGDOM")
         }
         for level in 11...20 {
-            XCTAssertEqual(LevelDesign.definition(for: level).region, "CRYSTAL AURORA")
+            XCTAssertEqual(LevelDesign.definition(for: level).region, "AURORA KINGDOM")
         }
         for level in 21...30 {
             XCTAssertEqual(LevelDesign.definition(for: level).region, "CELESTIAL KINGDOM")

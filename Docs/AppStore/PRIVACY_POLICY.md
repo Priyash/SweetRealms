@@ -1,6 +1,6 @@
 # Sweet Realms privacy policy
 
-Last updated: 24 December 2026
+Last updated: 28 December 2026
 
 Sweet Realms is a puzzle game for iPhone made by Priyash Sur. This page says what happens to information when you play.
 
@@ -17,6 +17,10 @@ If you are signed in to Game Center, your stars, scores and achievements are sen
 ## Purchases
 
 Apple handles every purchase. We never see your name, card or Apple Account. The game receives a confirmation from Apple that a purchase was made, and keeps its number on your iPhone so that the purchase is delivered once.
+
+## Reminders
+
+You can choose to be reminded when your lives are full or a daily reward is ready. Reminders are off until you switch them on, and your iPhone asks for permission then. The phone sets them itself; nothing is sent to us. Switch them off under Settings, Help & Support, or in your iPhone settings.
 
 ## Ads
 

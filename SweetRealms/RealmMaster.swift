@@ -25,7 +25,7 @@ enum RealmMaster: String, CaseIterable, Identifiable {
         }
     }
     var name: String { member.name }
-    var title: String { "Master of the \(realm.artName) Kingdom" }
+    var title: String { "Master of the \(realm.kingdom) Kingdom" }
     /// What the master gives away once beaten.
     var gift: Booster {
         switch self {

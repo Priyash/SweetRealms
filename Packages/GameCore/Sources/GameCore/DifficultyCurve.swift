@@ -20,9 +20,10 @@ public enum DifficultyCurve {
     public static let chapterLength = 10
     public static let campaignLength = 30
     /// Levels that ship measured and balanced. Later ones are new versions of the last thirty of these.
-    public static let tunedLength = 90
+    public static let tunedLength = 150
 
-    private static let firstChapter: [LevelRole] = [.tutorial, .warmUp, .tutorial, .standard, .standard, .gatekeeper, .relief, .tutorial, .standard, .boss]
+    /// The first ten hold no wall: people are still deciding whether they like it here.
+    private static let firstChapter: [LevelRole] = [.tutorial, .warmUp, .tutorial, .standard, .standard, .standard, .relief, .tutorial, .standard, .boss]
     private static let laterChapter: [LevelRole] = [.relief, .tutorial, .standard, .standard, .gatekeeper, .relief, .tutorial, .standard, .standard, .boss]
 
     /// When each mechanic first appears. Moss and later arrive after the campaign.

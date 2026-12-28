@@ -116,12 +116,12 @@ enum RealmArt {
 
     // MARK: Particles
 
-    enum Ambience { case petals, glints, embers, fireflies }
+    enum Ambience { case petals, glints, embers, fireflies, snow }
 
     static func ambience(_ kind: Ambience, area: CGSize) -> SKEmitterNode {
         let emitter = SKEmitterNode()
         emitter.particlePositionRange = CGVector(dx: area.width, dy: area.height)
-        emitter.particleBlendMode = kind == .petals ? .alpha : .add
+        emitter.particleBlendMode = kind == .petals || kind == .snow ? .alpha : .add
         emitter.particleAlphaSequence = SKKeyframeSequence(
             keyframeValues: [NSNumber(value: 0), NSNumber(value: 0.95), NSNumber(value: 0.8), NSNumber(value: 0)],
             times: [0, 0.18, 0.72, 1])
@@ -140,6 +140,21 @@ enum RealmArt {
             emitter.particleRotationSpeed = 1.1
             emitter.particleScale = 0.15
             emitter.particleScaleRange = 0.08
+        case .snow:
+            let flake = texture("MagicFlake1")
+            emitter.particleTexture = flake
+            emitter.particleBirthRate = 9
+            emitter.particleLifetime = 10
+            emitter.particleLifetimeRange = 3
+            emitter.particleSpeed = 30
+            emitter.particleSpeedRange = 16
+            emitter.emissionAngle = -.pi * 0.56
+            emitter.emissionAngleRange = 0.5
+            emitter.xAcceleration = 1.6
+            emitter.particleRotationRange = .pi * 2
+            emitter.particleRotationSpeed = 0.7
+            emitter.particleScale = 6 / max(1, flake.size().height)
+            emitter.particleScaleRange = 5 / max(1, flake.size().height)
         case .glints:
             emitter.particleTexture = texture("FXSpark")
             emitter.particleBirthRate = 7
@@ -185,7 +200,7 @@ enum RealmArt {
     static func ambiences(for realm: AtlasRealm) -> [Ambience] {
         switch realm {
         case .emerald: return [.petals, .fireflies]
-        case .crystal: return [.glints, .petals]
+        case .crystal: return [.snow, .glints]
         case .celestial: return [.embers, .glints]
         }
     }

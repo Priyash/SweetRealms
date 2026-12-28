@@ -228,6 +228,7 @@ struct DailyRewardPage: View {
                         }
                         Text(game.canClaimDailyReward ? "A treasure waits every day. A day you miss changes nothing." : "Come back tomorrow for day \(game.dailyTreasureDay).")
                             .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).multilineTextAlignment(.center).frame(maxHeight: .infinity)
+                        if !game.canClaimDailyReward { ReminderSwitch().padding(.bottom, 6) }
                         RealmButton(title: game.canClaimDailyReward ? "Claim" : "Tomorrow", width: room.size.width * 0.66, identifier: "daily.claim", label: game.canClaimDailyReward ? "Claim the treasure of day \(game.dailyTreasureDay)" : "The next treasure comes tomorrow", action: claim)
                             .modifier(Gleam(rest: 2.2, delay: 0.6, isOn: game.canClaimDailyReward && !isCalm)).saturation(game.canClaimDailyReward ? 1 : 0.25).disabled(!game.canClaimDailyReward)
                     }

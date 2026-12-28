@@ -346,8 +346,8 @@ struct AchievementsPage: View {
         }
         return [
             card("first", "First Win", "HomeTrophy", levels, 1, "Win your first level."),
-            card("emerald", "Emerald", "Emerald", levels, 10, "Win ten levels and restore Emerald Enchantment."),
-            card("crystal", "Aurora", "Sapphire", levels, 20, "Win twenty levels and restore Crystal Aurora."),
+            card("emerald", "Emerald", "Emerald", levels, 10, "Win ten levels and restore the Emerald Kingdom."),
+            card("crystal", "Aurora", "Sapphire", levels, 20, "Win twenty levels and restore the Aurora Kingdom."),
             card("celestial", "Celestial", "StarCrystal", levels, 30, "Win thirty levels and restore the Celestial Kingdom."),
             card("stars30", "30 Stars", "NodeStar", stars, 30, "Win thirty stars."),
             card("stars90", "90 Stars", "HeartlightOverdrive", stars, 90, "Win ninety stars.")

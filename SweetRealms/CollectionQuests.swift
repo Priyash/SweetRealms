@@ -44,7 +44,7 @@ extension CollectionFamily {
     }
 
     @MainActor private func companion(_ member: CastMember, in game: GameSession) -> CollectionEntry {
-        let home: String = member.realm.map { "the \($0.artName) Kingdom" } ?? "every kingdom"
+        let home: String = member.realm.map { "the \($0.kingdom) Kingdom" } ?? "every kingdom"
         if let master = RealmMaster.allCases.first(where: { $0.member == member }) {
             let found: Bool = game.hasBeaten(master), first: Int = master.levels.first ?? 10
             let detail: String = found ? "\(master.title), and your friend now." : "\(master.title). Win level \(first) to make friends."

@@ -42,7 +42,7 @@
       ],
       "obstacles": [],
       "parMoves": 6,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 6785754552864847,
       "shape": "square",
@@ -102,7 +102,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.6,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "warmUp",
       "seed": 2199720110202639,
       "shape": "square",
@@ -187,7 +187,7 @@
         }
       ],
       "parMoves": 7.1,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 3146075844427922,
       "shape": "square",
@@ -295,7 +295,7 @@
         }
       ],
       "parMoves": 13.8,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 8223351380987936,
       "shape": "square",
@@ -410,7 +410,7 @@
         }
       ],
       "parMoves": 17.6,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 2978606473596750,
       "shape": "square",
@@ -425,7 +425,7 @@
       "targetDifficulty": 0.32
     },
     {
-      "blockerDensity": 0.156,
+      "blockerDensity": 0.125,
       "boosterHints": [
         "blast",
         "rockets",
@@ -433,17 +433,17 @@
       ],
       "chapter": 1,
       "colorCount": 6,
-      "difficultyScore": 0.56,
+      "difficultyScore": 0.494,
       "estimate": {
-        "goodScore": 34500,
-        "greatScore": 46500,
-        "movesLeft": 2.4,
-        "nearMissRate": 0.337,
-        "reshufflesPerRun": 0.017,
-        "runs": 300,
-        "stallRate": 0.03,
-        "winRate": 0.477,
-        "winRateWithBoosters": 0.633
+        "goodScore": 27300,
+        "greatScore": 36800,
+        "movesLeft": 4.5,
+        "nearMissRate": 0.138,
+        "reshufflesPerRun": 0,
+        "runs": 400,
+        "stallRate": 0.048,
+        "winRate": 0.798,
+        "winRateWithBoosters": 0.893
       },
       "gridMask": [
         "XXXXXXXX",
@@ -457,68 +457,56 @@
       ],
       "heldJewels": [],
       "levelId": 6,
-      "moves": 16,
+      "moves": 19,
       "name": "Glacier Gate",
       "objectives": [
         {
-          "target": 10500,
+          "target": 9000,
           "type": "score"
         },
         {
           "gem": "emerald",
-          "target": 35,
+          "target": 34,
           "type": "collect"
         },
         {
-          "target": 10,
+          "target": 8,
           "type": "obstacles"
         }
       ],
       "obstacles": [
         {
-          "column": 2,
-          "hits": 1,
-          "kind": "ice",
-          "row": 6
-        },
-        {
-          "column": 5,
-          "hits": 1,
-          "kind": "ice",
-          "row": 6
-        },
-        {
-          "column": 2,
-          "hits": 1,
-          "kind": "ice",
-          "row": 2
-        },
-        {
-          "column": 5,
-          "hits": 1,
-          "kind": "ice",
-          "row": 2
-        },
-        {
           "column": 0,
           "hits": 1,
           "kind": "ice",
-          "row": 4
+          "row": 7
         },
         {
           "column": 7,
           "hits": 1,
           "kind": "ice",
-          "row": 4
+          "row": 7
         },
         {
-          "column": 2,
+          "column": 1,
+          "hits": 1,
+          "kind": "ice",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "ice",
+          "row": 2
+        },
+        {
+          "column": 1,
           "hits": 1,
           "kind": "ice",
           "row": 4
         },
         {
-          "column": 5,
+          "column": 6,
           "hits": 1,
           "kind": "ice",
           "row": 4
@@ -527,29 +515,29 @@
           "column": 0,
           "hits": 1,
           "kind": "ice",
-          "row": 6
+          "row": 5
         },
         {
           "column": 7,
           "hits": 1,
           "kind": "ice",
-          "row": 6
+          "row": 5
         }
       ],
-      "parMoves": 20.3,
-      "region": "EMERALD ENCHANTMENT",
-      "role": "gatekeeper",
+      "parMoves": 17.6,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
       "seed": 6091163119066005,
       "shape": "square",
       "spawnWeights": {
         "amethyst": 1,
         "citrine": 1,
-        "emerald": 0.9,
+        "emerald": 1,
         "pearl": 1,
         "ruby": 1,
         "sapphire": 1
       },
-      "targetDifficulty": 0.58
+      "targetDifficulty": 0.34
     },
     {
       "blockerDensity": 0,
@@ -597,7 +585,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.6,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 6072379075688892,
       "shape": "square",
@@ -658,7 +646,7 @@
       ],
       "obstacles": [],
       "parMoves": 9,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 740811462399725,
       "shape": "clover",
@@ -718,7 +706,7 @@
       ],
       "obstacles": [],
       "parMoves": 17.4,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 8297865154282532,
       "shape": "leaf",
@@ -779,7 +767,7 @@
       ],
       "obstacles": [],
       "parMoves": 22.8,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "boss",
       "seed": 6942318294382507,
       "shape": "butterfly",
@@ -870,7 +858,7 @@
         }
       ],
       "parMoves": 12.6,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 4473453163052210,
       "shape": "gemstone",
@@ -955,7 +943,7 @@
         }
       ],
       "parMoves": 7.1,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "tutorial",
       "seed": 785792654907272,
       "shape": "square",
@@ -1064,7 +1052,7 @@
         }
       ],
       "parMoves": 14.1,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 1955372651357692,
       "shape": "icicles",
@@ -1167,7 +1155,7 @@
         }
       ],
       "parMoves": 17.6,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 1436419249106218,
       "shape": "hourglass",
@@ -1294,7 +1282,7 @@
         }
       ],
       "parMoves": 20.4,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "gatekeeper",
       "seed": 8094522859815266,
       "shape": "snowflake",
@@ -1355,7 +1343,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.5,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 8125641779356436,
       "shape": "twinPrisms",
@@ -1452,7 +1440,7 @@
         }
       ],
       "parMoves": 8.6,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "tutorial",
       "seed": 6766152806496232,
       "shape": "square",
@@ -1561,7 +1549,7 @@
         }
       ],
       "parMoves": 13.6,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 3720013066870399,
       "shape": "lantern",
@@ -1664,7 +1652,7 @@
         }
       ],
       "parMoves": 17.4,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 20038853711590,
       "shape": "crystal",
@@ -1791,7 +1779,7 @@
         }
       ],
       "parMoves": 23.1,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "boss",
       "seed": 6142026152278129,
       "shape": "palace",
@@ -2874,7 +2862,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.9,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 6337954701389588,
       "shape": "lantern",
@@ -2959,7 +2947,7 @@
         }
       ],
       "parMoves": 8.5,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 1911770343794140,
       "shape": "square",
@@ -3068,7 +3056,7 @@
         }
       ],
       "parMoves": 19.3,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 6340549670501981,
       "shape": "gemstone",
@@ -3159,7 +3147,7 @@
         }
       ],
       "parMoves": 15.3,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 2200589489190851,
       "shape": "palace",
@@ -3274,7 +3262,7 @@
         }
       ],
       "parMoves": 21.7,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "gatekeeper",
       "seed": 3320012329681579,
       "shape": "sunburst",
@@ -3335,7 +3323,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.4,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 7995728753018799,
       "shape": "hourglass",
@@ -3420,7 +3408,7 @@
         }
       ],
       "parMoves": 7.4,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 2515384019614486,
       "shape": "square",
@@ -3529,7 +3517,7 @@
         }
       ],
       "parMoves": 14.5,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 8062249148721017,
       "shape": "clover",
@@ -3644,7 +3632,7 @@
         }
       ],
       "parMoves": 18,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 3081245374713852,
       "shape": "gemstone",
@@ -3783,7 +3771,7 @@
         }
       ],
       "parMoves": 25.8,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "boss",
       "seed": 4453110828646283,
       "shape": "palace",
@@ -3874,7 +3862,7 @@
         }
       ],
       "parMoves": 11.7,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 10150080489997,
       "shape": "butterfly",
@@ -3971,7 +3959,7 @@
         }
       ],
       "parMoves": 8.4,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "tutorial",
       "seed": 3493796231326394,
       "shape": "square",
@@ -4080,7 +4068,7 @@
         }
       ],
       "parMoves": 13.9,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 6525872191936062,
       "shape": "twinIsles",
@@ -4207,7 +4195,7 @@
         }
       ],
       "parMoves": 17.8,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 3918120055493207,
       "shape": "icicles",
@@ -4339,7 +4327,7 @@
         }
       ],
       "parMoves": 21.1,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "gatekeeper",
       "seed": 6651498441149295,
       "shape": "cloud",
@@ -4400,7 +4388,7 @@
       ],
       "obstacles": [],
       "parMoves": 8,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 6186221994056398,
       "shape": "throne",
@@ -4485,7 +4473,7 @@
       ],
       "obstacles": [],
       "parMoves": 7.2,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "tutorial",
       "seed": 6997017779545977,
       "shape": "square",
@@ -4582,7 +4570,7 @@
       ],
       "obstacles": [],
       "parMoves": 12,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 7688681971935685,
       "shape": "halo",
@@ -4697,7 +4685,7 @@
       ],
       "obstacles": [],
       "parMoves": 17.8,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 599715594904017,
       "shape": "leaf",
@@ -4841,7 +4829,7 @@
         }
       ],
       "parMoves": 24.2,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "boss",
       "seed": 2160319569469323,
       "shape": "crown",
@@ -5978,7 +5966,7 @@
       ],
       "obstacles": [],
       "parMoves": 12.1,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 3165955103502800,
       "shape": "crystal",
@@ -6087,7 +6075,7 @@
         }
       ],
       "parMoves": 9.9,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "tutorial",
       "seed": 8218587168809197,
       "shape": "square",
@@ -6232,7 +6220,7 @@
         }
       ],
       "parMoves": 26.4,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 7536418095024923,
       "shape": "icicles",
@@ -6347,7 +6335,7 @@
         }
       ],
       "parMoves": 17.4,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 8891661071498588,
       "shape": "cloud",
@@ -6491,7 +6479,7 @@
         }
       ],
       "parMoves": 20.5,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "gatekeeper",
       "seed": 8682442529030585,
       "shape": "throne",
@@ -6552,7 +6540,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "relief",
       "seed": 3087389785787668,
       "shape": "snowflake",
@@ -6612,7 +6600,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "warmUp",
       "seed": 7192943552739791,
       "shape": "halo",
@@ -6727,7 +6715,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 5943049473329488,
       "shape": "leaf",
@@ -6835,7 +6823,7 @@
         }
       ],
       "parMoves": 14.7,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "standard",
       "seed": 4491296608486205,
       "shape": "lantern",
@@ -6962,7 +6950,7 @@
         }
       ],
       "parMoves": 23.9,
-      "region": "EMERALD ENCHANTMENT",
+      "region": "EMERALD KINGDOM",
       "role": "boss",
       "seed": 6826275466207999,
       "shape": "heart",
@@ -7065,7 +7053,7 @@
       ],
       "obstacles": [],
       "parMoves": 13.3,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 691421248117639,
       "shape": "gemstone",
@@ -7125,7 +7113,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.3,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "warmUp",
       "seed": 3314629085967728,
       "shape": "palace",
@@ -7240,7 +7228,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 865839864166770,
       "shape": "sunburst",
@@ -7360,7 +7348,7 @@
         }
       ],
       "parMoves": 17.7,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 369095266857902,
       "shape": "hourglass",
@@ -7492,7 +7480,7 @@
         }
       ],
       "parMoves": 20.2,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "gatekeeper",
       "seed": 2709027456347083,
       "shape": "crown",
@@ -7553,7 +7541,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "relief",
       "seed": 7055058526571366,
       "shape": "clover",
@@ -7613,7 +7601,7 @@
       ],
       "obstacles": [],
       "parMoves": 10.5,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "warmUp",
       "seed": 6230816180455262,
       "shape": "crown",
@@ -7728,7 +7716,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 3910287723678594,
       "shape": "star",
@@ -7843,7 +7831,7 @@
         }
       ],
       "parMoves": 17.2,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "standard",
       "seed": 2063195824241562,
       "shape": "butterfly",
@@ -7963,7 +7951,7 @@
         }
       ],
       "parMoves": 24,
-      "region": "CRYSTAL AURORA",
+      "region": "AURORA KINGDOM",
       "role": "boss",
       "seed": 2495127816465830,
       "shape": "crystal",
@@ -9008,6 +8996,6491 @@
         "sapphire": 1
       },
       "targetDifficulty": 0.95
+    },
+    {
+      "blockerDensity": 0.069,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "swarm"
+      ],
+      "chapter": 10,
+      "colorCount": 5,
+      "difficultyScore": 0.428,
+      "estimate": {
+        "goodScore": 27900,
+        "greatScore": 35900,
+        "movesLeft": 6.2,
+        "nearMissRate": 0.05,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0.02,
+        "winRate": 0.94,
+        "winRateWithBoosters": 0.973
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [
+        {
+          "column": 1,
+          "kind": "honey",
+          "layers": 1,
+          "row": 2
+        },
+        {
+          "column": 6,
+          "kind": "honey",
+          "layers": 1,
+          "row": 2
+        },
+        {
+          "column": 1,
+          "kind": "honey",
+          "layers": 1,
+          "row": 6
+        },
+        {
+          "column": 6,
+          "kind": "honey",
+          "layers": 1,
+          "row": 6
+        }
+      ],
+      "levelId": 91,
+      "moves": 18,
+      "name": "Fernwhisper Glen",
+      "objectives": [
+        {
+          "target": 11500,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 41,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.8,
+      "region": "EMERALD KINGDOM",
+      "role": "relief",
+      "seed": 8983955268605760,
+      "shape": "palace",
+      "spawnWeights": {
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1.2,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.421,
+      "estimate": {
+        "goodScore": 12000,
+        "greatScore": 16300,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.043,
+        "reshufflesPerRun": 0.017,
+        "runs": 300,
+        "stallRate": 0.003,
+        "winRate": 0.957,
+        "winRateWithBoosters": 0.993
+      },
+      "gridMask": [
+        "..XXXX..",
+        "..XXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "..XXXX..",
+        "..XXXX.."
+      ],
+      "heldJewels": [],
+      "levelId": 92,
+      "moves": 17,
+      "name": "Acorn Observatory",
+      "objectives": [
+        {
+          "target": 4500,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 21,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.9,
+      "region": "EMERALD KINGDOM",
+      "role": "warmUp",
+      "seed": 2297269779879251,
+      "shape": "sunburst",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1.2
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.154,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.648,
+      "estimate": {
+        "goodScore": 21200,
+        "greatScore": 31200,
+        "movesLeft": 7.4,
+        "nearMissRate": 0.143,
+        "reshufflesPerRun": 0.033,
+        "runs": 300,
+        "stallRate": 0.083,
+        "winRate": 0.833,
+        "winRateWithBoosters": 0.92
+      },
+      "gridMask": [
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX"
+      ],
+      "heldJewels": [],
+      "levelId": 93,
+      "moves": 22,
+      "name": "The Hollow Lantern",
+      "objectives": [
+        {
+          "target": 6500,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 28,
+          "type": "collect"
+        },
+        {
+          "target": 8,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "moss",
+          "row": 1
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "moss",
+          "row": 1
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "moss",
+          "row": 7
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "moss",
+          "row": 7
+        }
+      ],
+      "parMoves": 18.1,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 1152041849218173,
+      "shape": "hourglass",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.6
+    },
+    {
+      "blockerDensity": 0.179,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.559,
+      "estimate": {
+        "goodScore": 28800,
+        "greatScore": 36800,
+        "movesLeft": 4.9,
+        "nearMissRate": 0.147,
+        "reshufflesPerRun": 0.03,
+        "runs": 300,
+        "stallRate": 0.03,
+        "winRate": 0.797,
+        "winRateWithBoosters": 0.873
+      },
+      "gridMask": [
+        "X..XX..X",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 94,
+      "moves": 16,
+      "name": "Butterfly Weir",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 30,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "chain",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "chain",
+          "row": 5
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "chain",
+          "row": 0
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "chain",
+          "row": 0
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        }
+      ],
+      "parMoves": 17.8,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 1494935863623520,
+      "shape": "crown",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.61
+    },
+    {
+      "blockerDensity": 0.25,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.637,
+      "estimate": {
+        "goodScore": 48900,
+        "greatScore": 57000,
+        "movesLeft": 3.6,
+        "nearMissRate": 0.313,
+        "reshufflesPerRun": 0.043,
+        "runs": 300,
+        "stallRate": 0.077,
+        "winRate": 0.507,
+        "winRateWithBoosters": 0.61
+      },
+      "gridMask": [
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 95,
+      "moves": 17,
+      "name": "Mosslight Mill",
+      "objectives": [
+        {
+          "target": 11500,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 43,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 0
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 0
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 1
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 1
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        }
+      ],
+      "parMoves": 28.6,
+      "region": "EMERALD KINGDOM",
+      "role": "gatekeeper",
+      "seed": 6571575348501484,
+      "shape": "clover",
+      "spawnWeights": {
+        "amethyst": 0.9,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.88
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 10,
+      "colorCount": 5,
+      "difficultyScore": 0.394,
+      "estimate": {
+        "goodScore": 42600,
+        "greatScore": 53400,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.027,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0.003,
+        "winRate": 0.947,
+        "winRateWithBoosters": 0.983
+      },
+      "gridMask": [
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX.."
+      ],
+      "heldJewels": [],
+      "levelId": 96,
+      "moves": 19,
+      "name": "Deerwalk Ridge",
+      "objectives": [
+        {
+          "target": 15000,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 55,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 14.6,
+      "region": "EMERALD KINGDOM",
+      "role": "relief",
+      "seed": 2638215802312216,
+      "shape": "gemstone",
+      "spawnWeights": {
+        "citrine": 1.2,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.437,
+      "estimate": {
+        "goodScore": 8900,
+        "greatScore": 12500,
+        "movesLeft": 8,
+        "nearMissRate": 0.017,
+        "reshufflesPerRun": 0.067,
+        "runs": 300,
+        "stallRate": 0.013,
+        "winRate": 0.953,
+        "winRateWithBoosters": 0.993
+      },
+      "gridMask": [
+        "...XX...",
+        "..XXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XX....XX"
+      ],
+      "heldJewels": [],
+      "levelId": 97,
+      "moves": 19,
+      "name": "The Lotus Steps",
+      "objectives": [
+        {
+          "target": 4000,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 19,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.2,
+      "region": "EMERALD KINGDOM",
+      "role": "warmUp",
+      "seed": 4102710340013039,
+      "shape": "star",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1.2,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.154,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.65,
+      "estimate": {
+        "goodScore": 22400,
+        "greatScore": 28500,
+        "movesLeft": 6.9,
+        "nearMissRate": 0.113,
+        "reshufflesPerRun": 0.083,
+        "runs": 300,
+        "stallRate": 0.083,
+        "winRate": 0.827,
+        "winRateWithBoosters": 0.877
+      },
+      "gridMask": [
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 1
+        }
+      ],
+      "levelId": 98,
+      "moves": 22,
+      "name": "Greenglass Pond",
+      "objectives": [
+        {
+          "target": 7000,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 29,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        }
+      ],
+      "parMoves": 17.9,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 7879750336397329,
+      "shape": "butterfly",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.66
+    },
+    {
+      "blockerDensity": 0.15,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.628,
+      "estimate": {
+        "goodScore": 17600,
+        "greatScore": 21900,
+        "movesLeft": 5.2,
+        "nearMissRate": 0.157,
+        "reshufflesPerRun": 0.103,
+        "runs": 300,
+        "stallRate": 0.067,
+        "winRate": 0.78,
+        "winRateWithBoosters": 0.88
+      },
+      "gridMask": [
+        "...XX...",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "...XX..."
+      ],
+      "heldJewels": [],
+      "levelId": 99,
+      "moves": 16,
+      "name": "Ivy Carillon",
+      "objectives": [
+        {
+          "target": 4500,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 23,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        }
+      ],
+      "parMoves": 17.3,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 5572970826562935,
+      "shape": "crystal",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.67
+    },
+    {
+      "blockerDensity": 0.192,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 10,
+      "colorCount": 6,
+      "difficultyScore": 0.697,
+      "estimate": {
+        "goodScore": 41400,
+        "greatScore": 50700,
+        "movesLeft": 3.8,
+        "nearMissRate": 0.307,
+        "reshufflesPerRun": 0.04,
+        "runs": 300,
+        "stallRate": 0.083,
+        "winRate": 0.567,
+        "winRateWithBoosters": 0.687
+      },
+      "gridMask": [
+        "XXXXXX..",
+        "XXXXXX..",
+        "XXXXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "..XXXXXX",
+        "..XXXXXX",
+        "..XXXXXX"
+      ],
+      "heldJewels": [],
+      "levelId": 100,
+      "moves": 19,
+      "name": "Throne of Roots",
+      "objectives": [
+        {
+          "target": 10000,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 40,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "honey",
+          "row": 3
+        },
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "honey",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 2,
+          "kind": "crate",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 2,
+          "kind": "crate",
+          "row": 5
+        },
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        },
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "honey",
+          "row": 0
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "honey",
+          "row": 7
+        }
+      ],
+      "parMoves": 27.3,
+      "region": "EMERALD KINGDOM",
+      "role": "boss",
+      "seed": 2137359378814402,
+      "shape": "twinIsles",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 0.9,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.95
+    },
+    {
+      "blockerDensity": 0.103,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "swarm"
+      ],
+      "chapter": 11,
+      "colorCount": 5,
+      "difficultyScore": 0.5,
+      "estimate": {
+        "goodScore": 37700,
+        "greatScore": 47300,
+        "movesLeft": 7.2,
+        "nearMissRate": 0.043,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0.007,
+        "winRate": 0.95,
+        "winRateWithBoosters": 0.97
+      },
+      "gridMask": [
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XX.XX.XX",
+        "X..XX..X"
+      ],
+      "heldJewels": [
+        {
+          "column": 0,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 7,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 1,
+          "kind": "honey",
+          "layers": 1,
+          "row": 0
+        },
+        {
+          "column": 6,
+          "kind": "honey",
+          "layers": 1,
+          "row": 0
+        },
+        {
+          "column": 0,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 7,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        }
+      ],
+      "levelId": 101,
+      "moves": 20,
+      "name": "Snowbell Pass",
+      "objectives": [
+        {
+          "target": 14000,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 49,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 13.4,
+      "region": "AURORA KINGDOM",
+      "role": "relief",
+      "seed": 1379332025260116,
+      "shape": "icicles",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1.2,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.429,
+      "estimate": {
+        "goodScore": 17000,
+        "greatScore": 22700,
+        "movesLeft": 7.5,
+        "nearMissRate": 0.03,
+        "reshufflesPerRun": 0.007,
+        "runs": 300,
+        "stallRate": 0.007,
+        "winRate": 0.953,
+        "winRateWithBoosters": 0.997
+      },
+      "gridMask": [
+        "..XXX...",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XX.XX."
+      ],
+      "heldJewels": [],
+      "levelId": 102,
+      "moves": 20,
+      "name": "The Ice Orchard",
+      "objectives": [
+        {
+          "target": 6500,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 29,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 14.4,
+      "region": "AURORA KINGDOM",
+      "role": "warmUp",
+      "seed": 2522605925172900,
+      "shape": "cloud",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1.2,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.172,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.597,
+      "estimate": {
+        "goodScore": 27800,
+        "greatScore": 35400,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.157,
+        "reshufflesPerRun": 0.08,
+        "runs": 300,
+        "stallRate": 0.053,
+        "winRate": 0.8,
+        "winRateWithBoosters": 0.89
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 103,
+      "moves": 21,
+      "name": "Whitepaw Bay",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 31,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 0,
+          "hits": 2,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 7,
+          "hits": 2,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 2,
+          "hits": 2,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 2,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        }
+      ],
+      "parMoves": 17.9,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 2505677062619569,
+      "shape": "throne",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.6
+    },
+    {
+      "blockerDensity": 0.179,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.662,
+      "estimate": {
+        "goodScore": 26300,
+        "greatScore": 33300,
+        "movesLeft": 6.2,
+        "nearMissRate": 0.14,
+        "reshufflesPerRun": 0.03,
+        "runs": 300,
+        "stallRate": 0.043,
+        "winRate": 0.807,
+        "winRateWithBoosters": 0.92
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XX.XX.XX"
+      ],
+      "heldJewels": [],
+      "levelId": 104,
+      "moves": 20,
+      "name": "Frostfire Forge",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 30,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "moss",
+          "row": 1
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "moss",
+          "row": 1
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "moss",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "moss",
+          "row": 2
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        }
+      ],
+      "parMoves": 18.5,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 3759772616018306,
+      "shape": "snowflake",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.61
+    },
+    {
+      "blockerDensity": 0.25,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.668,
+      "estimate": {
+        "goodScore": 39200,
+        "greatScore": 50800,
+        "movesLeft": 3.9,
+        "nearMissRate": 0.297,
+        "reshufflesPerRun": 0.133,
+        "runs": 300,
+        "stallRate": 0.12,
+        "winRate": 0.48,
+        "winRateWithBoosters": 0.627
+      },
+      "gridMask": [
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 105,
+      "moves": 17,
+      "name": "Glasswing Cliff",
+      "objectives": [
+        {
+          "target": 9000,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 35,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "chain",
+          "row": 3
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "chain",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "chain",
+          "row": 1
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "chain",
+          "row": 1
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "chain",
+          "row": 5
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "chain",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        }
+      ],
+      "parMoves": 23.6,
+      "region": "AURORA KINGDOM",
+      "role": "gatekeeper",
+      "seed": 4447948986705899,
+      "shape": "halo",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 0.9,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.88
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 11,
+      "colorCount": 5,
+      "difficultyScore": 0.398,
+      "estimate": {
+        "goodScore": 43500,
+        "greatScore": 53000,
+        "movesLeft": 6.3,
+        "nearMissRate": 0.037,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0,
+        "winRate": 0.953,
+        "winRateWithBoosters": 0.99
+      },
+      "gridMask": [
+        "...XXXXX",
+        "..XXXXXX",
+        ".XXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXX.",
+        "XXXXXX..",
+        "XXXXX..."
+      ],
+      "heldJewels": [],
+      "levelId": 106,
+      "moves": 19,
+      "name": "The Silent Glacier",
+      "objectives": [
+        {
+          "target": 15000,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 55,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 14.6,
+      "region": "AURORA KINGDOM",
+      "role": "relief",
+      "seed": 6501365927429377,
+      "shape": "leaf",
+      "spawnWeights": {
+        "amethyst": 1.2,
+        "citrine": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.348,
+      "estimate": {
+        "goodScore": 7000,
+        "greatScore": 10200,
+        "movesLeft": 7.1,
+        "nearMissRate": 0.037,
+        "reshufflesPerRun": 0.093,
+        "runs": 300,
+        "stallRate": 0.027,
+        "winRate": 0.957,
+        "winRateWithBoosters": 1
+      },
+      "gridMask": [
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 107,
+      "moves": 17,
+      "name": "Stagheart Crossing",
+      "objectives": [
+        {
+          "target": 3500,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 16,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 7.3,
+      "region": "AURORA KINGDOM",
+      "role": "warmUp",
+      "seed": 1861759031167805,
+      "shape": "lantern",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1.2,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.167,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.598,
+      "estimate": {
+        "goodScore": 23700,
+        "greatScore": 31500,
+        "movesLeft": 5.3,
+        "nearMissRate": 0.123,
+        "reshufflesPerRun": 0.04,
+        "runs": 300,
+        "stallRate": 0.027,
+        "winRate": 0.827,
+        "winRateWithBoosters": 0.907
+      },
+      "gridMask": [
+        ".XX..XX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "...XX..."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "ice",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 5,
+          "kind": "ice",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 0,
+          "kind": "ice",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 7,
+          "kind": "ice",
+          "layers": 1,
+          "row": 1
+        }
+      ],
+      "levelId": 108,
+      "moves": 17,
+      "name": "Winterlight Vault",
+      "objectives": [
+        {
+          "target": 6000,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 27,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        }
+      ],
+      "parMoves": 17.5,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 7372505681783996,
+      "shape": "heart",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.66
+    },
+    {
+      "blockerDensity": 0.154,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.606,
+      "estimate": {
+        "goodScore": 27900,
+        "greatScore": 35900,
+        "movesLeft": 5,
+        "nearMissRate": 0.14,
+        "reshufflesPerRun": 0.01,
+        "runs": 300,
+        "stallRate": 0.013,
+        "winRate": 0.797,
+        "winRateWithBoosters": 0.85
+      },
+      "gridMask": [
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX.."
+      ],
+      "heldJewels": [
+        {
+          "column": 0,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 7,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 7
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 7
+        }
+      ],
+      "levelId": 109,
+      "moves": 16,
+      "name": "The Snow Loom",
+      "objectives": [
+        {
+          "target": 7000,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 29,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        }
+      ],
+      "parMoves": 17.9,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 2371632363250591,
+      "shape": "gemstone",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.67
+    },
+    {
+      "blockerDensity": 0.172,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 11,
+      "colorCount": 6,
+      "difficultyScore": 0.617,
+      "estimate": {
+        "goodScore": 34100,
+        "greatScore": 44800,
+        "movesLeft": 4,
+        "nearMissRate": 0.29,
+        "reshufflesPerRun": 0.037,
+        "runs": 300,
+        "stallRate": 0.093,
+        "winRate": 0.567,
+        "winRateWithBoosters": 0.723
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 110,
+      "moves": 20,
+      "name": "Crown of Icicles",
+      "objectives": [
+        {
+          "target": 10000,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 37,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "ice",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "ice",
+          "row": 4
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "honey",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "honey",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "ice",
+          "row": 3
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "ice",
+          "row": 3
+        }
+      ],
+      "parMoves": 23,
+      "region": "AURORA KINGDOM",
+      "role": "boss",
+      "seed": 2577261271260036,
+      "shape": "palace",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 0.9,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.95
+    },
+    {
+      "blockerDensity": 0.125,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "swarm"
+      ],
+      "chapter": 12,
+      "colorCount": 5,
+      "difficultyScore": 0.654,
+      "estimate": {
+        "goodScore": 36300,
+        "greatScore": 45600,
+        "movesLeft": 6.5,
+        "nearMissRate": 0.053,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0.003,
+        "winRate": 0.937,
+        "winRateWithBoosters": 0.973
+      },
+      "gridMask": [
+        "..XXXX..",
+        "..XXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "..XXXX..",
+        "..XXXX.."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 2
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 2
+        },
+        {
+          "column": 0,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 7,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 0,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 7,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        }
+      ],
+      "levelId": 111,
+      "moves": 20,
+      "name": "Moonwhale Bay",
+      "objectives": [
+        {
+          "target": 12500,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 49,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 15.7,
+      "region": "CELESTIAL KINGDOM",
+      "role": "relief",
+      "seed": 6000722970934803,
+      "shape": "sunburst",
+      "spawnWeights": {
+        "amethyst": 1.2,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.394,
+      "estimate": {
+        "goodScore": 11800,
+        "greatScore": 16100,
+        "movesLeft": 7.4,
+        "nearMissRate": 0.037,
+        "reshufflesPerRun": 0.003,
+        "runs": 300,
+        "stallRate": 0.02,
+        "winRate": 0.95,
+        "winRateWithBoosters": 1
+      },
+      "gridMask": [
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX"
+      ],
+      "heldJewels": [],
+      "levelId": 112,
+      "moves": 18,
+      "name": "Sunfeather Roost",
+      "objectives": [
+        {
+          "target": 4500,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 21,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.2,
+      "region": "CELESTIAL KINGDOM",
+      "role": "warmUp",
+      "seed": 7364446659069916,
+      "shape": "hourglass",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1.2,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.179,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.632,
+      "estimate": {
+        "goodScore": 26500,
+        "greatScore": 36200,
+        "movesLeft": 6,
+        "nearMissRate": 0.133,
+        "reshufflesPerRun": 0.02,
+        "runs": 300,
+        "stallRate": 0.047,
+        "winRate": 0.84,
+        "winRateWithBoosters": 0.897
+      },
+      "gridMask": [
+        "X..XX..X",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "chain",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 5,
+          "kind": "chain",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 0,
+          "kind": "chain",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 7,
+          "kind": "chain",
+          "layers": 1,
+          "row": 1
+        }
+      ],
+      "levelId": 113,
+      "moves": 19,
+      "name": "The Comet Stair",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 30,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        }
+      ],
+      "parMoves": 18,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 2090729173834798,
+      "shape": "crown",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.6
+    },
+    {
+      "blockerDensity": 0.179,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.582,
+      "estimate": {
+        "goodScore": 26500,
+        "greatScore": 35100,
+        "movesLeft": 6,
+        "nearMissRate": 0.16,
+        "reshufflesPerRun": 0.017,
+        "runs": 300,
+        "stallRate": 0.033,
+        "winRate": 0.797,
+        "winRateWithBoosters": 0.873
+      },
+      "gridMask": [
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 114,
+      "moves": 19,
+      "name": "Astral Vineyard",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 30,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 0,
+          "hits": 2,
+          "kind": "ice",
+          "row": 0
+        },
+        {
+          "column": 7,
+          "hits": 2,
+          "kind": "ice",
+          "row": 0
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 2,
+          "kind": "ice",
+          "row": 6
+        },
+        {
+          "column": 5,
+          "hits": 2,
+          "kind": "ice",
+          "row": 6
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        }
+      ],
+      "parMoves": 18,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 359616842097733,
+      "shape": "clover",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.61
+    },
+    {
+      "blockerDensity": 0.241,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.767,
+      "estimate": {
+        "goodScore": 41100,
+        "greatScore": 56100,
+        "movesLeft": 3.7,
+        "nearMissRate": 0.27,
+        "reshufflesPerRun": 0.02,
+        "runs": 300,
+        "stallRate": 0.047,
+        "winRate": 0.513,
+        "winRateWithBoosters": 0.623
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 115,
+      "moves": 17,
+      "name": "Gate of Dawn",
+      "objectives": [
+        {
+          "target": 9500,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 36,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "moss",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "moss",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "moss",
+          "row": 7
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "moss",
+          "row": 7
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "moss",
+          "row": 4
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "moss",
+          "row": 4
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        }
+      ],
+      "parMoves": 24.6,
+      "region": "CELESTIAL KINGDOM",
+      "role": "gatekeeper",
+      "seed": 6228902179660913,
+      "shape": "palace",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 0.9,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.88
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 12,
+      "colorCount": 5,
+      "difficultyScore": 0.405,
+      "estimate": {
+        "goodScore": 24000,
+        "greatScore": 31500,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.037,
+        "reshufflesPerRun": 0.003,
+        "runs": 300,
+        "stallRate": 0.007,
+        "winRate": 0.94,
+        "winRateWithBoosters": 1
+      },
+      "gridMask": [
+        "...XX...",
+        "..XXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XX....XX"
+      ],
+      "heldJewels": [],
+      "levelId": 116,
+      "moves": 18,
+      "name": "Cloudsong Hall",
+      "objectives": [
+        {
+          "target": 9500,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 38,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 11.1,
+      "region": "CELESTIAL KINGDOM",
+      "role": "relief",
+      "seed": 1431533006260288,
+      "shape": "star",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "ruby": 1.2,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.405,
+      "estimate": {
+        "goodScore": 10400,
+        "greatScore": 15400,
+        "movesLeft": 7.9,
+        "nearMissRate": 0.037,
+        "reshufflesPerRun": 0.037,
+        "runs": 300,
+        "stallRate": 0.037,
+        "winRate": 0.947,
+        "winRateWithBoosters": 1
+      },
+      "gridMask": [
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 117,
+      "moves": 20,
+      "name": "Unicorn Heights",
+      "objectives": [
+        {
+          "target": 4500,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 21,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.2,
+      "region": "CELESTIAL KINGDOM",
+      "role": "warmUp",
+      "seed": 6366542469485020,
+      "shape": "butterfly",
+      "spawnWeights": {
+        "amethyst": 1.2,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.15,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.647,
+      "estimate": {
+        "goodScore": 16700,
+        "greatScore": 21800,
+        "movesLeft": 4.4,
+        "nearMissRate": 0.15,
+        "reshufflesPerRun": 0.07,
+        "runs": 300,
+        "stallRate": 0.04,
+        "winRate": 0.793,
+        "winRateWithBoosters": 0.86
+      },
+      "gridMask": [
+        "...XX...",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "...XX..."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "vine",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 5,
+          "kind": "vine",
+          "layers": 1,
+          "row": 4
+        }
+      ],
+      "levelId": 118,
+      "moves": 16,
+      "name": "The Velvet Nebula",
+      "objectives": [
+        {
+          "target": 5000,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 23,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "obstacles"
+        },
+        {
+          "target": 2,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        }
+      ],
+      "parMoves": 17.3,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 3941481529270115,
+      "shape": "crystal",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.66
+    },
+    {
+      "blockerDensity": 0.154,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.57,
+      "estimate": {
+        "goodScore": 25100,
+        "greatScore": 34900,
+        "movesLeft": 5,
+        "nearMissRate": 0.11,
+        "reshufflesPerRun": 0.023,
+        "runs": 300,
+        "stallRate": 0.02,
+        "winRate": 0.84,
+        "winRateWithBoosters": 0.857
+      },
+      "gridMask": [
+        "XXXXXX..",
+        "XXXXXX..",
+        "XXXXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "..XXXXXX",
+        "..XXXXXX",
+        "..XXXXXX"
+      ],
+      "heldJewels": [
+        {
+          "column": 4,
+          "kind": "ice",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "kind": "ice",
+          "layers": 1,
+          "row": 6
+        },
+        {
+          "column": 3,
+          "kind": "ice",
+          "layers": 1,
+          "row": 0
+        },
+        {
+          "column": 4,
+          "kind": "ice",
+          "layers": 1,
+          "row": 7
+        }
+      ],
+      "levelId": 119,
+      "moves": 17,
+      "name": "Starlight Regatta",
+      "objectives": [
+        {
+          "target": 7000,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 29,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        }
+      ],
+      "parMoves": 17.6,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 6730098109603649,
+      "shape": "twinIsles",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.67
+    },
+    {
+      "blockerDensity": 0.241,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 12,
+      "colorCount": 6,
+      "difficultyScore": 0.716,
+      "estimate": {
+        "goodScore": 48200,
+        "greatScore": 57900,
+        "movesLeft": 4.2,
+        "nearMissRate": 0.303,
+        "reshufflesPerRun": 0.043,
+        "runs": 300,
+        "stallRate": 0.077,
+        "winRate": 0.55,
+        "winRateWithBoosters": 0.647
+      },
+      "gridMask": [
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XX.XX.XX",
+        "X..XX..X"
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 1
+        }
+      ],
+      "levelId": 120,
+      "moves": 20,
+      "name": "The Golden Eclipse",
+      "objectives": [
+        {
+          "target": 11500,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 42,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "ice",
+          "row": 0
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "ice",
+          "row": 0
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "ice",
+          "row": 6
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "ice",
+          "row": 6
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        }
+      ],
+      "parMoves": 27.1,
+      "region": "CELESTIAL KINGDOM",
+      "role": "boss",
+      "seed": 2911846330416951,
+      "shape": "icicles",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 0.9
+      },
+      "targetDifficulty": 0.95
+    },
+    {
+      "blockerDensity": 0.118,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "swarm"
+      ],
+      "chapter": 13,
+      "colorCount": 5,
+      "difficultyScore": 0.651,
+      "estimate": {
+        "goodScore": 40000,
+        "greatScore": 52200,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.027,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0.05,
+        "winRate": 0.967,
+        "winRateWithBoosters": 0.97
+      },
+      "gridMask": [
+        "..XXX...",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XX.XX."
+      ],
+      "heldJewels": [
+        {
+          "column": 1,
+          "kind": "honey",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 6,
+          "kind": "honey",
+          "layers": 1,
+          "row": 6
+        },
+        {
+          "column": 6,
+          "kind": "honey",
+          "layers": 1,
+          "row": 2
+        },
+        {
+          "column": 1,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 3,
+          "kind": "honey",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 4,
+          "kind": "honey",
+          "layers": 1,
+          "row": 4
+        }
+      ],
+      "levelId": 121,
+      "moves": 20,
+      "name": "Willowwisp Fen",
+      "objectives": [
+        {
+          "target": 13500,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 52,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 15.6,
+      "region": "EMERALD KINGDOM",
+      "role": "relief",
+      "seed": 1404438346437908,
+      "shape": "cloud",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "ruby": 1.2,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.338,
+      "estimate": {
+        "goodScore": 8000,
+        "greatScore": 12300,
+        "movesLeft": 7.8,
+        "nearMissRate": 0.017,
+        "reshufflesPerRun": 0.027,
+        "runs": 300,
+        "stallRate": 0.017,
+        "winRate": 0.967,
+        "winRateWithBoosters": 1
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 122,
+      "moves": 18,
+      "name": "Honeysuckle Arch",
+      "objectives": [
+        {
+          "target": 4000,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 18,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 8,
+      "region": "EMERALD KINGDOM",
+      "role": "warmUp",
+      "seed": 4167672880344635,
+      "shape": "throne",
+      "spawnWeights": {
+        "amethyst": 1.2,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.25,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.619,
+      "estimate": {
+        "goodScore": 51400,
+        "greatScore": 64300,
+        "movesLeft": 5.5,
+        "nearMissRate": 0.167,
+        "reshufflesPerRun": 0.073,
+        "runs": 300,
+        "stallRate": 0.1,
+        "winRate": 0.813,
+        "winRateWithBoosters": 0.907
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XX.XX.XX"
+      ],
+      "heldJewels": [],
+      "levelId": 123,
+      "moves": 16,
+      "name": "The Painted Burrow",
+      "objectives": [
+        {
+          "target": 10000,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 41,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 2,
+          "kind": "crate",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 2,
+          "kind": "crate",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 0,
+          "hits": 2,
+          "kind": "crate",
+          "row": 6
+        },
+        {
+          "column": 7,
+          "hits": 2,
+          "kind": "crate",
+          "row": 6
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 0,
+          "hits": 2,
+          "kind": "crate",
+          "row": 0
+        },
+        {
+          "column": 7,
+          "hits": 2,
+          "kind": "crate",
+          "row": 0
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        }
+      ],
+      "parMoves": 25,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 3653581181011079,
+      "shape": "snowflake",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.6
+    },
+    {
+      "blockerDensity": 0.179,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.65,
+      "estimate": {
+        "goodScore": 26800,
+        "greatScore": 33500,
+        "movesLeft": 7,
+        "nearMissRate": 0.133,
+        "reshufflesPerRun": 0.047,
+        "runs": 300,
+        "stallRate": 0.077,
+        "winRate": 0.81,
+        "winRateWithBoosters": 0.897
+      },
+      "gridMask": [
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "chain",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 5,
+          "kind": "chain",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 1,
+          "kind": "chain",
+          "layers": 1,
+          "row": 6
+        },
+        {
+          "column": 6,
+          "kind": "chain",
+          "layers": 1,
+          "row": 6
+        }
+      ],
+      "levelId": 124,
+      "moves": 21,
+      "name": "Rosewater Rapids",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 30,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        }
+      ],
+      "parMoves": 18,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 5884811291218375,
+      "shape": "halo",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.61
+    },
+    {
+      "blockerDensity": 0.269,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.815,
+      "estimate": {
+        "goodScore": 54500,
+        "greatScore": 66600,
+        "movesLeft": 3.2,
+        "nearMissRate": 0.32,
+        "reshufflesPerRun": 0.113,
+        "runs": 300,
+        "stallRate": 0.093,
+        "winRate": 0.507,
+        "winRateWithBoosters": 0.583
+      },
+      "gridMask": [
+        "...XXXXX",
+        "..XXXXXX",
+        ".XXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXX.",
+        "XXXXXX..",
+        "XXXXX..."
+      ],
+      "heldJewels": [],
+      "levelId": 125,
+      "moves": 19,
+      "name": "Thistledown Keep",
+      "objectives": [
+        {
+          "target": 11500,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 47,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 2,
+          "kind": "ice",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 2,
+          "kind": "ice",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 2,
+          "hits": 2,
+          "kind": "ice",
+          "row": 1
+        },
+        {
+          "column": 5,
+          "hits": 2,
+          "kind": "ice",
+          "row": 6
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 7,
+          "hits": 2,
+          "kind": "ice",
+          "row": 2
+        },
+        {
+          "column": 0,
+          "hits": 2,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        }
+      ],
+      "parMoves": 33.8,
+      "region": "EMERALD KINGDOM",
+      "role": "gatekeeper",
+      "seed": 3004003347162430,
+      "shape": "leaf",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 0.9
+      },
+      "targetDifficulty": 0.88
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 13,
+      "colorCount": 5,
+      "difficultyScore": 0.291,
+      "estimate": {
+        "goodScore": 16500,
+        "greatScore": 20300,
+        "movesLeft": 6.8,
+        "nearMissRate": 0.017,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0.003,
+        "winRate": 0.963,
+        "winRateWithBoosters": 0.997
+      },
+      "gridMask": [
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 126,
+      "moves": 18,
+      "name": "Beetle Bazaar",
+      "objectives": [
+        {
+          "target": 8500,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 30,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 7.5,
+      "region": "EMERALD KINGDOM",
+      "role": "relief",
+      "seed": 8891005340649065,
+      "shape": "lantern",
+      "spawnWeights": {
+        "citrine": 1,
+        "emerald": 1.2,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.419,
+      "estimate": {
+        "goodScore": 10700,
+        "greatScore": 15900,
+        "movesLeft": 6.9,
+        "nearMissRate": 0.023,
+        "reshufflesPerRun": 0.013,
+        "runs": 300,
+        "stallRate": 0.02,
+        "winRate": 0.953,
+        "winRateWithBoosters": 0.993
+      },
+      "gridMask": [
+        ".XX..XX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "...XX..."
+      ],
+      "heldJewels": [],
+      "levelId": 127,
+      "moves": 17,
+      "name": "Treetop Theatre",
+      "objectives": [
+        {
+          "target": 4000,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 20,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.3,
+      "region": "EMERALD KINGDOM",
+      "role": "warmUp",
+      "seed": 1631882527646442,
+      "shape": "heart",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1.2,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.269,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.662,
+      "estimate": {
+        "goodScore": 43500,
+        "greatScore": 55200,
+        "movesLeft": 5.4,
+        "nearMissRate": 0.157,
+        "reshufflesPerRun": 0.02,
+        "runs": 300,
+        "stallRate": 0.073,
+        "winRate": 0.817,
+        "winRateWithBoosters": 0.913
+      },
+      "gridMask": [
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX.."
+      ],
+      "heldJewels": [],
+      "levelId": 128,
+      "moves": 18,
+      "name": "Summerleaf Harbour",
+      "objectives": [
+        {
+          "target": 9000,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 41,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 6
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 6
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 3
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        }
+      ],
+      "parMoves": 26.7,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 1315018354944943,
+      "shape": "gemstone",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.66
+    },
+    {
+      "blockerDensity": 0.172,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.551,
+      "estimate": {
+        "goodScore": 29700,
+        "greatScore": 37200,
+        "movesLeft": 5.3,
+        "nearMissRate": 0.13,
+        "reshufflesPerRun": 0.01,
+        "runs": 300,
+        "stallRate": 0.02,
+        "winRate": 0.817,
+        "winRateWithBoosters": 0.873
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [
+        {
+          "column": 0,
+          "kind": "vine",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 7,
+          "kind": "vine",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 2,
+          "kind": "vine",
+          "layers": 1,
+          "row": 6
+        },
+        {
+          "column": 5,
+          "kind": "vine",
+          "layers": 1,
+          "row": 6
+        }
+      ],
+      "levelId": 129,
+      "moves": 17,
+      "name": "The Emerald Labyrinth",
+      "objectives": [
+        {
+          "target": 8000,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 31,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        }
+      ],
+      "parMoves": 17.5,
+      "region": "EMERALD KINGDOM",
+      "role": "standard",
+      "seed": 2627513472792255,
+      "shape": "palace",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.67
+    },
+    {
+      "blockerDensity": 0.25,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 13,
+      "colorCount": 6,
+      "difficultyScore": 0.807,
+      "estimate": {
+        "goodScore": 34300,
+        "greatScore": 44900,
+        "movesLeft": 3.6,
+        "nearMissRate": 0.313,
+        "reshufflesPerRun": 0.063,
+        "runs": 300,
+        "stallRate": 0.067,
+        "winRate": 0.52,
+        "winRateWithBoosters": 0.603
+      },
+      "gridMask": [
+        "..XXXX..",
+        "..XXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "..XXXX..",
+        "..XXXX.."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "ice",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 5,
+          "kind": "ice",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 2,
+          "kind": "ice",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 5,
+          "kind": "ice",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 7
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 7
+        }
+      ],
+      "levelId": 130,
+      "moves": 20,
+      "name": "Heart of the Grove",
+      "objectives": [
+        {
+          "target": 9000,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 37,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "obstacles"
+        },
+        {
+          "target": 8,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        }
+      ],
+      "parMoves": 27.4,
+      "region": "EMERALD KINGDOM",
+      "role": "boss",
+      "seed": 6277686870784057,
+      "shape": "sunburst",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 0.9,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.95
+    },
+    {
+      "blockerDensity": 0.077,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "swarm"
+      ],
+      "chapter": 14,
+      "colorCount": 5,
+      "difficultyScore": 0.509,
+      "estimate": {
+        "goodScore": 32200,
+        "greatScore": 39900,
+        "movesLeft": 6.8,
+        "nearMissRate": 0.04,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0.013,
+        "winRate": 0.94,
+        "winRateWithBoosters": 0.987
+      },
+      "gridMask": [
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX"
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 1,
+          "kind": "honey",
+          "layers": 1,
+          "row": 0
+        },
+        {
+          "column": 6,
+          "kind": "honey",
+          "layers": 1,
+          "row": 0
+        }
+      ],
+      "levelId": 131,
+      "moves": 20,
+      "name": "Hoarfrost Harbour",
+      "objectives": [
+        {
+          "target": 12000,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 44,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 12.6,
+      "region": "AURORA KINGDOM",
+      "role": "relief",
+      "seed": 5355267820559310,
+      "shape": "hourglass",
+      "spawnWeights": {
+        "amethyst": 1,
+        "emerald": 1.2,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.365,
+      "estimate": {
+        "goodScore": 13400,
+        "greatScore": 17200,
+        "movesLeft": 7.6,
+        "nearMissRate": 0.01,
+        "reshufflesPerRun": 0.02,
+        "runs": 300,
+        "stallRate": 0.013,
+        "winRate": 0.98,
+        "winRateWithBoosters": 1
+      },
+      "gridMask": [
+        "X..XX..X",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 132,
+      "moves": 19,
+      "name": "The Crystal Organ",
+      "objectives": [
+        {
+          "target": 5000,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 23,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.5,
+      "region": "AURORA KINGDOM",
+      "role": "warmUp",
+      "seed": 8537847390903874,
+      "shape": "crown",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1.2,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.179,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.565,
+      "estimate": {
+        "goodScore": 28700,
+        "greatScore": 40400,
+        "movesLeft": 5.3,
+        "nearMissRate": 0.127,
+        "reshufflesPerRun": 0.087,
+        "runs": 300,
+        "stallRate": 0.033,
+        "winRate": 0.82,
+        "winRateWithBoosters": 0.903
+      },
+      "gridMask": [
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 133,
+      "moves": 17,
+      "name": "Northlight Arcade",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 30,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "honey",
+          "row": 1
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "honey",
+          "row": 1
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "honey",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "honey",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        }
+      ],
+      "parMoves": 17.7,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 1681250053749919,
+      "shape": "clover",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.6
+    },
+    {
+      "blockerDensity": 0.25,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.65,
+      "estimate": {
+        "goodScore": 57900,
+        "greatScore": 70700,
+        "movesLeft": 4.8,
+        "nearMissRate": 0.193,
+        "reshufflesPerRun": 0.08,
+        "runs": 300,
+        "stallRate": 0.06,
+        "winRate": 0.797,
+        "winRateWithBoosters": 0.867
+      },
+      "gridMask": [
+        "X..XX..X",
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 134,
+      "moves": 17,
+      "name": "Icicle Theatre",
+      "objectives": [
+        {
+          "target": 11000,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 47,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 2,
+          "kind": "crate",
+          "row": 7
+        },
+        {
+          "column": 5,
+          "hits": 2,
+          "kind": "crate",
+          "row": 7
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 2,
+          "kind": "crate",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 2,
+          "kind": "crate",
+          "row": 4
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 0,
+          "hits": 2,
+          "kind": "crate",
+          "row": 1
+        },
+        {
+          "column": 7,
+          "hits": 2,
+          "kind": "crate",
+          "row": 1
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        }
+      ],
+      "parMoves": 28.5,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 631498281681306,
+      "shape": "crown",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.61
+    },
+    {
+      "blockerDensity": 0.269,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.83,
+      "estimate": {
+        "goodScore": 58400,
+        "greatScore": 73500,
+        "movesLeft": 3.5,
+        "nearMissRate": 0.333,
+        "reshufflesPerRun": 0.013,
+        "runs": 300,
+        "stallRate": 0.09,
+        "winRate": 0.483,
+        "winRateWithBoosters": 0.623
+      },
+      "gridMask": [
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX.."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "chain",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 5,
+          "kind": "chain",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 0,
+          "kind": "chain",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 7,
+          "kind": "chain",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 1,
+          "kind": "chain",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 6,
+          "kind": "chain",
+          "layers": 1,
+          "row": 1
+        }
+      ],
+      "levelId": 135,
+      "moves": 19,
+      "name": "Blizzard Gate",
+      "objectives": [
+        {
+          "target": 12500,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 49,
+          "type": "collect"
+        },
+        {
+          "target": 8,
+          "type": "obstacles"
+        },
+        {
+          "target": 6,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        }
+      ],
+      "parMoves": 34.8,
+      "region": "AURORA KINGDOM",
+      "role": "gatekeeper",
+      "seed": 7189686626604892,
+      "shape": "gemstone",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 0.9,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.88
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 14,
+      "colorCount": 5,
+      "difficultyScore": 0.366,
+      "estimate": {
+        "goodScore": 26100,
+        "greatScore": 33900,
+        "movesLeft": 6.1,
+        "nearMissRate": 0.047,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0,
+        "winRate": 0.943,
+        "winRateWithBoosters": 0.987
+      },
+      "gridMask": [
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 136,
+      "moves": 18,
+      "name": "The Pearl Glacier",
+      "objectives": [
+        {
+          "target": 11000,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 40,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.6,
+      "region": "AURORA KINGDOM",
+      "role": "relief",
+      "seed": 2251288043054660,
+      "shape": "butterfly",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1.2
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.48,
+      "estimate": {
+        "goodScore": 7400,
+        "greatScore": 13200,
+        "movesLeft": 6.7,
+        "nearMissRate": 0.01,
+        "reshufflesPerRun": 0.087,
+        "runs": 300,
+        "stallRate": 0.02,
+        "winRate": 0.97,
+        "winRateWithBoosters": 0.993
+      },
+      "gridMask": [
+        "...XX...",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "...XX..."
+      ],
+      "heldJewels": [],
+      "levelId": 137,
+      "moves": 17,
+      "name": "Sleighbell Terrace",
+      "objectives": [
+        {
+          "target": 3500,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 18,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.8,
+      "region": "AURORA KINGDOM",
+      "role": "warmUp",
+      "seed": 3036088030930529,
+      "shape": "crystal",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1.2,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.154,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.629,
+      "estimate": {
+        "goodScore": 23400,
+        "greatScore": 31500,
+        "movesLeft": 4.5,
+        "nearMissRate": 0.15,
+        "reshufflesPerRun": 0.1,
+        "runs": 300,
+        "stallRate": 0.023,
+        "winRate": 0.793,
+        "winRateWithBoosters": 0.867
+      },
+      "gridMask": [
+        "XXXXXX..",
+        "XXXXXX..",
+        "XXXXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "..XXXXXX",
+        "..XXXXXX",
+        "..XXXXXX"
+      ],
+      "heldJewels": [],
+      "levelId": 138,
+      "moves": 17,
+      "name": "Diamond Hearth",
+      "objectives": [
+        {
+          "target": 6500,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 28,
+          "type": "collect"
+        },
+        {
+          "target": 8,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "chain",
+          "row": 2
+        },
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "chain",
+          "row": 5
+        },
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "chain",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "chain",
+          "row": 4
+        }
+      ],
+      "parMoves": 17.3,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 6102185074951870,
+      "shape": "twinIsles",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.66
+    },
+    {
+      "blockerDensity": 0.241,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.597,
+      "estimate": {
+        "goodScore": 44000,
+        "greatScore": 51900,
+        "movesLeft": 5.7,
+        "nearMissRate": 0.13,
+        "reshufflesPerRun": 0.05,
+        "runs": 300,
+        "stallRate": 0.053,
+        "winRate": 0.84,
+        "winRateWithBoosters": 0.913
+      },
+      "gridMask": [
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XX.XX.XX",
+        "X..XX..X"
+      ],
+      "heldJewels": [],
+      "levelId": 139,
+      "moves": 18,
+      "name": "The Frozen Sea",
+      "objectives": [
+        {
+          "target": 10000,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 41,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 1
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 1
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 0
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 0
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        }
+      ],
+      "parMoves": 24.2,
+      "region": "AURORA KINGDOM",
+      "role": "standard",
+      "seed": 3687426240198857,
+      "shape": "icicles",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.67
+    },
+    {
+      "blockerDensity": 0.275,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 14,
+      "colorCount": 6,
+      "difficultyScore": 0.754,
+      "estimate": {
+        "goodScore": 49400,
+        "greatScore": 63200,
+        "movesLeft": 4,
+        "nearMissRate": 0.28,
+        "reshufflesPerRun": 0.107,
+        "runs": 300,
+        "stallRate": 0.11,
+        "winRate": 0.573,
+        "winRateWithBoosters": 0.687
+      },
+      "gridMask": [
+        "..XXX...",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XX.XX."
+      ],
+      "heldJewels": [
+        {
+          "column": 6,
+          "kind": "vine",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "kind": "vine",
+          "layers": 1,
+          "row": 6
+        },
+        {
+          "column": 7,
+          "kind": "ice",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 0,
+          "kind": "ice",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 1,
+          "kind": "vine",
+          "layers": 1,
+          "row": 3
+        },
+        {
+          "column": 6,
+          "kind": "vine",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 3,
+          "kind": "ice",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 4,
+          "kind": "ice",
+          "layers": 1,
+          "row": 6
+        }
+      ],
+      "levelId": 140,
+      "moves": 21,
+      "name": "Citadel of Aurora",
+      "objectives": [
+        {
+          "target": 11500,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 46,
+          "type": "collect"
+        },
+        {
+          "target": 6,
+          "type": "obstacles"
+        },
+        {
+          "target": 8,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        }
+      ],
+      "parMoves": 32.5,
+      "region": "AURORA KINGDOM",
+      "role": "boss",
+      "seed": 2654436470863666,
+      "shape": "cloud",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 0.9,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.95
+    },
+    {
+      "blockerDensity": 0.069,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "swarm"
+      ],
+      "chapter": 15,
+      "colorCount": 5,
+      "difficultyScore": 0.448,
+      "estimate": {
+        "goodScore": 23900,
+        "greatScore": 33800,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.03,
+        "reshufflesPerRun": 0.003,
+        "runs": 300,
+        "stallRate": 0.007,
+        "winRate": 0.957,
+        "winRateWithBoosters": 0.98
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "kind": "honey",
+          "layers": 1,
+          "row": 4
+        },
+        {
+          "column": 5,
+          "kind": "honey",
+          "layers": 1,
+          "row": 4
+        }
+      ],
+      "levelId": 141,
+      "moves": 20,
+      "name": "Zephyr Gardens",
+      "objectives": [
+        {
+          "target": 11500,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 39,
+          "type": "collect"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.4,
+      "region": "CELESTIAL KINGDOM",
+      "role": "relief",
+      "seed": 2375645924466516,
+      "shape": "throne",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "sapphire": 1.2
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.374,
+      "estimate": {
+        "goodScore": 12700,
+        "greatScore": 17300,
+        "movesLeft": 7.7,
+        "nearMissRate": 0.023,
+        "reshufflesPerRun": 0.017,
+        "runs": 300,
+        "stallRate": 0.023,
+        "winRate": 0.967,
+        "winRateWithBoosters": 0.997
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XX.XX.XX"
+      ],
+      "heldJewels": [],
+      "levelId": 142,
+      "moves": 19,
+      "name": "The Moon Clockwork",
+      "objectives": [
+        {
+          "target": 5000,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 23,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 10.5,
+      "region": "CELESTIAL KINGDOM",
+      "role": "warmUp",
+      "seed": 8060765197589104,
+      "shape": "snowflake",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1.2,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.179,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.552,
+      "estimate": {
+        "goodScore": 23700,
+        "greatScore": 33000,
+        "movesLeft": 6.4,
+        "nearMissRate": 0.16,
+        "reshufflesPerRun": 0.067,
+        "runs": 300,
+        "stallRate": 0.07,
+        "winRate": 0.81,
+        "winRateWithBoosters": 0.907
+      },
+      "gridMask": [
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX."
+      ],
+      "heldJewels": [],
+      "levelId": 143,
+      "moves": 21,
+      "name": "Rainbow Aqueduct",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 30,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "ice",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "ice",
+          "row": 7
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "ice",
+          "row": 7
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        }
+      ],
+      "parMoves": 17.7,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 4783909376746998,
+      "shape": "halo",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.6
+    },
+    {
+      "blockerDensity": 0.154,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.595,
+      "estimate": {
+        "goodScore": 23900,
+        "greatScore": 33800,
+        "movesLeft": 5.2,
+        "nearMissRate": 0.11,
+        "reshufflesPerRun": 0.037,
+        "runs": 300,
+        "stallRate": 0.02,
+        "winRate": 0.83,
+        "winRateWithBoosters": 0.903
+      },
+      "gridMask": [
+        "...XXXXX",
+        "..XXXXXX",
+        ".XXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXX.",
+        "XXXXXX..",
+        "XXXXX..."
+      ],
+      "heldJewels": [],
+      "levelId": 144,
+      "moves": 17,
+      "name": "Phoenix Terrace",
+      "objectives": [
+        {
+          "target": 6500,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 28,
+          "type": "collect"
+        },
+        {
+          "target": 8,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 0
+        },
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 3,
+          "hits": 1,
+          "kind": "honey",
+          "row": 2
+        },
+        {
+          "column": 4,
+          "hits": 1,
+          "kind": "honey",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "honey",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "honey",
+          "row": 4
+        }
+      ],
+      "parMoves": 17.2,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 7037706093618955,
+      "shape": "leaf",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.61
+    },
+    {
+      "blockerDensity": 0.241,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.634,
+      "estimate": {
+        "goodScore": 59900,
+        "greatScore": 70100,
+        "movesLeft": 1.9,
+        "nearMissRate": 0.433,
+        "reshufflesPerRun": 0.087,
+        "runs": 300,
+        "stallRate": 0.03,
+        "winRate": 0.45,
+        "winRateWithBoosters": 0.603
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 145,
+      "moves": 12,
+      "name": "The Astral Gate",
+      "objectives": [
+        {
+          "target": 12000,
+          "type": "score"
+        },
+        {
+          "gem": "citrine",
+          "target": 45,
+          "type": "collect"
+        },
+        {
+          "target": 14,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 1,
+          "hits": 2,
+          "kind": "crate",
+          "row": 3
+        },
+        {
+          "column": 6,
+          "hits": 2,
+          "kind": "crate",
+          "row": 3
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 0,
+          "hits": 2,
+          "kind": "crate",
+          "row": 2
+        },
+        {
+          "column": 7,
+          "hits": 2,
+          "kind": "crate",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 7
+        },
+        {
+          "column": 1,
+          "hits": 2,
+          "kind": "crate",
+          "row": 6
+        },
+        {
+          "column": 6,
+          "hits": 2,
+          "kind": "crate",
+          "row": 6
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        }
+      ],
+      "parMoves": 28.9,
+      "region": "CELESTIAL KINGDOM",
+      "role": "gatekeeper",
+      "seed": 8006336356852425,
+      "shape": "palace",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 0.9,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.88
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 15,
+      "colorCount": 5,
+      "difficultyScore": 0.426,
+      "estimate": {
+        "goodScore": 36700,
+        "greatScore": 46100,
+        "movesLeft": 6.6,
+        "nearMissRate": 0.023,
+        "reshufflesPerRun": 0,
+        "runs": 300,
+        "stallRate": 0,
+        "winRate": 0.96,
+        "winRateWithBoosters": 0.993
+      },
+      "gridMask": [
+        ".XX..XX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "...XX..."
+      ],
+      "heldJewels": [],
+      "levelId": 146,
+      "moves": 20,
+      "name": "Cirrus Palace",
+      "objectives": [
+        {
+          "target": 13500,
+          "type": "score"
+        },
+        {
+          "gem": "pearl",
+          "target": 51,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 14.5,
+      "region": "CELESTIAL KINGDOM",
+      "role": "relief",
+      "seed": 7316100763360263,
+      "shape": "heart",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1.2,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.36
+    },
+    {
+      "blockerDensity": 0,
+      "boosterHints": [
+        "swarm",
+        "prism"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.395,
+      "estimate": {
+        "goodScore": 14000,
+        "greatScore": 18700,
+        "movesLeft": 6.5,
+        "nearMissRate": 0.023,
+        "reshufflesPerRun": 0.007,
+        "runs": 300,
+        "stallRate": 0.017,
+        "winRate": 0.953,
+        "winRateWithBoosters": 0.993
+      },
+      "gridMask": [
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX.."
+      ],
+      "heldJewels": [],
+      "levelId": 147,
+      "moves": 17,
+      "name": "The Lantern Fleet",
+      "objectives": [
+        {
+          "target": 5000,
+          "type": "score"
+        },
+        {
+          "gem": "sapphire",
+          "target": 23,
+          "type": "collect"
+        }
+      ],
+      "obstacles": [],
+      "parMoves": 11.2,
+      "region": "CELESTIAL KINGDOM",
+      "role": "warmUp",
+      "seed": 7256286523179676,
+      "shape": "gemstone",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1.2
+      },
+      "targetDifficulty": 0.34
+    },
+    {
+      "blockerDensity": 0.172,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.665,
+      "estimate": {
+        "goodScore": 28200,
+        "greatScore": 35000,
+        "movesLeft": 5.1,
+        "nearMissRate": 0.143,
+        "reshufflesPerRun": 0.04,
+        "runs": 300,
+        "stallRate": 0.05,
+        "winRate": 0.793,
+        "winRateWithBoosters": 0.837
+      },
+      "gridMask": [
+        "XX.XX.XX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXX..XXX",
+        "XXX..XXX"
+      ],
+      "heldJewels": [],
+      "levelId": 148,
+      "moves": 18,
+      "name": "Zenith Library",
+      "objectives": [
+        {
+          "target": 7500,
+          "type": "score"
+        },
+        {
+          "gem": "emerald",
+          "target": 31,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 5
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "moss",
+          "row": 4
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "moss",
+          "row": 4
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "moss",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "moss",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 6
+        }
+      ],
+      "parMoves": 18.4,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 6864322836485400,
+      "shape": "palace",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.66
+    },
+    {
+      "blockerDensity": 0.167,
+      "boosterHints": [
+        "blast",
+        "rockets",
+        "swarm"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.628,
+      "estimate": {
+        "goodScore": 22200,
+        "greatScore": 29400,
+        "movesLeft": 5.1,
+        "nearMissRate": 0.13,
+        "reshufflesPerRun": 0.04,
+        "runs": 300,
+        "stallRate": 0.03,
+        "winRate": 0.817,
+        "winRateWithBoosters": 0.91
+      },
+      "gridMask": [
+        "..XXXX..",
+        "..XXXX..",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "XXXXXXXX",
+        "..XXXX..",
+        "..XXXX.."
+      ],
+      "heldJewels": [],
+      "levelId": 149,
+      "moves": 16,
+      "name": "The Last Constellation",
+      "objectives": [
+        {
+          "target": 6000,
+          "type": "score"
+        },
+        {
+          "gem": "ruby",
+          "target": 26,
+          "type": "collect"
+        },
+        {
+          "target": 8,
+          "type": "obstacles"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 3
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "chain",
+          "row": 5
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "chain",
+          "row": 5
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "chain",
+          "row": 6
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "chain",
+          "row": 6
+        }
+      ],
+      "parMoves": 17.4,
+      "region": "CELESTIAL KINGDOM",
+      "role": "standard",
+      "seed": 6897507103923210,
+      "shape": "sunburst",
+      "spawnWeights": {
+        "amethyst": 1,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.67
+    },
+    {
+      "blockerDensity": 0.269,
+      "boosterHints": [
+        "rockets",
+        "hammer",
+        "blast"
+      ],
+      "chapter": 15,
+      "colorCount": 6,
+      "difficultyScore": 0.703,
+      "estimate": {
+        "goodScore": 38600,
+        "greatScore": 49700,
+        "movesLeft": 4.3,
+        "nearMissRate": 0.293,
+        "reshufflesPerRun": 0.053,
+        "runs": 300,
+        "stallRate": 0.14,
+        "winRate": 0.58,
+        "winRateWithBoosters": 0.65
+      },
+      "gridMask": [
+        "XXXXXXXX",
+        "XXXXXXXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXXXXXXX",
+        "XXXXXXXX"
+      ],
+      "heldJewels": [
+        {
+          "column": 1,
+          "kind": "vine",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 6,
+          "kind": "vine",
+          "layers": 1,
+          "row": 5
+        },
+        {
+          "column": 0,
+          "kind": "vine",
+          "layers": 1,
+          "row": 6
+        },
+        {
+          "column": 7,
+          "kind": "vine",
+          "layers": 1,
+          "row": 6
+        }
+      ],
+      "levelId": 150,
+      "moves": 20,
+      "name": "Throne of the Realms",
+      "objectives": [
+        {
+          "target": 10000,
+          "type": "score"
+        },
+        {
+          "gem": "amethyst",
+          "target": 39,
+          "type": "collect"
+        },
+        {
+          "target": 10,
+          "type": "obstacles"
+        },
+        {
+          "target": 4,
+          "type": "heldJewels"
+        }
+      ],
+      "obstacles": [
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 2
+        },
+        {
+          "column": 1,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 0
+        },
+        {
+          "column": 6,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 0
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 4
+        },
+        {
+          "column": 2,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 7
+        },
+        {
+          "column": 5,
+          "hits": 1,
+          "kind": "thorn",
+          "row": 7
+        },
+        {
+          "column": 0,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        },
+        {
+          "column": 7,
+          "hits": 1,
+          "kind": "blossom",
+          "row": 1
+        }
+      ],
+      "parMoves": 27.6,
+      "region": "CELESTIAL KINGDOM",
+      "role": "boss",
+      "seed": 8406147428346242,
+      "shape": "hourglass",
+      "spawnWeights": {
+        "amethyst": 0.9,
+        "citrine": 1,
+        "emerald": 1,
+        "pearl": 1,
+        "ruby": 1,
+        "sapphire": 1
+      },
+      "targetDifficulty": 0.95
     }
   ],
   "pity": {
@@ -9016,7 +15489,7 @@
     "lastMovesFactor": 1.8,
     "movesLeft": 3
   },
-  "revision": 4,
+  "revision": 5,
   "schemaVersion": 1,
   "tuningBucket": "launch"
 }

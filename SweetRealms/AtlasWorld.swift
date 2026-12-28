@@ -18,10 +18,13 @@ enum AtlasRealm: Int, CaseIterable {
         }
     }
 
+    /// The name on signs and in sentences: "the Aurora Kingdom".
+    var kingdom: String { self == .crystal ? "Aurora" : artName }
+
     var title: String {
         switch self {
-        case .emerald: return "EMERALD ENCHANTMENT"
-        case .crystal: return "CRYSTAL AURORA"
+        case .emerald: return "EMERALD KINGDOM"
+        case .crystal: return "AURORA KINGDOM"
         case .celestial: return "CELESTIAL KINGDOM"
         }
     }
@@ -51,7 +54,7 @@ struct Journey: Equatable {
     static func place(of level: Int) -> Int { max(0, level - 1) % length + 1 }
 
     var levels: ClosedRange<Int> { index * Self.length + 1 ... (index + 1) * Self.length }
-    var title: String { ["First Light", "Moonlight", "Starfall"].indices.contains(index) ? ["First Light", "Moonlight", "Starfall"][index] : "Journey \(index + 1)" }
+    var title: String { ["First Light", "Moonlight", "Starfall", "Snowlight", "Daybreak"].indices.contains(index) ? ["First Light", "Moonlight", "Starfall", "Snowlight", "Daybreak"][index] : "Journey \(index + 1)" }
 
     /// How far a player has come on this walk: 0 before it, 30 when all of it is open.
     func reached(by highest: Int) -> Int { min(Self.length, max(0, highest - levels.lowerBound + 1)) }
@@ -128,7 +131,7 @@ enum AtlasWorld {
                     (420, 775), (320, 730), (245, 690), (222, 650), (265, 612), (345, 585), (430, 530), (505, 478), (545, 430), (565, 385)],
             nodes: [(172, 1_075), (290, 995), (432, 948), (548, 868), (420, 775),
                     (306, 722), (228, 655), (345, 585), (450, 515), (556, 400)],
-            plaque: CGPoint(x: 92, y: 2_004))
+            plaque: CGPoint(x: 94, y: 1_842))
     ]
 
     static func position(of level: Int) -> CGPoint {

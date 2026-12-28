@@ -59,7 +59,12 @@ public enum LevelDesign {
     /// so even level 500 has been measured.
     public static func definition(for levelNumber: Int) -> LevelDefinition {
         let level = max(1, levelNumber)
-        if level <= campaign.count { return campaign[level - 1] }
-        return LevelDefinition(level <= catalog.levels.count ? catalog.levels[level - 1] : LevelGenerator.encore(of: catalog, level: level))
+        return level <= campaign.count ? campaign[level - 1] : LevelDefinition(config(for: level))
+    }
+
+    /// The level's own data: its part in the chapter, what it introduces, how it was measured.
+    public static func config(for levelNumber: Int) -> LevelConfig {
+        let level = max(1, levelNumber)
+        return level <= catalog.levels.count ? catalog.levels[level - 1] : LevelGenerator.encore(of: catalog, level: level)
     }
 }

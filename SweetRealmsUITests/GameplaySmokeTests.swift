@@ -73,12 +73,11 @@ final class GameplaySmokeTests: XCTestCase {
                       "Opening the first levels must preserve the Atlas title and navigation context.")
         XCTAssertTrue(app.staticTexts["Emerald Kingdom"].exists,
                       "The first realm must use the approved enchanted-forest identity.")
-        XCTAssertTrue(app.staticTexts["Aurora Kingdom"].exists,
-                      "The second realm must use the approved floating-crystal identity.")
-        XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists,
-                      "The finale realm must use the approved celestial identity.")
+        for hidden in ["Aurora Kingdom", "Celestial Kingdom", "Sapphire Reef Kingdom", "Emberpeak Kingdom"] {
+            XCTAssertFalse(app.staticTexts[hidden].exists, "\(hidden) keeps its name to itself until it is reached.")
+        }
         XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.2"].exists,
-                      "Aurora Kingdom must be visible behind a sealed transition until level 10 is cleared.")
+                      "The portal to the next kingdom must be visible and sealed until level 10 is cleared.")
         XCTAssertFalse(app.descendants(matching: .any)["campaign.realm.gate.to.3"].exists,
                        "Only the next portal can be seen; what lies further ahead is hidden in the clouds.")
         XCTAssertTrue(app.staticTexts["campaign.hidden.chapter.2"].exists, "A hidden kingdom says when it opens.")

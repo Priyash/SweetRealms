@@ -111,11 +111,16 @@ struct LevelStartCard: View {
                     }
                     .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "") + (game.giftOfLevel.map { " \(master?.name ?? "") gives \($0.spoken)." } ?? "")).accessibilityIdentifier("levelStart.goals")
                     .position(grid.point(710, top + 590))
-                    Text(game.streakLine ?? (game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText))
+                    Text(game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText)
                         .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)
                         .position(grid.point(710, top + 700)).accessibilityIdentifier("levelStart.stars")
                     if game.canPlantHelpers {
-                        Text("Select Boosters").pageTitle(78 * unit).position(grid.point(710, top + 780))
+                        // A winning streak is worth the headline: how long it is, and what it brings next.
+                        if let streak = game.streakLine {
+                            Text(streak).storyLettering(62 * unit, color: StoryPalette.gold).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_120 * unit).position(grid.point(710, top + 780)).accessibilityIdentifier("levelStart.streak")
+                        } else {
+                            Text("Select Boosters").pageTitle(78 * unit).position(grid.point(710, top + 780))
+                        }
                         HStack(spacing: 48 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }
                             .position(grid.point(710, top + 1_010))
                     }

@@ -56,10 +56,14 @@ struct CampaignMapView: View {
     @State private var sense = RoadSense()
     private static let markerID = "atlas.current.level"
     private static let friendID = "atlas.friend"
+    private static func kingdomID(_ realm: AtlasRealm) -> String { "atlas.kingdom.\(realm.rawValue)" }
     /// The friend who is met right now, and the words for it.
     @State private var meeting: CastMember?
     @State private var welcomed: CastMember?
     @State private var enteredRealm: AtlasRealm?
+    /// The kingdom the camera is in.
+    @State private var shownRealm: AtlasRealm?
+    @State private var wantedRealm: AtlasRealm?
     /// Which way the current level lies when it has scrolled out of sight.
     @State private var currentLevelIs: VerticalEdge?
     @State private var realmTitleTask: Task<Void, Never>?
@@ -113,6 +117,11 @@ struct CampaignMapView: View {
                     .onScrollPhaseChange { _, phase in if phase == .interacting { sense.isPlayersOwn = true } }
                     .accessibilityIdentifier("campaign.map.scroll")
                     .onChange(of: chosenJourney) { _, _ in showJourney() }
+                    .onChange(of: wantedRealm) { _, realm in
+                        guard let realm else { return }
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.0)) { road.scrollTo(Self.kingdomID(realm), anchor: .center) }
+                        wantedRealm = nil
+                    }
                     .task(id: chosenJourney) {
                         await openAtCurrentLevel(road, scale: scale, viewport: viewport.size.height)
                         await meet(road)
@@ -190,6 +199,7 @@ struct CampaignMapView: View {
         let isArrival = realmTitleTask == nil
         GameAudioManager.shared.startMusic(named: GameAudioManager.shared.trackForCurrentLevel(realm.levels.lowerBound))
         realmTitleTask?.cancel()
+        withAnimation(.easeOut(duration: 0.25)) { shownRealm = realm }
         if !isArrival {
             GameAudioManager.shared.play(.chapterTransition)
             GameHaptics.impact(.medium)
@@ -214,7 +224,7 @@ struct CampaignMapView: View {
         scene.onSleeper = { member in
             Task { @MainActor in
                 guard let stars = member.starsToMeet, let realm = member.realm else { return }
-                game.toast = "Win \(stars) stars in the \(realm.artName) Kingdom to wake \(member.name)"
+                game.toast = "Win \(stars) stars in the \(realm.kingdom) Kingdom to wake \(member.name)"
             }
         }
         meeting = game.friendToMeet
@@ -270,8 +280,8 @@ struct CampaignMapView: View {
             action()
         } label: {
             ZStack {
-                Image("NodeCurrent").resizable().scaledToFit().frame(width: 70)
-                Text("\(journey.levels.lowerBound + place - 1)").storyLettering(20).offset(y: -5)
+                Image("NodeFrame").resizable().scaledToFit().frame(width: 74)
+                Text("\(journey.levels.lowerBound + place - 1)").storyLettering(19).offset(y: -5)
                 Image(systemName: edge == .top ? "chevron.up" : "chevron.down")
                     .font(.system(size: 15, weight: .black))
                     .foregroundStyle(StoryPalette.gold)
@@ -324,6 +334,13 @@ struct CampaignMapView: View {
                 }
                 .allowsHitTesting(false).accessibilityHidden(true)
             }
+            ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
+                VStack(spacing: 0) {
+                    Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - AtlasWorld.position(of: realm.levels.lowerBound + 4).y) * scale - 0.5))
+                    Color.clear.frame(width: 1, height: 1).id(Self.kingdomID(realm))
+                }
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
             ForEach(1...Journey.length, id: \.self) { place in
                 levelButton(journey.levels.lowerBound + place - 1, at: place, scale: scale)
             }
@@ -338,7 +355,7 @@ struct CampaignMapView: View {
             ForEach([2, 3], id: \.self) { destination in
                 if let gate = AtlasWorld.gates[destination], let realm = AtlasRealm(rawValue: destination) {
                     RealmGateBadge(realm: realm, isUnlocked: journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound)
-                        .position(screenPoint(gate, scale: scale))
+                        .position(screenPoint(CGPoint(x: gate.x + 6, y: gate.y - (destination == 2 ? 52 : 54)), scale: scale))
                 }
             }
         }
@@ -378,13 +395,20 @@ struct CampaignMapView: View {
             RealmCounts(page: .map, onLives: { onGo(.lives) }, onShop: onOpenShop, onSettings: { onGo(.settings) }).padding(.horizontal, -8)
             HStack(alignment: .top) {
                 AssetCloseButton(label: "Close world map", identifier: "campaign.map.close") { dismiss() }
-                Text("THE REALM ATLAS")
-                    .storyLettering(14)
-                    .tracking(1)
-                    .padding(.horizontal, 26)
-                    .padding(.vertical, 8)
-                    .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
-                    .accessibilityIdentifier("campaign.map.title")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("THE REALM ATLAS")
+                        .storyLettering(14)
+                        .tracking(1)
+                        .padding(.horizontal, 26)
+                        .padding(.vertical, 8)
+                        .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
+                        .accessibilityIdentifier("campaign.map.title")
+                    KingdomSeals(shown: shownRealm, isOpen: { journey.reached(by: game.highestUnlockedLevel) >= $0.levels.lowerBound }) { realm in
+                        GameHaptics.impact(.light)
+                        sense.isPlayersOwn = true
+                        wantedRealm = realm
+                    }
+                }
                 Spacer()
                 RealmCounter(art: "HomeStar", count: journeyStars, note: "of 90").padding(.top, -4)
                     .accessibilityLabel("\(journeyStars) of 90 stars")
@@ -471,50 +495,75 @@ struct CampaignMapView: View {
     }
 }
 
+/// The carved sign of a kingdom. Name, levels and landmarks are live text on the empty board.
 private struct RealmPlaque: View {
     let realm: AtlasRealm
     let restored: Int
     let isUnlocked: Bool
     var first = 1
+    static let width: CGFloat = 158
+    /// Where the board begins inside each carving, and how high the carving is, as shares of its width.
+    private var shape: (height: CGFloat, top: CGFloat) {
+        switch realm {
+        case .emerald: return (312 / 476, 0.215)
+        case .crystal: return (369 / 470, 0.270)
+        case .celestial: return (285 / 492, 0.178)
+        }
+    }
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(realm.title.capitalized)
-                .storyLettering(13)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Levels \(first + realm.levels.lowerBound - 1)–\(first + realm.levels.upperBound - 1)")
-                .font(.system(size: 10, weight: .heavy, design: .rounded))
-                .foregroundStyle(StoryPalette.accent(for: realm))
-            HStack(spacing: 3) {
-                ForEach(0..<4, id: \.self) { index in
-                    Image(index < restored ? "NodeStar" : "NodeStarEmpty").resizable().scaledToFit().frame(width: 13, height: 13)
+        Image("Sign\(realm.artName)").resizable().frame(width: Self.width, height: Self.width * shape.height)
+            .overlay(alignment: .top) {
+                VStack(spacing: -1) {
+                    Text(realm.title.capitalized)
+                        .storyLettering(12.5)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("Levels \(first + realm.levels.lowerBound - 1)–\(first + realm.levels.upperBound - 1)")
+                        .font(StoryFont.label(12))
+                        .foregroundStyle(Color(red: 1, green: 0.90, blue: 0.62))
+                    Text("\(restored)/4 LANDMARKS RESTORED")
+                        .font(StoryFont.label(7.5))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .accessibilityIdentifier("campaign.restoration.chapter.\(realm.rawValue)")
                 }
+                .frame(width: Self.width * 0.66)
+                .padding(.top, Self.width * shape.top)
             }
-            .accessibilityHidden(true)
-            Text("\(restored)/4 LANDMARKS RESTORED")
-                .font(.system(size: 7.5, weight: .black, design: .rounded))
-                .foregroundStyle(.white.opacity(0.86))
-                .accessibilityIdentifier("campaign.restoration.chapter.\(realm.rawValue)")
+            .shadow(color: .black.opacity(0.42), radius: 6, y: 4)
+            .saturation(isUnlocked ? 1 : 0.35)
+            .brightness(isUnlocked ? 0 : -0.10)
+            .allowsHitTesting(false)
+    }
+}
+
+/// Three small seals under the title: a tap leads to the kingdom, and the one on screen shines.
+private struct KingdomSeals: View {
+    let shown: AtlasRealm?
+    let isOpen: (AtlasRealm) -> Bool
+    let go: (AtlasRealm) -> Void
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
+                let isHere = realm == shown
+                Button { go(realm) } label: {
+                    Image(realm == .emerald ? "Emerald" : realm == .crystal ? "Sapphire" : "Pearl")
+                        .resizable().scaledToFit()
+                        .frame(width: isHere ? 27 : 21, height: isHere ? 27 : 21)
+                        .saturation(isOpen(realm) ? 1 : 0.2)
+                        .shadow(color: StoryPalette.accent(for: realm).opacity(isHere ? 0.95 : 0), radius: 6)
+                        .frame(width: 44, height: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(StoryPressStyle())
+                .accessibilityLabel("Go to the \(realm.kingdom) Kingdom")
+                .accessibilityAddTraits(isHere ? .isSelected : [])
+                .accessibilityIdentifier("atlas.kingdom.\(realm.rawValue)")
+            }
         }
-        .frame(width: 122)
         .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .background {
-            RoundedRectangle(cornerRadius: 17)
-                .fill(LinearGradient(colors: StoryPalette.plaque(for: realm), startPoint: .top, endPoint: .bottom))
-                .overlay(RoundedRectangle(cornerRadius: 17).stroke(LinearGradient(
-                    colors: [Color(red: 1, green: 0.93, blue: 0.62), Color(red: 0.86, green: 0.53, blue: 0.16), Color(red: 1, green: 0.86, blue: 0.44)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 3))
-                .shadow(color: .black.opacity(0.45), radius: 7, y: 5)
-        }
-        .overlay(alignment: .top) {
-            Image(realm == .emerald ? "Emerald" : (realm == .crystal ? "Sapphire" : "Pearl"))
-                .resizable().scaledToFit().frame(width: 30, height: 30).offset(y: -20)
-                .accessibilityHidden(true)
-        }
-        .saturation(isUnlocked ? 1 : 0.55)
-        .allowsHitTesting(false)
+        .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
     }
 }
 

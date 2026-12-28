@@ -268,7 +268,7 @@ final class GameSessionTests: XCTestCase {
         defaults.set(46, forKey: "sr.highestUnlockedLevel")
         defaults.set(["1": 3, "30": 2, "31": 3, "45": 1], forKey: "sr.levelStars.v1")
         let session = makeSession(defaults: defaults)
-        XCTAssertEqual(GameSession.campaignLength, 90)
+        XCTAssertEqual(GameSession.campaignLength, 150)
         XCTAssertEqual(session.completedCampaignLevels, 45)
         XCTAssertEqual(session.totalCampaignStars, 9)
         XCTAssertEqual(session.totalStars, 9)
@@ -728,10 +728,11 @@ final class GameSessionTests: XCTestCase {
     /// Two defeats at a wall light up a booster. The board must not know about it.
     func testBoosterHintAppearsOnlyAtWallsAndLeavesTheBoardAlone() {
         let defaults = isolatedDefaults()
-        defaults.set(6, forKey: "sr.level")
+        defaults.set(15, forKey: "sr.level")
+        defaults.set(15, forKey: "sr.highestUnlockedLevel")
         let calm = makeSession(defaults: defaults)
         XCTAssertNil(calm.suggestedBooster)
-        defaults.set([6, 2], forKey: "sr.lossStreak.v1")
+        defaults.set([15, 2], forKey: "sr.lossStreak.v1")
         let board = calm.engine.board
         XCTAssertNotNil(calm.suggestedBooster)
         XCTAssertTrue(calm.definition.config.boosterHints.contains(calm.suggestedBooster?.rawValue ?? ""))

@@ -71,14 +71,14 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(atlasTitle.waitForExistence(timeout: 10))
         XCTAssertTrue(atlasTitle.isHittable,
                       "Opening the first levels must preserve the Atlas title and navigation context.")
-        XCTAssertTrue(app.staticTexts["Emerald Enchantment"].exists,
+        XCTAssertTrue(app.staticTexts["Emerald Kingdom"].exists,
                       "The first realm must use the approved enchanted-forest identity.")
-        XCTAssertTrue(app.staticTexts["Crystal Aurora"].exists,
+        XCTAssertTrue(app.staticTexts["Aurora Kingdom"].exists,
                       "The second realm must use the approved floating-crystal identity.")
         XCTAssertTrue(app.staticTexts["Celestial Kingdom"].exists,
                       "The finale realm must use the approved celestial identity.")
         XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.2"].exists,
-                      "Crystal Aurora must be visible behind a sealed transition until level 10 is cleared.")
+                      "Aurora Kingdom must be visible behind a sealed transition until level 10 is cleared.")
         XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.3"].exists,
                       "Celestial Kingdom must remain part of the same scrollable journey behind its own gate.")
         XCTAssertFalse(app.buttons["campaign.level.11"].isEnabled,

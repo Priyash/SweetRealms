@@ -156,9 +156,15 @@ enum LevelNames {
         "Cloud Orchard", "Sunbell Terrace", "Halo Crossing", "Featherlight Isles", "The Gilded Orrery", "Starwoven Bridge", "Evening Temple", "Skylark Steps", "Dawn Conservatory", "Crown of Moonlight",
         "Starfall Meadow", "Petalwind Rise", "Golden Thicket", "Honeybee Hamlet", "The Singing Roots", "Foxglove Fair", "Rainleaf Pavilion", "Sunpatch Mill", "Amber Undergrowth", "The Elder Tree",
         "Glimmer Quarry", "Prismatic Falls", "Frostlace Bridge", "The Blue Cathedral", "Shiver Lagoon", "Crystal Menagerie", "Polar Lantern", "Hall of Facets", "Diamond Drift", "The Aurora Throne",
-        "Meteor Garden", "Nimbus Market", "Skyglass Tower", "The Winged Library", "Sunrise Causeway", "Constellation Court", "Cloudpiercer", "The Star Foundry", "Gate of Seven Lights", "The Eternal Crown"
+        "Meteor Garden", "Nimbus Market", "Skyglass Tower", "The Winged Library", "Sunrise Causeway", "Constellation Court", "Cloudpiercer", "The Star Foundry", "Gate of Seven Lights", "The Eternal Crown",
+        "Fernwhisper Glen", "Acorn Observatory", "The Hollow Lantern", "Butterfly Weir", "Mosslight Mill", "Deerwalk Ridge", "The Lotus Steps", "Greenglass Pond", "Ivy Carillon", "Throne of Roots",
+        "Snowbell Pass", "The Ice Orchard", "Whitepaw Bay", "Frostfire Forge", "Glasswing Cliff", "The Silent Glacier", "Stagheart Crossing", "Winterlight Vault", "The Snow Loom", "Crown of Icicles",
+        "Moonwhale Bay", "Sunfeather Roost", "The Comet Stair", "Astral Vineyard", "Gate of Dawn", "Cloudsong Hall", "Unicorn Heights", "The Velvet Nebula", "Starlight Regatta", "The Golden Eclipse",
+        "Willowwisp Fen", "Honeysuckle Arch", "The Painted Burrow", "Rosewater Rapids", "Thistledown Keep", "Beetle Bazaar", "Treetop Theatre", "Summerleaf Harbour", "The Emerald Labyrinth", "Heart of the Grove",
+        "Hoarfrost Harbour", "The Crystal Organ", "Northlight Arcade", "Icicle Theatre", "Blizzard Gate", "The Pearl Glacier", "Sleighbell Terrace", "Diamond Hearth", "The Frozen Sea", "Citadel of Aurora",
+        "Zephyr Gardens", "The Moon Clockwork", "Rainbow Aqueduct", "Phoenix Terrace", "The Astral Gate", "Cirrus Palace", "The Lantern Fleet", "Zenith Library", "The Last Constellation", "Throne of the Realms"
     ]
     static func name(of level: Int) -> String { campaign[(max(1, level) - 1) % campaign.count] }
 /// The road leads through the three realms again and again.
-    static func region(of chapter: Int) -> String { ["EMERALD ENCHANTMENT", "CRYSTAL AURORA", "CELESTIAL KINGDOM"][(max(1, chapter) - 1) % 3] }
+    static func region(of chapter: Int) -> String { ["EMERALD KINGDOM", "AURORA KINGDOM", "CELESTIAL KINGDOM"][(max(1, chapter) - 1) % 3] }
 }

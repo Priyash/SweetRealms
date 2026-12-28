@@ -714,8 +714,8 @@ final class GameEngineTests: XCTestCase {
     func testCampaignProgressionRemainsDefinedBeyondAuthoredStages() {
         let level31 = LevelDesign.definition(for: 31)
         let level60 = LevelDesign.definition(for: 60)
-        let names = (1...90).map { LevelDesign.definition(for: $0).name }
-        XCTAssertEqual(Set(names).count, 90, "Every designed level has a name of its own.")
+        let names = (1...150).map { LevelDesign.definition(for: $0).name }
+        XCTAssertEqual(Set(names).count, 150, "Every designed level has a name of its own.")
         XCTAssertEqual(level31.region, LevelDesign.definition(for: 1).region, "The second journey starts in the first realm.")
         XCTAssertGreaterThan(level60.config.targetDifficulty, level31.config.targetDifficulty)
         XCTAssertEqual(LevelDesign.definition(for: 60).config, level60.config, "Endless levels are the same every time")

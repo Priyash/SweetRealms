@@ -18,10 +18,13 @@ enum AtlasRealm: Int, CaseIterable {
         }
     }
 
+    /// The name on signs and in sentences: "the Aurora Kingdom".
+    var kingdom: String { self == .crystal ? "Aurora" : artName }
+
     var title: String {
         switch self {
-        case .emerald: return "EMERALD ENCHANTMENT"
-        case .crystal: return "CRYSTAL AURORA"
+        case .emerald: return "EMERALD KINGDOM"
+        case .crystal: return "AURORA KINGDOM"
         case .celestial: return "CELESTIAL KINGDOM"
         }
     }
@@ -51,7 +54,7 @@ struct Journey: Equatable {
     static func place(of level: Int) -> Int { max(0, level - 1) % length + 1 }
 
     var levels: ClosedRange<Int> { index * Self.length + 1 ... (index + 1) * Self.length }
-    var title: String { ["First Light", "Moonlight", "Starfall"].indices.contains(index) ? ["First Light", "Moonlight", "Starfall"][index] : "Journey \(index + 1)" }
+    var title: String { ["First Light", "Moonlight", "Starfall", "Snowlight", "Daybreak"].indices.contains(index) ? ["First Light", "Moonlight", "Starfall", "Snowlight", "Daybreak"][index] : "Journey \(index + 1)" }
 
     /// How far a player has come on this walk: 0 before it, 30 when all of it is open.
     func reached(by highest: Int) -> Int { min(Self.length, max(0, highest - levels.lowerBound + 1)) }

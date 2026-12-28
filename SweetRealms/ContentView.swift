@@ -309,8 +309,10 @@ struct ContentView: View {
                     voiceOverSelection = nil
                     scene.recoverToAuthoritativeState()
                     GameAudioManager.shared.resumeCurrentMusic()
+                    Reminders.shared.clear()
                 case .inactive, .background:
                     if !isUITesting { cloud.save(game) }
+                    if phase == .background { Reminders.shared.leave(game) }
                     voiceOverSelection = nil
                     scene.pauseForInterruption()
                     GameAudioManager.shared.pauseMusic()

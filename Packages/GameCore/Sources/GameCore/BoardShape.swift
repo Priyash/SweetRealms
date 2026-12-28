@@ -2,9 +2,9 @@
 /// every shape has its own panel in the asset catalogue (`Tools/Assets/board_panel.py`).
 public enum BoardShape: String, Codable, CaseIterable {
     case square
-    // Emerald Enchantment: things that grow.
+    // Emerald Kingdom: things that grow.
     case clover, leaf, butterfly
-    // Crystal Aurora: cut stone and ice.
+    // Aurora Kingdom: cut stone and ice.
     case gemstone, icicles, hourglass, snowflake, twinPrisms, lantern, crystal, palace
     // Celestial Kingdom: sky and crown.
     case cloud, crown, halo, star, heart, twinIsles, sunburst, throne

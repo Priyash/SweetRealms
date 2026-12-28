@@ -167,6 +167,8 @@ struct GameSettingsOverlay: View {
     }
 
     @ViewBuilder private var helpPage: some View {
+        ReminderSwitch(identifier: "settings.reminders")
+        footnote("A note when your hearts are full or a treasure waits. Never at night, never twice.")
         ForEach(PowerEntry.made) { SettingsFactRow(title: $0.title, value: $0.made, icon: $0.art, detail: $0.detail) }
         StoryButton(title: "Restore Purchases", icon: "NavShop", identifier: "settings.restorePurchases", style: .amber, height: 50) {
             Task { await store.restore() }

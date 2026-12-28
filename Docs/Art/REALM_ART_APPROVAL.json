@@ -1,31 +1,31 @@
 {
   "schemaVersion": 1,
-  "status": "pending",
-  "note": "No portrait production realm master has been visually approved.",
+  "status": "art approved, device review open",
+  "note": "On 28 December 2026 the owner approved all the art and confirmed that it is their own. provenanceVerified rests on that statement. The simulator and iPhone reviews are for a person who has looked at the maps there; automated runs do not count.",
   "realms": {
     "Emerald": {
-      "approved": false,
+      "approved": true,
       "compactSimulatorReviewed": false,
       "largeSimulatorReviewed": false,
       "physicalDeviceReviewed": false,
-      "provenanceVerified": false,
-      "reviewer": ""
+      "provenanceVerified": true,
+      "reviewer": "Priyash (project owner)"
     },
     "Crystal": {
-      "approved": false,
+      "approved": true,
       "compactSimulatorReviewed": false,
       "largeSimulatorReviewed": false,
       "physicalDeviceReviewed": false,
-      "provenanceVerified": false,
-      "reviewer": ""
+      "provenanceVerified": true,
+      "reviewer": "Priyash (project owner)"
     },
     "Celestial": {
-      "approved": false,
+      "approved": true,
       "compactSimulatorReviewed": false,
       "largeSimulatorReviewed": false,
       "physicalDeviceReviewed": false,
-      "provenanceVerified": false,
-      "reviewer": ""
+      "provenanceVerified": true,
+      "reviewer": "Priyash (project owner)"
     }
   }
 }

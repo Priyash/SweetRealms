@@ -1,6 +1,6 @@
 # Level system
 
-Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources`) holds 70 measured levels: the campaign (1–30) and 40 more. After level 70 the last thirty return with other colours and new boards, so difficulty stays as measured.
+Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources`) holds 90 measured levels: three journeys of thirty, ten levels in each kingdom on every journey. After level 90 the last thirty return with other colours and new boards, but their difficulty is not balanced one by one: simulated wins at level 100 (a boss) are 85 % and at level 107 (a warm-up) 60 %.
 
 | File (in `Packages/GameCore/Sources/GameCore`) | Job |
 |---|---|

@@ -88,7 +88,7 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 1. Run the iOS CI workflow on this branch and fix whatever the real SDK reports.
 2. Play on a physical iPhone and profile the largest combos.
 3. Tune levels 11 to 30 with real players; the numbers so far come from simulations.
-4. Confirm the source and licence of the dragon image before release.
+4. Rights and art are confirmed by the owner (28 December). Open: the device reviews in `Docs/Art/REALM_ART_APPROVAL.json`.
 
 ## Continuation instruction
 

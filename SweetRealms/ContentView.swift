@@ -255,6 +255,7 @@ struct ContentView: View {
                         self.isRunningUITestTurn = true
                     }
                 }
+                scene.onLongTurn = { Task { @MainActor in game.tellAboutHurrying() } }
                 scene.onTurnAnimationSettled = {
                     self.isRunningUITestTurn = false
                     if game.status != .playing { self.isShowingResult = true }
@@ -310,6 +311,8 @@ struct ContentView: View {
                     scene.recoverToAuthoritativeState()
                     GameAudioManager.shared.resumeCurrentMusic()
                     Reminders.shared.clear()
+                    game.arrive()
+                    if !isUITesting { Task { await store.refresh() } }
                 case .inactive, .background:
                     if !isUITesting { cloud.save(game) }
                     if phase == .background { Reminders.shared.leave(game) }

@@ -20,6 +20,8 @@ final class StoreManager: ObservableObject {
     @Published var message: String?
     @Published private(set) var pendingGrants: [PendingPurchaseGrant] = []
     @Published private(set) var isPurchasing = false
+    /// "First week free" for passes that begin with a free trial, if Apple says this player may still have it.
+    @Published private(set) var introTerms: [String: String] = [:]
 
     static let productIDs: [String] = [
         "com.priyash.sweetrealms.coins.small",
@@ -45,14 +47,19 @@ final class StoreManager: ObservableObject {
     private var grantLedger: PurchaseGrantLedger
     private var updatesTask: Task<Void, Never>?
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: Self.grantLedgerKey),
+    private let defaults: UserDefaults
+
+    /// `isListening` is off in tests, which ask for every step themselves.
+    init(defaults: UserDefaults = .standard, isListening: Bool = true) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: Self.grantLedgerKey),
            let ledger = try? JSONDecoder().decode(PurchaseGrantLedger.self, from: data) {
             grantLedger = ledger
         } else {
             grantLedger = PurchaseGrantLedger()
         }
         refreshPendingGrants()
+        guard isListening else { return }
         updatesTask = Task { await observeTransactions() }
         Task {
             await deliverUnfinishedTransactions()
@@ -65,7 +72,31 @@ final class StoreManager: ObservableObject {
 
     func loadProducts() async {
         do { products = try await Product.products(for: Self.productIDs).sorted { $0.price < $1.price } }
-        catch { message = "The shop is taking a little nap. Please try again." }
+        catch { message = "The shop is taking a little nap. Please try again."; return }
+        var terms: [String: String] = [:]
+        for product in products {
+            guard let pass = product.subscription, let intro = pass.introductoryOffer, intro.paymentMode == .freeTrial, await pass.isEligibleForIntroOffer else { continue }
+            terms[product.id] = Self.trialText(count: intro.period.value * intro.periodCount, unit: intro.period.unit)
+        }
+        introTerms = terms
+    }
+
+    static func trialText(count: Int, unit: Product.SubscriptionPeriod.Unit) -> String {
+        let name: String
+        switch unit {
+        case .day: name = "day"
+        case .week: name = "week"
+        case .month: name = "month"
+        case .year: name = "year"
+        @unknown default: return "Free at first"
+        }
+        return count == 1 ? "First \(name) free" : "First \(count) \(name)s free"
+    }
+
+    /// Back in the game after a while: a pass may have ended, been renewed or been bought on another iPhone.
+    func refresh() async {
+        await deliverUnfinishedTransactions()
+        await refreshEntitlements()
     }
 
     func purchase(_ product: Product) async {
@@ -169,7 +200,7 @@ final class StoreManager: ObservableObject {
             assertionFailure("Unable to encode verified purchase grant ledger")
             return
         }
-        UserDefaults.standard.set(data, forKey: Self.grantLedgerKey)
+        defaults.set(data, forKey: Self.grantLedgerKey)
     }
 
     private func refreshEntitlements() async {

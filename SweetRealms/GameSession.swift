@@ -39,6 +39,9 @@ final class GameSession: ObservableObject {
     @Published private var spunOn = ""
     /// Levels won in a row, first wins only.
     @Published private(set) var winStreak = 0
+    /// A gift for somebody who was away; it waits in the Inbox.
+    @Published private(set) var welcomeGift: BoosterGift?
+    private(set) var rhythm = PlayRhythm()
     /// Power-ups that the streak left on this board.
     private(set) var streakGifts: [StartHelper] = []
     @Published private var starChestsOpened = 0
@@ -89,6 +92,7 @@ final class GameSession: ObservableObject {
     private static let levelBestsKey = "sr.levelBests.v1"
     private static let dailyTreasuresKey = "sr.dailyTreasures.v1"
     private static let winStreakKey = "sr.winStreak.v1"
+    private static let rhythmKey = "sr.rhythm.v1", welcomeKey = "sr.welcomeGift.v1"
     private static let starChestsKey = "sr.starChests.v1"
     private static let lastRewardKey = "sr.lastReward.v1"
     private static let boosterStockKey = "sr.boosterStock.v1"
@@ -176,6 +180,9 @@ final class GameSession: ObservableObject {
         noteFriends()
         persistProgress()
         tickLives()
+        if let data = defaults.data(forKey: Self.rhythmKey), let known = try? JSONDecoder().decode(PlayRhythm.self, from: data) { rhythm = known }
+        if let kept = defaults.dictionary(forKey: Self.welcomeKey), let booster = (kept["booster"] as? String).flatMap(Booster.init), let count = kept["count"] as? Int { welcomeGift = BoosterGift(booster: booster, count: count) }
+        arrive()
         refreshDailyChallenges()
         refreshEvents()
         if startsLifeTimer {
@@ -845,6 +852,7 @@ final class GameSession: ObservableObject {
             status = .lost
             let pays = !hasEndlessLives
             if pays { lives = max(0, lives - 1) }
+            if pays, lives == 0 { rhythm.ranOut(at: now().timeIntervalSince1970); persistRhythm() }
             defaults.set([level, lossStreak(on: level) + 1], forKey: Self.lossStreakKey)
             if (levelStars[level] ?? 0) == 0 { keepStreak(WinStreak.afterLoss(winStreak)) }
             recordAttempt()
@@ -989,7 +997,7 @@ final class GameSession: ObservableObject {
 
     var claimableEventCount: Int { events.filter { $0.isComplete && !$0.claimed }.count }
     /// Everything waiting to be collected, for the badges on Home and Profile.
-    var waitingRewardCount: Int { claimableEventCount + questsReady + starChestsWaiting + (canClaimDailyReward ? 1 : 0) }
+    var waitingRewardCount: Int { claimableEventCount + questsReady + starChestsWaiting + (canClaimDailyReward ? 1 : 0) + (welcomeGift == nil ? 0 : 1) }
 
     private func award(_ event: RealmEvent) {
         addCoins(event.kind.rewardCoins)
@@ -1021,6 +1029,7 @@ final class GameSession: ObservableObject {
     }
 
     func dismissCoachTip() { coachTip = nil }
+    func tellAboutHurrying() { offer(CoachTip(id: "hurry", text: "Enjoy the show, or tap the board to speed it up.")) }
 
     /// Called when a board first appears, so new obstacles are explained before the first move.
     func coachLevelStart() {
@@ -1118,6 +1127,62 @@ final class GameSession: ObservableObject {
     private func noteFriends() {
         let list = friendsMet.map(\.rawValue).joined(separator: ",")
         if defaults.string(forKey: CastMember.metKey) != list { defaults.set(list, forKey: CastMember.metKey) }
+    }
+
+    // MARK: Coming back
+
+    /// The day, counted from 1970 in the player's own time zone.
+    private var today: Int {
+        let date = now()
+        return Int(((date.timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT(for: date))) / 86_400).rounded(.down))
+    }
+
+    /// The game was opened. After some days away a gift waits, and nothing has been taken.
+    func arrive() {
+        let away = rhythm.visit(on: today)
+        persistRhythm()
+        guard welcomeGift == nil, let gift = WelcomeBack.gift(daysAway: away) else { return }
+        welcomeGift = gift
+        defaults.set(["booster": gift.booster.rawValue, "count": gift.count], forKey: Self.welcomeKey)
+        toast = "Welcome back! A gift waits in your Inbox."
+    }
+
+    func claimWelcomeGift() {
+        guard let gift = welcomeGift else { return }
+        welcomeGift = nil
+        defaults.removeObject(forKey: Self.welcomeKey)
+        receive(gift)
+        addLives(maxLives)
+        GameAudioManager.shared.play(.reward)
+        toast = "+\(gift.spoken) and full hearts"
+    }
+
+    private func persistRhythm() { defaults.set(try? JSONEncoder().encode(rhythm), forKey: Self.rhythmKey) }
+
+    /// What the shop may say by itself, if anything.
+    func shopAdvice(sellsPass: Bool, sellsElixir: Bool) -> ShopAdvice? {
+        let advice = ShopAdvice.pick(.init(lives: lives, isEndless: hasEndlessLives, diamonds: diamonds, refillCost: Self.refillDiamonds, secondsToHeart: nextLifeSeconds,
+                                           isPremium: isPremium, sellsPass: sellsPass, sellsElixir: sellsElixir,
+                                           timesOutThisWeek: rhythm.timesOut(inWeekBefore: now().timeIntervalSince1970), daysThisWeek: rhythm.daysPlayed(inWeekOf: today),
+                                           daysSincePass: rhythm.passShown.map { today - $0 }))
+        if advice?.goal == .pass, lives > 0, rhythm.passShown != today { rhythm.passShown = today; persistRhythm() }
+        return advice
+    }
+
+    /// Whether five more moves are likely to be enough.
+    var continueOutlook: ContinueOutlook {
+        var gaps = objectives.map { (missing: $0.remaining, done: total(of: $0) - $0.remaining, name: $0.art == definition.collectionKind?.artName ? "\($0.name) \($0.remaining == 1 ? "jewel" : "jewels")" : $0.name) }
+        gaps.append((missing: max(0, targetScore - score), done: score, name: "points"))
+        return .of(gaps: gaps, movesUsed: movesUsed, moreMoves: Self.continueMoves)
+    }
+
+    /// The win streak as the level card tells it. Only levels that are still to be won count.
+    var streakLine: String? {
+        guard winStreak > 0, (levelStars[level] ?? 0) == 0 else { return nil }
+        let wins = winStreak == 1 ? "1 win in a row" : "\(winStreak) wins in a row"
+        guard winStreak < WinStreak.step * 3 else { return "\(wins)! Three gifts on every board" }
+        let next = (winStreak / WinStreak.step + 1) * WinStreak.step
+        return "\(wins)! Next gift at \(next)"
     }
 
     // MARK: Star chests and streaks

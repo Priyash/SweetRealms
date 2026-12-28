@@ -21,6 +21,10 @@ on:
         type: choice
         default: xcode-27
         options: [xcode-27, macos-26]
+      ios:
+        description: iOS version on the macos-26 Mac, for example 26.2 (empty for the newest)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -120,7 +124,7 @@ jobs:
           if [ "${{ inputs.mac }}" = "macos-26" ]; then
             XCODE="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -1)"
             sudo xcode-select -s "$XCODE"; xcodebuild -version
-            IOS="$(xcrun simctl list devices available | awk '/^-- iOS /{v=$3} index($0, "${{ matrix.device }} (") {print v}' | sort -V | tail -1)"
+            IOS="${{ inputs.ios }}"; [ -n "$IOS" ] || IOS="$(xcrun simctl list devices available | awk '/^-- iOS /{v=$3} index($0, "${{ matrix.device }} (") {print v}' | sort -V | tail -1)"
           fi
           [ -n "$IOS" ] || { xcrun simctl list devices available; exit 1; }
           echo "IOS=$IOS" | tee -a "$GITHUB_ENV"
@@ -170,6 +174,8 @@ jobs:
         id: gameplay-ui-tests
         env:
           ONLY_TESTS: ${{ inputs.only }}
+          # Apple's test shop opens from the command line only up to iOS 26.2; there an empty shop is a failure.
+          TEST_RUNNER_TEST_SHOP_MUST_OPEN: ${{ inputs.ios == '26.2' && '1' || '' }}
         if: endsWith(matrix.device, 'Pro Max')
         run: |
           ONLY=(); for name in $ONLY_TESTS; do ONLY+=("-only-testing:$name"); done

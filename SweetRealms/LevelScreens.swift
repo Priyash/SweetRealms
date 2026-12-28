@@ -115,7 +115,12 @@ struct LevelStartCard: View {
                         .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)
                         .position(grid.point(710, top + 700)).accessibilityIdentifier("levelStart.stars")
                     if game.canPlantHelpers {
-                        Text("Select Boosters").pageTitle(78 * unit).position(grid.point(710, top + 780))
+                        // A winning streak is worth the headline: how long it is, and what it brings next.
+                        if let streak = game.streakLine {
+                            Text(streak).storyLettering(62 * unit, color: StoryPalette.gold).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_120 * unit).position(grid.point(710, top + 780)).accessibilityIdentifier("levelStart.streak")
+                        } else {
+                            Text("Select Boosters").pageTitle(78 * unit).position(grid.point(710, top + 780))
+                        }
                         HStack(spacing: 48 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }
                             .position(grid.point(710, top + 1_010))
                     }
@@ -142,9 +147,10 @@ struct LevelStartCard: View {
     }
 
     private func helper(_ helper: StartHelper, unit: CGFloat) -> some View {
-        let isOn = chosen.contains(helper), affordable = isOn || game.coins >= bill + helper.cost
+        // What the winning streak has already put on the board costs nothing and is ticked.
+        let isGift = game.streakGifts.contains(helper), isOn = isGift || chosen.contains(helper), affordable = isOn || game.coins >= bill + helper.cost
         return Button {
-            guard affordable else { return }
+            guard affordable, !isGift else { return }
             withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { if isOn { chosen.remove(helper) } else { chosen.insert(helper) } }
             GameHaptics.impact(.light)
         } label: {
@@ -164,15 +170,15 @@ struct LevelStartCard: View {
                 }
                 .scaleEffect(isOn ? 1.06 : 1)
                 HStack(spacing: 6 * unit) {
-                    Image("CurrencyCoin").resizable().scaledToFit().frame(width: 58 * unit, height: 58 * unit)
-                    Text(helper.cost.formatted()).storyLettering(58 * unit, color: StoryPalette.gold)
+                    if !isGift { Image("CurrencyCoin").resizable().scaledToFit().frame(width: 58 * unit, height: 58 * unit) }
+                    Text(isGift ? "Gift" : helper.cost.formatted()).storyLettering(58 * unit, color: StoryPalette.gold)
                 }
             }
             .saturation(affordable ? 1 : 0.2)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel("\(helper.title), \(helper.cost) coins")
+        .accessibilityLabel(isGift ? "\(helper.title), a gift for your winning streak" : "\(helper.title), \(helper.cost) coins")
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("levelStart.helper.\(helper.rawValue)")
     }

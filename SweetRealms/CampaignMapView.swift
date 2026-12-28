@@ -501,34 +501,35 @@ private struct RealmPlaque: View {
     let restored: Int
     let isUnlocked: Bool
     var first = 1
-    static let width: CGFloat = 158
-    /// Where the board begins inside each carving, and how high the carving is, as shares of its width.
-    private var shape: (height: CGFloat, top: CGFloat) {
+    static let width: CGFloat = 170
+    /// How high the carving is and where the middle of its board lies, as shares of its width.
+    private var shape: (height: CGFloat, middle: CGFloat) {
         switch realm {
-        case .emerald: return (312 / 476, 0.215)
-        case .crystal: return (369 / 470, 0.270)
-        case .celestial: return (285 / 492, 0.178)
+        case .emerald: return (312 / 476, 0.392)
+        case .crystal: return (369 / 470, 0.440)
+        case .celestial: return (285 / 492, 0.316)
         }
     }
 
     var body: some View {
         Image("Sign\(realm.artName)").resizable().frame(width: Self.width, height: Self.width * shape.height)
-            .overlay(alignment: .top) {
+            .overlay {
                 VStack(spacing: -1) {
                     Text(realm.title.capitalized)
-                        .storyLettering(12.5)
+                        .storyLettering(11.5)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Text("Levels \(first + realm.levels.lowerBound - 1)–\(first + realm.levels.upperBound - 1)")
-                        .font(StoryFont.label(12))
+                        .font(StoryFont.label(11.5))
                         .foregroundStyle(Color(red: 1, green: 0.90, blue: 0.62))
                     Text("\(restored)/4 LANDMARKS RESTORED")
-                        .font(StoryFont.label(7.5))
+                        .font(StoryFont.label(7))
                         .foregroundStyle(.white.opacity(0.9))
                         .accessibilityIdentifier("campaign.restoration.chapter.\(realm.rawValue)")
                 }
-                .frame(width: Self.width * 0.66)
-                .padding(.top, Self.width * shape.top)
+                .frame(width: Self.width * 0.62)
+                .fixedSize(horizontal: false, vertical: true)
+                .offset(y: Self.width * (shape.middle - shape.height / 2))
             }
             .shadow(color: .black.opacity(0.42), radius: 6, y: 4)
             .saturation(isUnlocked ? 1 : 0.35)

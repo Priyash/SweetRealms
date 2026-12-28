@@ -68,9 +68,8 @@ struct CampaignMapView: View {
     /// Where the road's top edge is now, and whether the player has moved it. The map checks both when it opens.
     /// A plain object, so that scrolling never redraws the page.
     @State private var sense = RoadSense()
-    private static let markerID = "atlas.current.level"
-    private static let friendID = "atlas.friend"
-    private static func kingdomID(_ realm: AtlasRealm) -> String { "atlas.kingdom.\(realm.rawValue)" }
+    /// The road is moved by distance, never by looking for a marker: a marker that is not laid out yet sends the map somewhere else.
+    @State private var road = ScrollPosition(edge: .bottom)
     /// The friend who is met right now, and the words for it.
     @State private var meeting: CastMember?
     @State private var welcomed: CastMember?
@@ -100,79 +99,78 @@ struct CampaignMapView: View {
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
 
-                ScrollViewReader { road in
-                    ScrollView(.vertical) {
-                        journeyControls(scale: scale)
-                            .background {
-                                // Scenery taps sit under the level buttons, so they never steal one.
-                                Color.clear.contentShape(Rectangle())
-                                    .onTapGesture(coordinateSpace: .named("campaignAtlasScroll")) { scene.touch(atViewPoint: $0) }
-                                    .accessibilityHidden(true)
-                            }
-                            .padding(.bottom, bottomInset)
-                            .background {
-                                GeometryReader { content in
-                                    let top = content.frame(in: .named("campaignAtlasScroll")).minY
-                                    Color.clear
-                                        .onAppear {
-                                            scene.scroll(contentTop: top)
-                                            sense.top = top
-                                        }
-                                        .onChange(of: top) { _, value in
-                                            sense.top = value
-                                            scene.scroll(contentTop: value)
-                                            trackCurrentLevel(contentTop: value, scale: scale, viewport: viewport.size.height)
-                                        }
-                                }
-                            }
-                    }
-                    .coordinateSpace(name: "campaignAtlasScroll")
-                    .scrollIndicators(.hidden)
-                    .defaultScrollAnchor(.bottom)
-                    .onScrollPhaseChange { _, phase in if phase == .interacting { sense.isPlayersOwn = true } }
-                    .accessibilityIdentifier("campaign.map.scroll")
-                    .onChange(of: chosenJourney) { _, _ in showJourney() }
-                    .onChange(of: wantedRealm) { _, realm in
-                        guard let realm else { return }
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.0)) { road.scrollTo(Self.kingdomID(realm), anchor: .center) }
-                        wantedRealm = nil
-                    }
-                    .task(id: chosenJourney) {
-                        await openAtCurrentLevel(road, scale: scale, viewport: viewport.size.height)
-                        await meet(road)
-                    }
-                    // Signs fade out before they reach the bars at the top, so nothing ever peeks out between them.
-                    .mask {
-                        VStack(spacing: 0) {
-                            Color.clear.frame(height: max(12, viewport.safeAreaInsets.top) + headerHeight - 6)
-                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 34)
-                            Color.black
+                ScrollView(.vertical) {
+                    journeyControls(scale: scale)
+                        .background {
+                            // Scenery taps sit under the level buttons, so they never steal one.
+                            Color.clear.contentShape(Rectangle())
+                                .onTapGesture(coordinateSpace: .named("campaignAtlasScroll")) { scene.touch(atViewPoint: $0) }
+                                .accessibilityHidden(true)
                         }
-                    }
-                    .overlay(alignment: .bottom) {
-                        VStack(spacing: 4) {
-                            if let edge = currentLevelIs {
-                                jumpButton(edge) { glide(road) }
-                                    .frame(maxWidth: .infinity, alignment: .trailing)
-                                    .padding(.trailing, 6)
-                                    .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
-                            }
-                            journeyPicker
-                            playButton
-                            RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.questsReady) { place in
-                                switch place {
-                                case .map: glide(road)
-                                case .shop: onOpenShop()
-                                case .collection: onOpenCollection()
-                                case .powers: showingPowers = true
-                                case .quests: activeDockSheet = .quests
-                                default: onGo(place)
-                                }
+                        .padding(.bottom, bottomInset)
+                        .background {
+                            GeometryReader { content in
+                                let top = content.frame(in: .named("campaignAtlasScroll")).minY
+                                Color.clear
+                                    .onAppear {
+                                        scene.scroll(contentTop: top)
+                                        sense.top = top
+                                    }
+                                    .onChange(of: top) { _, value in
+                                        sense.top = value
+                                        scene.scroll(contentTop: value)
+                                        trackCurrentLevel(contentTop: value, scale: scale, viewport: viewport.size.height)
+                                    }
                             }
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.bottom, max(8, viewport.safeAreaInsets.bottom - 8))
+                }
+                .coordinateSpace(name: "campaignAtlasScroll")
+                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(.bottom)
+                .scrollPosition($road)
+                .onScrollPhaseChange { _, phase in if phase == .interacting { sense.isPlayersOwn = true } }
+                .accessibilityIdentifier("campaign.map.scroll")
+                .onChange(of: chosenJourney) { _, _ in showJourney() }
+                .onChange(of: wantedRealm) { _, realm in
+                    guard let realm else { return }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.0)) { road.scrollTo(y: offset(showing: landing(in: realm), scale: scale, viewport: viewport.size.height)) }
+                    wantedRealm = nil
+                }
+                .task(id: chosenJourney) {
+                    await openAtCurrentLevel(scale: scale, viewport: viewport.size.height)
+                    await meet(scale: scale, viewport: viewport.size.height)
+                }
+                // Signs fade out before they reach the bars at the top, so nothing ever peeks out between them.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: max(12, viewport.safeAreaInsets.top) + headerHeight - 6)
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 34)
+                        Color.black
                     }
+                }
+                .overlay(alignment: .bottom) {
+                    VStack(spacing: 4) {
+                        if let edge = currentLevelIs {
+                            jumpButton(edge) { glide(scale: scale, viewport: viewport.size.height) }
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .padding(.trailing, 6)
+                                .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
+                        }
+                        journeyPicker
+                        playButton
+                        RealmMenu(prefix: "atlas.dock", chosen: .map, questsReady: game.questsReady) { place in
+                            switch place {
+                            case .map: glide(scale: scale, viewport: viewport.size.height)
+                            case .shop: onOpenShop()
+                            case .collection: onOpenCollection()
+                            case .powers: showingPowers = true
+                            case .quests: activeDockSheet = .quests
+                            default: onGo(place)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, max(8, viewport.safeAreaInsets.bottom - 8))
                 }
 
                 header
@@ -272,11 +270,11 @@ struct CampaignMapView: View {
     }
 
     /// A quest is done: the map glides to the friend, the bubble breaks, and the way leads back to the level.
-    private func meet(_ road: ScrollViewProxy) async {
-        guard let friend = meeting else { return }
+    private func meet(scale: CGFloat, viewport: CGFloat) async {
+        guard let friend = meeting, let home = AtlasScene.homes.first(where: { $0.member == friend }) else { return }
         try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 1_500))
         guard !Task.isCancelled else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.1)) { road.scrollTo(Self.friendID, anchor: .center) }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.1)) { road.scrollTo(y: offset(showing: home.place.y, scale: scale, viewport: viewport)) }
         try? await Task.sleep(for: .milliseconds(1_250))
         guard !Task.isCancelled else { return }
         scene.free(friend)
@@ -288,7 +286,7 @@ struct CampaignMapView: View {
         try? await Task.sleep(for: .milliseconds(4_200))
         guard !Task.isCancelled else { return }
         withAnimation(.easeIn(duration: 0.3)) { welcomed = nil }
-        glide(road)
+        glide(scale: scale, viewport: viewport)
         meeting = nil
     }
 
@@ -324,22 +322,28 @@ struct CampaignMapView: View {
     }
 
     /// Brings the player's medallion to the middle of the screen, or as near as the ends of the road allow.
-    private func glide(_ road: ScrollViewProxy) {
-        withAnimation(reduceMotion ? nil : .spring(response: 0.75, dampingFraction: 0.86)) { road.scrollTo(Self.markerID, anchor: .center) }
+    private func glide(scale: CGFloat, viewport: CGFloat) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.75, dampingFraction: 0.86)) { road.scrollTo(y: offset(showing: AtlasWorld.position(of: place).y, scale: scale, viewport: viewport)) }
+    }
+
+    /// How far the road has to be scrolled for a height of the world to stand in the middle of the screen.
+    private func offset(showing height: CGFloat, scale: CGFloat, viewport: CGFloat) -> CGFloat {
+        let end: CGFloat = max(0, AtlasWorld.height * scale + bottomInset - viewport)
+        return min(max(0, (AtlasWorld.height - height) * scale - viewport / 2), end)
     }
 
     /// The map opens at the player's level. On a busy phone the road may not be laid out yet and a request is lost,
-    /// so the map looks where it really is and asks again until it has arrived or the player takes over.
-    private func openAtCurrentLevel(_ road: ScrollViewProxy, scale: CGFloat, viewport: CGFloat) async {
+    /// so the map looks where it really is and asks again until it has arrived and stays there, or the player takes over.
+    private func openAtCurrentLevel(scale: CGFloat, viewport: CGFloat) async {
         sense.isPlayersOwn = false
-        let middle: CGFloat = (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale
-        let end: CGFloat = max(0, AtlasWorld.height * scale + bottomInset - viewport)
-        let spot: CGFloat = min(max(0, middle - viewport / 2), end)
-        for _ in 0..<40 {
+        let spot = offset(showing: AtlasWorld.position(of: place).y, scale: scale, viewport: viewport)
+        var arrivals = 0
+        for attempt in 0..<60 {
             guard !Task.isCancelled, !sense.isPlayersOwn else { return }
-            if let top = sense.top, abs(-top - spot) < 6 { return }
-            road.scrollTo(Self.markerID, anchor: .center)
-            try? await Task.sleep(for: .milliseconds(200))
+            // Asking for the same distance twice counts as no change and is ignored, so every request differs by half a point.
+            if let top = sense.top, abs(-top - spot) < 6 { arrivals += 1 } else { arrivals = 0; road.scrollTo(y: max(0, spot - CGFloat(attempt % 2) * 0.5)) }
+            if arrivals == 3 { return }
+            try? await Task.sleep(for: .milliseconds(150))
         }
     }
 
@@ -347,26 +351,6 @@ struct CampaignMapView: View {
 
     private func journeyControls(scale: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            // A real place in the layout for the scroll view to find; the buttons only float over it.
-            VStack(spacing: 0) {
-                Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - AtlasWorld.position(of: place).y) * scale - 0.5))
-                Color.clear.frame(width: 1, height: 1).id(Self.markerID)
-            }
-            .allowsHitTesting(false).accessibilityHidden(true)
-            if let meeting, let home = AtlasScene.homes.first(where: { $0.member == meeting }) {
-                VStack(spacing: 0) {
-                    Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - home.place.y) * scale - 0.5))
-                    Color.clear.frame(width: 1, height: 1).id(Self.friendID)
-                }
-                .allowsHitTesting(false).accessibilityHidden(true)
-            }
-            ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
-                VStack(spacing: 0) {
-                    Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - landing(in: realm)) * scale - 0.5))
-                    Color.clear.frame(width: 1, height: 1).id(Self.kingdomID(realm))
-                }
-                .allowsHitTesting(false).accessibilityHidden(true)
-            }
             ForEach(1...Journey.length, id: \.self) { place in
                 levelButton(journey.levels.lowerBound + place - 1, at: place, scale: scale)
             }

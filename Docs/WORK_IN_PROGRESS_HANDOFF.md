@@ -7,7 +7,7 @@
 
 | Area | Done |
 |---|---|
-| Atlas | One Catmull-Rom road through three realms. Depth layers at 0.1 (sky gradient), 0.3 (distant clouds), 0.6 (castles) and 1.0 (path), plus closer clouds and flowers. 400-unit transition zones cross-fade the sky, fill with fog and overlap flowers and crystals. Haze and softening on the far layer happen in the shader; the art files are unchanged. An "Entering World" banner, a jump-to-current-level button, native bounce, and off-screen levels, lights and particles paused |
+| Atlas | One Catmull-Rom road through five realms. Depth layers at 0.1 (sky gradient), 0.3 (distant clouds), 0.6 (castles) and 1.0 (path), plus closer clouds and flowers. 400-unit transition zones cross-fade the sky, fill with fog and overlap flowers and crystals. Haze and softening on the far layer happen in the shader; the art files are unchanged. An "Entering World" banner, a jump-to-current-level button, native bounce, and off-screen levels, lights and particles paused |
 | Board | Wooden frame, one continuous jewel simulation, solid particle field, 120 Hz requested where the display supports it |
 | Power-ups | Staged rocket, bomb, Heartlight, prism, Surge and Overdrive sequences. See `RARE_MATCH_AND_POWER_UPS.md` |
 | Rules | Five blocker behaviours, rare-match rewards, extra help after repeated defeats, daily challenges, first-time tips during play |
@@ -85,6 +85,10 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 
 - The living map (28 December): `AtlasLife.swift` holds landmarks, sky creatures and `SceneryDetail` (still / light / full, from Reduce Motion, Power Saving, Low Power Mode and heat). Every movement takes its length from `AtlasLandmark.pace`, so nothing moves in step. `wakeTheNeighbours` lets animals, windows, lanterns and the air answer when a level opens. Signs carry live text; `KingdomSeals` glide to a kingdom.
 - `Reminders.swift`: at most two local notes, off until the player switches them on, never between 21:00 and 9:00.
+
+- Five kingdoms (28 December): `AtlasRealm` has `sapphire` and `ember`; one walk is `Journey.length` = 50 levels. Their masters `reef` and `ember` have one painting each (`Self.thrones` in `AtlasScene`), so every act is done by bones.
+- `AtlasMesh.swift`: `MeshPose` (how each kind of painting bends, pure numbers), `MeshSpring`, `LivingMesh`, `AtlasWind` (one wind for plants and particles; touches, openings and quick scrolling push it) and `AtlasAir` (up to 64 things in the air with weight, drag, lift, bounce and rests on level stations; thrown up from `vents`). Nothing on the map changes pictures while it moves.
+- `CastScene`: characters with wings change paintings in one frame, half folded, so two pairs of wings are never seen at once.
 
 ## Next steps
 

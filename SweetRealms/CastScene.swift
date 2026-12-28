@@ -259,9 +259,11 @@ final class CastNode: SKNode {
     private func draw() {
         guard let suit else { return }
         figure.position = CGPoint(x: held.across * height, y: held.lift * height)
-        let isChanging = leaving != nil && changed < 1
-        if let leaving, isChanging { draw(leaving, towards: suit.pose, share: eased, seen: member.beats > 0 ? 1 - CastMotion.smooth((changed - 0.50) / 0.14) : 1 - CastMotion.smooth((changed - 0.50) / 0.42), open: 1 - CastMotion.smooth(changed / 0.54)) }
-        draw(suit, towards: isChanging ? leaving?.pose : nil, share: isChanging ? 1 - eased : 0, seen: isChanging ? CastMotion.smooth(member.beats > 0 ? (changed - 0.42) / 0.12 : (changed - 0.12) / 0.38) : 1, open: isChanging ? CastMotion.smooth((changed - 0.40) / 0.60) : 1)
+        // Both paintings lean towards each other. Whoever has wings changes over in the one moment when they meet, with the wings
+        // half folded, so no wing is ever seen through another; the others melt into each other.
+        let isChanging = leaving != nil && changed < 1, flies = member.beats > 0
+        if let leaving, isChanging { draw(leaving, towards: suit.pose, share: eased, seen: flies ? (changed < 0.5 ? 1 : 0) : 1 - CastMotion.smooth((changed - 0.50) / 0.42), open: 1 - 0.48 * CastMotion.smooth(changed / 0.5)) }
+        draw(suit, towards: isChanging ? leaving?.pose : nil, share: isChanging ? 1 - eased : 0, seen: isChanging ? (flies ? (changed < 0.5 ? 0 : 1) : CastMotion.smooth((changed - 0.12) / 0.38)) : 1, open: isChanging ? 0.52 + 0.48 * CastMotion.smooth((changed - 0.5) / 0.5) : 1)
         shade.size = CGSize(width: height * 0.95, height: height * 0.17)
         shade.position = CGPoint(x: held.across * height, y: 0)
         shade.alpha = 0.42 * max(0.25, 1 - held.lift * 1.6)
@@ -276,10 +278,10 @@ final class CastNode: SKNode {
         for piece in suit.parts {
             let place = body.placer(for: piece.part, chain: chains[piece.part.name], joints: joints[piece.part.name] ?? [])
             if open < 1, isWing(piece.part) {
-                // A wing is never seen through another one: the old wing folds into its shoulder, and the new one opens from there.
+                // The old wing folds towards its shoulder, and the new one opens from there.
                 let root = place(piece.part.root)
-                lay(piece) { let p = place($0); return CGPoint(x: root.x + (p.x - root.x) * max(0.04, open), y: root.y + (p.y - root.y) * max(0.04, open)) }
-                piece.node.alpha = open > 0.05 ? 1 : 0
+                lay(piece) { let p = place($0); return CGPoint(x: root.x + (p.x - root.x) * open, y: root.y + (p.y - root.y) * open) }
+                piece.node.alpha = seen
             } else {
                 lay(piece, place)
                 piece.node.alpha = seen

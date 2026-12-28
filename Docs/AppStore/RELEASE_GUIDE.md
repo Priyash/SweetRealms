@@ -78,7 +78,7 @@ Until then the free-life offer is hidden and no ad is ever requested. Launching 
 ## 6. Rights
 
 - Done: on 28 December 2026 the owner confirmed that all supplied pictures, the dragon included, are their own. `Docs/ASSET_PROVENANCE.csv` lists where everything came from.
-- Look at the three kingdoms on a small and a large simulator and on an iPhone, then set the three review lines in `Docs/Art/REALM_ART_APPROVAL.json` to true.
+- Look at the five kingdoms on a small and a large simulator and on an iPhone, then set the three review lines in `Docs/Art/REALM_ART_APPROVAL.json` to true.
 
 ## 7. TestFlight, then review
 

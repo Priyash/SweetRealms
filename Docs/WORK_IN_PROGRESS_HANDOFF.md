@@ -83,6 +83,9 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 - Friends are introduced on the map: they sleep in `FriendBubble` with their star count until `friendQuests` is done; `CampaignMapView.meet` glides there and `AtlasScene.free` breaks the bubble.
 - Decorative SpriteKit stages call `stayDecoration()`, so that their sprites never lie over buttons for VoiceOver.
 
+- The living map (28 December): `AtlasLife.swift` holds landmarks, sky creatures and `SceneryDetail` (still / light / full, from Reduce Motion, Power Saving, Low Power Mode and heat). Every movement takes its length from `AtlasLandmark.pace`, so nothing moves in step. `wakeTheNeighbours` lets animals, windows, lanterns and the air answer when a level opens. Signs carry live text; `KingdomSeals` glide to a kingdom.
+- `Reminders.swift`: at most two local notes, off until the player switches them on, never between 21:00 and 9:00.
+
 ## Next steps
 
 1. Run the iOS CI workflow on this branch and fix whatever the real SDK reports.

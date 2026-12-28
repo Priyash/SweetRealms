@@ -379,6 +379,14 @@ final class GameplaySmokeTests: XCTestCase {
         for _ in 0..<4 { map.swipeUp() }
         XCTAssertLessThan(firstLevel.frame.maxY, play.frame.minY + 6, "Level 1 can stand clear of the Play button.")
         XCTAssertTrue(firstLevel.isHittable)
+        let highest = app.buttons["campaign.level.25"]
+        app.buttons["atlas.kingdom.3"].tap()
+        expectation(for: NSPredicate { _, _ in highest.exists && highest.frame.midY > 120 && highest.frame.midY < app.frame.maxY - 120 }, evaluatedWith: nil)
+        waitForExpectations(timeout: 8)
+        app.buttons["atlas.kingdom.1"].tap()
+        let fifth = app.buttons["campaign.level.5"]
+        expectation(for: NSPredicate { _, _ in fifth.isHittable }, evaluatedWith: nil)
+        waitForExpectations(timeout: 8)
     }
 
     func testLossWithNoLivesRoutesToTreasureShop() {

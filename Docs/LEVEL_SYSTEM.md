@@ -1,6 +1,6 @@
 # Level system
 
-Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources`) holds 90 measured levels: three journeys of thirty, ten levels in each kingdom on every journey. After level 90 the last thirty return with other colours and new boards, but their difficulty is not balanced one by one: simulated wins at level 100 (a boss) are 85 % and at level 107 (a warm-up) 60 %.
+Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources`) holds 150 measured levels: five journeys of thirty, ten levels in each kingdom on every journey. After level 150 the last thirty return with other colours and new boards, but their difficulty is not balanced one by one: before levels 91 to 150 were balanced, a boss there was won 85 % of the time and a warm-up 60 %.
 
 | File (in `Packages/GameCore/Sources/GameCore`) | Job |
 |---|---|
@@ -15,11 +15,11 @@ Levels are data. `levels.json` (in `Packages/GameCore/Sources/GameCore/Resources
 
 ## The curve
 
-Each kingdom is one chapter of ten levels: relief, lesson, two levels of practice, wall, relief, lesson, two of practice, boss. The first chapter opens more gently. A level brings at most one new mechanic. A new obstacle stays alone for two more levels before it meets an older one. Goals and outlines carry no rule to remember, so they may join earlier.
+Each kingdom is one chapter of ten levels: relief, lesson, two levels of practice, wall, relief, lesson, two of practice, boss. The first chapter opens more gently and has no wall before its boss. A level brings at most one new mechanic. A new obstacle stays alone for two more levels before it meets an older one. Goals and outlines carry no rule to remember, so they may join earlier.
 
 ## Realm Masters
 
-The boss level that ends each stretch of a kingdom belongs to its master: Oakheart (Emerald, levels 10, 40, 70), Glacira (Crystal, 20, 50, 80) and Astrion (Celestial, 30, 60, 90). The master stands in the free strip between board and shelf. Its heart bar is what is still missing from the level's goals, averaged over the goals, so it is empty exactly when the level is won. Rules, goals and moves of these levels are unchanged.
+The boss level that ends each stretch of a kingdom belongs to its master: Oakheart (Emerald, levels 10, 40, 70, 100, 130), Glacira (Aurora, 20, 50, 80, 110, 140) and Astrion (Celestial, 30, 60, 90, 120, 150). The master stands in the free strip between board and shelf. Its heart bar is what is still missing from the level's goals, averaged over the goals, so it is empty exactly when the level is won. Rules, goals and moves of these levels are unchanged.
 
 A master beaten for the first time leaves boosters in the Inbox, once per level: Golden Keys from Oakheart, Heart Potions from Glacira, Meteor Showers from Astrion; one on the first journey, two on the second, three on the third. It joins the Companions in the Collection and smiles on the map. Code: `RealmMaster.swift`.
 
@@ -38,7 +38,7 @@ Win bands for the simulated average player, first try, no boosters: lesson 92–
 | 3 | tutorial | ice | square | 5 | score 19,500, obstacles 4 | 18 | 96 % | 98 % |
 | 4 | standard |  | square | 6 | score 16,000, obstacles 8 | 21 | 77 % | 90 % |
 | 5 | standard |  | square | 6 | score 9,000, sapphire 34, obstacles 8 | 21 | 84 % | 94 % |
-| 6 | gatekeeper |  | square | 6 | score 10,500, emerald 35, obstacles 10 | 18 | 48 % | 65 % |
+| 6 | standard |  | square | 6 | score 9,000, emerald 34, obstacles 8 | 19 | 79 % | 89 % |
 | 7 | relief |  | square | 5 | score 14,500, ruby 47 | 17 | 95 % | 99 % |
 | 8 | tutorial | shaped boards | clover | 5 | score 10,500, amethyst 36 | 18 | 97 % | 100 % |
 | 9 | standard |  | leaf | 6 | score 7,500, citrine 31 | 20 | 78 % | 94 % |
@@ -69,6 +69,11 @@ Win bands for the simulated average player, first try, no boosters: lesson 92–
 Twenty outlines: the square and nineteen shapes, none used in two kingdoms. Emerald: clover, leaf, butterfly. Crystal: gemstone, icicles, hourglass, snowflake, twin prisms, lantern, crystal, palace. Celestial: cloud, crown, halo, star, heart, twin isles, sunburst, throne.
 
 A new shape needs a case in `BoardShape` and a panel: `blender_kit/board_rim.py OUT name`, then `board_panel.py Assets.xcassets RIM.png name`. The validator refuses an outline without a panel.
+
+## Stations on the map
+
+One frame for every level: the number inside, and below it three places that only stars the player has won fill. `LevelMark` reads the level's data:
+a crown above the frame for a boss, a gem for a milestone (a new idea begins, or a round ten). The mark never says how well a level was played.
 
 ## Knobs, and what they really do
 

@@ -302,7 +302,10 @@ final class GameplaySmokeTests: XCTestCase {
         inbox.tap()
         let gift = app.buttons["inbox.claim.master.10"], list = app.descendants(matching: .any)["inbox.list"].firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 8))
-        for _ in 0..<14 where !(gift.exists && gift.isHittable) { list.swipeUp(velocity: .slow) }
+        // On a busy Mac a swipe can turn into a fling, so look where the gift is and go back when it was passed.
+        for _ in 0..<24 where !(gift.exists && gift.isHittable) {
+            if gift.exists, gift.frame.midY < list.frame.minY + 20 { list.swipeDown(velocity: .slow) } else { list.swipeUp(velocity: .slow) }
+        }
         XCTAssertTrue(gift.isHittable, "gift there: \(gift.exists) at \(gift.exists ? gift.frame : .zero), list \(list.frame), letters \(list.buttons.allElementsBoundByIndex.map { "\($0.identifier) \(Int($0.frame.minY))" })")
         attachVisualPreview(of: app, named: "32-master-gift")
         gift.tap()

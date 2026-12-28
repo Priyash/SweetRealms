@@ -443,4 +443,19 @@ final class HomeAtlasTests: XCTestCase {
         scene.partTheClouds(over: .celestial)
         XCTAssertEqual(scene.lands.count, 3)
     }
+
+    /// Signs scroll with the display, up to 120 times a second; the painting keeps up while it moves and rests at 60 afterwards.
+    func testTheMapHurriesOnlyWhileItMoves() {
+        let scene = AtlasScene(size: CGSize(width: 440, height: 956)), view = SKView()
+        scene.configure(AtlasProgress(currentLevel: 5, highestUnlocked: 5))
+        view.presentScene(scene)
+        scene.didMove(to: view)
+        scene.update(10)
+        scene.scroll(contentTop: -900)
+        XCTAssertEqual(view.preferredFramesPerSecond, PowerSaving.boardFrameRate(PowerSaving.enabled))
+        scene.update(10.3)
+        XCTAssertEqual(view.preferredFramesPerSecond, PowerSaving.boardFrameRate(PowerSaving.enabled))
+        scene.update(11)
+        XCTAssertEqual(view.preferredFramesPerSecond, PowerSaving.sceneryFrameRate(PowerSaving.enabled))
+    }
 }

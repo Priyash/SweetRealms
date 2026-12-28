@@ -104,6 +104,9 @@ final class AtlasScene: SKScene {
     private var foliage: [(mesh: LivingMesh, node: SKNode)] = []
     private var stones: [AtlasMote.Stone] = []
     private var livesWith: TimeInterval = 0
+    /// Until when the map draws at full speed.
+    private var hurriesUntil: TimeInterval = 0
+    private var fetched: Set<AtlasRealm> = []
     private(set) var detail = SceneryDetail.full
     private var watchers: [NSObjectProtocol] = []
     private var culledCamera: CGFloat = -.infinity
@@ -179,6 +182,28 @@ final class AtlasScene: SKScene {
         }
         placeWorld()
         applyParallax(time: lastUpdate)
+        hurriesUntil = lastUpdate + 0.6
+        pace()
+    }
+
+    /// Signs and level buttons scroll as fast as the display can; the painting under them has to keep up, or they seem to slide on it.
+    /// A map that rests needs only 60 frames a second, and stays cool.
+    private func pace() {
+        let isBusy = lastUpdate < hurriesUntil || waiting != nil
+        let rate = isBusy ? PowerSaving.boardFrameRate(PowerSaving.enabled) : PowerSaving.sceneryFrameRate(PowerSaving.enabled)
+        if let view, view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
+    }
+
+    /// Pictures that are needed next are fetched in the background: the kingdom in view and its two neighbours, with every pose of those
+    /// who live there. Otherwise the first scroll to a kingdom, or the first leap, would have to wait for them.
+    private func fetchAhead(around realm: AtlasRealm) {
+        guard motionEnabled else { return }
+        for near in AtlasRealm.allCases where abs(near.rawValue - realm.rawValue) <= 1 && isOpen(near) && fetched.insert(near).inserted {
+            let name = "World" + near.artName
+            SKTexture.preload(["Sky" + near.artName, name + "Land", name + "Far", name + "LandMotion", name + "FarMotion"].map(RealmArt.texture)) {}
+            var warm: Set<CastMember> = []
+            for friend in companions where self.realm(at: friend.parent?.position.y ?? 0) == near && warm.insert(friend.member).inserted { friend.warmUp() }
+        }
     }
 
     /// Immediate feedback under the finger while SwiftUI prepares the level sheet.
@@ -225,6 +250,7 @@ final class AtlasScene: SKScene {
     private func rebuild() {
         world.removeAllChildren()
         mists.removeAll()
+        fetched.removeAll()
         arriving = motionEnabled ? pendingUnlock.flatMap { level in AtlasRealm.allCases.dropFirst().first { $0.levels.lowerBound == level } } : nil
         drifters.removeAll()
         landNodes.removeAll()
@@ -263,6 +289,7 @@ final class AtlasScene: SKScene {
         buildSpark()
         if let arriving { wrapInMist(arriving) }
         layoutWorld()
+        if let shownRealm { fetchAhead(around: shownRealm) }
         if let level = pendingUnlock {
             pendingUnlock = nil
             celebrateUnlock(of: level)
@@ -1074,6 +1101,7 @@ final class AtlasScene: SKScene {
         guard here != shownRealm else { return }
         let isFirst = shownRealm == nil, climbing = (shownRealm?.rawValue ?? 0) < here.rawValue
         shownRealm = here
+        fetchAhead(around: here)
         // A hidden kingdom shares its light with nobody.
         let look = isOpen(here) ? Self.mood(of: here) : (air: UIColor(red: 0.46, green: 0.30, blue: 0.92, alpha: 1), light: UIColor(red: 0.80, green: 0.62, blue: 1, alpha: 1), side: 0.5)
         mood.size = CGSize(width: size.width * 2.6, height: size.height * 1.7)
@@ -1385,6 +1413,7 @@ final class AtlasScene: SKScene {
         let measured = delta > 0 ? (camera - lastCamera) / CGFloat(delta) : 0
         velocity += (measured - velocity) * min(1, CGFloat(delta) * 7)
         lastCamera = camera
+        pace()
         applyParallax(time: currentTime)
         updateMood()
         let reach = size.height / max(0.1, worldScale) / 2 + 130

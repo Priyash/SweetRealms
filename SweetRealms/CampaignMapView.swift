@@ -104,7 +104,7 @@ struct CampaignMapView: View {
                     .allowsHitTesting(false)
 
                 ScrollView(.vertical) {
-                    journeyControls(scale: scale)
+                    journeyControls(scale: scale, line: max(12, viewport.safeAreaInsets.top) + headerHeight - 6)
                         .background {
                             // Scenery taps sit under the level buttons, so they never steal one.
                             Color.clear.contentShape(Rectangle())
@@ -143,14 +143,6 @@ struct CampaignMapView: View {
                 .task(id: chosenJourney) {
                     await openAtCurrentLevel(scale: scale, viewport: screen)
                     await meet(scale: scale, viewport: screen)
-                }
-                // Signs fade out before they reach the bars at the top, so nothing ever peeks out between them.
-                .mask {
-                    VStack(spacing: 0) {
-                        Color.clear.frame(height: max(12, viewport.safeAreaInsets.top) + headerHeight - 6)
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 34)
-                        Color.black
-                    }
                 }
                 .overlay(alignment: .bottom) {
                     VStack(spacing: 4) {
@@ -381,7 +373,7 @@ struct CampaignMapView: View {
 
     // MARK: Transparent controls over the painted world
 
-    private func journeyControls(scale: CGFloat) -> some View {
+    private func journeyControls(scale: CGFloat, line: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(1...Journey.length, id: \.self) { place in
                 levelButton(journey.levels.lowerBound + place - 1, at: place, scale: scale)
@@ -391,12 +383,14 @@ struct CampaignMapView: View {
                     RealmPlaque(realm: realm,
                                 restored: RealmLandmarkMilestone.milestones(for: realm).filter { $0.level < journey.reached(by: game.highestUnlockedLevel) || game.highestUnlockedLevel > journey.levels.upperBound }.count,
                                 isUnlocked: isOpen(realm), first: journey.levels.lowerBound)
+                        .modifier(FadesUnderHeader(line: line))
                         .position(screenPoint(geometry.plaque, scale: scale))
                 }
             }
             ForEach(2...AtlasRealm.allCases.count, id: \.self) { destination in
                 if let gate = AtlasWorld.gates[destination], let realm = AtlasRealm(rawValue: destination), journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound - 10 {
                     RealmGateBadge(realm: realm, isUnlocked: isOpen(realm), requirement: key(to: realm))
+                        .modifier(FadesUnderHeader(line: line))
                         .position(screenPoint(CGPoint(x: gate.x, y: gate.y + 84), scale: scale))
                 }
             }
@@ -646,6 +640,20 @@ private struct KingdomSeals: View {
         }
         .padding(.horizontal, 14)
         .background { Image("StoryButtonPurple").resizable().frame(height: 42).accessibilityHidden(true) }
+    }
+}
+
+/// Signs fade out before they reach the bars at the top, so nothing ever peeks out between them. Each fades by itself: a mask over the
+/// whole road would have to be drawn anew in every frame.
+private struct FadesUnderHeader: ViewModifier {
+    let line: CGFloat
+
+    func body(content: Content) -> some View {
+        content.visualEffect { [line] sign, place in
+            // Never quite nothing: what has no opacity at all is lost to VoiceOver.
+            let below: CGFloat = place.frame(in: .global).minY - line, share: CGFloat = min(1, max(0, below / 34))
+            return sign.opacity(0.02 + 0.98 * Double(share))
+        }
     }
 }
 

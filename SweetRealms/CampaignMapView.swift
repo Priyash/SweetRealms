@@ -561,7 +561,7 @@ private struct KingdomSeals: View {
     let go: (AtlasRealm) -> Void
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 0) {
             ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
                 let isHere = realm == shown
                 Button { go(realm) } label: {
@@ -570,7 +570,7 @@ private struct KingdomSeals: View {
                         .frame(width: isHere ? 27 : 21, height: isHere ? 27 : 21)
                         .saturation(isOpen(realm) ? 1 : 0.2)
                         .shadow(color: StoryPalette.accent(for: realm).opacity(isHere ? 0.95 : 0), radius: 6)
-                        .frame(width: 40, height: 44)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(StoryPressStyle())

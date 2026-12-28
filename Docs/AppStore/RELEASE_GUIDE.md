@@ -35,6 +35,8 @@ Follow [PLAY_ON_YOUR_IPHONE.md](../PLAY_ON_YOUR_IPHONE.md). A free Apple account
 
 The card says "Best Deal!", so keep the Value Bundle cheaper than its parts: at these prices its 750 diamonds, 3 Hammers and 3 hours of endless lives cost about ₹640 apart.
 
+If you want to begin the monthly pass with a free week, add it in App Store Connect as an introductory offer: the shop then says "First week free" to everybody Apple still allows it, without a new version of the app.
+
 Put both subscriptions in one group called Royal Pass. Submit the products together with the first version of the app.
 
 3. Answer the age rating questions. The game has no violence, gambling, chat or web browsing. It does have in-app purchases.

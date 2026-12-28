@@ -42,7 +42,21 @@ final class GameScene: SKScene {
     /// The jewel under the finger, raised off the board until it is let go or swapped.
     private var pickedNode: SKNode?
     private var pickedHeight: CGFloat = 0
-    private var isAnimatingTurn = false
+    private var isAnimatingTurn = false { didSet { if isAnimatingTurn != oldValue { turnAge = 0; setTempo(1) } } }
+    /// How long the present turn has been playing, in real seconds.
+    private var turnAge: TimeInterval = 0
+    /// 1, or faster once the player has tapped during a long celebration.
+    private(set) var tempo: CGFloat = 1
+    static let briskTempo: CGFloat = 2.5, celebrationAge: TimeInterval = 2.5
+    /// A celebration has begun that takes a while.
+    var onLongTurn: (() -> Void)?
+
+    /// Everything on the board keeps one clock: actions, physics and the effects that are moved by hand.
+    private func setTempo(_ value: CGFloat) {
+        tempo = value
+        speed = value
+        physicsWorld.speed = value
+    }
     private var reduceMotionEnabled: Bool { UIAccessibility.isReduceMotionEnabled }
     private var animationGeneration: UInt64 = 0
     private var boardRect = CGRect.zero
@@ -393,10 +407,16 @@ final class GameScene: SKScene {
     }
 
     override func update(_ currentTime: TimeInterval) {
-        let elapsed = lastFrameTime.map { max(0, currentTime - $0) } ?? 0
+        let real = lastFrameTime.map { max(0, currentTime - $0) } ?? 0
         lastFrameTime = currentTime
         guard !isPaused else { return }
         pace(currentTime)
+        if isAnimatingTurn {
+            let before = turnAge
+            turnAge += min(0.1, real)
+            if before < 4, turnAge >= 4, !isPlayingFinale { onLongTurn?() }
+        }
+        let elapsed = real * Double(tempo)
         vfx.debris.advance(elapsed)
         bloom.field.advance(elapsed)
         signature.advance(elapsed)
@@ -829,9 +849,13 @@ final class GameScene: SKScene {
         selectionNode = nil
     }
 
+    func tapDuringTurn() { if isAnimatingTurn, turnAge > Self.celebrationAge { setTempo(Self.briskTempo) } }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // The finale is a gift, not a wait: a tap goes straight to the result.
         if isAnimatingTurn && isPlayingFinale { recoverToAuthoritativeState(); return }
+        // A long celebration plays in full, or faster for those who would rather go on. Nothing is left out.
+        tapDuringTurn()
         guard !isAnimatingTurn, let touch = touches.first,
               let point = gridPoint(from: touch.location(in: self)), session?.engine.voids.contains(point) != true else { return }
         if let session, let booster = session.selectedBooster, booster.needsTarget {

@@ -138,6 +138,7 @@ extension GameSession {
 
     /// Everything that waits in the inbox, at one touch.
     func collectEverything() {
+        claimWelcomeGift()
         if canClaimDailyReward { claimDailyReward() }
         while starChestsWaiting > 0 { openStarChest() }
         for challenge in dailyChallenges where challenge.isComplete && !challenge.claimed { claimChallenge(challenge.id) }

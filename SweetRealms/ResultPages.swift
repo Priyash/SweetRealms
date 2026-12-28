@@ -345,6 +345,17 @@ struct VictoryPage: View {
     }
 }
 
+/// The offer of more moves says honestly whether they are likely to be enough.
+@MainActor private extension ContinueOutlook {
+    var words: String {
+        switch self {
+        case .close(let gap): return "So close! Only \(gap) to go."
+        case .open: return "Add \(GameSession.continueMoves) moves to keep playing!"
+        case .far: return "\(GameSession.continueMoves) more moves may not be enough here."
+        }
+    }
+}
+
 /// Losing takes one to two panels: an offer of five more moves while the player can pay for it, then what was missed,
 /// or, when the level has beaten him more than once, what helps.
 struct DefeatPage: View {
@@ -399,12 +410,12 @@ struct DefeatPage: View {
             Image("ResultBandOpen").resizable().frame(width: 312 * grid.unit, height: 55 * grid.unit).position(grid.point(245, 112.5)).accessibilityHidden(true)
             LivingFox(rig: .call, unit: grid.unit, isCalm: isCalm).position(grid.point(134.5, 297.5))
         } content: { grid in
-            let unit = grid.unit, price = game.continuePrice
-            Text("Add \(GameSession.continueMoves) moves to keep playing!").font(StoryFont.price(20 * unit)).foregroundStyle(resultInk).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(width: 232 * unit).position(grid.point(322, 220))
+            let unit = grid.unit, price = game.continuePrice, outlook = game.continueOutlook
+            Text(outlook.words).font(StoryFont.price(19 * unit)).foregroundStyle(resultInk).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                .frame(width: 236 * unit, height: 48 * unit).position(grid.point(322, 212)).accessibilityIdentifier("result.outlook")
             Image("ResultSeal").resizable().frame(width: 124 * unit, height: 118 * unit).shadow(color: Color(red: 0.6, green: 0, blue: 0.4).opacity(0.5), radius: 8, y: 5)
                 .scaleEffect(sways ? 1.06 : 0.99).rotationEffect(.degrees(sways ? 3 : -3)).position(grid.point(323, 296)).accessibilityHidden(true)
-            ResultButtons(frame: .open, grid: grid, title: price.amount.formatted(), art: price.art, label: "Keep playing with \(GameSession.continueMoves) more moves for \(price.amount) \(price.name)", identifier: "result.keepPlaying", glows: sways, action: onKeepPlaying)
+            ResultButtons(frame: .open, grid: grid, title: price.amount.formatted(), art: price.art, label: "Keep playing with \(GameSession.continueMoves) more moves for \(price.amount) \(price.name)", identifier: "result.keepPlaying", glows: sways && outlook != .far, action: onKeepPlaying)
             ResultClose(frame: .open, grid: grid) { withAnimation(isCalm ? nil : .spring(response: 0.42, dampingFraction: 0.72)) { declined = true } }
         } below: { _ in EmptyView() }
     }

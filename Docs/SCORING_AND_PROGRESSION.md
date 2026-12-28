@@ -54,9 +54,26 @@ A hundred and fifty designed levels: three journeys of fifty along the same road
 |---|---|
 | Something new | A new obstacle or idea about every five levels up to level 62; the win screen announces it |
 | Star chests | Every 20 stars: coins, 15 diamonds and a pack of boosters, waiting in the Inbox |
-| Winning streak | Three, six and nine first wins in a row leave power-ups on the next board. A loss costs one step, not the whole run |
+| Winning streak | Three, six and nine first wins in a row leave power-ups on the next board. A loss costs one step, not the whole run. The level card says how long the streak is, when the next gift comes, and marks the gifts already on the board |
+| Welcome back | After three days away three Hammers and full hearts wait in the Inbox; after two weeks five Line Blasters. Nothing is lost meanwhile |
 | Daily treasure | Seven growing gifts; the seventh adds 20 diamonds. A missed day changes nothing: the next gift waits |
 | Quests, events, collections | As before |
+
+| Long celebrations | A tap on the board plays them two and a half times as fast, from 2.5 seconds on. Nothing is left out |
+
+### What the shop says by itself
+
+`ShopAdvice` in `PlayerCare.swift` picks at most one line, shown only inside the shop:
+
+1. Out of hearts and a free one is five minutes away or less: it says so.
+2. Enough diamonds for full hearts: it points there, because nothing has to be paid.
+3. Out of hearts three times in a week: the Royal Pass and its eight hearts.
+4. Otherwise the Life Elixir, always with the time until the next free heart.
+5. Five days played in a week: the pass and its double coins, once a fortnight at most.
+
+After the last move the offer of five more says whether they are likely to be enough, worked out from what each move has brought so far. When they are not, the button stops glowing.
+
+It never appears over the game, counts nothing down, invents no discount and does not get louder when somebody keeps losing. What it knows (days played, times the hearts ran out) stays on the phone.
 
 These reward playing. None of them punishes staying away, hides the odds or hurries the player with a countdown. That is deliberate: players who feel good about a session come back, and App Review and parents look at the rest.
 

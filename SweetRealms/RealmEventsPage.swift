@@ -235,6 +235,9 @@ struct RealmInboxPage: View {
                 .buttonStyle(StoryPressStyle()).accessibilityLabel("Collect all \(game.waitingRewardCount) rewards").accessibilityIdentifier("inbox.claim.all")
             }
         }
+        if let gift = game.welcomeGift {
+            letter("HomeGift", "Welcome back!", coins: 0, gift: gift, id: "welcome") { game.claimWelcomeGift() }
+        }
         if game.canClaimDailyReward {
             letter("NavRewards", "Daily Treasure", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
         }

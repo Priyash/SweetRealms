@@ -46,6 +46,8 @@ struct ShopView: View {
     @State private var breathing = false
     /// The card a plus button points at.
     @State private var pointedAt: String?
+    /// The one thing that fits this player now, with its reason. Decided when the shop opens and quiet once it was read.
+    @State private var advice: ShopAdvice?
     @State private var known: (coins: Int, diamonds: Int)?
 
     static let art = CGSize(width: 1_848, height: 3_112)
@@ -61,6 +63,7 @@ struct ShopView: View {
             VStack(spacing: 0) {
                 GeometryReader { geometry in stall(geometry.size) }
                     .zIndex(-1)
+                    .overlay(alignment: .bottom) { if note == nil, let advice { hintStrip(advice) } }
                     .overlay(alignment: .bottom) {
                         if let note {
                             Text(note).storyLettering(16, color: StoryPalette.gold).padding(.horizontal, 20).frame(height: 40)
@@ -82,7 +85,12 @@ struct ShopView: View {
                     .padding(.horizontal, 24).padding(.bottom, 4)
             }
         }
-        .task { await store.loadProducts() }
+        .task {
+            await store.loadProducts()
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { advice = game.shopAdvice(sellsPass: store.products.contains { $0.id.contains("premium") }, sellsElixir: product("lives.pack") != nil) }
+        }
+        .onChange(of: game.lives) { _, _ in withAnimation { advice = nil } }
+        .onChange(of: store.isPremium) { _, _ in withAnimation { advice = nil } }
         .task(id: refusals) {
             guard refusals > 0 else { return }
             try? await Task.sleep(for: .seconds(2.2))
@@ -198,6 +206,37 @@ struct ShopView: View {
         let gold = LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.62), Color(red: 0.96, green: 0.70, blue: 0.34)], startPoint: .top, endPoint: .bottom)
         let plum = LinearGradient(colors: [Color(red: 0.36, green: 0.09, blue: 0.38), Color(red: 0.25, green: 0.05, blue: 0.29)], startPoint: .top, endPoint: .bottom)
         return Capsule().fill(gold).overlay { Capsule().inset(by: 11 * unit).fill(plum) }.shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+    }
+
+    /// One friendly line at the foot of the shop. A tap leads to the card it speaks of; nothing covers the shop and nothing counts down.
+    private func hintStrip(_ advice: ShopAdvice) -> some View {
+        Button {
+            GameHaptics.impact(.light)
+            switch advice.goal {
+            case .wait: withAnimation { self.advice = nil }
+            case .refill: lead(to: .lives, card: "Full Hearts")
+            case .elixir: lead(to: .lives, card: "Life Elixir")
+            case .pass: lead(to: .bundles, card: "Royal Pass")
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(advice.goal == .pass ? "RoyalCrown" : "CurrencyHeart").resizable().scaledToFit().frame(width: 26, height: 26)
+                Text(advice.text).font(StoryFont.label(15)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                if advice.goal != .wait { Image(systemName: "chevron.right").font(.system(size: 12, weight: .heavy)).foregroundStyle(StoryPalette.gold) }
+            }
+            .padding(.horizontal, 22).frame(maxWidth: 380).frame(height: GameTheme.target)
+            .background { Image("DockPlate").resizable() }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .transition(AnyTransition.move(edge: .bottom).combined(with: .opacity))
+        .accessibilityIdentifier("shop.advice")
+    }
+
+    private func lead(to place: Tab, card: String) {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.7)) { tab = place; advice = nil }
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.42).delay(0.12)) { pointedAt = card }
+        Task { try? await Task.sleep(for: .milliseconds(700)); withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pointedAt = nil } }
     }
 
     private func point(at pack: String) {
@@ -493,6 +532,7 @@ struct ShopView: View {
         .padding(.horizontal, 60 * unit)
         .frame(width: 1_690 * unit, height: 380 * unit)
         .background { cream(1_690, 380, unit: unit) }
+        .scaleEffect(pointedAt == title ? 1.05 : 1)
     }
 
     // MARK: Bundles
@@ -513,7 +553,7 @@ struct ShopView: View {
             }
             .frame(width: 800 * unit).position(x: 1_226 * unit, y: 500 * unit)
         }
-        .frame(width: 1_744 * unit, height: 1_002 * unit).position(grid.point(934, 1_459))
+        .frame(width: 1_744 * unit, height: 1_002 * unit).scaleEffect(pointedAt == "Royal Pass" ? 1.04 : 1).position(grid.point(934, 1_459))
         perk("CurrencyHeart", "8 lives", "instead of 5", unit: unit).modifier(DealtIn(order: 1)).position(grid.point(512, 2_076))
         perk("CurrencyCoin", "Double coins", "in every daily treasure", unit: unit).modifier(DealtIn(order: 2)).position(grid.point(1_356, 2_076))
         if store.isPremium, let link = LegalLinks.manageSubscription {
@@ -527,7 +567,7 @@ struct ShopView: View {
                 if plans.isEmpty {
                     plan(nil, name: "Royal Pass", term: "", unit: unit) {}
                 } else {
-                    ForEach(plans) { product in plan(product.displayPrice, name: product.displayName, term: product.id.hasSuffix("yearly") ? "a year" : "a month", unit: unit) { buy(product) } }
+                    ForEach(plans) { product in plan(product.displayPrice, name: store.introTerms[product.id] ?? product.displayName, term: product.id.hasSuffix("yearly") ? "a year" : "a month", unit: unit) { buy(product) } }
                 }
             }
             .position(grid.point(934, 2_320))

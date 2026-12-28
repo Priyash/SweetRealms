@@ -38,6 +38,7 @@ final class EnchantedBackdropScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        view.stayDecoration()
         scaleMode = .resizeFill
         backgroundColor = UIColor(red: 0.20, green: 0.12, blue: 0.38, alpha: 1)
         if stage.parent == nil { addChild(stage) }
@@ -77,14 +78,14 @@ final class EnchantedBackdropScene: SKScene {
 
     /// Each strip is this share of the painting's width; the empty middle is never drawn.
     private static let strip: Float = 0.40
-    private static let columns = 3, rows = 10
+    private static let columns = 6, rows = 18
     private static let rest: [SIMD2<Float>] = (0...rows).flatMap { row in (0...columns).map { SIMD2(Float($0) / Float(columns), Float(row) / Float(rows)) } }
 
     /// A breeze runs up the stems: the outer edge is rooted, the tips reach furthest.
     private func bendGarden() {
         let time = Float(breeze), force = 0.010 + Float(gust) * 0.020
         for side in garden {
-            side.node.warpGeometry = SKWarpGeometryGrid(columns: Self.columns, rows: Self.rows, sourcePositions: Self.rest, destinationPositions: Self.rest.map { point in
+            side.node.net = SKWarpGeometryGrid(columns: Self.columns, rows: Self.rows, sourcePositions: Self.rest, destinationPositions: Self.rest.map { point in
                 let across = side.from + point.x * Self.strip, inward = 1 - abs(across * 2 - 1), reach = min(1, inward * 2.4)
                 let phase = time * 1.1 + point.y * 7 + (across < 0.5 ? 0 : 1.9)
                 let sway = (sin(phase) + 0.45 * sin(phase * 2.3 + across * 5)) * force * reach
@@ -155,7 +156,6 @@ final class EnchantedBackdropScene: SKScene {
             side.size = CGSize(width: cover * share, height: cover * ratio)
             side.position = CGPoint(x: size.width / 2 + (isLeft ? -1 : 1) * cover * (1 - share) / 2, y: size.height / 2)
             side.zPosition = -5
-            side.subdivisionLevels = 1
             front.addChild(side)
             garden.append((side, isLeft ? 0 : 1 - Self.strip))
         }

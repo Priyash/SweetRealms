@@ -71,6 +71,18 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 
 `ui-kit/` is a React + Tailwind version of every screen, matched to the approved Home and gameplay pictures, with `DESIGN_SPEC.md`. The iOS app is not changed by it. The look the owner wants in Swift is the one shown there: gel candies on a dark stepped tray, painted fox characters on a bending mesh, painted panels with live text.
 
+## Home, HUD, daily pages and kingdom friends (27 December, evening)
+
+- Home follows `Art/References/home-animated.png`: `HomeLife.swift` (falls, lake, waving flags in a shader; balloon, island, lamps, petals with wind and drag, a star round the name), one goggles fox (`FoxRig.home`, `FoxHop`), `CampaignFlag`, `JewelPill`, three daily places on the left. The bottom menu is unchanged.
+- `HudLife.swift` holds the bar of lives, coins and diamonds. Home, the map and the framed pages use it (`RealmCounts(page:)`); the shop keeps its own header.
+- `DailyPages.swift`: Daily Reward (the seven days of `DailyTreasure`) and Lucky Spin (one free turn a day, eight equally likely prizes, paid at the push, never for sale).
+- Animals of a kingdom are won by its stars (`CastMember.starsToMeet`, `GameSession.friendQuests`). `sr.friendsMet` tells the pages who may appear.
+- Win, loss, out of moves and the collection show only the fox. On the board, friends and masters stand between board and bar: `PlayLayout.standing`, `CastMember.reach`, checked in `HomeAtlasTests`.
+
+- `HomeFox.swift` (28 December): `FoxPlay` is the script of moods from the owner's sheet, `FoxActor` carries it with springs, `FoxAir` holds the particles, `HomeFoxScene` draws body, irises, lids and mouths on one bending net. A finger on him answers in four ways.
+- Friends are introduced on the map: they sleep in `FriendBubble` with their star count until `friendQuests` is done; `CampaignMapView.meet` glides there and `AtlasScene.free` breaks the bubble.
+- Decorative SpriteKit stages call `stayDecoration()`, so that their sprites never lie over buttons for VoiceOver.
+
 ## Next steps
 
 1. Run the iOS CI workflow on this branch and fix whatever the real SDK reports.

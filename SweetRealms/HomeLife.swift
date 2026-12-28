@@ -1,6 +1,15 @@
 import SpriteKit
 import SwiftUI
 
+extension SKView {
+    /// A stage that only decorates. Its sprites would otherwise lie over the buttons for VoiceOver and Voice Control.
+    func stayDecoration() {
+        isAccessibilityElement = false
+        accessibilityElements = []
+        accessibilityElementsHidden = true
+    }
+}
+
 /// Sparks and drops that obey forces: weight, air and wind. No SpriteKit in here, so it can be tested by itself.
 /// The room is fixed when it is made. When it is full, the oldest drop makes way.
 struct DropField {
@@ -33,6 +42,13 @@ struct DropField {
         next = (next + 1) % drops.count
     }
 
+    mutating func turnBack(at floor: CGFloat, spring: CGFloat) {
+        for index in drops.indices where drops[index].isAlive && drops[index].position.y < floor && drops[index].velocity.dy < 0 {
+            drops[index].position.y = floor
+            drops[index].velocity.dy *= -spring
+        }
+    }
+
     mutating func advance(_ step: CGFloat) {
         guard step > 0 else { return }
         for index in drops.indices where drops[index].isAlive {
@@ -46,8 +62,50 @@ struct DropField {
     }
 }
 
-/// The living picture behind Home. The falls run and the lake glitters in a shader; spray, embers and fireworks are
-/// `DropField`; the small island floats, clouds pass and butterflies go about. Places are on the painting, 783 x 1700.
+/// A petal in the air: it is heavy enough to fall, broad enough to be carried, and rocks as it sinks.
+struct PetalFall {
+    struct Petal { var place = CGPoint.zero, speed = CGVector(dx: 0, dy: 0), turn: CGFloat = 0, spin: CGFloat = 0, rock: CGFloat = 0, size: CGFloat = 20 }
+    private(set) var petals: [Petal]
+    let room: CGRect
+
+    init(count: Int, room: CGRect, dice: () -> CGFloat) {
+        self.room = room
+        petals = (0..<count).map { _ in Petal(place: CGPoint(x: room.minX + room.width * dice(), y: room.minY + room.height * dice()), turn: dice() * 6.28, spin: (dice() - 0.5) * 3, rock: dice() * 6.28, size: 15 + 13 * dice()) }
+    }
+
+    /// `wind` is the speed of the air. A petal takes it up slowly, a small one sooner.
+    mutating func advance(_ step: CGFloat, wind: CGVector) {
+        for index in petals.indices {
+            var petal = petals[index]
+            petal.rock += step * (2.1 + 16 / petal.size)
+            let grip: CGFloat = min(1, step * 34 / petal.size), lift: CGFloat = 1 + 0.55 * sin(petal.rock * 2)
+            petal.speed.dx += (wind.dx + 44 * sin(petal.rock) - petal.speed.dx) * grip
+            petal.speed.dy += (wind.dy - 46 * lift - petal.speed.dy) * grip
+            petal.place.x += petal.speed.dx * step
+            petal.place.y += petal.speed.dy * step
+            petal.spin += (petal.speed.dx * 0.05 - petal.spin) * min(1, step * 1.6)
+            petal.turn += petal.spin * step
+            // Whoever leaves below or beside comes back in above, or on the other side.
+            if petal.place.y < room.minY { petal.place.y = room.maxY }
+            if petal.place.x > room.maxX { petal.place.x = room.minX } else if petal.place.x < room.minX { petal.place.x = room.maxX }
+            petals[index] = petal
+        }
+    }
+
+    mutating func blow(from point: CGPoint, power: CGFloat) {
+        for index in petals.indices {
+            let away = CGVector(dx: petals[index].place.x - point.x, dy: petals[index].place.y - point.y), far = max(24, hypot(away.dx, away.dy))
+            guard far < 240 else { continue }
+            petals[index].speed.dx += away.dx / far * power * (1 - far / 240)
+            petals[index].speed.dy += away.dy / far * power * (1 - far / 240)
+            petals[index].spin += (away.dx > 0 ? 7 : -7) * (1 - far / 240)
+        }
+    }
+}
+
+/// The living picture behind Home. The falls run, the lake glitters and the castle's flags wave in a shader; spray, embers,
+/// fireworks and the star that circles the name are `DropField`; petals ride the wind; the balloon drifts, the island
+/// floats, the lamps on the path light up one after the other. Places are on the painting, 783 x 1700.
 final class HomeLifeScene: SKScene {
     static let art = CGSize(width: 783, height: 1_700)
     var isCalm = false
@@ -55,7 +113,13 @@ final class HomeLifeScene: SKScene {
     private let world = SKNode()
     private let painting = SKSpriteNode(texture: SKTexture(imageNamed: "HomeScene"))
     private let waterClock = SKUniform(name: "u_clock", float: 0)
-    private var island: SKNode?
+    private var island: SKNode?, balloon: SKNode?
+    private var lamps: [SKSpriteNode] = [], windows: [SKSpriteNode] = [], petalNodes: [SKSpriteNode] = [], trailNodes: [SKSpriteNode] = []
+    private var petals = PetalFall(count: 0, room: .zero) { 0 }
+    private var trail = DropField(room: 90)
+    private var trailDue: CGFloat = 0
+    /// Where the name stands on the screen, for the star that flies round it.
+    var logo = CGRect.zero
     private var clouds: [(node: SKSpriteNode, pace: CGFloat)] = []
     private var butterflies: [(node: SKNode, home: CGPoint, phase: CGFloat, fright: CGVector)] = []
     private var spray = DropField(room: 72), fire = DropField(room: 84)
@@ -66,12 +130,15 @@ final class HomeLifeScene: SKScene {
     private var seed: UInt64 = 0x5EED
 
     /// Where water meets water: the middle, how wide it lands, and its share of the spray.
-    private static let landings: [(x: CGFloat, y: CGFloat, wide: CGFloat, share: CGFloat)] = [(536, 1_036, 74, 0.52), (366, 1_000, 34, 0.24), (468, 876, 32, 0.14), (510, 880, 28, 0.10)]
-    private static let towers: [CGPoint] = [CGPoint(x: 434, y: 640), CGPoint(x: 357, y: 656), CGPoint(x: 550, y: 678), CGPoint(x: 300, y: 686)]
+    private static let landings: [(x: CGFloat, y: CGFloat, wide: CGFloat, share: CGFloat)] = [(327, 763, 58, 0.34), (489, 722, 52, 0.30), (605, 748, 42, 0.18), (196, 640, 52, 0.12), (645, 892, 26, 0.06)]
+    private static let towers: [CGPoint] = [CGPoint(x: 450, y: 411), CGPoint(x: 402, y: 449), CGPoint(x: 307, y: 496), CGPoint(x: 555, y: 494)]
+    /// The golden lamps on the path, from the near shore to the castle, and the castle's gates and windows.
+    private static let path: [CGPoint] = [CGPoint(x: 546, y: 914), CGPoint(x: 495, y: 878), CGPoint(x: 503, y: 812), CGPoint(x: 468, y: 790), CGPoint(x: 494, y: 765), CGPoint(x: 516, y: 748)]
+    private static let lights: [CGPoint] = [CGPoint(x: 468, y: 577), CGPoint(x: 530, y: 583), CGPoint(x: 342, y: 578), CGPoint(x: 372, y: 577), CGPoint(x: 452, y: 494), CGPoint(x: 405, y: 512)]
     static let tints: [UIColor] = [UIColor(red: 1, green: 0.82, blue: 0.30, alpha: 1), UIColor(red: 1, green: 0.42, blue: 0.80, alpha: 1), UIColor(red: 0.42, green: 0.90, blue: 1, alpha: 1),
                                    UIColor(red: 0.74, green: 0.52, blue: 1, alpha: 1), UIColor(red: 0.62, green: 1, blue: 0.56, alpha: 1)]
 
-    /// Mask channels: red = falling water, green = the lake.
+    /// Mask channels: red = falling water, green = the lake, blue = the castle's flags, stronger away from the pole.
     static let waterSource = """
     void main() {
         vec2 uv = v_tex_coord;
@@ -99,11 +166,13 @@ final class HomeLifeScene: SKScene {
         vec3 lake = pool.rgb + vec3(0.90, 1.0, 1.0) * glitter * 0.85;
         vec3 color = mix(still.rgb, falls, mask.r);
         color = mix(color, lake, mask.g);
+        float gust = sin(uv.x * 250.0 - t * 7.0) * 0.0016 + sin(uv.x * 410.0 - t * 11.0) * 0.0006;
+        color = mix(color, texture2D(u_texture, uv + vec2(0.0, gust * mask.b)).rgb, step(0.02, mask.b));
         gl_FragColor = vec4(color, 1.0) * v_color_mix.a;
     }
     """
 
-    override func didMove(to view: SKView) { build() }
+    override func didMove(to view: SKView) { view.stayDecoration(); build() }
     override func didChangeSize(_ oldSize: CGSize) { layout() }
 
     private func build() {
@@ -121,10 +190,21 @@ final class HomeLifeScene: SKScene {
         world.addChild(painting)
         buildSky()
         buildIsland()
+        buildBalloon()
         guard !isCalm else { return layout() }
         buildButterflies()
         sprayNodes = lights(spray.drops.count, over: 5)
         fireNodes = lights(fire.drops.count, over: 7)
+        trailNodes = lights(trail.drops.count, over: 8, art: "SheetSparkle1")
+        buildLamps()
+        petals = PetalFall(count: 16, room: CGRect(x: 0, y: -1_330, width: Self.art.width, height: 1_330)) { self.roll() }
+        petalNodes = petals.petals.map { petal in
+            let node = SKSpriteNode(texture: RealmArt.texture("FXPetal"))
+            node.size = CGSize(width: petal.size, height: petal.size)
+            node.zPosition = 6.5
+            world.addChild(node)
+            return node
+        }
         layout()
     }
 
@@ -132,14 +212,14 @@ final class HomeLifeScene: SKScene {
     private func buildSky() {
         let rays = SKSpriteNode(texture: RealmArt.texture("FXRays"))
         rays.size = CGSize(width: 900, height: 900)
-        rays.position = spot(434, 690)
+        rays.position = spot(452, 520)
         rays.color = UIColor(red: 1, green: 0.90, blue: 0.66, alpha: 1)
         rays.colorBlendFactor = 0.6
         rays.blendMode = .add
         rays.alpha = 0.15
         rays.zPosition = 1
         world.addChild(rays)
-        for (index, place) in [(x: 90, y: 330, wide: 420, pace: 7), (x: 520, y: 455, wide: 330, pace: 11), (x: 700, y: 250, wide: 470, pace: 5)].enumerated() {
+        for (index, place) in [(x: 90, y: 270, wide: 420, pace: 7), (x: 520, y: 400, wide: 300, pace: 11), (x: 700, y: 190, wide: 470, pace: 5)].enumerated() {
             let cloud = SKSpriteNode(texture: RealmArt.texture("WorldCloud\(index + 1)"))
             let ratio = cloud.size.width > 0 ? cloud.size.height / cloud.size.width : 0.35
             cloud.size = CGSize(width: CGFloat(place.wide), height: CGFloat(place.wide) * ratio)
@@ -155,24 +235,55 @@ final class HomeLifeScene: SKScene {
 
     private func buildIsland() {
         let node = SKNode()
-        node.position = spot(188, 686)
+        node.position = Self.islandHome
         node.zPosition = 3
         let glow = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
-        glow.size = CGSize(width: 230, height: 190)
+        glow.size = CGSize(width: 190, height: 158)
         glow.color = UIColor(red: 0.78, green: 0.62, blue: 1, alpha: 1)
         glow.colorBlendFactor = 1
         glow.blendMode = .add
         glow.alpha = 0.30
         node.addChild(glow)
         let rock = SKSpriteNode(texture: SKTexture(imageNamed: "HomeIsland"))
-        rock.size = CGSize(width: 140.4, height: 134)
+        rock.size = CGSize(width: 116, height: 111)
         node.addChild(rock)
         world.addChild(node)
         island = node
     }
 
+    private static let islandHome = CGPoint(x: 236, y: -462), balloonHome = CGPoint(x: 588, y: -452)
+
+    /// The balloon hangs from its own middle of lift: the basket swings under it.
+    private func buildBalloon() {
+        let node = SKNode(), picture = SKSpriteNode(texture: SKTexture(imageNamed: "HomeBalloon"))
+        picture.size = CGSize(width: 82, height: 104)
+        picture.anchorPoint = CGPoint(x: 0.5, y: 0.72)
+        node.addChild(picture)
+        node.position = Self.balloonHome
+        node.zPosition = 3
+        world.addChild(node)
+        balloon = node
+    }
+
+    private func buildLamps() {
+        func light(_ place: CGPoint, _ side: CGFloat, _ tint: UIColor) -> SKSpriteNode {
+            let node = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
+            node.size = CGSize(width: side, height: side)
+            node.color = tint
+            node.colorBlendFactor = 0.8
+            node.blendMode = .add
+            node.alpha = 0
+            node.position = spot(place.x, place.y)
+            node.zPosition = 4
+            world.addChild(node)
+            return node
+        }
+        lamps = Self.path.enumerated().map { light($1, 92 - CGFloat($0) * 9, UIColor(red: 1, green: 0.78, blue: 0.30, alpha: 1)) }
+        windows = Self.lights.map { light($0, 62, UIColor(red: 1, green: 0.72, blue: 0.34, alpha: 1)) }
+    }
+
     private func buildButterflies() {
-        for (index, home) in [CGPoint(x: 420, y: 985), CGPoint(x: 330, y: 1_030), CGPoint(x: 640, y: 830), CGPoint(x: 250, y: 780)].enumerated() {
+        for (index, home) in [CGPoint(x: 300, y: 690), CGPoint(x: 560, y: 800), CGPoint(x: 620, y: 690), CGPoint(x: 420, y: 860)].enumerated() {
             let node = RealmArt.butterfly(tint: Self.tints[(index + 1) % Self.tints.count], loop: CGSize(width: 1, height: 1), duration: 9, motion: true)
             node.setScale(1.5)
             node.zPosition = 6
@@ -181,8 +292,8 @@ final class HomeLifeScene: SKScene {
         }
     }
 
-    private func lights(_ count: Int, over level: CGFloat) -> [SKSpriteNode] {
-        let glow = RealmArt.texture("FXGlow")
+    private func lights(_ count: Int, over level: CGFloat, art: String = "FXGlow") -> [SKSpriteNode] {
+        let glow = RealmArt.texture(art)
         return (0..<count).map { _ in
             let node = SKSpriteNode(texture: glow)
             node.colorBlendFactor = 0.75
@@ -236,8 +347,25 @@ final class HomeLifeScene: SKScene {
         guard step > 0 else { return }
         elapsed += step
         waterClock.floatValue = Float(elapsed)
-        island?.position = CGPoint(x: 188 + 5 * sin(elapsed * 0.41), y: -686 + 9 * sin(elapsed * 0.83))
+        let breeze: CGFloat = 26 + 22 * sin(elapsed * 0.31) + 12 * sin(elapsed * 0.83)
+        island?.position = CGPoint(x: Self.islandHome.x + 5 * sin(elapsed * 0.41), y: Self.islandHome.y + 8 * sin(elapsed * 0.83))
         island?.zRotation = 0.035 * sin(elapsed * 0.57)
+        balloon?.position = CGPoint(x: Self.balloonHome.x + 20 * sin(elapsed * 0.21), y: Self.balloonHome.y + 13 * sin(elapsed * 0.37))
+        balloon?.zRotation = 0.05 * sin(elapsed * 0.9) - 0.0016 * (breeze - 26)
+        for (index, lamp) in lamps.enumerated() {
+            // A wave of light walks along the path to the castle.
+            let beat = (elapsed * 0.55 - CGFloat(index) * 0.13).truncatingRemainder(dividingBy: 1), near = min(abs(beat), abs(1 - beat))
+            lamp.alpha = 0.22 + 0.62 * exp(-near * near * 90)
+        }
+        for (index, window) in windows.enumerated() { window.alpha = 0.26 + 0.10 * sin(elapsed * 2.3 + CGFloat(index) * 1.7) + 0.05 * sin(elapsed * 9.1 + CGFloat(index) * 2.9) }
+        petals.advance(step, wind: CGVector(dx: breeze, dy: 6 * sin(elapsed * 0.7)))
+        for (node, petal) in zip(petalNodes, petals.petals) {
+            node.position = petal.place
+            node.zRotation = petal.turn
+            // Seen from the edge it is narrow.
+            node.yScale = 0.35 + 0.65 * abs(cos(petal.rock))
+        }
+        circle(step)
         for index in clouds.indices {
             let node = clouds[index].node
             node.position.x += clouds[index].pace * step
@@ -251,6 +379,9 @@ final class HomeLifeScene: SKScene {
         fire.advance(step)
         show(spray, on: sprayNodes, tints: [UIColor.white, UIColor(red: 0.70, green: 0.94, blue: 1, alpha: 1)])
         show(fire, on: fireNodes, tints: Self.tints)
+        trail.wind = breeze * 0.6
+        trail.advance(step)
+        show(trail, on: trailNodes, tints: Self.tints)
     }
 
     private func show(_ field: DropField, on nodes: [SKSpriteNode], tints: [UIColor]) {
@@ -264,6 +395,19 @@ final class HomeLifeScene: SKScene {
             node.alpha = drop.glow
             node.size = CGSize(width: drop.size, height: drop.size)
             node.color = tints[drop.tint % tints.count]
+        }
+    }
+
+    /// A star flies round the name and leaves a tail of sparks that sink and go out.
+    private func circle(_ step: CGFloat) {
+        guard logo.width > 0, world.xScale > 0 else { return }
+        trailDue += step * (PowerSaving.enabled ? 14 : 40)
+        while trailDue >= 1 {
+            trailDue -= 1
+            let angle: CGFloat = elapsed * 1.15 - trailDue * 0.01, scale: CGFloat = world.xScale
+            let at = CGPoint(x: logo.midX + cos(angle) * logo.width * 0.56, y: size.height - logo.midY + sin(angle) * logo.height * 0.52)
+            let place = CGPoint(x: (at.x - world.position.x) / scale + spread(5), y: (at.y - world.position.y) / scale + spread(5))
+            trail.add(drop(place, CGVector(dx: spread(26), dy: spread(26)), life: span(0.7, 1.7), size: span(9, 24), weight: 34, drag: 0.9, tint: shots + (roll() < 0.6 ? 0 : 1)))
         }
     }
 
@@ -346,7 +490,7 @@ final class HomeLifeScene: SKScene {
         guard !isCalm, isBuilt, world.xScale > 0 else { return }
         let scale: CGFloat = world.xScale, down: CGFloat = size.height - point.y
         let place = CGPoint(x: (point.x - world.position.x) / scale, y: (down - world.position.y) / scale)
-        if place.y < -1_050, place.y > -1_230, place.x > 380 {
+        if place.y < -765, place.y > -1_140 {
             for _ in 0..<26 {
                 let leap = CGVector(dx: spread(170), dy: span(70, 200))
                 spray.add(drop(place, leap, life: span(0.8, 1.2), size: span(6, 14), weight: 300, drag: 0.4, tint: 0))
@@ -355,6 +499,7 @@ final class HomeLifeScene: SKScene {
             burst(at: place, tint: shots, count: 26, speed: 120)
             shots += 1
         }
+        petals.blow(from: place, power: 420)
         for index in butterflies.indices {
             let away = CGVector(dx: butterflies[index].node.position.x - place.x, dy: butterflies[index].node.position.y - place.y), far = max(30, hypot(away.dx, away.dy))
             guard far < 260 else { continue }
@@ -365,6 +510,7 @@ final class HomeLifeScene: SKScene {
     /// For tests.
     var sprayCount: Int { spray.alive }
     var fireCount: Int { fire.alive }
+    var trailCount: Int { trail.alive }
 }
 
 /// A band of light that crosses a picture every few seconds and stays inside its outline.

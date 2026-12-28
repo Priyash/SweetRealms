@@ -25,9 +25,9 @@ final class CastNode: SKNode {
             self.part = part
             node = SKSpriteNode(texture: RealmArt.texture(art))
             shine = rim.map { SKSpriteNode(texture: RealmArt.texture($0)) }
-            let cell: CGFloat = isSmall ? 0.17 : 0.085
-            columns = max(2, min(isSmall ? 4 : 9, Int((part.box.width / cell).rounded(.up))))
-            rows = max(2, min(isSmall ? 4 : 9, Int((part.box.height / cell).rounded(.up))))
+            let cell: CGFloat = isSmall ? 0.12 : 0.085
+            columns = max(2, min(isSmall ? 6 : 9, Int((part.box.width / cell).rounded(.up))))
+            rows = max(2, min(isSmall ? 6 : 9, Int((part.box.height / cell).rounded(.up))))
             let c = columns, r = rows
             rest = (0...r).flatMap { row in (0...c).map { SIMD2(Float($0) / Float(c), Float(row) / Float(r)) } }
             points = rest.map { CGPoint(x: part.box.minX + CGFloat($0.x) * part.box.width, y: part.box.minY + CGFloat($0.y) * part.box.height) }
@@ -57,6 +57,9 @@ final class CastNode: SKNode {
     /// Jumps up from below when it first appears.
     var arrives = false
     /// A soft shadow on the ground, which shrinks when it leaves the ground.
+    /// How far the figure reached since `measures` was set, in its own heights from between its feet. For fitting and for tests.
+    var measures = false
+    private(set) var reached = CGRect.null
     var castsShadow = false { didSet { shade.isHidden = !castsShadow } }
 
     init(_ member: CastMember, height: CGFloat, seed: UInt64 = .random(in: 1...9_999_999)) {
@@ -314,11 +317,12 @@ final class CastNode: SKNode {
     private func lay(_ piece: Piece, _ place: (CGPoint) -> CGPoint, box other: CGRect? = nil) {
         let box = other ?? piece.part.box, w = Float(1 / box.width), h = Float(1 / box.height), x = Float(box.minX), y = Float(box.minY)
         let points = other.map { box in piece.rest.map { CGPoint(x: box.minX + CGFloat($0.x) * box.width, y: box.minY + CGFloat($0.y) * box.height) } } ?? piece.points
+        if measures, piece.node.alpha > 0.3 { for point in points { let p = place(point); reached = reached.union(CGRect(x: p.x + held.across, y: p.y + held.lift, width: 0.0001, height: 0.0001)) } }
         let net = SKWarpGeometryGrid(columns: piece.columns, rows: piece.rows, sourcePositions: piece.rest, destinationPositions: points.map { let p = place($0); return SIMD2((Float(p.x) - x) * w, (Float(p.y) - y) * h) })
         for node in [piece.node, piece.shine].compactMap({ $0 }) {
             node.position = CGPoint(x: box.minX * height, y: box.minY * height)
             node.size = CGSize(width: box.width * height, height: box.height * height)
-            node.warpGeometry = net
+            node.net = net
         }
     }
 
@@ -356,6 +360,7 @@ final class CastScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        view.stayDecoration()
         backgroundColor = .clear
         view.allowsTransparency = true
         lay()

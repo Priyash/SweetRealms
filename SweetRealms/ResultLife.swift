@@ -3,13 +3,13 @@ import SwiftUI
 
 // MARK: The living fox
 
-/// The fox of a result panel: one sharp painting on a fine net. Breathing, nodding, a flick of the ear, a wave and a
+/// The fox of Home and of the result panels: one sharp painting on a fine net. Breathing, nodding, a flick of the ear, a wave and a
 /// blink are bends of that net, so no frame is ever drawn soft. Everything is in the painting's own units, y down.
 struct FoxRig: Equatable {
-    enum Limb { case ear, tuft, arm, tail, mouth }
+    enum Limb { case ear, tuft, arm, paw, foot, tail, mouth }
     struct Part: Equatable { let limb: Limb; let pivot: CGPoint; let middle: CGPoint; let reach: CGSize }
     struct Eye: Equatable { let middle: CGPoint; let reach: CGSize }
-    enum Mood { case laughing, cheering, dreaming, sad, inviting, winking }
+    enum Mood { case laughing, cheering, dreaming, sad, inviting, winking, welcoming }
 
     let art: String
     let size: CGSize
@@ -21,6 +21,8 @@ struct FoxRig: Equatable {
     let parts: [Part]
     var eyes: [Eye] = []
     let name: String
+    /// Free room around the painting, in its own units, so that a raised ear or a leap is never cut.
+    var margin: CGFloat = 14
 
     private static func part(_ limb: Limb, _ px: CGFloat, _ py: CGFloat, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> Part {
         Part(limb: limb, pivot: CGPoint(x: px, y: py), middle: CGPoint(x: x, y: y), reach: CGSize(width: width, height: height))
@@ -39,12 +41,16 @@ struct FoxRig: Equatable {
                              parts: [part(.arm, 209, 184, 233, 147, 31, 37), part(.ear, 64, 115, 32, 126, 34, 30), part(.tuft, 141, 37, 141, 21, 17, 17), part(.mouth, 155, 109, 155, 109, 19, 19)], name: "The fox believes in you")
     static let tip = FoxRig(art: "ResultFoxTip", size: CGSize(width: 202, height: 260), mood: .winking, neck: CGPoint(x: 134, y: 142), base: 200,
                             parts: [part(.arm, 119, 184, 119, 153, 24, 31), part(.ear, 61, 84, 34, 71, 32, 32), part(.tuft, 121, 38, 121, 25, 17, 17)], eyes: [eye(155, 91, 11, 14)], name: "The fox has a tip for you")
-    static let all = [three, two, one, sad, call, tip]
+    /// Home: he sits on his rock, waves with both paws, wags his tail and leaps when he is greeted.
+    static let home = FoxRig(art: "HomeFox", size: CGSize(width: 280, height: 256), mood: .welcoming, neck: CGPoint(x: 168, y: 156), base: 254,
+                             parts: [part(.arm, 226, 146, 252, 117, 27, 29), part(.paw, 158, 172, 139, 150, 22, 24), part(.foot, 236, 196, 259, 187, 22, 25), part(.ear, 78, 72, 53, 55, 30, 34), part(.tuft, 128, 40, 120, 19, 17, 19),
+                                     part(.tail, 108, 204, 48, 194, 50, 48), part(.mouth, 192, 98, 192, 98, 17, 17)], name: "The fox is happy to see you", margin: 44)
+    static let all = [three, two, one, sad, call, tip, home]
 }
 
 /// How far each joint is turned at one moment. Angles are radians.
 struct FoxPose: Equatable {
-    var breath: CGFloat = 0, nod: CGFloat = 0, ear: CGFloat = 0, tuft: CGFloat = 0, arm: CGFloat = 0, tail: CGFloat = 0, laugh: CGFloat = 0, blink: CGFloat = 0
+    var breath: CGFloat = 0, nod: CGFloat = 0, ear: CGFloat = 0, tuft: CGFloat = 0, arm: CGFloat = 0, paw: CGFloat = 0, foot: CGFloat = 0, tail: CGFloat = 0, laugh: CGFloat = 0, blink: CGFloat = 0
 
     init() {}
 
@@ -82,8 +88,17 @@ struct FoxPose: Equatable {
             nod = 0.028 * wave(2.4)
             arm = 0.08 * wave(1.2)
             ear = -0.17 * flick - 0.03 * wave(2.4, 0.1)
+        case .welcoming:
+            // He breathes and wags; every few seconds he laughs aloud and waves with both paws, and his feet kick.
+            let bout = max(0, wave(5.2)), giggle = wave(0.30) * bout
+            nod = 0.024 * wave(2.6) + 0.012 * giggle
+            laugh = 0.25 + 0.75 * bout * (0.5 + 0.5 * wave(0.30))
+            arm = 0.05 * wave(2.6, 0.2) + 0.24 * bout * wave(0.55)
+            paw = 0.04 * wave(2.6, 0.45) - 0.18 * bout * wave(0.55, 0.12)
+            foot = 0.05 * wave(1.9) + 0.13 * bout * wave(0.42)
+            ear = -0.17 * flick - 0.03 * wave(2.6, 0.1)
         }
-        tail = 0.12 * wave(1.5)
+        tail = mood == .welcoming ? 0.11 * wave(1.25) : 0.12 * wave(1.5)
     }
 }
 
@@ -109,6 +124,8 @@ enum FoxMesh {
             case .ear: place = turned(place, about: part.pivot, by: pose.ear * hold)
             case .tuft: place = turned(place, about: part.pivot, by: pose.tuft * hold)
             case .arm: place = turned(place, about: part.pivot, by: pose.arm * hold)
+            case .paw: place = turned(place, about: part.pivot, by: pose.paw * hold)
+            case .foot: place = turned(place, about: part.pivot, by: pose.foot * hold)
             case .tail: place = turned(place, about: part.pivot, by: pose.tail * hold)
             case .mouth: place.y = part.middle.y + (place.y - part.middle.y) * (1 + 0.10 * pose.laugh * hold)
             }
@@ -133,6 +150,39 @@ enum FoxMesh {
     }
 }
 
+/// He crouches, throws himself up, falls back under his own weight and is squeezed as he lands, twice.
+struct FoxHop: Equatable {
+    static let weight: CGFloat = 620, power: CGFloat = 205
+    private(set) var height: CGFloat = 0, stretch: CGFloat = 0
+    private var speed: CGFloat = 0, spring: CGFloat = 0, crouch: CGFloat = 0, bounces = 0
+    var isResting: Bool { bounces == 0 && crouch == 0 && height == 0 && abs(stretch) < 0.004 && abs(spring) < 0.05 }
+
+    mutating func start() { if bounces == 0, crouch == 0 { crouch = 0.16; bounces = 2 } }
+
+    mutating func advance(_ step: CGFloat) {
+        guard step > 0 else { return }
+        var pull: CGFloat = 0
+        if crouch > 0 {
+            crouch = max(0, crouch - step)
+            pull = -0.11
+            if crouch == 0 { speed = Self.power }
+        } else if height > 0 || speed > 0 {
+            speed -= Self.weight * step
+            height += speed * step
+            pull = min(0.07, max(-0.02, speed / 2_600))
+            if height <= 0 {
+                height = 0
+                bounces -= 1
+                spring -= 1.7 * min(1, -speed / Self.power)
+                speed = bounces > 0 ? -speed * 0.52 : 0
+            }
+        }
+        // Flesh and fur: a damped spring round what the leap asks for.
+        spring += ((pull - stretch) * 240 - spring * 15) * step
+        stretch = min(0.14, max(-0.16, stretch + spring * step))
+    }
+}
+
 @MainActor
 final class FoxScene: SKScene {
     private let body = SKSpriteNode()
@@ -140,15 +190,17 @@ final class FoxScene: SKScene {
     private var rest: [CGPoint] = []
     private var source: [SIMD2<Float>] = []
     private var began: TimeInterval?
-    /// Free room around the painting, in its own units, so a raised ear is never cut.
-    static let margin: CGFloat = 14
+    /// A leap for joy: it is a throw, so weight brings him down again and the landing squeezes him.
+    private var hop = FoxHop()
+    private var unit: CGFloat = 1, last: TimeInterval?, nextHop: CGFloat = 7
 
-    override func didMove(to view: SKView) { backgroundColor = .clear }
+    override func didMove(to view: SKView) { backgroundColor = .clear; view.stayDecoration() }
 
     func show(_ next: FoxRig, unit: CGFloat) {
         scaleMode = .resizeFill
         backgroundColor = .clear
-        size = CGSize(width: (next.size.width + Self.margin * 2) * unit, height: (next.size.height + Self.margin * 2) * unit)
+        self.unit = unit
+        size = CGSize(width: (next.size.width + next.margin * 2) * unit, height: (next.size.height + next.margin * 2) * unit)
         if body.parent == nil { addChild(body) }
         if rig != next || rest.isEmpty {
             rig = next
@@ -156,22 +208,37 @@ final class FoxScene: SKScene {
             source = rest.map { share($0) }
             body.texture = SKTexture(imageNamed: next.art)
         }
+        body.anchorPoint = CGPoint(x: 0.5, y: 0)
         body.size = CGSize(width: next.size.width * unit, height: next.size.height * unit)
-        body.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        stand()
         pose(at: 0)
+    }
+
+    func leap() { hop.start() }
+
+    private func stand() {
+        body.position = CGPoint(x: size.width / 2, y: (rig.margin + hop.height) * unit)
+        body.xScale = 1 - hop.stretch * 0.7
+        body.yScale = 1 + hop.stretch
     }
 
     private func share(_ point: CGPoint) -> SIMD2<Float> { SIMD2(Float(point.x / rig.size.width), Float(1 - point.y / rig.size.height)) }
 
     private func pose(at time: CGFloat) {
         let pose = FoxPose(rig.mood, at: time)
-        body.warpGeometry = SKWarpGeometryGrid(columns: FoxMesh.columns, rows: FoxMesh.rows, sourcePositions: source, destinationPositions: rest.map { share(FoxMesh.bend($0, rig, pose)) })
+        body.net = SKWarpGeometryGrid(columns: FoxMesh.columns, rows: FoxMesh.rows, sourcePositions: source, destinationPositions: rest.map { share(FoxMesh.bend($0, rig, pose)) })
     }
 
     override func update(_ currentTime: TimeInterval) {
         let start = began ?? currentTime
         began = start
         guard !rest.isEmpty else { return }
+        if rig.mood == .welcoming {
+            hop.advance(CGFloat(min(0.05, max(0, currentTime - (last ?? currentTime)))))
+            last = currentTime
+            if CGFloat(currentTime - start) > nextHop { nextHop = CGFloat(currentTime - start) + 11; hop.start() }
+            stand()
+        }
         pose(at: CGFloat((currentTime - start).truncatingRemainder(dividingBy: 3_600)))
     }
 }
@@ -181,11 +248,13 @@ struct LivingFox: View {
     let rig: FoxRig
     let unit: CGFloat
     let isCalm: Bool
+    /// Changes with every greeting; he leaps.
+    var greets = 0
     @AppStorage(PowerSaving.key) private var saving = false
     @State private var scene = FoxScene(size: CGSize(width: 200, height: 200))
 
     var body: some View {
-        let width = rig.size.width * unit, height = rig.size.height * unit, edge = FoxScene.margin * 2 * unit
+        let width = rig.size.width * unit, height = rig.size.height * unit, edge = rig.margin * 2 * unit
         Group {
             if isCalm {
                 Image(rig.art).resizable().frame(width: width, height: height)
@@ -194,6 +263,7 @@ struct LivingFox: View {
                     .frame(width: width + edge, height: height + edge)
                     .onAppear { scene.show(rig, unit: unit) }
                     .onChange(of: unit) { _, next in scene.show(rig, unit: next) }
+                    .onChange(of: greets) { _, _ in scene.leap() }
             }
         }
         .allowsHitTesting(false)
@@ -259,7 +329,7 @@ final class StarStage: SKScene {
     private var last: TimeInterval?
     private var isBuilt = false
 
-    override func didMove(to view: SKView) { backgroundColor = .clear }
+    override func didMove(to view: SKView) { backgroundColor = .clear; view.stayDecoration() }
 
     func fit(_ size: CGSize, unit: CGFloat, origin: CGPoint) {
         scaleMode = .resizeFill

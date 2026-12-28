@@ -97,6 +97,26 @@ final class ScreenTourTests: XCTestCase {
         expect("home.play")
     }
 
+    /// The chest, the wheel and the way back, as a player would.
+    func testDailyRewardAndLuckySpinPayOnce() {
+        launch("--uitesting-campaign-progress")
+        keep("40-home")
+        press("home.dailyReward")
+        expect("daily.sheet")
+        press("daily.claim")
+        keep("41-daily-reward")
+        XCTAssertFalse(app.buttons["daily.claim"].firstMatch.isEnabled, "One treasure a day.")
+        press("daily.close")
+        press("home.luckySpin")
+        expect("spin.sheet")
+        press("spin.go")
+        XCTAssertTrue(any("spin.won").waitForExistence(timeout: 12), "The wheel says what it paid.")
+        keep("42-lucky-spin")
+        XCTAssertFalse(app.buttons["spin.go"].firstMatch.isEnabled, "One free spin a day.")
+        press("spin.close")
+        expect("home.play")
+    }
+
     func testInboxChestAndDailyTreasurePayOut() {
         launch("--uitesting-campaign-progress")
         press("home.inbox")
@@ -115,7 +135,7 @@ final class ScreenTourTests: XCTestCase {
 
     /// Every button on Home opens its own place and nothing else.
     func testEveryHomeButtonOpensItsOwnPlace() {
-        for (button, place) in [("home.profile", "profile.name"), ("home.pass", "shop.sheet"), ("home.quests", "atlas.quests.sheet"), ("home.achievements", "achievements.page"), ("home.lives", "shop.sheet")] {
+        for (button, place) in [("home.dailyReward", "daily.sheet"), ("home.luckySpin", "spin.sheet"), ("home.dailyQuest", "atlas.quests.sheet"), ("home.explore", "campaign.map"), ("home.campaign", "campaign.map"), ("home.profile", "profile.name"), ("home.pass", "shop.sheet"), ("home.quests", "atlas.quests.sheet"), ("home.achievements", "achievements.page"), ("home.lives", "shop.sheet")] {
             launch("--uitesting-campaign-progress")
             press(button)
             let opened = any(place).waitForExistence(timeout: 8)

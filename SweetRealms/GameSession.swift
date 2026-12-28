@@ -36,6 +36,7 @@ final class GameSession: ObservableObject {
     @Published private(set) var victoryNote: String?
     private var movesUsed = 0
     @Published private(set) var dailyTreasures = 0
+    @Published private var spunOn = ""
     /// Levels won in a row, first wins only.
     @Published private(set) var winStreak = 0
     /// Power-ups that the streak left on this board.
@@ -154,6 +155,7 @@ final class GameSession: ObservableObject {
         locksRemaining = engine.locks.count
         assistMoves = max(0, moves - levelDefinition.moves)
         movesUsed = restored.map { max(0, $0.movesUsed ?? (levelDefinition.moves - $0.moves)) } ?? 0
+        spunOn = defaults.string(forKey: "sr.luckySpinDate") ?? ""
         dailyTreasures = max(0, defaults.integer(forKey: Self.dailyTreasuresKey))
         winStreak = max(0, defaults.integer(forKey: Self.winStreakKey))
         starChestsOpened = max(0, defaults.integer(forKey: Self.starChestsKey))
@@ -167,6 +169,7 @@ final class GameSession: ObservableObject {
         for (id, count) in defaults.dictionary(forKey: Self.madeCountsKey) ?? [:] { if let count = count as? Int, count > 0 { madeCounts[id] = count } }
         continuesUsed = restored == nil ? 0 : max(0, defaults.integer(forKey: Self.continuesKey))
         rememberPastLevels()
+        noteFriends()
         persistProgress()
         tickLives()
         refreshDailyChallenges()
@@ -227,6 +230,10 @@ final class GameSession: ObservableObject {
     var dailyTreasureDay: Int { DailyTreasure.day(collected: dailyTreasures) }
     /// True when a board is waiting mid-level.
     var hasLevelInProgress: Bool { status == .playing && (score > 0 || restartCostsLife) }
+    /// How many of the seven days are ticked off.
+    var dailyDaysCollected: Int { canClaimDailyReward ? dailyTreasureDay - 1 : dailyTreasureDay == 1 ? 7 : dailyTreasureDay - 1 }
+    /// One free turn of the lucky wheel a day.
+    var canSpinWheel: Bool { spunOn != todayKey }
     var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey }
     /// Seconds of endless lives still to come. A phone clock set back cannot stretch them.
     var endlessSeconds: Int { min(72 * 3_600, max(0, Int(endlessUntil.timeIntervalSince(now()).rounded(.up)))) }
@@ -751,6 +758,23 @@ final class GameSession: ObservableObject {
         toast = "Day \(day): +\(coins.formatted()) coins" + (extra.map { ", \(DailyTreasure.finalDiamonds) diamonds and \(Booster.packSize) \($0.title)" } ?? "")
     }
 
+    /// Turns the wheel, pays at once and says which slice it was. Nothing happens when today's turn is used.
+    func spinLuckyWheel(landing: Int? = nil) -> Int? {
+        guard canSpinWheel else { return nil }
+        let slice = landing ?? Int.random(in: 0..<LuckyWheel.slices.count)
+        spunOn = todayKey
+        defaults.set(spunOn, forKey: "sr.luckySpinDate")
+        switch LuckyWheel.slices[slice] {
+        case .coins(let amount): addCoins(amount)
+        case .diamonds(let amount): addDiamonds(amount)
+        case .booster(let booster):
+            boosterStock[booster] = min(99, stock(of: booster) + 1)
+            persistBoosterStock()
+        case .endless(let hours): extendEndlessLives(hours: hours)
+        }
+        return slice
+    }
+
     private func apply(_ result: TurnResult) {
         score += result.score
         if score > bestScore {
@@ -1058,7 +1082,7 @@ final class GameSession: ObservableObject {
 
     /// Stars, coins, best score and the note, all from the board as it stood when the last goal was met.
     private func settleVictory() {
-        let earned = projectedStars, before = levelStars[level] ?? 0
+        let earned = projectedStars, before = levelStars[level] ?? 0, known = friendsMet
         lastVictoryStars = earned
         victoryNote = Self.note(for: definition.config.starRule.missing(movesUsed: movesUsed, of: definition.moves, score: score), stars: earned, budget: definition.moves)
         if before == 0 { keepStreak(winStreak + 1) }
@@ -1067,6 +1091,7 @@ final class GameSession: ObservableObject {
         persistLevelStars()
         recordBest()
         if victoryNote == nil || (before == 0 && masterOfLevel != nil) { victoryNote = nextJoy }
+        if let friend = friendsMet.first(where: { !known.contains($0) }) { victoryNote = "\(friend.name) is your friend now!" }
     }
 
     /// What is worth looking forward to, once this level has given all its stars.
@@ -1078,6 +1103,17 @@ final class GameSession: ObservableObject {
         }
         let stars = StarChest.missing(stars: totalStars)
         return stars == 1 ? "1 more star to the next chest" : "\(stars) more stars to the next chest"
+    }
+
+    /// The friend whose quest is done and whom the player has not met on the map yet: the latest, if there are several.
+    var friendToMeet: CastMember? { friendsMet.last { !friendsGreeted.contains($0) } }
+    private var friendsGreeted: [CastMember] { CastMember.met(in: defaults.string(forKey: "sr.friendsGreeted") ?? "") }
+    func greetFriends() { defaults.set(friendsMet.map(\.rawValue).joined(separator: ","), forKey: "sr.friendsGreeted") }
+
+    /// The pages that show friends read this list.
+    private func noteFriends() {
+        let list = friendsMet.map(\.rawValue).joined(separator: ",")
+        if defaults.string(forKey: CastMember.metKey) != list { defaults.set(list, forKey: CastMember.metKey) }
     }
 
     // MARK: Star chests and streaks
@@ -1195,6 +1231,7 @@ final class GameSession: ObservableObject {
     }
 
     private func persistLevelStars() {
+        noteFriends()
         defaults.set(Dictionary(uniqueKeysWithValues: levelStars.map { (String($0.key), $0.value) }),
                      forKey: Self.levelStarsKey)
     }

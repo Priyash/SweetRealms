@@ -140,7 +140,7 @@ final class CastMagic {
         for (node, rows) in [(band.front, front), (band.rear, rear)] {
             node.size = CGSize(width: height, height: height)
             node.isHidden = false
-            node.warpGeometry = SKWarpGeometryGrid(columns: links, rows: 1, sourcePositions: Self.flatNet, destinationPositions: rows[0] + rows[1])
+            node.net = SKWarpGeometryGrid(columns: links, rows: 1, sourcePositions: Self.flatNet, destinationPositions: rows[0] + rows[1])
         }
     }
 

@@ -1,14 +1,34 @@
 import SwiftUI
 
-/// Friends of the kingdom the player is in, on every screen that has room for them. Spark is at home everywhere; the others
-/// appear only in their own kingdom, and a Realm Master once he or she has been beaten.
+/// Friends of the kingdom the player is in, on the pages that have room for them, and a Realm Master once he or she has been beaten.
 extension CastMember {
-    /// Who may be met at this level, in turns: every page asks with its own number and gets its own company.
-    static func company(at level: Int, turn: Int, count: Int) -> [CastMember] {
+    /// Who may be met at this level, in turns: every page asks with its own number and gets its own company. Only friends the
+    /// player has made come. The fox is not among them: he has Home, the collection and the win and loss pages to himself.
+    static func company(at level: Int, turn: Int, count: Int, met: [CastMember]) -> [CastMember] {
         let level = max(1, level), masters: [CastMember] = [.oak, .frost, .sol].filter { level >= $0.joins }
-        let pool = friends(of: .containing(level: level)) + [.spark] + masters.suffix(1)
+        let kingdom = friends(of: .containing(level: level)).filter { met.contains($0) }, others = animals.filter { met.contains($0) && !kingdom.contains($0) }
+        let pool = kingdom + masters.suffix(1) + others.suffix(max(0, 3 - kingdom.count))
         return (0..<min(count, pool.count)).map { pool[($0 + max(0, turn)) % pool.count] }
     }
+
+    /// How far it reaches in its widest act with little room to jump, in its own heights: to either side, and up from its feet.
+    /// Measured on the living figure; `CastTests` measures it again.
+    var reach: (side: CGFloat, up: CGFloat) {
+        switch self {
+        case .spark: return (0.75, 1.22)
+        case .wizard: return (0.96, 1.23)
+        case .oak: return (0.75, 1.17)
+        case .frost: return (0.64, 1.17)
+        case .sol: return (0.71, 1.16)
+        case .petal: return (0.70, 1.16)
+        case .nova: return (0.66, 1.21)
+        case .skye: return (0.97, 1.37)
+        case .pip: return (1.12, 1.38)
+        case .hoot: return (1.09, 1.35)
+        }
+    }
+    /// A small step above the ground it stands on, in heights, and how much of a leap it is allowed on the board.
+    static let footing: CGFloat = 0.05, boardRoom: CGFloat = 0.2
 
     /// How tall it stands beside the others.
     var stature: CGFloat {
@@ -28,9 +48,10 @@ struct PanelGuests: View {
     let width: CGFloat
     var shoulder: CGFloat = 0.232
     @AppStorage("sr.level") private var level = 1
+    @AppStorage(CastMember.metKey) private var met = ""
 
     var body: some View {
-        let friends = CastMember.company(at: level, turn: turn, count: 2), high = width * 0.235
+        let friends = CastMember.company(at: level, turn: turn, count: 2, met: CastMember.met(in: met)), high = width * 0.235
         CastView(friends.enumerated().map { index, friend in .init(member: friend, x: index == 0 ? 0.155 : 0.82, tall: 0.94 * friend.stature, turned: index == 1) }, arrives: true, plenty: 10, room: 0.4, frameRate: PowerSaving.backdropFrameRate)
             .frame(width: width, height: high)
             .position(x: width / 2, y: width * shoulder - high / 2)
@@ -46,32 +67,14 @@ struct GardenGuests: View {
     /// Only the left one, high beside the title, where the lower edge is taken.
     var isHigh = false
     @AppStorage("sr.level") private var level = 1
+    @AppStorage(CastMember.metKey) private var met = ""
 
     var body: some View {
-        let friends = CastMember.company(at: level, turn: turn, count: isHigh ? 1 : 2), high = tall * frame.unit, wide = min(frame.size.width, 560)
+        let friends = CastMember.company(at: level, turn: turn, count: isHigh ? 1 : 2, met: CastMember.met(in: met)), high = tall * frame.unit, wide = min(frame.size.width, 560)
         CastView(friends.enumerated().map { index, friend in .init(member: friend, x: index == 0 ? 0.115 : 0.885, tall: 0.94 * friend.stature, turned: index == 1) }, arrives: true, answers: false, plenty: 10, room: 0.4, frameRate: PowerSaving.backdropFrameRate)
             .frame(width: wide, height: high)
             .position(x: frame.middle, y: isHigh ? frame.top + 150 * frame.unit : frame.menuTop + 10 * frame.unit - high / 2)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-}
-
-/// Everybody who lives here comes to a win, and to a loss: they cheer or worry under the result panel.
-struct ResultCrowd: View {
-    let hasWon: Bool
-    let level: Int
-    /// The free strip under the panel.
-    let room: CGRect
-
-    var body: some View {
-        let friends = CastMember.company(at: level, turn: 0, count: 4).filter { $0 != .spark }, high = min(room.height, 150), count = friends.count
-        if high >= 52 {
-            CastView(friends.enumerated().map { index, friend in .init(member: friend, x: count == 1 ? 0.5 : 0.22 + 0.56 * CGFloat(index) / CGFloat(count - 1), tall: 0.84 * friend.stature, turned: CGFloat(index) > CGFloat(count - 1) / 2) },
-                     base: hasWon ? .cheer : .worried, arrives: true, plenty: hasWon ? 24 : 6, room: 0.5)
-                .frame(width: min(room.width, 480), height: high)
-                .position(x: room.midX, y: room.maxY - high / 2)
-                .accessibilityHidden(true)
-        }
     }
 }

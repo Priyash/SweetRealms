@@ -134,7 +134,7 @@ final class MenuBarStage: SKScene {
     private var figures: [Figure] = [], pool: [SKSpriteNode] = [], isBuilt = false, life: CGFloat = 0, lastTime: TimeInterval?, feed: CGFloat = 0
     private static let hues: [UIColor] = [UIColor(red: 1, green: 0.82, blue: 0.32, alpha: 1), UIColor(red: 1, green: 0.42, blue: 0.82, alpha: 1), UIColor(red: 0.72, green: 0.42, blue: 1, alpha: 1), UIColor(red: 0.40, green: 0.80, blue: 1, alpha: 1), UIColor(red: 1, green: 0.96, blue: 0.86, alpha: 1)]
 
-    override func didMove(to view: SKView) { backgroundColor = .clear; build() }
+    override func didMove(to view: SKView) { backgroundColor = .clear; view.stayDecoration(); build() }
     override func didChangeSize(_ oldSize: CGSize) { lay() }
 
     private func at(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x, y: art.size.height - point.y) }
@@ -431,10 +431,9 @@ final class MenuBarStage: SKScene {
     private static var nets: [Int: [SIMD2<Float>]] = [:]
     private func warp(_ node: SKSpriteNode?, columns: Int, rows: Int, _ bend: (CGPoint) -> CGPoint) {
         guard let node, isAnimated else { return }
-        let key = columns * 100 + rows, rest = Self.nets[key] ?? (0...rows).flatMap { row in (0...columns).map { SIMD2(Float($0) / Float(columns), Float(row) / Float(rows)) } }
+        let columns = columns * 2, rows = rows * 2, key = columns * 100 + rows, rest = Self.nets[key] ?? (0...rows).flatMap { row in (0...columns).map { SIMD2(Float($0) / Float(columns), Float(row) / Float(rows)) } }
         Self.nets[key] = rest
-        node.warpGeometry = SKWarpGeometryGrid(columns: columns, rows: rows, sourcePositions: rest, destinationPositions: rest.map { let q = bend(CGPoint(x: CGFloat($0.x), y: CGFloat($0.y))); return SIMD2(Float(q.x), Float(q.y)) })
-        node.subdivisionLevels = 1
+        node.net = SKWarpGeometryGrid(columns: columns, rows: rows, sourcePositions: rest, destinationPositions: rest.map { let q = bend(CGPoint(x: CGFloat($0.x), y: CGFloat($0.y))); return SIMD2(Float(q.x), Float(q.y)) })
     }
 
     private func show() {

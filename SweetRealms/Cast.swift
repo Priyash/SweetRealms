@@ -61,10 +61,27 @@ enum CastMember: String, CaseIterable, Identifiable {
         case .celestial: return [.pip, .hoot]
         }
     }
-    /// Who keeps the player company on a level: the friends of the kingdom take turns.
-    static func friend(for level: Int) -> CastMember {
-        let friends = friends(of: .containing(level: level))
-        return friends[max(0, level) % friends.count]
+    /// An animal of a kingdom makes friends when the player has won this many stars there. Nobody else is won this way.
+    var starsToMeet: Int? {
+        switch self {
+        case .petal: return 3
+        case .nova: return 12
+        case .skye: return 9
+        case .pip: return 6
+        case .hoot: return 15
+        default: return nil
+        }
+    }
+    static let animals: [CastMember] = [.petal, .nova, .skye, .pip, .hoot]
+    /// Those who are friends already, as `GameSession` wrote them down.
+    static let metKey = "sr.friendsMet"
+    static func met(in list: String) -> [CastMember] { list.split(separator: ",").compactMap { CastMember(rawValue: String($0)) } }
+
+    /// Who keeps the player company on a level: the friends made in this kingdom take turns, and before there is one,
+    /// the friend made last comes along. Nobody comes before the first quest is done.
+    static func friend(for level: Int, met: [CastMember]) -> CastMember? {
+        let here = friends(of: .containing(level: level)).filter { met.contains($0) }
+        return here.isEmpty ? animals.last { met.contains($0) } : here[max(0, level) % here.count]
     }
 
     /// What it is doing. Each doing has its own pose, or its own way to move.

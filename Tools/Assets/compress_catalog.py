@@ -26,6 +26,13 @@ def pixels(path: str) -> int:
     return struct.unpack(">II", head[16:24])[0] * struct.unpack(">II", head[16:24])[1] if head[:4] == b"\x89PNG" else 0
 
 
+def is_transparent(path: str) -> bool:
+    """Xcode 26 mishandles the colours of compressed pictures with transparency (they glow where they fade), so those are never marked."""
+    with open(path, "rb") as file:
+        head = file.read(26)
+    return head[25] in (4, 6)
+
+
 def main() -> None:
     marked = 0
     for folder in sorted(glob.glob(os.path.join(CATALOG, "**", "*.imageset"), recursive=True)):
@@ -37,7 +44,7 @@ def main() -> None:
         before = json.dumps(contents, sort_keys=True)
         properties = contents.get("properties", {})
         name = os.path.basename(folder)[: -len(".imageset")]
-        if family in PAINTED and name not in CRISP and largest >= SMALLEST:
+        if family in PAINTED and name not in CRISP and largest >= SMALLEST and not any(is_transparent(p) for p in glob.glob(os.path.join(folder, "*.png"))):
             properties["compression-type"] = "lossy"
             marked += 1
         else:

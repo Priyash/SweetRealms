@@ -11,17 +11,22 @@ on:
         description: Simulator to build and test on
         type: choice
         default: iPhone 18 Pro Max
-        options: [iPhone 18 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four]
+        options: [iPhone 18 Pro Max, iPhone 17 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four]
       only:
         description: Run only these tests, for example SweetRealmsUITests/ScreenTourTests (empty for all)
         type: string
         default: ''
+      mac:
+        description: Mac to run on (macos-26 when GitHub has no xcode-27 Mac free; it has no iPhone 18, so choose iPhone 17 Pro Max)
+        type: choice
+        default: xcode-27
+        options: [xcode-27, macos-26]
 
 permissions:
   contents: read
 
 concurrency:
-  group: sweetrealms-ios-ci-${{ github.ref }}
+  group: sweetrealms-ios-ci-${{ github.ref }}-${{ inputs.mac || 'xcode-27' }}
   # Let an active simulator/UI run finish; newer commits queue behind it.
   cancel-in-progress: false
 
@@ -42,7 +47,7 @@ jobs:
     # Proves that the App Store (Release) form of the app builds. It is unsigned: signing needs the owner's team.
     name: App Store build (unsigned)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -90,8 +95,8 @@ jobs:
           retention-days: 7
 
   build-and-test:
-    name: iOS 27.2 / ${{ matrix.device }}
-    runs-on: xcode-27
+    name: iOS ${{ inputs.mac == 'macos-26' && '26' || '27.2' }} / ${{ matrix.device }}
+    runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -108,6 +113,17 @@ jobs:
           xcode-select -p
           xcodebuild -version
           xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Choose the iOS version to test on
+        run: |
+          IOS=27.2
+          if [ "${{ inputs.mac }}" = "macos-26" ]; then
+            XCODE="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -1)"
+            sudo xcode-select -s "$XCODE"; xcodebuild -version
+            IOS="$(xcrun simctl list devices available | awk '/^-- iOS /{v=$3} index($0, "${{ matrix.device }} (") {print v}' | sort -V | tail -1)"
+          fi
+          [ -n "$IOS" ] || { xcrun simctl list devices available; exit 1; }
+          echo "IOS=$IOS" | tee -a "$GITHUB_ENV"
 
       - name: Install build tools
         run: brew install xcodegen ffmpeg
@@ -136,16 +152,16 @@ jobs:
           xcodebuild build \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
-            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
+            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=${{ env.IOS }}' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Start the simulator before the tests
-        if: matrix.device == 'iPhone 18 Pro Max'
+        if: endsWith(matrix.device, 'Pro Max')
         timeout-minutes: 12
         run: |
-          DEVICE_ID="$(xcrun simctl list devices available | awk '/-- iOS 27.2 --/ {r=1; next} /^-- / {r=0} r && index($0, "iPhone 18 Pro Max") {if (match($0, /\([0-9A-F-]+\)/)) {print substr($0, RSTART + 1, RLENGTH - 2); exit}}')"
-          [ -n "$DEVICE_ID" ] || { echo "No iPhone 18 Pro Max on iOS 27.2"; xcrun simctl list devices available; exit 1; }
+          DEVICE_ID="$(xcrun simctl list devices available | awk 'index($0, "-- iOS ${{ env.IOS }} --") {r=1; next} /^-- / {r=0} r && index($0, "${{ matrix.device }} (") {if (match($0, /\([0-9A-F-]+\)/)) {print substr($0, RSTART + 1, RLENGTH - 2); exit}}')"
+          [ -n "$DEVICE_ID" ] || { echo "No ${{ matrix.device }} on iOS ${{ env.IOS }}"; xcrun simctl list devices available; exit 1; }
           xcrun simctl boot "$DEVICE_ID" || true
           xcrun simctl bootstatus "$DEVICE_ID" -b
           sleep 20
@@ -154,24 +170,24 @@ jobs:
         id: gameplay-ui-tests
         env:
           ONLY_TESTS: ${{ inputs.only }}
-        if: matrix.device == 'iPhone 18 Pro Max'
+        if: endsWith(matrix.device, 'Pro Max')
         run: |
           ONLY=(); for name in $ONLY_TESTS; do ONLY+=("-only-testing:$name"); done
           xcodebuild test "${ONLY[@]}" \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
-            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=27.2' \
+            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=${{ env.IOS }}' \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Say why the app quit, if it did
-        if: failure() && matrix.device == 'iPhone 18 Pro Max'
+        if: failure() && endsWith(matrix.device, 'Pro Max')
         run: python3 Tools/ci_crash_report.py
 
       - name: Export visual preview screenshots
-        if: always() && matrix.device == 'iPhone 18 Pro Max' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && endsWith(matrix.device, 'Pro Max') && steps.gameplay-ui-tests.outcome != 'cancelled'
         timeout-minutes: 5
         run: |
           RESULT_BUNDLE="build/SweetRealms-UI-Tests.xcresult"
@@ -188,7 +204,7 @@ jobs:
           fi
 
       - name: Upload visual preview artifact
-        if: always() && matrix.device == 'iPhone 18 Pro Max' && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && endsWith(matrix.device, 'Pro Max') && steps.gameplay-ui-tests.outcome != 'cancelled'
         uses: actions/upload-artifact@v4
         with:
           name: sweetrealms-visual-previews-${{ github.run_number }}-${{ github.sha }}
@@ -197,17 +213,17 @@ jobs:
           retention-days: 14
 
       - name: Install and launch on selected iPhone simulator
-        if: matrix.device != 'iPhone 18 Pro Max'
+        if: "!endsWith(matrix.device, 'Pro Max')"
         env:
           SIMULATOR_NAME: ${{ matrix.device }}
         run: |
           DEVICE_ID="$(xcrun simctl list devices available | awk -v name="$SIMULATOR_NAME" '
-            /-- iOS 27.2 --/ { runtime=1; next }
+            /-- iOS ${{ env.IOS }} --/ { runtime=1; next }
             /^-- / { runtime=0 }
             runtime && index($0, name) { if (match($0, /\([0-9A-F-]+\)/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit } }
           ')"
           if [ -z "$DEVICE_ID" ]; then
-            echo "Could not find $SIMULATOR_NAME on iOS 27.2."
+            echo "Could not find $SIMULATOR_NAME on iOS ${{ env.IOS }}."
             xcrun simctl list devices available
             exit 1
           fi

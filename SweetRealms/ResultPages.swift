@@ -59,8 +59,6 @@ struct ResultPanel<Behind: View, Content: View, Below: View>: View {
             let page = GardenFrame(size: geometry.size, top: 0, bottom: 0), unit = page.unit
             let grid = PanelGrid(frame.skin, in: page, top: 48, foot: geometry.size.height - (belowRoom + 8) * unit)
             ZStack(alignment: .topLeading) {
-                let under = grid.origin.y + grid.size.height - 14 * unit + (belowRoom > 20 ? belowRoom * unit : 0)
-                ResultCrowd(hasWon: hasWon, level: level, room: CGRect(x: 0, y: under, width: geometry.size.width, height: max(0, geometry.size.height - under - 4)))
                 Image(frame.art).resizable().frame(width: grid.size.width, height: grid.size.height)
                     .shadow(color: .black.opacity(0.5), radius: 16, y: 9).position(x: page.middle, y: grid.origin.y + grid.size.height / 2).accessibilityHidden(true)
                 behind(grid)

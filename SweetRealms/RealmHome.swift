@@ -2,8 +2,8 @@ import GameCore
 import SpriteKit
 import SwiftUI
 
-/// The front door, as the owner painted it: the castle over the waterfalls, the fox on his rock, one great button,
-/// four places on the right and the menu. Every layer is a picture of its own; every number is the player's.
+/// The front door, as the owner painted it: the castle over the waterfalls, the fox on his rock, one great button and two
+/// small ones, three daily places on the left, four on the right and the menu. Every layer is a picture of its own; every number is the player's.
 struct HomeScreen: View {
     @EnvironmentObject private var game: GameSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,7 +26,8 @@ struct HomeScreen: View {
 
     var body: some View {
         ZStack {
-            FullScreenCanvas { frame in layers(frame) }
+            // Home falls silent under a page, so that its buttons never answer for the page's own.
+            FullScreenCanvas { frame in layers(frame) }.accessibilityHidden(showsProfile)
             if showsProfile {
                 StoryPalette.night.opacity(0.6).ignoresSafeArea().onTapGesture { showsProfile = false }.accessibilityHidden(true)
                 ProfilePanel(game: game) { showsProfile = false }.transition(.opacity)
@@ -50,12 +51,9 @@ struct HomeScreen: View {
     }
 
     private func layers(_ frame: GardenFrame) -> some View {
-        let unit = frame.unit, isShort = frame.size.height / frame.size.width < 1.95
-        let resumes = game.hasLevelInProgress, wide: CGFloat = (isShort ? 250 : 300) * unit, tall: CGFloat = wide * 443 / 1_481
-        let fresh: CGFloat = resumes ? (isShort ? 48 : 56) * unit : 0, play: CGFloat = frame.menuTop - 4 * unit - fresh - tall / 2
-        let fox: CGFloat = (isShort ? 206 : 252) * unit, ground: CGFloat = play - tall / 2 + 16 * unit
+        let plan = HomePlan(frame), unit = frame.unit, resumes = game.hasLevelInProgress, wide = plan.play.width, play = plan.play.midY, row = plan.row, ground = plan.ground, name = plan.logo.size
         return ZStack(alignment: .topLeading) {
-            SpriteView(scene: alive(), preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.ignoresSiblingOrder])
+            SpriteView(scene: alive(plan.logo), preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height)
                 .contentShape(Rectangle())
                 .onTapGesture(coordinateSpace: .local) { place in
@@ -64,32 +62,36 @@ struct HomeScreen: View {
                 }
                 .accessibilityHidden(true)
             GardenBlossoms(frame: frame, sways: sways)
-            friend(width: fox, ground: ground, unit: unit, frame: frame)
+            CampaignFlag(level: game.level, width: plan.flag.width, isCalm: isCalm) { onGo(.map) }.scaleEffect(arrived || reduceMotion ? 1 : 0.2, anchor: .bottomLeading).position(x: plan.flag.midX, y: plan.flag.midY)
+            friend(width: plan.fox, ground: ground, unit: unit)
             GardenCrystals(frame: frame, foot: frame.menuTop + 14 * unit, sways: sways, left: "GardenPetalsLeft")
             SpriteView(scene: stage, preferredFramesPerSecond: PowerSaving.sceneryFrameRate(saving), options: [.allowsTransparency, .ignoresSiblingOrder])
                 .frame(width: frame.size.width, height: frame.size.height).allowsHitTesting(false).accessibilityHidden(true)
-            logo(width: (isShort ? 200 : 244) * unit).position(x: frame.middle + 8 * unit, y: frame.top + 46 + (isShort ? 44 : 56) * unit)
-            places(frame, isShort: isShort)
+            logo(width: name.width).position(x: plan.logo.midX, y: plan.logo.midY)
+            places(plan, width: frame.size.width)
             RealmButton(title: resumes ? "Resume" : "Play", subtitle: resumes ? "Level \(game.level) · \(game.moves) moves" : "Level \(game.level)", width: wide, identifier: "home.play",
                         label: resumes ? "Resume level \(game.level), \(game.moves) moves left" : "Play level \(game.level)", action: onPlay)
                 .modifier(Gleam(rest: 2.8, delay: 1.0, isOn: !isCalm))
                 .shadow(color: Color(red: 1, green: 0.80, blue: 0.30).opacity(sways ? 0.75 : 0.25), radius: sways ? 16 : 8)
                 .scaleEffect(arrived || reduceMotion ? (sways ? 1.018 : 1) : 0.6)
                 .position(x: frame.middle, y: play)
-            if resumes {
-                OrnateButton(title: "Start Fresh", icon: "MenuRestart", width: (isShort ? 158 : 182) * unit, identifier: "home.startFresh",
-                             label: game.restartCostsLife ? "Start level \(game.level) again. Uses one life." : "Start level \(game.level) again") {
-                    if game.restartCostsLife { asksToRestart = true } else { onStartFresh() }
+            HStack(spacing: 10 * unit) {
+                if resumes {
+                    JewelPill(title: "Start Fresh", subtitle: "Level \(game.level)", symbol: "arrow.counterclockwise", hue: .blue, size: CGSize(width: 138 * unit, height: row - 8 * unit), identifier: "home.startFresh",
+                              label: game.restartCostsLife ? "Start level \(game.level) again. Uses one life." : "Start level \(game.level) again") {
+                        if game.restartCostsLife { asksToRestart = true } else { onStartFresh() }
+                    }
                 }
-                .position(x: frame.middle, y: frame.menuTop - fresh / 2 - 1)
+                JewelPill(title: "Explore", subtitle: "World Map", art: "HomeCompass", hue: .violet, size: CGSize(width: 138 * unit, height: row - 8 * unit), identifier: "home.explore", label: "Explore the world map") { onGo(.map) }
             }
-            RealmCounts(isHome: true, onLives: { onGo(.lives) }, onShop: { onGo(.shop) }, onSettings: { onGo(.settings) })
-                .frame(width: min(frame.size.width - 24, 536)).position(x: frame.middle, y: frame.top + 22)
+            .position(x: frame.middle, y: frame.menuTop - row / 2 - 1)
+            RealmCounts(page: .home, onLives: { onGo(.lives) }, onShop: { onGo(.shop) }, onSettings: { onGo(.settings) })
+                .frame(width: frame.hudWidth).position(x: frame.middle, y: frame.hud)
             avatar(unit: unit)
                 .shadow(color: Color(red: 1, green: 0.78, blue: 0.34).opacity(sways ? 0.85 : 0), radius: 9)
                 .modifier(Bob(lift: 1.6, pace: 1.9, isOn: !isCalm))
                 .offset(x: arrived || reduceMotion ? 0 : -120)
-                .position(x: 44 * unit, y: frame.top + 48 + 38 * unit)
+                .position(x: plan.avatar.midX, y: plan.avatar.midY)
             RealmMenu(prefix: "home", questsReady: game.questsReady, onGo: onGo).frame(width: frame.menuWidth).position(x: frame.middle, y: frame.menu)
         }
         .onAppear { fit(frame, ground: ground) }
@@ -97,7 +99,8 @@ struct HomeScreen: View {
     }
 
     /// The scene is told before it is shown whether it may move.
-    private func alive() -> HomeLifeScene {
+    private func alive(_ logo: CGRect) -> HomeLifeScene {
+        life.logo = logo
         life.scaleMode = .resizeFill
         life.isCalm = isCalm
         return life
@@ -124,22 +127,19 @@ struct HomeScreen: View {
             .accessibilityLabel("Sweet Realms")
     }
 
-    /// The fox breathes, sways and hops when he is greeted. He sits on his rock, so both share one ground.
-    private func friend(width: CGFloat, ground: CGFloat, unit: CGFloat, frame: GardenFrame) -> some View {
-        let tall: CGFloat = width * 1_023 / 1_118, rock: CGFloat = width * 0.90
+    /// One fox, whole and alive: he breathes, laughs, waves and leaps when he is greeted. He sits on his rock, so both share one ground.
+    private func friend(width: CGFloat, ground: CGFloat, unit: CGFloat) -> some View {
+        let scale: CGFloat = width / FoxRig.home.size.width, tall: CGFloat = FoxRig.home.size.height * scale, rock: CGFloat = width * 0.94
         return ZStack(alignment: .topLeading) {
-            Image("HomeRock").resizable().frame(width: rock, height: rock * 380 / 876).position(x: width * 0.66, y: ground + 4 * unit).accessibilityHidden(true)
-            // Spark himself in all his poses, and on the far rock whoever lives in this kingdom.
-            let wide = frame.size.width, small: CGFloat = 104 * unit, guest = CastMember.company(at: game.level, turn: 0, count: 1)[0]
-            Image("HomeRock").resizable().frame(width: 104 * unit, height: 104 * unit * 380 / 876).scaleEffect(x: -1).position(x: wide - 58 * unit, y: ground + 2 * unit).accessibilityHidden(true)
-            CastView([.init(member: .spark, x: (width / 2 + 4 * unit) / wide, tall: 1.04), .init(member: guest, x: 1 - 58 * unit / wide, tall: small * guest.stature / tall, sunk: 0.02, turned: true)], greets: greetings, answers: false)
-                .frame(width: wide, height: tall)
+            Image("HomeRock").resizable().frame(width: rock, height: rock * 380 / 876).position(x: width * 0.64, y: ground + 4 * unit).accessibilityHidden(true)
+            HomeFox(unit: scale, isCalm: isCalm, greets: greetings)
                 .offset(x: arrived || reduceMotion ? 0 : -320)
-                .position(x: wide / 2, y: ground - tall / 2 + 12 * unit)
-                .allowsHitTesting(false).accessibilityHidden(true)
+                .position(x: width / 2 + 4 * unit, y: ground - tall / 2 + 12 * unit)
+                .accessibilityHidden(true)
             Button {
                 GameHaptics.impact(.light)
-                stage.sparkle(x: 150, y: (ground - 90 * unit) / unit, count: 20)
+                GameAudioManager.shared.play(.pick)
+                stage.sparkle(x: width / 2 / unit, y: (ground - 90 * unit) / unit, count: 20)
                 greetings += 1
             } label: {
                 Color.clear.frame(width: width, height: tall).contentShape(Rectangle())
@@ -164,16 +164,62 @@ struct HomeScreen: View {
         .accessibilityIdentifier("home.profile")
     }
 
-    /// Events, the Royal Pass, the inbox and the achievements, down the right side.
-    private func places(_ frame: GardenFrame, isShort: Bool) -> some View {
-        let unit = frame.unit * (isShort ? 0.86 : 1), step: CGFloat = 74 * unit, first: CGFloat = frame.top + (isShort ? 128 : 196) * frame.unit, x: CGFloat = frame.size.width - 42 * unit
+    /// What every day brings, down the left side; events, the Royal Pass, the inbox and the achievements down the right.
+    private func places(_ plan: HomePlan, width: CGFloat) -> some View {
+        let unit = plan.placeUnit
+        func place(_ title: String, _ art: HomePlace.Art, _ id: String, badge: Int = 0, mark: Bool = false, note: String? = nil, order: Int, isLeft: Bool = false, _ action: @escaping () -> Void) -> some View {
+            HomePlace(title: title, art: art, identifier: id, badge: badge, isMarked: mark, note: note, unit: unit, isLively: sways, action: action)
+                .modifier(HomeArrival(order: order, hasCome: arrived || reduceMotion, isAlive: !isCalm, isLeft: isLeft))
+                .position(x: plan.place(order, isLeft: isLeft).midX, y: plan.place(order, isLeft: isLeft).midY)
+        }
         return ZStack(alignment: .topLeading) {
-            HomePlace(title: "Events", art: "HomeGift", identifier: "home.events", badge: game.claimableEventCount, unit: unit, isLively: sways) { onGo(.events) }.modifier(HomeArrival(order: 0, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first)
-            HomePlace(title: "Royal Pass", art: "HomeCrown", identifier: "home.pass", badge: 0, unit: unit, isLively: sways) { onGo(.pass) }.modifier(HomeArrival(order: 1, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first + step)
-            HomePlace(title: "Inbox", art: "NavInbox", identifier: "home.inbox", badge: game.waitingRewardCount, unit: unit, isLively: sways) { onGo(.inbox) }.modifier(HomeArrival(order: 2, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first + step * 2)
-            HomePlace(title: "Achievements", art: "HomeTrophy", identifier: "home.achievements", badge: 0, unit: unit, isLively: sways, action: onAchievements).modifier(HomeArrival(order: 3, hasCome: arrived || reduceMotion, isAlive: !isCalm)).position(x: x, y: first + step * 3)
+            place("Daily Reward", .chest(isOpen: game.canClaimDailyReward), "home.dailyReward", mark: game.canClaimDailyReward, order: 0, isLeft: true) { onGo(.reward) }
+            place("Lucky Spin", .wheel(isReady: game.canSpinWheel), "home.luckySpin", mark: game.canSpinWheel, order: 1, isLeft: true) { onGo(.spin) }
+            place("Daily Quest", .picture("HomeQuests"), "home.dailyQuest", badge: game.claimableChallengeCount, order: 2, isLeft: true) { onGo(.quests) }
+            place("Events", .picture("HomeGift"), "home.events", badge: game.claimableEventCount, note: game.events.min { $0.ends < $1.ends }?.timeLeft(at: Date()), order: 0) { onGo(.events) }
+            place("Royal Pass", .picture("HomeCrown"), "home.pass", order: 1) { onGo(.pass) }
+            place("Inbox", .picture("NavInbox"), "home.inbox", badge: game.waitingRewardCount, order: 2) { onGo(.inbox) }
+            place("Achievements", .picture("HomeTrophy"), "home.achievements", order: 3, onAchievements)
         }
     }
+}
+
+/// Where everything stands on Home, on any phone. `HomeAtlasTests` checks that nothing touches its neighbour.
+struct HomePlan {
+    let isShort: Bool, row: CGFloat, ground: CGFloat, fox: CGFloat, placeUnit: CGFloat
+    /// The great button, the name, the avatar and the banner.
+    let play: CGRect, logo: CGRect, avatar: CGRect, flag: CGRect
+    private let step: CGFloat, left: CGFloat, right: CGFloat, width: CGFloat
+
+    init(_ frame: GardenFrame) {
+        let unit = frame.unit, isShort = frame.size.height / frame.size.width < 1.95, head = frame.hud + HudArt.height(for: frame.hudWidth) / 2
+        self.isShort = isShort
+        width = frame.size.width
+        row = (isShort ? 40 : 50) * unit
+        let wide: CGFloat = (isShort ? 236 : 290) * unit, tall: CGFloat = wide * 443 / 1_481, middle: CGFloat = frame.menuTop - 3 * unit - row - tall / 2
+        play = CGRect(x: frame.middle - wide / 2, y: middle - tall / 2, width: wide, height: tall)
+        ground = middle - tall / 2 + 16 * unit
+        fox = (isShort ? 170 : 232) * unit
+        let name: CGFloat = (isShort ? 186 : 236) * unit, side: CGFloat = 74 * unit
+        logo = CGRect(x: frame.middle + 8 * unit - name / 2, y: head - 2 * unit, width: name, height: name * 531 / 1_246)
+        avatar = CGRect(x: 42 * unit - side / 2, y: head + 36 * unit - side * 423 / 398 / 2, width: side, height: side * 423 / 398)
+        placeUnit = unit * (isShort ? 0.80 : 1)
+        step = (isShort ? 70 : 74) * placeUnit
+        right = head + (isShort ? 40 : 112) * unit
+        left = max(right, avatar.maxY + 38 * placeUnit)
+        // The banner keeps clear of the last place on the right, or stands lower than it.
+        let banner: CGFloat = (isShort ? 92 : 112) * unit, high: CGFloat = banner * CampaignFlag.size.height / CampaignFlag.size.width, y: CGFloat = ground - (isShort ? 92 : 146) * unit
+        let isBelow: Bool = y - high * 0.42 > right + step * 3 + 33 * placeUnit, x: CGFloat = isBelow ? width * 0.70 : width - 82 * placeUnit - banner / 2
+        flag = CGRect(x: x - banner / 2, y: y - high / 2, width: banner, height: high)
+    }
+
+    func place(_ order: Int, isLeft: Bool) -> CGRect {
+        let y: CGFloat = (isLeft ? left : right) + step * CGFloat(order), wide: CGFloat = 78 * placeUnit, tall: CGFloat = 66 * placeUnit
+        return CGRect(x: (isLeft ? 41 * placeUnit : width - 41 * placeUnit) - wide / 2, y: y - tall / 2, width: wide, height: tall)
+    }
+
+    /// The part of the fox that must stay in sight: his head and body, without the air round his ears.
+    var foxBody: CGRect { CGRect(x: 0, y: ground - fox * 0.80, width: fox * 0.9, height: fox * 0.80) }
 }
 
 /// The places come in one after another from the right, and then float, each in its own time.
@@ -181,12 +227,13 @@ private struct HomeArrival: ViewModifier {
     let order: Int
     let hasCome: Bool
     let isAlive: Bool
+    var isLeft = false
 
     func body(content: Content) -> some View {
         content
             .modifier(Gleam(rest: 4.6, delay: 1.4 + Double(order) * 0.35, isOn: isAlive))
             .modifier(Bob(lift: 2.2, tilt: 0.8, pace: 1.5 + Double(order) * 0.27, isOn: isAlive))
-            .offset(x: hasCome ? 0 : 130)
+            .offset(x: hasCome ? 0 : isLeft ? -130 : 130)
             .animation(.spring(response: 0.6, dampingFraction: 0.68).delay(0.18 + Double(order) * 0.09), value: hasCome)
     }
 }
@@ -194,9 +241,14 @@ private struct HomeArrival: ViewModifier {
 /// A picture standing on a plum plate with a gold rim.
 private struct HomePlace: View {
     let title: String
-    let art: String
+    /// A picture, the chest that opens when a treasure waits, or the wheel that turns while a spin is free.
+    enum Art { case picture(String), chest(isOpen: Bool), wheel(isReady: Bool) }
+    let art: Art
     let identifier: String
-    let badge: Int
+    var badge = 0
+    var isMarked = false
+    /// The time that is left, on a golden label under the plate.
+    var note: String?
     let unit: CGFloat
     let isLively: Bool
     let action: () -> Void
@@ -209,16 +261,167 @@ private struct HomePlace: View {
             ZStack(alignment: .bottom) {
                 shape.fill(plum).overlay(shape.strokeBorder(gold, lineWidth: 3 * unit)).frame(width: 76 * unit, height: 40 * unit).shadow(color: .black.opacity(0.45), radius: 3, y: 3)
                 StallWords(text: title, points: 14 * unit).frame(width: 67 * unit, height: 18 * unit).padding(.bottom, 4 * unit)
-                Image(art).resizable().scaledToFit().frame(width: 54 * unit, height: 42 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-                    .offset(y: (badge > 0 && isLively ? -24 : -21) * unit)
+                picture.offset(y: ((badge > 0 || isMarked) && isLively ? -24 : -21) * unit)
             }
             .frame(width: 78 * unit, height: 66 * unit, alignment: .bottom)
-            .overlay(alignment: .topTrailing) { if badge > 0 { CountBadge(text: "\(badge)", width: 32 * unit).accessibilityHidden(true) } }
+            .overlay(alignment: .topTrailing) {
+                if badge > 0 { CountBadge(text: "\(badge)", width: 32 * unit).scaleEffect(isLively ? 1.12 : 0.98).accessibilityHidden(true) } else if isMarked {
+                    Image("HomeAlert").resizable().scaledToFit().frame(width: 21 * unit).scaleEffect(isLively ? 1.15 : 0.95).accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if let note {
+                    HStack(spacing: 3 * unit) {
+                        Image(systemName: "stopwatch.fill").font(.system(size: 8.5 * unit, weight: .bold))
+                        Text(note).font(StoryFont.price(10 * unit)).lineLimit(1)
+                    }
+                    .foregroundStyle(Color(red: 0.36, green: 0.12, blue: 0.10)).padding(.horizontal, 7 * unit).frame(height: 15 * unit)
+                    .background(Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.94, blue: 0.62), Color(red: 0.98, green: 0.74, blue: 0.26)], startPoint: .top, endPoint: .bottom)).overlay(Capsule().stroke(Color(red: 0.62, green: 0.32, blue: 0.05), lineWidth: 1)))
+                    .offset(y: 9 * unit).accessibilityHidden(true)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel(title + (badge > 0 ? ", \(badge) waiting" : ""))
+        .accessibilityLabel(title + (badge > 0 ? ", \(badge) waiting" : isMarked ? ", ready" : "") + (note.map { ", \($0) left" } ?? ""))
         .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder private var picture: some View {
+        switch art {
+        case .picture(let name):
+            Image(name).resizable().scaledToFit().frame(width: 54 * unit, height: 42 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        case .chest(let isOpen):
+            let lift: CGFloat = isOpen ? (isLively ? 1 : 0.35) : 0, side: CGFloat = 50 * unit
+            ZStack {
+                Image("FXRays").resizable().frame(width: side * 1.7, height: side * 1.7).blendMode(.plusLighter).opacity(isOpen ? 0.55 : 0).rotationEffect(.degrees(isLively ? 16 : -16))
+                Image("PlayChestInside").resizable().frame(width: side, height: side * 0.87)
+                Image("PlayChestBase").resizable().frame(width: side, height: side * 0.87)
+                Image("PlayChestLid").resizable().frame(width: side, height: side * 0.87).rotationEffect(.degrees(-7 * lift)).offset(y: -side * 0.15 * lift)
+            }
+            .frame(width: 54 * unit, height: 42 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        case .wheel(let isReady):
+            SpinningWheel(side: 45 * unit, isTurning: isReady).frame(width: 54 * unit, height: 42 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        }
+    }
+}
+
+private struct SpinningWheel: View {
+    let side: CGFloat
+    let isTurning: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var turned = false
+    var body: some View {
+        ZStack(alignment: .top) {
+            LuckyWheelView(angle: turned ? 360 : 0, side: side, showsPrizes: false)
+            Image("SpinPointer").resizable().frame(width: side * 0.22, height: side * 0.26).offset(y: -side * 0.08)
+        }
+        .onAppear {
+            guard isTurning, !CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) else { return }
+            withAnimation(.linear(duration: 5).repeatForever(autoreverses: false)) { turned = true }
+        }
+    }
+}
+
+/// A small glossy button like a cut stone, with a picture and two lines.
+struct JewelPill: View {
+    enum Hue { case blue, violet }
+    let title: String
+    let subtitle: String
+    var art: String?
+    var symbol: String?
+    let hue: Hue
+    let size: CGSize
+    let identifier: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        let tall = size.height, colours: [Color] = hue == .blue ? [Color(red: 0.36, green: 0.62, blue: 1), Color(red: 0.12, green: 0.30, blue: 0.90), Color(red: 0.06, green: 0.12, blue: 0.62)] : [Color(red: 0.86, green: 0.44, blue: 1), Color(red: 0.56, green: 0.14, blue: 0.86), Color(red: 0.32, green: 0.04, blue: 0.56)]
+        let rim = hue == .blue ? Color(red: 0.03, green: 0.06, blue: 0.36) : Color(red: 0.20, green: 0.02, blue: 0.34)
+        Button { GameHaptics.impact(.light); action() } label: {
+            HStack(spacing: tall * 0.12) {
+                Group {
+                    if let art { Image(art).resizable().scaledToFit() } else if let symbol {
+                        Image(systemName: symbol).font(.system(size: tall * 0.38, weight: .black)).foregroundStyle(Color(red: 1, green: 0.86, blue: 0.40)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Circle().fill(rim.opacity(0.55)).overlay(Circle().stroke(Color(red: 1, green: 0.80, blue: 0.34), lineWidth: tall * 0.05)))
+                    }
+                }
+                .frame(width: tall * 0.74, height: tall * 0.74)
+                VStack(spacing: -tall * 0.02) {
+                    StallWords(text: title, points: tall * 0.40, rim: rim)
+                    StallWords(text: subtitle, points: tall * 0.25, rim: rim)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, tall * 0.20)
+            .frame(width: size.width, height: tall)
+            .background {
+                Capsule().fill(LinearGradient(colors: colours, startPoint: .top, endPoint: .bottom))
+                    .overlay { Capsule().inset(by: tall * 0.05).stroke(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.15), colours[0].opacity(0.9)], startPoint: .top, endPoint: .bottom), lineWidth: tall * 0.05) }
+                    .overlay(alignment: .top) { Capsule().fill(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0)], startPoint: .top, endPoint: .bottom)).frame(height: tall * 0.40).padding(.horizontal, tall * 0.34).padding(.top, tall * 0.10) }
+                    .shadow(color: colours[1].opacity(0.9), radius: 7).shadow(color: .black.opacity(0.4), radius: 3, y: 3)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The banner by the path. The wind runs through the cloth in slices, words and all; the level on it is the player's.
+struct CampaignFlag: View {
+    static let size = CGSize(width: 766, height: 597)
+    let level: Int
+    let width: CGFloat
+    let isCalm: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let unit = width / Self.size.width
+        Button { GameHaptics.impact(.light); action() } label: {
+            ZStack(alignment: .topLeading) {
+                Image("HomeRock").resizable().frame(width: 560 * unit, height: 243 * unit).scaleEffect(x: -1).position(x: 170 * unit, y: 676 * unit)
+                Image("HomeFlagPole").resizable().frame(width: 188 * unit, height: 597 * unit)
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: isCalm)) { timeline in
+                    let time = isCalm ? 0 : timeline.date.timeIntervalSinceReferenceDate
+                    Canvas { canvas, size in
+                        guard let cloth = canvas.resolveSymbol(id: 0) else { return }
+                        let count = 40, slice = size.width / CGFloat(count), whole = CGRect(x: 0, y: 60 * unit, width: 632 * unit, height: 354 * unit)
+                        for index in 0..<count {
+                            let share = CGFloat(index) / CGFloat(count), lift = 22 * unit * share * CGFloat(sin(Double(share) * 6.4 - time * 3.6)) + 7 * unit * share * CGFloat(sin(Double(share) * 13 - time * 6.1))
+                            var strip = canvas
+                            strip.clip(to: Path(CGRect(x: CGFloat(index) * slice, y: 0, width: slice + 0.6, height: size.height)))
+                            strip.translateBy(x: 0, y: lift)
+                            strip.draw(cloth, in: whole)
+                            // Where the cloth turns towards the light it is brighter.
+                            let light = cos(Double(share) * 6.4 - time * 3.6) * Double(share)
+                            if light > 0 { strip.opacity = light * 0.20; strip.blendMode = .plusLighter; strip.draw(cloth, in: whole) }
+                        }
+                    } symbols: { cloth(unit).tag(0) }
+                    .frame(width: 632 * unit, height: 474 * unit)
+                }
+                .offset(x: 134 * unit, y: 33 * unit)
+            }
+            .frame(width: width, height: Self.size.height * unit, alignment: .topLeading)
+            .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("Campaign, level \(level). Open the world map")
+        .accessibilityIdentifier("home.campaign")
+    }
+
+    private func cloth(_ unit: CGFloat) -> some View {
+        Image("HomeFlagCloth").resizable().frame(width: 632 * unit, height: 354 * unit)
+            .overlay {
+                VStack(spacing: -6 * unit) {
+                    StallWords(text: "Campaign", points: 92 * unit)
+                    StallWords(text: "Level \(level)", points: 92 * unit)
+                }
+                .frame(width: 440 * unit).position(x: 262 * unit, y: 170 * unit)
+            }
     }
 }
 

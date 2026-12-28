@@ -36,16 +36,16 @@ enum LevelMark: Equatable {
     var art: String { self == .boss ? "NodeCrown" : "NodeCrest" }
 }
 
-/// Animals, houses and gates on the map. All positions are world points; `foot` is where the piece touches the ground.
+/// Animals and houses on the map. All positions are world points; `foot` is where the piece touches the ground.
 struct AtlasLandmark {
-    enum Habit { case animal, house, plant, lily, gate, shell
+    enum Habit { case animal, house, plant, lily, shell
         /// How its painting may bend. Stone and timber do not.
         var mesh: MeshBody? {
             switch self {
             case .animal: return .beast
             case .plant: return .bush
             case .lily, .shell: return .lily
-            case .house, .gate: return nil
+            case .house: return nil
             }
         }
     }
@@ -67,20 +67,16 @@ struct AtlasLandmark {
         AtlasLandmark(art: "LifeLotus", realm: .emerald, foot: CGPoint(x: 316, y: 84), width: 46, habit: .lily),
         AtlasLandmark(art: "LifeLotus", realm: .emerald, foot: CGPoint(x: 366, y: 122), width: 36, habit: .lily, flips: true),
         AtlasLandmark(art: "LifeLotus", realm: .emerald, foot: CGPoint(x: 352, y: 38), width: 54, habit: .lily, flips: true),
-        AtlasLandmark(art: "LifeGateLeaf", realm: .crystal, foot: CGPoint(x: 234, y: 664), width: 88, habit: .gate),
         AtlasLandmark(art: "LifeBears", realm: .crystal, foot: CGPoint(x: 120, y: 866), width: 98, habit: .animal),
         AtlasLandmark(art: "LifeStag", realm: .crystal, foot: CGPoint(x: 398, y: 884), width: 78, habit: .animal),
         AtlasLandmark(art: "LifeIgloo", realm: .crystal, foot: CGPoint(x: 48, y: 902), width: 88, habit: .house, windows: [CGPoint(x: 0.48, y: 0.26)]),
         AtlasLandmark(art: "LifePines", realm: .crystal, foot: CGPoint(x: 308, y: 762), width: 50, habit: .plant),
         AtlasLandmark(art: "LifePines", realm: .crystal, foot: CGPoint(x: 22, y: 1_010), width: 60, habit: .plant, flips: true),
         AtlasLandmark(art: "LifePines", realm: .crystal, foot: CGPoint(x: 374, y: 1_066), width: 50, habit: .plant),
-        AtlasLandmark(art: "LifeGateStar", realm: .celestial, foot: CGPoint(x: 214, y: 1_352), width: 96, habit: .gate),
-        AtlasLandmark(art: "LifeShellGate", realm: .sapphire, foot: CGPoint(x: 206, y: 2_034), width: 104, habit: .gate),
         AtlasLandmark(art: "LifePearl", realm: .sapphire, foot: CGPoint(x: 400, y: 2_114), width: 74, habit: .shell),
         AtlasLandmark(art: "LifeCoral2", realm: .sapphire, foot: CGPoint(x: 30, y: 2_228), width: 66, habit: .plant),
         AtlasLandmark(art: "LifeCoral1", realm: .sapphire, foot: CGPoint(x: 252, y: 2_236), width: 46, habit: .plant),
         AtlasLandmark(art: "LifeShroom", realm: .sapphire, foot: CGPoint(x: 408, y: 2_352), width: 50, habit: .plant),
-        AtlasLandmark(art: "LifeLavaGate", realm: .ember, foot: CGPoint(x: 306, y: 2_640), width: 100, habit: .gate),
         AtlasLandmark(art: "LifeForge", realm: .ember, foot: CGPoint(x: 58, y: 2_896), width: 92, habit: .house, windows: [CGPoint(x: 0.30, y: 0.62), CGPoint(x: 0.28, y: 0.22)]),
         AtlasLandmark(art: "LifeCart", realm: .ember, foot: CGPoint(x: 378, y: 2_872), width: 42, habit: .house, windows: [CGPoint(x: 0.5, y: 0.72)])
     ]
@@ -186,7 +182,9 @@ final class AtlasLife {
         swimmers.removeAll()
         air.build(on: world, detail: detail)
         for (index, mark) in AtlasLandmark.all.enumerated() {
-            let isAwake = reached >= mark.realm.levels.lowerBound || (mark.habit == .gate && reached >= mark.realm.levels.lowerBound - 1)
+            // What lives in a kingdom that has not been reached stays hidden with it.
+            guard reached >= mark.realm.levels.lowerBound else { continue }
+            let isAwake = true
             let texture = RealmArt.texture(mark.art), body = SKSpriteNode(texture: texture), node = SKNode()
             let height = mark.width * texture.size().height / max(1, texture.size().width)
             body.size = CGSize(width: mark.width, height: height)
@@ -213,16 +211,7 @@ final class AtlasLife {
         for (index, swimmer) in Swimmer.all.enumerated() where reached >= AtlasRealm.sapphire.levels.lowerBound && (detail == .full || index < 2) { release(swimmer, index: index, into: world) }
     }
 
-    private static func gateLight(_ realm: AtlasRealm) -> UIColor {
-        switch realm {
-        case .crystal: return UIColor(red: 0.36, green: 1, blue: 0.86, alpha: 1)
-        case .ember: return UIColor(red: 1, green: 0.55, blue: 0.16, alpha: 1)
-        case .sapphire: return UIColor(red: 1, green: 0.84, blue: 0.46, alpha: 1)
-        default: return UIColor(red: 0.90, green: 0.52, blue: 1, alpha: 1)
-        }
-    }
-
-    /// Warm windows, and the light that lives in a gate.
+    /// Warm windows.
     private func dress(_ resident: inout Resident, height: CGFloat, index: Int) {
         func lamp(_ place: CGPoint, _ side: CGFloat, _ colour: UIColor, _ alpha: CGFloat) -> SKSpriteNode {
             let light = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
@@ -238,41 +227,6 @@ final class AtlasLife {
         }
         let warm = UIColor(red: 1, green: 0.72, blue: 0.28, alpha: 1)
         for window in resident.mark.windows { resident.lights.append(lamp(window, resident.mark.width * 0.42, warm, 0.45)) }
-        guard resident.mark.habit == .gate else { return }
-        let glow = Self.gateLight(resident.mark.realm)
-        resident.lights.append(lamp(CGPoint(x: 0.5, y: 0.40), resident.mark.width * 1.25, glow, 0.5))
-        guard detail > .still else { return }
-        for turn in 0..<2 {
-            let ring = SKSpriteNode(texture: RealmArt.texture("FXRays"))
-            ring.size = CGSize(width: resident.mark.width * 0.56, height: resident.mark.width * 0.56)
-            ring.position = CGPoint(x: 0, y: height * 0.40)
-            ring.color = glow
-            ring.colorBlendFactor = 1
-            ring.blendMode = .add
-            ring.alpha = 0.34
-            ring.zPosition = 0.02
-            ring.run(.repeatForever(.rotate(byAngle: (turn == 0 ? 1 : -1) * .pi * 2, duration: AtlasLandmark.pace(index, 20 + turn, from: 9, to: 17))))
-            resident.node.addChild(ring)
-        }
-        let motes = SKEmitterNode()
-        motes.particleTexture = RealmArt.texture("FXSpark")
-        motes.particleBirthRate = 9 * detail.share
-        motes.particleLifetime = 1.9
-        motes.particleLifetimeRange = 0.7
-        motes.particlePositionRange = CGVector(dx: resident.mark.width * 0.46, dy: height * 0.36)
-        motes.particleSpeed = 15
-        motes.particleSpeedRange = 9
-        motes.emissionAngle = .pi / 2
-        motes.emissionAngleRange = 0.9
-        motes.particleScale = 0.11
-        motes.particleScaleRange = 0.08
-        motes.particleAlphaSpeed = -0.5
-        motes.particleColor = glow
-        motes.particleColorBlendFactor = 0.8
-        motes.particleBlendMode = .add
-        motes.position = CGPoint(x: 0, y: height * 0.36)
-        motes.zPosition = 0.03
-        resident.node.addChild(motes)
     }
 
     /// Each piece breathes, sways or floats in its own net and at its own pace.
@@ -451,7 +405,7 @@ final class AtlasLife {
         case .lily, .shell:
             resident.mesh?.startle()
             resident.mesh?.push(0.4, down: 1.1)
-        case .house, .gate:
+        case .house:
             body.run(.sequence([out(.scale(to: 1.045, duration: 0.14)), .scale(to: 1, duration: 0.3)]))
         }
         for light in resident.lights { light.run(.sequence([out(.scale(to: 1.7, duration: 0.18)), .scale(to: 1, duration: 0.9)])) }

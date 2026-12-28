@@ -88,6 +88,8 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 
 - Five kingdoms (28 December): `AtlasRealm` has `sapphire` and `ember`; one walk is `Journey.length` = 50 levels. Their masters `reef` and `ember` have one painting each (`Self.thrones` in `AtlasScene`), so every act is done by bones.
 - `AtlasMesh.swift`: `MeshPose` (how each kind of painting bends, pure numbers), `MeshSpring`, `LivingMesh`, `AtlasWind` (one wind for plants and particles; touches, openings and quick scrolling push it) and `AtlasAir` (up to 64 things in the air with weight, drag, lift, bounce and rests on level stations; thrown up from `vents`). Nothing on the map changes pictures while it moves.
+- `AtlasCrossing.swift`: the ways between kingdoms and what hides a kingdom nobody has reached. `CrossingPlan` holds where a road runs and what stands beside it (numbers only). `KingdomRoad` lays the road once and never moves it, so levels stay easy to read and tap; light, flags, lamps, islands, waterfalls and the portal move on their own clocks. `KingdomSeal` is the ocean of cloud over a hidden kingdom: three depths, a castle that only shows as a shape, a creature now and then, four chains that hang by their own weight, and a padlock. Tap it and it rattles; win the last level below and the road lights up, the lock breaks, the clouds part and the fox crosses.
+- Hidden kingdoms: `AtlasScene.isOpen(_:)` decides. A hidden kingdom has no land, levels, friends or master on the map; the road ends at the first closed portal, and whatever lies beyond is one ocean of cloud without a portal.
 - `CastScene`: characters with wings change paintings in one frame, half folded, so two pairs of wings are never seen at once.
 
 ## Next steps

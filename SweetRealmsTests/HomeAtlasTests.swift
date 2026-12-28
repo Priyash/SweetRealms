@@ -177,7 +177,7 @@ final class HomeAtlasTests: XCTestCase {
     func testABubbleOnTheMapBreaksAndTheFriendIsFree() {
         @MainActor func count(_ node: SKNode) -> Int { 1 + node.children.reduce(0) { $0 + count($1) } }
         let scene = AtlasScene(size: CGSize(width: 440, height: 956))
-        scene.configure(AtlasProgress(currentLevel: 12, highestUnlocked: 12, met: [.petal, .nova], quests: [.skye: "9/9", .pip: "0/6", .hoot: "0/15"]))
+        scene.configure(AtlasProgress(currentLevel: 22, highestUnlocked: 22, met: [.petal, .nova], quests: [.skye: "9/9", .pip: "0/6", .hoot: "0/15"]))
         scene.didMove(to: SKView())
         XCTAssertEqual(scene.sleepers, [.skye, .pip, .hoot])
         let before = count(scene)
@@ -185,7 +185,8 @@ final class HomeAtlasTests: XCTestCase {
         scene.free(.petal)
         for tick in 0..<240 { scene.update(1 + Double(tick) / 60) }
         XCTAssertEqual(scene.sleepers, [.pip, .hoot])
-        XCTAssertLessThan(count(scene), before + 40)
+        // The air over the map fills with its own stars and bubbles meanwhile; nothing else may be left.
+        XCTAssertLessThan(count(scene), before + 40 + AtlasAir.most(.full) + 60)
     }
 
     func testTheFoxHasTheResultAndCollectionPagesToHimself() {
@@ -237,7 +238,7 @@ final class HomeAtlasTests: XCTestCase {
         var counts: [Int] = []
         for detail in [SceneryDetail.still, .light, .full] {
             world.removeAllChildren()
-            life.build(on: world, reached: 30, detail: detail)
+            life.build(on: world, reached: 50, detail: detail)
             counts.append(life.count)
         }
         XCTAssertEqual(counts, counts.sorted())
@@ -371,5 +372,51 @@ final class HomeAtlasTests: XCTestCase {
             XCTAssertLessThan(gate.y, AtlasWorld.position(of: above.levels.lowerBound).y)
         }
         XCTAssertGreaterThan(AtlasWorld.height, AtlasWorld.realms[.ember]!.landTop)
+    }
+
+    /// Every road between two kingdoms starts at the last level below, leads over its bridge and through its portal, and ends at the first level above.
+    func testRoadsBetweenKingdomsLeadFromStationToStation() {
+        for realm in AtlasRealm.allCases.dropFirst() {
+            guard let plan = CrossingPlan.into(realm) else { XCTFail("No road into \(realm)"); continue }
+            let path = CrossingPath(AtlasWorld.smooth(plan.points, segments: 10)), first = AtlasWorld.position(of: realm.levels.lowerBound - 1), last = AtlasWorld.position(of: realm.levels.lowerBound)
+            XCTAssertLessThan(hypot(path.at(0).place.x - first.x, path.at(0).place.y - first.y), 1)
+            XCTAssertLessThan(hypot(path.at(1).place.x - last.x, path.at(1).place.y - last.y), 1)
+            for step in 0...100 {
+                let (place, along) = path.at(CGFloat(step) / 100)
+                XCTAssertTrue((8...(AtlasWorld.width - 8)).contains(place.x), "The road into \(realm) leaves the screen")
+                XCTAssertEqual(hypot(along.dx, along.dy), 1, accuracy: 0.01)
+            }
+            let gate = path.at(path.share(near: plan.portal.foot)).place
+            XCTAssertLessThan(hypot(gate.x - plan.portal.foot.x, gate.y - plan.portal.foot.y), 40)
+        }
+    }
+
+    func testChainsHoldAndFall() {
+        var rope = ChainRope(from: CGPoint(x: -40, y: 40), to: .zero, links: 6)
+        for _ in 0..<600 { rope.move(1 / 60) }
+        XCTAssertEqual(rope.points[0].x, -40, accuracy: 0.5)
+        for (a, b) in zip(rope.points, rope.points.dropFirst()) { XCTAssertLessThan(hypot(a.x - b.x, a.y - b.y), rope.link * 1.12, "A chain does not stretch.") }
+        rope.held.removeAll()
+        for _ in 0..<60 { rope.move(1 / 60) }
+        XCTAssertLessThan(rope.points.map(\.y).max() ?? 0, -40, "Let go, it falls.")
+    }
+
+    /// What has not been reached is locked and hidden: no level, no friend and no name of it is on the map.
+    @MainActor func testKingdomsAheadAreHiddenUntilTheyAreOpened() {
+        let scene = AtlasScene(size: CGSize(width: 440, height: 956)), view = SKView()
+        scene.didMove(to: view)
+        for (highest, hidden) in [(1, 4), (10, 4), (11, 3), (30, 2), (41, 0), (50, 0)] {
+            scene.configure(AtlasProgress(currentLevel: highest, highestUnlocked: highest))
+            XCTAssertEqual(scene.sealed.count, hidden, "level \(highest)")
+            for realm in AtlasRealm.allCases.dropFirst() {
+                let isOpen = highest >= realm.levels.lowerBound
+                XCTAssertEqual(scene.isBridgeOpen(into: realm), isOpen)
+                XCTAssertEqual(scene.hasStation(for: realm.levels.lowerBound), isOpen)
+            }
+        }
+    }
+
+    func testEveryKingdomHasACastForItsLevelCard() {
+        for realm in AtlasRealm.allCases { XCTAssertEqual(LevelStartCard.cast(in: realm).first?.member, .spark) }
     }
 }

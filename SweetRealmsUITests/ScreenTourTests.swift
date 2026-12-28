@@ -229,19 +229,19 @@ final class ScreenTourTests: XCTestCase {
         launch("--uitesting-second-journey")
         press("home.map")
         expect("atlas.journey")
-        XCTAssertTrue(app.buttons["campaign.level.34"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["campaign.level.54"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["campaign.level.3"].exists)
-        let own = app.buttons["campaign.level.34"]
+        let own = app.buttons["campaign.level.54"]
         for _ in 0..<8 where !own.isHittable { Thread.sleep(forTimeInterval: 0.5) }   // the map is still sliding in
-        if !own.isHittable { print("NOT REACHABLE campaign.level.34 at \(own.frame)\n\(app.debugDescription)") }
+        if !own.isHittable { print("NOT REACHABLE campaign.level.54 at \(own.frame)\n\(app.debugDescription)") }
         XCTAssertTrue(own.isHittable, "The map must open at the player's own level.")
         keep("28-second-journey")
         press("Earlier journey")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 8))
         press("Later journey")
-        press("campaign.level.34")
+        press("campaign.level.54")
         expect("level.start")
-        keep("29-level-34")
+        keep("29-level-54")
         press("levelStart.play")
         expect("game.board")
     }

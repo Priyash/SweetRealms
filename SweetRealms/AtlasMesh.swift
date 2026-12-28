@@ -68,6 +68,10 @@ enum MeshBody: Equatable {
     case branch(fromRight: Bool)
     /// A veil of light.
     case curtain
+    /// Cloth that hangs from its upper edge.
+    case flag
+    /// Billows that roll slowly over each other.
+    case cloud
 
     var cells: (columns: Int, rows: Int) {
         switch self {
@@ -78,6 +82,8 @@ enum MeshBody: Equatable {
         case .bird: return (8, 7)
         case .branch: return (7, 5)
         case .curtain: return (12, 5)
+        case .flag: return (4, 7)
+        case .cloud: return (6, 4)
         }
     }
     var spring: MeshSpring {
@@ -86,7 +92,8 @@ enum MeshBody: Equatable {
         case .bush: return MeshSpring(pace: 7.5, calm: 0.16)
         case .branch: return MeshSpring(pace: 5.2, calm: 0.18)
         case .lily: return MeshSpring(pace: 6, calm: 0.22)
-        case .jelly, .ray, .bird, .whale, .curtain: return MeshSpring(pace: 4.2, calm: 0.42)
+        case .flag: return MeshSpring(pace: 5.5, calm: 0.14)
+        case .jelly, .ray, .bird, .whale, .curtain, .cloud: return MeshSpring(pace: 4.2, calm: 0.42)
         }
     }
 }
@@ -154,6 +161,15 @@ struct MeshPose: Equatable {
             let hem = 0.45 + 0.55 * (1 - v)
             x += 0.026 * hem * sin(clock * 0.55 + phase + u * 9 + v * 1.4) + 0.012 * sin(clock * 0.93 + phase * 2 + u * 17)
             y += 0.085 * hem * sin(clock * 0.42 + phase * 1.4 + u * 6.5) + 0.030 * sin(clock * 0.81 + u * 13)
+        case .flag:
+            // The rod stays; the lower the cloth, the further it swings, in waves that run down.
+            let free = max(0, 1 - v / 0.86), wave = clock * 3.1 + phase - free * 4.6
+            x += free * (0.10 * sin(wave) + bend * 1.3) + 0.03 * free * sin(clock * 5.3 + u * 5)
+            y += 0.050 * free * cos(wave + u * 2.4) + abs(bend) * 0.25 * free
+        case .cloud:
+            let low = 0.35 + 0.65 * v
+            x += 0.020 * low * sin(clock * 0.52 + phase + v * 5 + u * 3) + bend * 0.10 * v
+            y += 0.040 * low * sin(clock * 0.44 + phase * 1.3 + u * 7.5) + 0.018 * sin(clock * 0.71 + u * 12 + v * 4)
         }
         x = 0.5 + (x - 0.5) * (1 - squash * 0.55)
         y *= 1 + squash
@@ -417,8 +433,8 @@ final class AtlasAir {
         while flyers.count < most, room > 0 {
             room -= 1
             let anywhere = isFirst || dice.roll(0...1) < 0.4, y = dice.roll(low...high), here = realm(y)
-            guard isAwake(here) else { continue }
-            let kind = AtlasMote.Kind.over(here, dice.roll(0...1))
+            // Over a hidden kingdom only stars drift.
+            let kind = isAwake(here) ? AtlasMote.Kind.over(here, dice.roll(0...1)) : .star
             let start = anywhere || kind == .star ? y : kind.air.rises < 0 ? high : low
             guard realm(start) == here || anywhere else { continue }
             launch(kind, at: CGPoint(x: dice.roll(-10...(AtlasWorld.width + 10)), y: start), speed: CGVector(dx: 0, dy: kind.air.rises), life: dice.roll(kind.life))

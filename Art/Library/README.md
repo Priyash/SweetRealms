@@ -5,7 +5,8 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | Folder | Pictures |
 |---|---|
 | [Atlas](Atlas) | 10 |
-| [AtlasLife](AtlasLife) | 40 |
+| [AtlasLife](AtlasLife) | 39 |
+| [AtlasRoad](AtlasRoad) | 41 |
 | [Blockers](Blockers) | 13 |
 | [Boards](Boards) | 20 |
 | [Cast](Cast) | 28 |

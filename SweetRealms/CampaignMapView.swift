@@ -175,7 +175,7 @@ struct CampaignMapView: View {
                         .allowsHitTesting(false)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
                 } else if let enteredRealm {
-                    RealmTitle(realm: enteredRealm)
+                    RealmTitle(realm: enteredRealm, key: isOpen(enteredRealm) ? nil : key(to: enteredRealm))
                         .id(enteredRealm)
                         .padding(.top, viewport.size.height * 0.24)
                         .allowsHitTesting(false)
@@ -234,6 +234,9 @@ struct CampaignMapView: View {
         scene.onMilestone = {
             GameAudioManager.shared.play(.restoration)
             GameHaptics.impact(.heavy)
+        }
+        scene.onSealed = { realm in
+            Task { @MainActor in game.toast = "Win level \(key(to: realm)) to part the clouds" }
         }
         scene.onSleeper = { member in
             Task { @MainActor in
@@ -350,7 +353,7 @@ struct CampaignMapView: View {
             }
             ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
                 VStack(spacing: 0) {
-                    Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - AtlasWorld.position(of: realm.levels.lowerBound + 4).y) * scale - 0.5))
+                    Color.clear.frame(width: 1, height: max(0, (AtlasWorld.height - landing(in: realm)) * scale - 0.5))
                     Color.clear.frame(width: 1, height: 1).id(Self.kingdomID(realm))
                 }
                 .allowsHitTesting(false).accessibilityHidden(true)
@@ -362,19 +365,25 @@ struct CampaignMapView: View {
                 if let geometry = AtlasWorld.realms[realm] {
                     RealmPlaque(realm: realm,
                                 restored: RealmLandmarkMilestone.milestones(for: realm).filter { $0.level < journey.reached(by: game.highestUnlockedLevel) || game.highestUnlockedLevel > journey.levels.upperBound }.count,
-                                isUnlocked: journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound, first: journey.levels.lowerBound)
+                                isUnlocked: isOpen(realm), first: journey.levels.lowerBound)
                         .position(screenPoint(geometry.plaque, scale: scale))
                 }
             }
             ForEach(2...AtlasRealm.allCases.count, id: \.self) { destination in
-                if let gate = AtlasWorld.gates[destination], let realm = AtlasRealm(rawValue: destination) {
-                    RealmGateBadge(realm: realm, isUnlocked: journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound)
-                        .position(screenPoint(CGPoint(x: gate.x + 6, y: gate.y - (destination == 2 ? 52 : 54)), scale: scale))
+                if let gate = AtlasWorld.gates[destination], let realm = AtlasRealm(rawValue: destination), journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound - 10 {
+                    RealmGateBadge(realm: realm, isUnlocked: isOpen(realm), requirement: key(to: realm))
+                        .position(screenPoint(CGPoint(x: gate.x, y: gate.y + 84), scale: scale))
                 }
             }
         }
         .frame(width: AtlasWorld.width * scale, height: AtlasWorld.height * scale)
     }
+
+    private func isOpen(_ realm: AtlasRealm) -> Bool { journey.reached(by: game.highestUnlockedLevel) >= realm.levels.lowerBound }
+    /// The level that opens a kingdom, as the player knows its number.
+    private func key(to realm: AtlasRealm) -> Int { journey.levels.lowerBound + realm.levels.lowerBound - 2 }
+    /// Where a seal leads: into the middle of an open kingdom, and to the gate of a locked one.
+    private func landing(in realm: AtlasRealm) -> CGFloat { isOpen(realm) ? AtlasWorld.position(of: realm.levels.lowerBound + 4).y : (AtlasWorld.gates[realm.rawValue]?.y ?? 0) + 40 }
 
     private func screenPoint(_ point: CGPoint, scale: CGFloat) -> CGPoint {
         CGPoint(x: point.x * scale, y: (AtlasWorld.height - point.y) * scale)
@@ -417,7 +426,7 @@ struct CampaignMapView: View {
                         .padding(.vertical, 8)
                         .background { Image("StoryButtonPurple").resizable().accessibilityHidden(true) }
                         .accessibilityIdentifier("campaign.map.title")
-                    KingdomSeals(shown: shownRealm, isOpen: { journey.reached(by: game.highestUnlockedLevel) >= $0.levels.lowerBound }) { realm in
+                    KingdomSeals(shown: shownRealm, isOpen: isOpen) { realm in
                         GameHaptics.impact(.light)
                         sense.isPlayersOwn = true
                         wantedRealm = realm
@@ -528,6 +537,28 @@ private struct RealmPlaque: View {
     }
 
     var body: some View {
+        if isUnlocked { board } else { hidden }
+    }
+
+    /// Nobody knows yet what the kingdom is called.
+    private var hidden: some View {
+        Image("SignHidden").resizable().frame(width: 176, height: 176 * 386 / 520)
+            .overlay {
+                VStack(spacing: 1) {
+                    Text("????").storyLettering(17)
+                    Text("Next Kingdom").storyLettering(12)
+                    Text("Unlocks at Level \(first + realm.levels.lowerBound - 1)")
+                        .font(StoryFont.label(11))
+                        .foregroundStyle(Color(red: 1, green: 0.90, blue: 0.62))
+                        .accessibilityIdentifier("campaign.hidden.chapter.\(realm.rawValue)")
+                }
+                .offset(y: 11)
+            }
+            .shadow(color: Color(red: 0.55, green: 0.25, blue: 0.95).opacity(0.7), radius: 12)
+            .allowsHitTesting(false)
+    }
+
+    private var board: some View {
         Image("Sign\(realm.artName)").resizable().frame(width: Self.width, height: Self.width * shape.height)
             .overlay {
                 VStack(spacing: -1) {
@@ -548,8 +579,6 @@ private struct RealmPlaque: View {
                 .offset(y: Self.width * (shape.middle - shape.height / 2))
             }
             .shadow(color: .black.opacity(0.42), radius: 6, y: 4)
-            .saturation(isUnlocked ? 1 : 0.35)
-            .brightness(isUnlocked ? 0 : -0.10)
             .allowsHitTesting(false)
     }
 }
@@ -565,16 +594,15 @@ private struct KingdomSeals: View {
             ForEach(AtlasRealm.allCases, id: \.rawValue) { realm in
                 let isHere = realm == shown
                 Button { go(realm) } label: {
-                    Image(realm.gem)
+                    Image(isOpen(realm) ? realm.gem : "NodeLock")
                         .resizable().scaledToFit()
                         .frame(width: isHere ? 27 : 21, height: isHere ? 27 : 21)
-                        .saturation(isOpen(realm) ? 1 : 0.2)
                         .shadow(color: StoryPalette.accent(for: realm).opacity(isHere ? 0.95 : 0), radius: 6)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Go to the \(realm.kingdom) Kingdom")
+                .accessibilityLabel(isOpen(realm) ? "Go to the \(realm.kingdom) Kingdom" : "Hidden kingdom, locked")
                 .accessibilityAddTraits(isHere ? .isSelected : [])
                 .accessibilityIdentifier("atlas.kingdom.\(realm.rawValue)")
             }
@@ -587,27 +615,29 @@ private struct KingdomSeals: View {
 private struct RealmGateBadge: View {
     let realm: AtlasRealm
     let isUnlocked: Bool
-
-    private var requirement: Int { realm.levels.lowerBound - 1 }
+    /// The level that opens the gate.
+    let requirement: Int
 
     var body: some View {
         HStack(spacing: 7) {
-            Image(isUnlocked ? "StarCrystal" : "ChainLock").resizable().scaledToFit().frame(width: 24, height: 24)
-            Text(isUnlocked ? "Portal open" : "Clear level \(requirement)").storyLettering(12)
+            Image("GateLock").resizable().scaledToFit().frame(width: 24, height: 24)
+            Text("Win level \(requirement) to open").storyLettering(12)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .background {
             Capsule()
                 .fill(LinearGradient(colors: StoryPalette.plaque(for: realm), startPoint: .top, endPoint: .bottom).opacity(0.94))
-                .overlay(Capsule().stroke(StoryPalette.gold.opacity(isUnlocked ? 1 : 0.6), lineWidth: 2))
-                .shadow(color: StoryPalette.accent(for: realm).opacity(isUnlocked ? 0.8 : 0.2), radius: 10)
+                .overlay(Capsule().stroke(StoryPalette.gold.opacity(0.6), lineWidth: 2))
+                .shadow(color: StoryPalette.accent(for: realm).opacity(0.2), radius: 10)
         }
+        // An open portal speaks for itself.
+        .opacity(isUnlocked ? 0 : 1)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isUnlocked
             ? "Portal open. Continue to \(realm.title)."
-            : "Sealed realm gate. Complete level \(requirement) to unlock \(realm.title).")
+            : "Sealed portal. Win level \(requirement) to open the next kingdom.")
         .accessibilityIdentifier("campaign.realm.gate.to.\(realm.rawValue)")
     }
 }
@@ -670,12 +700,14 @@ private struct FriendWelcome: View {
 /// The name of the realm, drawn like a storybook chapter as the player crosses into it.
 private struct RealmTitle: View {
     let realm: AtlasRealm
+    /// The level that opens it, while it is locked.
+    var key: Int?
 
     var body: some View {
         VStack(spacing: 2) {
-            Text("Entering World \(realm.rawValue)")
+            Text(key.map { "Locked until you win level \($0)" } ?? "Entering World \(realm.rawValue)")
                 .storyLettering(17, color: StoryPalette.gold)
-            Text(realm.title.capitalized)
+            Text(key == nil ? realm.title.capitalized : "A Hidden Kingdom")
                 .storyLettering(34)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)

@@ -49,6 +49,8 @@ final class AtlasScene: SKScene {
 
     /// A finger on a friend who still sleeps in its bubble.
     var onSleeper: ((CastMember) -> Void)?
+    /// A finger on a kingdom that is still locked.
+    var onSealed: ((AtlasRealm) -> Void)?
     var onMilestone: (() -> Void)?
     /// Fires when the camera settles into another realm, so sound and titles can follow.
     var onRealmEntered: ((AtlasRealm) -> Void)?
@@ -72,6 +74,14 @@ final class AtlasScene: SKScene {
     private var lastUpdate: TimeInterval = 0
     private var isBuilt = false
     private var pendingUnlock: Int?
+    /// The level the fox is on its way to. Its station stays shut until she arrives.
+    private var waiting: Int?
+    /// The ways between the kingdoms, and the chains and mist over those that have not been reached.
+    private var bridges: [AtlasRealm: KingdomRoad] = [:]
+    private var seals: [AtlasRealm: KingdomSeal] = [:]
+    /// The highest level that is open now. While a kingdom is about to open, it is still the last one before it.
+    private var reached: Int { (pendingUnlock ?? (holdsShut ? waiting : nil)).map { $0 - 1 } ?? progress.highestUnlocked }
+    private var holdsShut = false
     private var companions: [CastNode] = []
     /// The crystal bubbles of those who are not free yet.
     private var bubbles: [CastMember: SKNode] = [:]
@@ -129,7 +139,7 @@ final class AtlasScene: SKScene {
     }
 
     private func fitTheDevice() {
-        guard isBuilt, SceneryDetail.now(motion: motionEnabled) != detail, pendingUnlock == nil, spark.action(forKey: "flight") == nil else { return }
+        guard isBuilt, SceneryDetail.now(motion: motionEnabled) != detail, pendingUnlock == nil, waiting == nil, spark.action(forKey: "flight") == nil else { return }
         rebuild()
     }
 
@@ -146,6 +156,9 @@ final class AtlasScene: SKScene {
         guard newProgress != progress || !isBuilt || level != nil else { return }
         progress = newProgress
         pendingUnlock = level
+        waiting = nil
+        holdsShut = false
+        world.removeAction(forKey: "opening")
         guard isBuilt else { return }
         rebuild()
     }
@@ -216,13 +229,15 @@ final class AtlasScene: SKScene {
         propsNeedCulling = true
         veils.removeAll()
         foliage.removeAll()
-        stones = (1...Journey.length).map { AtlasMote.Stone(place: AtlasWorld.position(of: $0), reach: AtlasWorld.nodeSize(of: $0) * 0.66) }
+        stones = (1...Journey.length).filter { isOpen(.containing(level: $0)) }.map { AtlasMote.Stone(place: AtlasWorld.position(of: $0), reach: AtlasWorld.nodeSize(of: $0) * 0.66) }
         detail = .now(motion: motionEnabled)
         spark.removeAllChildren()
         spark.removeAllActions()
         currentBeacon.removeAllChildren()
         buildHorizon()
-        for realm in AtlasRealm.allCases { buildRealm(realm) }
+        // A hidden kingdom is not drawn at all: clouds, and a castle nobody knows, stand in its place.
+        for (realm, sky) in skies { sky.texture = RealmArt.texture(isOpen(realm) ? "Sky" + realm.artName : "SkyHidden") }
+        for realm in AtlasRealm.allCases where isOpen(realm) { buildRealm(realm) }
         // Deep water below level 1, revealed only while the scroll view rubber-bands.
         let depths = SKSpriteNode(color: UIColor(red: 0.02, green: 0.15, blue: 0.19, alpha: 1), size: CGSize(width: AtlasWorld.width * 1.1, height: 420))
         depths.anchorPoint = CGPoint(x: 0.5, y: 1)
@@ -232,9 +247,10 @@ final class AtlasScene: SKScene {
         buildNorthernLights()
         buildCloudBanks()
         buildLensFrame()
-        life.build(on: world, reached: pendingUnlock.map { $0 - 1 } ?? progress.highestUnlocked, detail: detail)
+        life.build(on: world, reached: reached, detail: detail)
         buildRoute()
-        for level in 1...Journey.length { buildMedallion(level) }
+        buildCrossings()
+        for level in 1...Journey.length where isOpen(.containing(level: level)) { buildMedallion(level) }
         buildDelights()
         buildSpark()
         layoutWorld()
@@ -244,9 +260,12 @@ final class AtlasScene: SKScene {
         }
     }
 
+    private func isOpen(_ realm: AtlasRealm) -> Bool { reached >= realm.levels.lowerBound }
+    private func isOpen(at y: CGFloat) -> Bool { isOpen(realm(at: y)) }
+
     private func vitality(of realm: AtlasRealm) -> Float {
-        let cleared = min(10, max(0, progress.highestUnlocked - realm.levels.lowerBound))
-        guard progress.highestUnlocked >= realm.levels.lowerBound else { return 0.18 }
+        let cleared = min(10, max(0, reached - realm.levels.lowerBound))
+        guard reached >= realm.levels.lowerBound else { return 0.10 }
         return 0.80 + 0.20 * Float(cleared) / 10
     }
 
@@ -283,7 +302,7 @@ final class AtlasScene: SKScene {
             world.addChild(mirror)
         }
 
-        guard motionEnabled, progress.highestUnlocked >= realm.levels.lowerBound else { return }
+        guard motionEnabled, reached >= realm.levels.lowerBound else { return }
         let tints: [AtlasRealm: UIColor] = [
             .emerald: UIColor(red: 1, green: 0.80, blue: 0.36, alpha: 1),
             .crystal: UIColor(red: 0.56, green: 0.88, blue: 1, alpha: 1),
@@ -305,7 +324,7 @@ final class AtlasScene: SKScene {
 
     /// Curtains of light hang between the far castle and the sky. Each moves, breathes and leans in its own time.
     private func buildNorthernLights() {
-        guard progress.highestUnlocked >= AtlasRealm.crystal.levels.lowerBound else { return }
+        guard reached >= AtlasRealm.crystal.levels.lowerBound else { return }
         let curtains: [(x: CGFloat, y: CGFloat, width: CGFloat, art: Int, alpha: CGFloat, flips: Bool)] = [
             (120, 1_250, 420, 1, 0.66, false), (330, 1_296, 380, 2, 0.58, false), (210, 1_190, 500, 2, 0.30, true)
         ]
@@ -338,8 +357,8 @@ final class AtlasScene: SKScene {
             let width: CGFloat = isIsland && realm == .crystal ? 34 : 210 + CGFloat((index * 37) % 5) * 26
             piece.size = CGSize(width: width, height: width * texture.size().height / max(1, texture.size().width))
             // The Aurora Kingdom keeps a dark, clear night for its lights.
-            let isNight = realm == .crystal || realm == .sapphire || realm == .ember
-            piece.color = realm == .ember ? UIColor(red: 0.52, green: 0.20, blue: 0.42, alpha: 1) : isNight ? UIColor(red: 0.30, green: 0.42, blue: 0.86, alpha: 1) : tint
+            let isNight = realm == .crystal || realm == .sapphire || realm == .ember || !isOpen(realm)
+            piece.color = realm == .ember && isOpen(realm) ? UIColor(red: 0.52, green: 0.20, blue: 0.42, alpha: 1) : isNight ? UIColor(red: 0.30, green: 0.42, blue: 0.86, alpha: 1) : tint
             piece.colorBlendFactor = isNight ? 0.72 : 0.42
             piece.alpha = isNight ? 0.26 : isIsland ? 0.42 : 0.52
             piece.zPosition = -150 - CGFloat(index % 3)
@@ -350,7 +369,7 @@ final class AtlasScene: SKScene {
 
     /// Clouds hide every join, so the journey reads as one place.
     private func buildCloudBanks() {
-        for (realm, seam) in AtlasRealm.allCases.dropFirst().map({ ($0, AtlasWorld.border(below: $0)) }) {
+        for (realm, seam) in AtlasRealm.allCases.dropFirst().filter({ reached >= $0.levels.lowerBound - 10 }).map({ ($0, AtlasWorld.border(below: $0)) }) {
             // A deep fog bank fills the whole transition zone.
             for index in 0..<8 {
                 let share = CGFloat(index) / 7 - 0.5
@@ -364,7 +383,7 @@ final class AtlasScene: SKScene {
                     depth: index.isMultiple(of: 2) ? 0.05 : Plane.bank, drift: 22, phase: CGFloat(index) * 0.8, halfHeight: 110)
             }
             // The lower realm hangs down into the border and the upper one grows out of it.
-            let hanging: [(asset: String, right: Bool, y: CGFloat, width: CGFloat, flips: Bool)] = realm == .ember ? [("LensCrystals", true, 60, 84, false)] : realm == .sapphire ? [("LensBlossomLeft", false, -64, 96, false), ("LensBlossomRight", true, -26, 92, false)] : realm == .crystal
+            let hanging: [(asset: String, right: Bool, y: CGFloat, width: CGFloat, flips: Bool)] = !isOpen(realm) ? [] : realm == .ember ? [("LensCrystals", true, 60, 84, false)] : realm == .sapphire ? [("LensBlossomLeft", false, -64, 96, false), ("LensBlossomRight", true, -26, 92, false)] : realm == .crystal
                 ? [("LensBlossomLeft", false, 96, 104, true), ("LensBlossomRight", true, 74, 98, true), ("LensCrystals", true, -58, 86, false)]
                 : [("LensCrystals", false, 88, 92, true), ("LensBlossomRight", true, 80, 96, true), ("LensCrystals", false, -66, 80, false)]
             for (index, item) in hanging.enumerated() {
@@ -380,7 +399,7 @@ final class AtlasScene: SKScene {
                 sway(sprite, drawnOnRight: drawnOnRight, isStone: item.asset == "LensCrystals", seed: index + realm.rawValue * 5)
             }
         }
-        for realm in AtlasRealm.allCases.dropFirst() {
+        for realm in AtlasRealm.allCases.dropFirst() where reached >= realm.levels.lowerBound - 10 {
             let seam = AtlasWorld.border(below: realm)
             let banks: [(x: CGFloat, y: CGFloat, width: CGFloat, z: CGFloat, depth: CGFloat, alpha: CGFloat)] = [
                 (70, 6, 330, -60, Plane.sea, 0.92), (360, 26, 360, -61, Plane.sea, 0.90), (215, 58, 300, -62, Plane.sea, 0.72),
@@ -391,7 +410,7 @@ final class AtlasScene: SKScene {
                 cloud.size = CGSize(width: bank.width, height: bank.width * 300 / 860)
                 cloud.zPosition = bank.z
                 cloud.alpha = bank.alpha
-                if realm == .ember {
+                if realm == .ember, isOpen(realm) {
                     // Smoke, lit from below.
                     cloud.color = UIColor(red: 0.86, green: 0.48, blue: 0.62, alpha: 1)
                     cloud.colorBlendFactor = 0.55
@@ -400,7 +419,7 @@ final class AtlasScene: SKScene {
                     drift: 16 + CGFloat(index) * 3, phase: CGFloat(index) * 1.3)
             }
         }
-        for (index, y) in stride(from: CGFloat(330), to: AtlasWorld.height - 60, by: 285).enumerated() {
+        for (index, y) in stride(from: CGFloat(330), to: AtlasWorld.height - 60, by: 285).enumerated() where isOpen(at: y) {
             let wisp = SKSpriteNode(texture: RealmArt.texture("WorldCloud\(index % 3 + 1)"))
             wisp.size = CGSize(width: 210, height: 73)
             wisp.alpha = 0.26
@@ -425,7 +444,7 @@ final class AtlasScene: SKScene {
             ("LensCrystals", false, 2_954, 74, UIColor(red: 1, green: 0.46, blue: 0.20, alpha: 1)),
             ("LensCrystals", true, 3_116, 78, UIColor(red: 1, green: 0.40, blue: 0.22, alpha: 1))
         ]
-        for (index, item) in frame.enumerated() {
+        for (index, item) in frame.enumerated() where isOpen(at: item.y) {
             let texture = RealmArt.texture(item.asset)
             let sprite = SKSpriteNode(texture: texture)
             let ratio = texture.size().height / max(1, texture.size().width)
@@ -470,7 +489,7 @@ final class AtlasScene: SKScene {
                 }
             }
         }
-        let reached = levelBeadIndex[pendingUnlock.map { max(1, $0 - 1) } ?? min(Journey.length, progress.highestUnlocked)] ?? 0
+        let reached = levelBeadIndex[(pendingUnlock ?? waiting).map { max(1, $0 - 1) } ?? min(Journey.length, progress.highestUnlocked)] ?? 0
         for (index, point) in beadPoints.enumerated() {
             let bead = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
             bead.size = CGSize(width: 15, height: 15)
@@ -506,6 +525,29 @@ final class AtlasScene: SKScene {
         }
     }
 
+    /// A bridge of light into every kingdom, and a seal on each that is still closed.
+    private func buildCrossings() {
+        bridges.removeAll()
+        // A seal that is just breaking goes on falling while the kingdom behind it wakes up.
+        seals = seals.filter { $0.value.isBroken && !$0.value.isGone }
+        seals.values.forEach { $0.stand(on: world) }
+        for realm in AtlasRealm.allCases.dropFirst() {
+            let isOpen = isOpen(realm), isNext = reached >= realm.levels.lowerBound - 10
+            if !isOpen, seals[realm] == nil { seals[realm] = KingdomSeal(of: realm, isNext: isNext, detail: detail, on: world) }
+            // The road ends in the clouds at the first closed portal.
+            guard isNext else { continue }
+            guard let bridge = KingdomRoad(into: realm, isOpen: isOpen, light: Self.mood(of: realm).light, detail: detail, on: world) else { continue }
+            bridges[realm] = bridge
+            // The dots of the old road make way for it, and in a hidden kingdom there are none.
+            let first = levelBeadIndex[realm.levels.lowerBound - 1] ?? 0, last = isOpen ? levelBeadIndex[realm.levels.lowerBound] ?? first : beads.count - 1
+            for index in first...max(first, last) { beads[index].texture = nil; beads[index].size = .zero }
+        }
+    }
+
+    /// Which kingdoms are locked, for tests.
+    var sealed: Set<AtlasRealm> { Set(seals.filter { !$0.value.isBroken }.keys) }
+    func isBridgeOpen(into realm: AtlasRealm) -> Bool { bridges[realm]?.isOpen ?? false }
+
     private func style(_ bead: SKSpriteNode, lit: Bool) {
         bead.color = lit ? UIColor(red: 1, green: 0.80, blue: 0.36, alpha: 1) : UIColor(red: 0.80, green: 0.84, blue: 1, alpha: 1)
         bead.alpha = lit ? 0.85 : 0.26
@@ -515,7 +557,7 @@ final class AtlasScene: SKScene {
     // MARK: Medallions
 
     private func buildMedallion(_ level: Int) {
-        let unlocked = level <= progress.highestUnlocked && level != pendingUnlock
+        let unlocked = level <= progress.highestUnlocked && level != pendingUnlock && level != waiting
         let isCurrent = level == progress.currentLevel && unlocked
         let node = SKNode()
         node.position = AtlasWorld.position(of: level)
@@ -663,7 +705,7 @@ final class AtlasScene: SKScene {
 
     private func buildDelights() {
         // Friends who live in the later realms wait beside their own path.
-        for (character, place, height) in Self.homes {
+        for (character, place, height) in Self.homes where isOpen(at: place.y) {
             let isFree = progress.met.contains(character)
             let friend = CastNode(character, height: height)
             friend.plenty = 7
@@ -683,8 +725,8 @@ final class AtlasScene: SKScene {
             perch.run(.repeatForever(.sequence([ease(.moveBy(x: 0, y: 6, duration: 1.6)), ease(.moveBy(x: 0, y: -6, duration: 1.6))])))
             if character == .skye, isFree { perch.run(.repeatForever(.sequence([ease(.moveBy(x: -30, y: 14, duration: 2.7)), ease(.moveBy(x: 30, y: -14, duration: 3.1))]))) }
         }
-        for (index, (character, place, height)) in Self.thrones.enumerated() {
-            let reached = pendingUnlock.map { $0 - 1 } ?? progress.highestUnlocked, isAwake = reached >= (character.realm ?? .emerald).levels.lowerBound, lord = CastNode(character, height: height), perch = SKNode()
+        for (index, (character, place, height)) in Self.thrones.enumerated() where isOpen(character.realm ?? .emerald) {
+            let isAwake = reached >= (character.realm ?? .emerald).levels.lowerBound, lord = CastNode(character, height: height), perch = SKNode()
             lord.plenty = 12
             lord.room = 0.3
             lord.isAnimated = motionEnabled
@@ -702,7 +744,7 @@ final class AtlasScene: SKScene {
             perch.run(.repeatForever(.sequence([aside, ease(aside.reversed())])))
         }
         let lanterns: [(CGFloat, CGFloat, AtlasRealm)] = [(402, 324, .emerald), (106, 468, .emerald), (402, 636, .emerald), (106, 974, .crystal), (402, 1224, .crystal), (106, 1606, .celestial), (34, 1774, .celestial), (106, 1976, .celestial), (402, 2_188, .sapphire), (404, 2_900, .ember), (34, 3_140, .ember)]
-        for (index, place) in lanterns.enumerated() {
+        for (index, place) in lanterns.enumerated() where isOpen(place.2) {
             let lantern = SKNode(), art = SKSpriteNode(texture: RealmArt.texture("AtlasLantern")), glow = SKSpriteNode(texture: RealmArt.texture("FXGlow"))
             art.size = CGSize(width: 26, height: 40)
             glow.size = CGSize(width: 92, height: 92)
@@ -720,7 +762,7 @@ final class AtlasScene: SKScene {
             glow.run(.repeatForever(.sequence([ease(.fadeAlpha(to: 0.78, duration: 1.1 + Double(index % 3) * 0.2)), ease(.fadeAlpha(to: 0.38, duration: 1.3))])))
         }
         let runes: [(CGFloat, CGFloat, AtlasRealm)] = [(330, 236, .emerald), (152, 560, .emerald), (336, 868, .crystal), (120, 960, .crystal), (330, 1_640, .celestial), (92, 1_730, .celestial), (314, 2_140, .sapphire), (120, 2_268, .sapphire), (336, 2_800, .ember), (246, 2_980, .ember)]
-        for (index, place) in runes.enumerated() {
+        for (index, place) in runes.enumerated() where isOpen(place.2) {
             let rune = SKSpriteNode(texture: RealmArt.texture("AtlasRune\(index % 3 + 1)"))
             rune.size = CGSize(width: 34, height: 34)
             rune.position = CGPoint(x: place.0, y: place.1)
@@ -736,7 +778,7 @@ final class AtlasScene: SKScene {
         }
         guard motionEnabled else { return }
         // Shy wisps wander in small groups and scatter when touched.
-        for (index, place) in [(CGFloat(232), CGFloat(392), AtlasRealm.emerald), (200, 1_120, .crystal), (240, 1_800, .celestial), (330, 2_420, .sapphire), (150, 2_960, .ember)].enumerated() {
+        for (index, place) in [(CGFloat(232), CGFloat(392), AtlasRealm.emerald), (200, 1_120, .crystal), (240, 1_800, .celestial), (330, 2_420, .sapphire), (150, 2_960, .ember)].enumerated() where isOpen(place.2) {
             let group = SKNode()
             group.position = CGPoint(x: place.0, y: place.1)
             group.zPosition = 24
@@ -803,6 +845,8 @@ final class AtlasScene: SKScene {
     /// How many stars a level's station shows, for tests.
     func starsShown(on level: Int) -> Int { medallions[level]?.children.filter { $0.name == "star" }.count ?? 0 }
 
+    func hasStation(for level: Int) -> Bool { medallions[level] != nil }
+
     /// Who still sleeps, for tests.
     var sleepers: Set<CastMember> { Set(bubbles.keys) }
 
@@ -861,6 +905,14 @@ final class AtlasScene: SKScene {
         guard isBuilt else { return }
         let place = CGPoint(x: point.x / worldScale, y: (size.height - point.y - world.position.y) / worldScale)
         let realm = shownRealm ?? .emerald, tint = Self.mood(of: realm).light
+        // A locked kingdom only rattles its chains and says what opens it.
+        if let seal = seals.values.first(where: { $0.covers(place) }) {
+            seal.rattle()
+            onSealed?(seal.realm)
+            GameHaptics.impact(.light)
+            GameAudioManager.shared.play(.lockOpen)
+            return
+        }
         for friend in companions {
             guard let holder = friend.parent, distance(holder.position, place) < 62 else { continue }
             if let bubble = bubbles[friend.member] {
@@ -880,6 +932,7 @@ final class AtlasScene: SKScene {
             life.stir(at: head, reach: 90, on: world)
             return
         }
+        if bridges.values.contains(where: { $0.isOpen && $0.stir(at: place) }) { life.air.puff(at: place, reach: 90, force: 120) }
         guard motionEnabled else { return }
         let ring = SKSpriteNode(texture: RealmArt.texture("FXRing"))
         ring.size = CGSize(width: 58, height: 58)
@@ -971,7 +1024,8 @@ final class AtlasScene: SKScene {
         guard here != shownRealm else { return }
         let isFirst = shownRealm == nil, climbing = (shownRealm?.rawValue ?? 0) < here.rawValue
         shownRealm = here
-        let look = Self.mood(of: here)
+        // A hidden kingdom shares its light with nobody.
+        let look = isOpen(here) ? Self.mood(of: here) : (air: UIColor(red: 0.46, green: 0.30, blue: 0.92, alpha: 1), light: UIColor(red: 0.80, green: 0.62, blue: 1, alpha: 1), side: 0.5)
         mood.size = CGSize(width: size.width * 2.6, height: size.height * 1.7)
         mood.position = CGPoint(x: size.width * look.side, y: size.height * 0.72)
         light.size = CGSize(width: size.width * 1.9, height: size.width * 1.9)
@@ -981,7 +1035,7 @@ final class AtlasScene: SKScene {
         mood.run(.sequence([.fadeOut(withDuration: isFirst ? 0 : 0.35), .colorize(with: look.air, colorBlendFactor: 1, duration: 0), .fadeAlpha(to: 0.20, duration: isFirst ? 0 : 0.9)]), withKey: "realm")
         light.run(.sequence([.fadeOut(withDuration: isFirst ? 0 : 0.25), .colorize(with: look.light, colorBlendFactor: 1, duration: 0), .fadeAlpha(to: 0.17, duration: isFirst ? 0 : 1.0)]), withKey: "realm")
         onRealmEntered?(here)
-        guard !isFirst, motionEnabled else { return }
+        guard !isFirst, motionEnabled, isOpen(here) else { return }
         // A curtain of the new realm's own matter sweeps past the lens.
         let curtain = SKEmitterNode()
         curtain.particleTexture = RealmArt.texture(here == .emerald ? "FXPetal" : (here == .crystal ? "FXBolt" : here == .sapphire ? "FXBubble" : "FXSpark"))
@@ -1030,7 +1084,7 @@ final class AtlasScene: SKScene {
         spark.zPosition = 22
         spark.removeFromParent()
         world.addChild(spark)
-        let anchor = pendingUnlock.map { max(1, $0 - 1) } ?? progress.currentLevel
+        let anchor = (pendingUnlock ?? waiting).map { max(1, $0 - 1) } ?? progress.currentLevel
         spark.position = perch(for: anchor)
         faceSpark(toward: AtlasWorld.position(of: anchor))
         guard motionEnabled else { return }
@@ -1070,6 +1124,56 @@ final class AtlasScene: SKScene {
     // MARK: Unlock celebration
 
     private func celebrateUnlock(of level: Int) {
+        let realm = AtlasRealm.containing(level: level)
+        if level == realm.levels.lowerBound, let seal = seals[realm], !seal.isBroken { return openKingdom(realm, at: level, seal: seal) }
+        let won = pourStars(into: level - 1)
+        fly(to: level, after: 0.6 + Double(won) * 0.20)
+    }
+
+    /// First the stars of the level just won drop into their places, one after another.
+    private func pourStars(into level: Int) -> Int {
+        guard motionEnabled else { return 0 }
+        let won = medallions[max(1, level)]?.children.filter { $0.name == "star" } ?? []
+        for (index, star) in won.enumerated() {
+            star.setScale(0.01)
+            star.run(.sequence([.wait(forDuration: 0.25 + Double(index) * 0.20), .run { GameAudioManager.shared.play(.starAward) }, easeOut(.scale(to: 1.7, duration: 0.13)), ease(.scale(to: 1, duration: 0.18))]))
+        }
+        return won.count
+    }
+
+    /// The bridge rises stone by stone, the lock springs, the mist draws apart, the kingdom wakes, and the fox flies over.
+    private func openKingdom(_ realm: AtlasRealm, at level: Int, seal: KingdomSeal) {
+        waiting = level
+        func wake() {
+            seal.shatter()
+            burst(at: seal.gate, tint: Self.mood(of: realm).light, size: 420, shards: 40)
+            burst(at: seal.gate, tint: .white, size: 230, shards: 18)
+            GameAudioManager.shared.play(.restoration)
+            GameHaptics.impact(.heavy)
+            rebuild()
+            life.air.puff(at: seal.gate, reach: 300, force: 320)
+            life.flurry(at: seal.gate, realm: realm, count: 26, on: world)
+        }
+        guard motionEnabled else {
+            waiting = nil
+            seal.shatter()
+            seals[realm] = nil
+            rebuild()
+            return
+        }
+        let won = pourStars(into: level - 1), start = 0.5 + Double(won) * 0.20
+        // The chains still hold while the way to them grows.
+        holdsShut = true
+        world.run(.sequence([
+            .wait(forDuration: start), .run { [weak self] in self?.bridges[realm]?.open(in: 1.3); GameAudioManager.shared.play(.chapterTransition) },
+            .wait(forDuration: 1.25), .run { seal.rattle(); GameAudioManager.shared.play(.lockOpen); GameHaptics.impact(.medium) },
+            .wait(forDuration: 0.28), .run { seal.rattle(); GameHaptics.impact(.medium) },
+            .wait(forDuration: 0.34), .run { [weak self] in self?.holdsShut = false; wake() },
+            .wait(forDuration: 0.75), .run { [weak self] in self?.fly(to: level, after: 0) }
+        ]), withKey: "opening")
+    }
+
+    private func fly(to level: Int, after pause: Double) {
         let start = levelBeadIndex[max(1, level - 1)] ?? 0
         let end = levelBeadIndex[level] ?? start
         guard motionEnabled, end > start else {
@@ -1080,7 +1184,7 @@ final class AtlasScene: SKScene {
         let step = min(0.05, 1.5 / Double(end - start))
         for index in start...end {
             beads[index].run(.sequence([
-                .wait(forDuration: 0.7 + Double(index - start) * step),
+                .wait(forDuration: pause + 0.1 + Double(index - start) * step),
                 .run { [weak self] in self.map { $0.style($0.beads[index], lit: true) } },
                 .scale(to: 2.4, duration: 0.10), .scale(to: 1, duration: 0.24)
             ]))
@@ -1091,19 +1195,18 @@ final class AtlasScene: SKScene {
         for point in beadPoints[start...end] { path.addLine(to: CGPoint(x: point.x, y: point.y + 40)) }
         path.addLine(to: perch(for: level))
         spark.removeAction(forKey: "hover")
-        // First the stars of the level just won drop into their places, one after another.
-        let won = medallions[max(1, level - 1)]?.children.filter { $0.name == "star" } ?? []
-        for (index, star) in won.enumerated() {
-            star.setScale(0.01)
-            star.run(.sequence([.wait(forDuration: 0.25 + Double(index) * 0.20), .run { GameAudioManager.shared.play(.starAward) }, easeOut(.scale(to: 1.7, duration: 0.13)), ease(.scale(to: 1, duration: 0.18))]))
+        // The stones of a bridge give way a little under her.
+        if let bridge = bridges[.containing(level: level)], level == bridge.realm.levels.lowerBound {
+            spark.run(.sequence([.wait(forDuration: pause), .repeat(.sequence([.run { [weak self] in _ = self.map { bridge.stir(at: CGPoint(x: $0.spark.position.x, y: $0.spark.position.y - 40), reach: 34, force: 9) } }, .wait(forDuration: 0.07)]), count: max(1, Int(flight / 0.07)))]))
         }
         spark.run(.sequence([
-            .wait(forDuration: 0.6 + Double(won.count) * 0.20), ease(.follow(path, asOffset: false, orientToPath: false, duration: flight + 0.3)),
+            .wait(forDuration: pause), ease(.follow(path, asOffset: false, orientToPath: false, duration: flight + 0.3)),
             .run { [weak self] in self?.finishUnlock(of: level) }
         ]), withKey: "flight")
     }
 
     private func finishUnlock(of level: Int) {
+        waiting = nil
         guard let node = medallions[level] else { return }
         faceSpark(toward: node.position)
         populate(node, level: level, unlocked: true, isCurrent: level == progress.currentLevel)
@@ -1227,8 +1330,13 @@ final class AtlasScene: SKScene {
         if livesWith >= 1.0 / 61 {
             let step = CGFloat(min(0.05, livesWith)), half = size.height / max(0.1, worldScale) / 2
             livesWith = 0
-            let seen = (camera - half)...(camera + half), reached = progress.highestUnlocked
+            let seen = (camera - half)...(camera + half), reached = reached
             life.live(step, over: seen, travel: motionEnabled ? velocity : 0, stones: stones.filter { $0.place.y > camera - half - 60 && $0.place.y < camera + half + 60 }, realm: realm(at:), isAwake: { reached >= $0.levels.lowerBound })
+            for bridge in bridges.values { bridge.live(step, wind: life.air.wind.at) }
+            for (realm, seal) in seals {
+                seal.live(step, camera: camera, wind: life.air.wind.at)
+                if seal.isGone { seal.leave(); seals[realm] = nil }
+            }
             for (mesh, node) in foliage where !node.isHidden { mesh.live(step, wind: life.air.wind.at(node.position)) }
         }
         for friend in companions where abs((friend.parent?.position.y ?? 0) - camera) < reach { friend.tick(currentTime) }
@@ -1287,6 +1395,8 @@ final class AtlasScene: SKScene {
         beads.forEach(show)
         props.forEach(show)
         life.show(visible)
+        bridges.values.forEach { $0.show(visible) }
+        seals.values.forEach { $0.show(visible) }
     }
 
     private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }

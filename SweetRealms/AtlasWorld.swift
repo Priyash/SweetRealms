@@ -92,7 +92,7 @@ enum AtlasWorld {
     static let width: CGFloat = 440
     static let height: CGFloat = 3_540
     /// Portal positions between realms, indexed by destination realm (2 to 5).
-    static let gates: [Int: CGPoint] = [2: CGPoint(x: 226, y: 700), 3: CGPoint(x: 208, y: 1_404), 4: CGPoint(x: 200, y: 2_076), 5: CGPoint(x: 300, y: 2_684)]
+    static let gates: [Int: CGPoint] = [2: CGPoint(x: 214, y: 690), 3: CGPoint(x: 214, y: 1_376), 4: CGPoint(x: 208, y: 2_060), 5: CGPoint(x: 312, y: 2_672)]
 
     /// Height of the band around each border where two realms blend into one another.
     static let transitionZone: CGFloat = 400
@@ -177,10 +177,20 @@ enum AtlasWorld {
     /// One polyline from the first stone to the fire of Emberpeak, including the
     /// light bridges that join neighbouring realms.
     static let journey: [CGPoint] = {
-        var points = realms[.emerald]!.route
-        for (realm, gate) in AtlasRealm.allCases.dropFirst().map({ ($0, $0.rawValue) }) {
-            points.append(gates[gate]!)
-            points += realms[realm]!.route
+        // The painted road of each kingdom as far as its last level, then the road between the kingdoms.
+        func walk(_ realm: AtlasRealm) -> [CGPoint] {
+            guard let land = realms[realm], let last = land.nodes.last, realm != .ember else { return realms[realm]?.route ?? [] }
+            let end = land.route.indices.min { hypot(land.route[$0].x - last.x, land.route[$0].y - last.y) < hypot(land.route[$1].x - last.x, land.route[$1].y - last.y) } ?? 0
+            return Array(land.route[..<end])
+        }
+        func begin(_ realm: AtlasRealm, _ road: [CGPoint]) -> [CGPoint] {
+            guard let first = realms[realm]?.nodes.first, let start = road.indices.min(by: { hypot(road[$0].x - first.x, road[$0].y - first.y) < hypot(road[$1].x - first.x, road[$1].y - first.y) }) else { return road }
+            return Array(road[min(start + 1, road.count)...])
+        }
+        var points = walk(.emerald)
+        for realm in AtlasRealm.allCases.dropFirst() {
+            points += CrossingPlan.into(realm)?.points ?? []
+            points += begin(realm, walk(realm))
         }
         return smooth(points, segments: 8)
     }()
@@ -217,7 +227,7 @@ enum AtlasWorld {
     }
 
     /// Catmull–Rom interpolation keeps the route curved between authored stones.
-    private static func smooth(_ points: [CGPoint], segments: Int) -> [CGPoint] {
+    static func smooth(_ points: [CGPoint], segments: Int) -> [CGPoint] {
         guard points.count > 2 else { return points }
         var result: [CGPoint] = []
         for index in 0..<(points.count - 1) {

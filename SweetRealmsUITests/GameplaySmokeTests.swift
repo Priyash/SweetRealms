@@ -62,7 +62,7 @@ final class GameplaySmokeTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["game.board"].waitForExistence(timeout: 10))
     }
 
-    func testCampaignMapShowsThirtyStagesAndLockedProgression() {
+    func testCampaignMapShowsFiftyStagesAndLockedProgression() {
         let app = XCUIApplication()
         launchApp(app, scenario: "--uitesting-home")
 
@@ -79,20 +79,21 @@ final class GameplaySmokeTests: XCTestCase {
                       "The finale realm must use the approved celestial identity.")
         XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.2"].exists,
                       "Aurora Kingdom must be visible behind a sealed transition until level 10 is cleared.")
-        XCTAssertTrue(app.descendants(matching: .any)["campaign.realm.gate.to.3"].exists,
-                      "Celestial Kingdom must remain part of the same scrollable journey behind its own gate.")
+        XCTAssertFalse(app.descendants(matching: .any)["campaign.realm.gate.to.3"].exists,
+                       "Only the next portal can be seen; what lies further ahead is hidden in the clouds.")
+        XCTAssertTrue(app.staticTexts["campaign.hidden.chapter.2"].exists, "A hidden kingdom says when it opens.")
         XCTAssertFalse(app.buttons["campaign.level.11"].isEnabled,
                        "The next realm's nodes must remain locked before completing level 10.")
         XCTAssertFalse(app.buttons["campaign.level.21"].isEnabled,
                        "The final realm's nodes must remain locked before completing level 20.")
         attachVisualPreview(of: app, named: "02-campaign-world-map")
         XCTAssertTrue(app.buttons["campaign.level.1"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["campaign.level.30"].exists,
-                      "The atlas must contain all thirty authored campaign stages.")
+        XCTAssertTrue(app.buttons["campaign.level.50"].exists,
+                      "The atlas must contain all fifty authored campaign stages.")
         let levelNodes = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "campaign.level.")
         )
-        XCTAssertEqual(levelNodes.count, 30,
+        XCTAssertEqual(levelNodes.count, 50,
                        "Every authored stage must be represented by one map node.")
         XCTAssertTrue(app.buttons["campaign.level.1"].isEnabled)
         XCTAssertFalse(app.buttons["campaign.level.2"].isEnabled,

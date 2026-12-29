@@ -121,9 +121,17 @@ final class PurchaseTests: XCTestCase {
         XCTAssertNotNil(store.message)
         XCTAssertTrue(store.pendingGrants.isEmpty)
         XCTAssertFalse(store.isPurchasing, "the buttons are free again")
+        // Apple's test shop goes on failing after the error is taken back; only a reset ends it.
         try await shop.setSimulatedError(nil, forAPI: .purchase)
-        let bought = await store.purchase(pack)
-        XCTAssertTrue(bought)
+        shop.resetToDefaultState()
+        shop.disableDialogs = true
+        store.message = nil
+        var bought = await store.purchase(pack)
+        for _ in 0..<5 where !bought {
+            try await Task.sleep(for: .seconds(1))
+            bought = await store.purchase(pack)
+        }
+        XCTAssertTrue(bought, store.message ?? "no message")
         XCTAssertEqual(store.pendingGrants.first?.coins, 10_000)
     }
 

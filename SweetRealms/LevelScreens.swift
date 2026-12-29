@@ -53,6 +53,7 @@ struct LevelStartCard: View {
     let onPlay: (Set<StartHelper>) -> Void
     let onClose: () -> Void
     @State private var chosen: Set<StartHelper> = []
+    @State private var note: String?
 
     private static let headroom: CGFloat = 330
     private var realm: AtlasRealm { .containing(level: game.level) }
@@ -65,6 +66,7 @@ struct LevelStartCard: View {
         return [.init(member: .spark, x: 0.5, tall: 0.96)] + (friends.count > 1 ? [.init(member: friends[0], x: 0.17, tall: 0.62, sunk: -0.34), .init(member: friends[1], x: 0.83, tall: 0.62, sunk: -0.34, turned: true)] : [.init(member: friends[0], x: 0.83, tall: 0.66, sunk: -0.30, turned: true)])
     }
     private var bill: Int { chosen.reduce(0) { $0 + $1.cost } }
+    private var billed: GameSession.Price { game.price(bill) }
 
     var body: some View {
         ZStack {
@@ -111,7 +113,7 @@ struct LevelStartCard: View {
                     }
                     .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "") + (game.giftOfLevel.map { " \(master?.name ?? "") gives \($0.spoken)." } ?? "")).accessibilityIdentifier("levelStart.goals")
                     .position(grid.point(710, top + 590))
-                    Text(game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText)
+                    Text(note ?? (game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText))
                         .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)
                         .position(grid.point(710, top + 700)).accessibilityIdentifier("levelStart.stars")
                     if game.canPlantHelpers {
@@ -124,8 +126,8 @@ struct LevelStartCard: View {
                         HStack(spacing: 48 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }
                             .position(grid.point(710, top + 1_010))
                     }
-                    LeafButton(title: bill > 0 ? "Play · \(bill.formatted())" : "Play", icon: bill > 0 ? "CurrencyCoin" : nil, width: 860 * unit, identifier: "levelStart.play",
-                               label: bill > 0 ? "Play, boosters cost \(bill) coins" : "Play level") { onPlay(chosen) }
+                    LeafButton(title: bill > 0 ? "Play · \(billed.amount.formatted())" : "Play", icon: bill > 0 ? billed.art : nil, width: 860 * unit, identifier: "levelStart.play",
+                               label: bill > 0 ? "Play, power gems cost \(billed.amount) \(billed.name)" : "Play level") { onPlay(chosen) }
                         .position(grid.point(710, top + 1_356))
                     AssetCloseButton(label: "Close level card", identifier: "levelStart.close", action: onClose)
                         .position(grid.point(1_296, top + 176))
@@ -148,9 +150,15 @@ struct LevelStartCard: View {
 
     private func helper(_ helper: StartHelper, unit: CGFloat) -> some View {
         // What the winning streak has already put on the board costs nothing and is ticked.
-        let isGift = game.streakGifts.contains(helper), isOn = isGift || chosen.contains(helper), affordable = isOn || game.coins >= bill + helper.cost
+        let isGift = game.streakGifts.contains(helper), isOn = isGift || chosen.contains(helper), affordable = isOn || game.canAfford(game.price(bill + helper.cost))
         return Button {
-            guard affordable, !isGift else { return }
+            guard !isGift else { return }
+            guard affordable else {
+                GameHaptics.impact(.light)
+                note = "You need \((bill + helper.cost - game.coins).formatted()) more coins for the \(helper.title)."
+                return
+            }
+            note = nil
             withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { if isOn { chosen.remove(helper) } else { chosen.insert(helper) } }
             GameHaptics.impact(.light)
         } label: {

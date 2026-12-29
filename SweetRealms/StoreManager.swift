@@ -19,7 +19,12 @@ final class StoreManager: ObservableObject {
     @Published private(set) var purchasedProductIDs = Set<String>()
     @Published var message: String?
     @Published private(set) var pendingGrants: [PendingPurchaseGrant] = []
-    @Published private(set) var isPurchasing = false
+    /// The product that is being bought right now. Its button waits, and no second order can start.
+    @Published private(set) var buying: String?
+    var isPurchasing: Bool { buying != nil }
+    /// How the App Store answered. The rest of the shop works without it.
+    enum Counter { case opening, open, closed }
+    @Published private(set) var counter = Counter.opening
     /// "First week free" for passes that begin with a free trial, if Apple says this player may still have it.
     @Published private(set) var introTerms: [String: String] = [:]
 
@@ -71,8 +76,14 @@ final class StoreManager: ObservableObject {
     deinit { updatesTask?.cancel() }
 
     func loadProducts() async {
-        do { products = try await Product.products(for: Self.productIDs).sorted { $0.price < $1.price } }
-        catch { message = "The shop is taking a little nap. Please try again."; return }
+        // What is known stays on the shelves while it is asked for again.
+        if products.isEmpty { counter = .opening }
+        guard let found = try? await Product.products(for: Self.productIDs), !found.isEmpty else {
+            counter = products.isEmpty ? .closed : .open
+            return
+        }
+        products = found.sorted { $0.price < $1.price }
+        counter = .open
         var terms: [String: String] = [:]
         for product in products {
             guard let pass = product.subscription, let intro = pass.introductoryOffer, intro.paymentMode == .freeTrial, await pass.isEligibleForIntroOffer else { continue }
@@ -97,12 +108,16 @@ final class StoreManager: ObservableObject {
     func refresh() async {
         await deliverUnfinishedTransactions()
         await refreshEntitlements()
+        if products.isEmpty { await loadProducts() }
     }
 
-    func purchase(_ product: Product) async {
-        guard !isPurchasing else { return }
-        isPurchasing = true
-        defer { isPurchasing = false }
+    /// True when the goods are in the player's hands.
+    @discardableResult
+    func purchase(_ product: Product) async -> Bool {
+        guard !isPurchasing else { return false }
+        guard AppStore.canMakePayments else { message = "Purchases are switched off on this iPhone. Screen Time in iOS Settings can allow them."; return false }
+        buying = product.id
+        defer { buying = nil }
         do {
             let result = try await product.purchase()
             switch result {
@@ -111,12 +126,25 @@ final class StoreManager: ObservableObject {
                 process(transaction)
                 await transaction.finish()
                 await refreshEntitlements()
-                message = "Purchase complete. Thank you for supporting Sweet Realms!"
-            case .pending: message = "Your purchase is pending approval."
+                message = product.subscription == nil ? "It is in your bag already, and the receipt is in your Inbox. Thank you!" : "Your Royal Pass is active. Thank you!"
+                return true
+            case .pending: message = "Waiting for approval. As soon as it comes, everything arrives by itself, with a letter in your Inbox."
             case .userCancelled: break
-            @unknown default: message = "Purchase could not be completed."
+            @unknown default: message = "The purchase could not be completed."
             }
-        } catch { message = "Purchase failed. Please try again." }
+        } catch { message = Self.words(for: error) }
+        return false
+    }
+
+    /// What went wrong, and what helps. Nobody should wonder whether he has paid.
+    static func words(for error: Error) -> String {
+        switch error {
+        case StoreKitError.networkError: return "There is no connection to the App Store. If you were charged, your things arrive by themselves as soon as it is back."
+        case StoreKitError.notAvailableInStorefront, Product.PurchaseError.productUnavailable: return "This is not sold in your country's App Store."
+        case Product.PurchaseError.purchaseNotAllowed: return "Purchases are switched off on this iPhone. Screen Time in iOS Settings can allow them."
+        case StoreError.failedVerification: return "Apple could not confirm this purchase, so nothing was handed out. Restore purchases tries again."
+        default: return "The App Store did not finish this purchase. If you were charged, your things arrive by themselves."
+        }
     }
 
     func restore() async {

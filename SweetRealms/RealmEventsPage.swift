@@ -3,7 +3,7 @@ import SpriteKit
 import SwiftUI
 
 extension RealmEvent.Kind {
-    var emblem: String { self == .blossom ? "StoneBlossom" : (self == .crystals ? "CrystalCrate" : "NavRewards") }
+    var emblem: String { self == .blossom ? GemKind.amethyst.artName : (self == .crystals ? "CrystalCrate" : "NavRewards") }
 }
 
 /// Three goals that run on the calendar, on the same painted page as the Game Menu. Each plate
@@ -21,7 +21,7 @@ struct RealmEventsPage: View {
         ZStack {
             PageBackdrop(level: game.level)
             PaintedPage(painting: .gameMenu, title: "Events", closeLabel: "Close events", closeIdentifier: "events.close", onClose: onClose, guests: 0) { grid in
-                TimelineView(.periodic(from: .now, by: 30)) { timeline in plates(at: timeline.date, grid: grid) }
+                TimelineView(.periodic(from: .now, by: 30)) { timeline in plates(at: timeline.date, grid: grid).onChange(of: timeline.date) { _, _ in game.keepTime() } }
                 sparkle(grid)
             }
         }
@@ -74,7 +74,7 @@ struct RealmEventsPage: View {
                 .position(x: 142 * unit, y: 140 * unit).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 7 * unit) {
                 Text(event.kind.title).pageTitle(54 * unit, rim: event.kind.plate.rim).minimumScaleFactor(0.7)
-                Text(event.detail).font(StoryFont.label(37 * unit)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+                Text(game.detour(for: event) ?? event.detail).font(StoryFont.label(37 * unit)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
                     .shadow(color: event.kind.plate.rim.opacity(0.9), radius: 2 * unit, y: 2 * unit)
                 HStack(spacing: 12 * unit) {
                     StoryProgressBar(value: Double(event.progress) / Double(event.target)).scaleEffect(y: 1.05)
@@ -93,7 +93,7 @@ struct RealmEventsPage: View {
         }
         .frame(width: 846 * unit, height: 284 * unit)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(event.kind.title). \(event.detail) \(event.progress) of \(event.target). \(event.timeLeft(at: date)) left.")
+        .accessibilityLabel("\(event.kind.title). \(event.detail). \(game.detour(for: event) ?? "") \(event.progress) of \(event.target). \(event.timeLeft(at: date)) left.")
         .accessibilityIdentifier("events.\(event.id)")
     }
 
@@ -190,6 +190,7 @@ struct RealmInboxPage: View {
                 GildedScroll {
                     VStack(alignment: .leading, spacing: 9) {
                         if game.waitingRewardCount == 0 { empty } else { ready }
+                        receipts
                         coming
                         collected
                     }
@@ -201,7 +202,34 @@ struct RealmInboxPage: View {
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inbox.sheet")
-        .onAppear { game.refreshDailyChallenges(); game.refreshEvents() }
+        .onAppear { game.keepTime(); game.refreshDailyChallenges(); game.refreshEvents() }
+        // Seen is read. The dots stay until the page is closed.
+        .onDisappear { game.readLetters() }
+    }
+
+    /// What was bought, and when it arrived. Nothing to collect: it is in the purse already.
+    @ViewBuilder private var receipts: some View {
+        if !game.mail.receipts.isEmpty {
+            heading("Your purchases")
+            ForEach(game.mail.receipts) { letter in
+                HStack(spacing: 8) {
+                    QuestPicture(art: letter.art).overlay(alignment: .topLeading) {
+                        if !letter.isRead { Circle().fill(Color(red: 0.93, green: 0.12, blue: 0.24)).overlay(Circle().stroke(.white, lineWidth: 2)).frame(width: 15, height: 15).offset(x: -3, y: -3) }
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(letter.title).pageLabel(17)
+                            Spacer(minLength: 0)
+                            Text(letter.age(at: Date())).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft)
+                        }
+                        Text(letter.words).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(10).background(StoryRowSurface())
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(letter.isRead ? "" : "New. ")\(letter.title) \(letter.words) \(letter.age(at: Date()))")
+                .accessibilityIdentifier("inbox.receipt")
+            }
+        }
     }
 
     private func heading(_ text: String) -> some View { Text(text).storyLettering(19).padding(.top, 3).accessibilityAddTraits(.isHeader) }
@@ -211,7 +239,7 @@ struct RealmInboxPage: View {
             CastView(.hoot, plenty: 8, room: 0.35).frame(width: 74, height: 70)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nothing waiting").pageLabel(20)
-                Text("Rewards arrive here when a quest or an event is done.").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text("Prizes and receipts arrive here by themselves. A prize never runs out.").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
@@ -235,20 +263,23 @@ struct RealmInboxPage: View {
                 .buttonStyle(StoryPressStyle()).accessibilityLabel("Collect all \(game.waitingRewardCount) rewards").accessibilityIdentifier("inbox.claim.all")
             }
         }
+        ForEach(game.mail.prizes) { prize in
+            letter(prize.art, prize.title, words: prize.words, coins: prize.coins, diamonds: prize.diamonds, gift: prize.gift, id: "letter") { game.openLetter(prize.id) }
+        }
         if let gift = game.welcomeGift {
             letter("HomeGift", "Welcome back!", coins: 0, gift: gift, id: "welcome") { game.claimWelcomeGift() }
         }
         if game.canClaimDailyReward {
-            letter("NavRewards", "Daily Treasure", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, id: "daily") { game.claimDailyReward() }
+            letter("NavRewards", "Daily Treasure", coins: game.dailyRewardCoins, diamonds: game.dailyTreasureDay == 7 ? DailyTreasure.finalDiamonds : 0, gift: game.dailyTreasureGift, id: "daily") { game.claimDailyReward() }
         }
         if game.starChestsWaiting > 0 {
-            letter("HomeGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, id: "stars") { game.openStarChest() }
+            letter("HomeGift", "Star chest \(game.nextStarChest.number)", coins: game.nextStarChest.coins, diamonds: StarChest.diamonds, gift: BoosterGift(booster: game.nextStarChest.booster, count: Booster.packSize), id: "stars") { game.openStarChest() }
         }
         ForEach(game.dailyChallenges.filter { $0.isComplete && !$0.claimed }) { challenge in
             letter(challenge.goal.art, challenge.title, coins: challenge.rewardCoins, id: "quest") { game.claimChallenge(challenge.id) }
         }
         ForEach(game.events.filter { $0.isComplete && !$0.claimed }) { event in
-            letter(event.kind.emblem, event.kind.title, coins: event.kind.rewardCoins, id: event.id) { game.claimEvent(event.id) }
+            letter(event.kind.emblem, event.kind.title, coins: event.kind.rewardCoins, gift: BoosterGift(booster: event.kind.prize, count: 1), id: event.id) { game.claimEvent(event.id) }
         }
         ForEach(game.readyQuests) { quest in
             letter(quest.art, quest.title, isScene: quest.isScene, coins: quest.coins, diamonds: quest.diamonds, gift: quest.gift, id: quest.id) { game.claimQuest(quest.id) }
@@ -262,9 +293,9 @@ struct RealmInboxPage: View {
             way(challenge.title, challenge.goal.art, challenge.progress, challenge.target, coins: challenge.rewardCoins)
         }
         ForEach(game.events.filter { !$0.isComplete }) { event in
-            way(event.kind.title, event.kind.emblem, event.progress, event.kind.target, coins: event.kind.rewardCoins)
+            way(event.kind.title, event.kind.emblem, event.progress, event.kind.target, coins: event.kind.rewardCoins, gift: BoosterGift(booster: event.kind.prize, count: 1))
         }
-        way("Star chest \(game.nextStarChest.number + game.starChestsWaiting)", "HomeGift", StarChest.every - StarChest.missing(stars: game.totalStars), StarChest.every, coins: StarChest.coins(game.nextStarChest.number + game.starChestsWaiting), diamonds: StarChest.diamonds)
+        way("Star chest \(game.nextStarChest.number + game.starChestsWaiting)", "HomeGift", StarChest.every - StarChest.missing(stars: game.totalStars), StarChest.every, coins: StarChest.coins(game.nextStarChest.number + game.starChestsWaiting), diamonds: StarChest.diamonds, gift: BoosterGift(booster: StarChest.booster(game.nextStarChest.number + game.starChestsWaiting), count: Booster.packSize))
         if let artifact = game.artifactQuests.first(where: { !$0.isComplete }) {
             way(artifact.title, artifact.art, artifact.progress, artifact.target, coins: artifact.coins, isScene: true)
         }
@@ -282,12 +313,12 @@ struct RealmInboxPage: View {
         }
     }
 
-    private func letter(_ art: String, _ title: String, isScene: Bool = false, coins: Int, diamonds: Int = 0, gift: BoosterGift? = nil, id: String, claim: @escaping () -> Void) -> some View {
-        QuestRow(title: title, art: art, isScene: isScene, progress: 1, target: 1, coins: coins, diamonds: diamonds, gift: gift, identifier: "inbox.claim.\(id)", onClaim: claim)
+    private func letter(_ art: String, _ title: String, words: String? = nil, isScene: Bool = false, coins: Int, diamonds: Int = 0, gift: BoosterGift? = nil, id: String, claim: @escaping () -> Void) -> some View {
+        QuestRow(title: title, words: words, art: art, isScene: isScene, progress: 1, target: 1, coins: coins, diamonds: diamonds, gift: gift, identifier: "inbox.claim.\(id)", onClaim: claim)
     }
 
     private func way(_ title: String, _ art: String, _ progress: Int, _ target: Int, coins: Int, diamonds: Int = 0, gift: BoosterGift? = nil, isScene: Bool = false) -> some View {
         QuestRow(title: title, art: art, isScene: isScene, progress: progress, target: target, coins: coins, diamonds: diamonds, gift: gift, identifier: "") {}
-            .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(progress) of \(target), pays \(gift?.spoken ?? "\(coins) coins")")
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(progress) of \(target), pays \(PrizeLine(coins: coins, diamonds: diamonds, gift: gift).spoken)")
     }
 }

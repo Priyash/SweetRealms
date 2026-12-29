@@ -178,7 +178,7 @@ struct HomeScreen: View {
             place("Daily Quest", .picture("HomeQuests"), "home.dailyQuest", badge: game.claimableChallengeCount, order: 2, isLeft: true) { onGo(.quests) }
             place("Events", .picture("HomeGift"), "home.events", badge: game.claimableEventCount, note: game.events.min { $0.ends < $1.ends }?.timeLeft(at: Date()), order: 0) { onGo(.events) }
             place("Royal Pass", .picture("HomeCrown"), "home.pass", order: 1) { onGo(.pass) }
-            place("Inbox", .picture("NavInbox"), "home.inbox", badge: game.waitingRewardCount, order: 2) { onGo(.inbox) }
+            place("Inbox", .picture("NavInbox"), "home.inbox", badge: game.inboxCount, order: 2) { onGo(.inbox) }
             place("Achievements", .picture("HomeTrophy"), "home.achievements", order: 3, onAchievements)
         }
     }

@@ -118,9 +118,29 @@ struct PowersPage: View {
     private func closeUp(_ entry: PowerEntry, _ grid: PanelGrid) -> some View {
         CloseUp(grid: grid, onClose: { bring(nil) }) {
             PanelSpotlight(art: entry.art, title: entry.title, detail: entry.detail, rule: entry.rule, unit: grid.size.width / 407, onClose: { bring(nil) }) {
-                if let booster = entry.booster { buyButton(booster, unit: grid.unit) }
+                if let booster = entry.booster { buyButton(booster, unit: grid.unit) } else if let helper = StartHelper.allCases.first(where: { $0.entry == entry.id }) { startButton(helper, unit: grid.unit) }
             }
         }
+    }
+
+    /// Power gems are made on the board. Three of them can also be bought for the start of a level, on the level card.
+    private func startButton(_ helper: StartHelper, unit: CGFloat) -> some View {
+        let width: CGFloat = 600 * unit, height: CGFloat = width * 443 / 1_481, rim = Color(red: 0.05, green: 0.28, blue: 0.04)
+        return Button { onGo(.play) } label: {
+            HStack(spacing: 12 * unit) {
+                StallWords(text: "Start with it", points: 48 * unit, rim: rim)
+                Image("CurrencyCoin").resizable().scaledToFit().frame(width: 54 * unit, height: 54 * unit)
+                StallWords(text: helper.cost.formatted(), points: 46 * unit, rim: rim)
+            }
+            .offset(y: height * 0.08)
+            .frame(width: width * 0.82, height: max(44, height))
+            .frame(width: width)
+            .background { Image("PanelButton").resizable().frame(width: width, height: height) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("Start a level with a \(helper.title) for \(helper.cost) coins. Choose it on the level card.")
+        .accessibilityIdentifier("powers.start.\(helper.rawValue)")
     }
 
     private func buyButton(_ booster: Booster, unit: CGFloat) -> some View {

@@ -20,6 +20,8 @@ struct PlayerBackup: Codable, Equatable {
     var made: [String: Int]?
     /// Quests whose prize was collected, so another phone does not pay them again.
     var quests: Set<String>?
+    /// Star chests opened and daily treasures taken. Without them a new phone would open every chest again.
+    var chests: Int?, treasures: Int?
 
     /// Two phones, one player: the best of both. Coins and boosters are those of the phone that saves.
     func merged(with other: PlayerBackup) -> PlayerBackup {
@@ -31,6 +33,8 @@ struct PlayerBackup: Codable, Equatable {
         all.installs.formUnion(other.installs)
         all.made = (made ?? [:]).merging(other.made ?? [:], uniquingKeysWith: max)
         all.quests = (quests ?? []).union(other.quests ?? [])
+        all.chests = max(chests ?? 0, other.chests ?? 0)
+        all.treasures = max(treasures ?? 0, other.treasures ?? 0)
         if all.name.isEmpty { all.name = other.name }
         return all
     }

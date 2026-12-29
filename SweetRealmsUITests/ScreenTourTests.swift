@@ -121,6 +121,62 @@ final class ScreenTourTests: XCTestCase {
         expect("home.play")
     }
 
+    /// A letter with a prize and the receipt of a purchase: one is collected, the other is kept.
+    func testLettersBringPrizesAndReceipts() {
+        launch("--uitesting-letters")
+        press("home.inbox")
+        expect("inbox.sheet")
+        keep("24a-inbox-letters")
+        press("inbox.claim.letter")
+        for _ in 0..<8 where app.buttons["inbox.claim.letter"].firstMatch.exists { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertFalse(app.buttons["inbox.claim.letter"].firstMatch.exists, "A prize is collected once.")
+        let receipt = any("inbox.receipt")
+        for _ in 0..<5 where !receipt.isHittable { any("inbox.list").swipeUp() }
+        XCTAssertTrue(receipt.label.contains("500 diamonds"), receipt.label)
+        XCTAssertTrue(receipt.label.hasPrefix("New."), receipt.label)
+        keep("24b-inbox-receipt")
+        press("inbox.close")
+        press("home.inbox")
+        for _ in 0..<5 where !receipt.isHittable { any("inbox.list").swipeUp() }
+        XCTAssertFalse(receipt.label.hasPrefix("New."), "Seen is read.")
+        press("inbox.close")
+        expect("home.play")
+    }
+
+    /// Without the App Store the shop says so and goes on selling for coins. Power gems lead to the level card, and
+    /// a booster that would cost coins is asked about before it is used.
+    func testBuyingIsClearAndNeverByAccident() {
+        launch("--uitesting-campaign-progress")
+        press("home.shop")
+        expect("shop.sheet")
+        if app.buttons["shop.retry"].firstMatch.waitForExistence(timeout: 12) {
+            keep("24c-shop-offline")
+            press("shop.retry")
+        }
+        press("shop.tab.boosters")
+        press("shop.booster.hammer")
+        press("shop.done")
+        press("home.powerUps")
+        press("powers.tab.board")
+        press("powers.power.prism")
+        keep("24d-power-gem")
+        press("powers.start.prism")
+        expect("levelStart.helper.prism")
+        press("levelStart.helper.prism")
+        keep("24e-level-card")
+        press("levelStart.play")
+        expect("game.board")
+        Thread.sleep(forTimeInterval: 3)
+        press("booster.bag")
+        press("booster.shuffle")
+        XCTAssertTrue(any("booster.aim").waitForExistence(timeout: 8), "The price is said before anything is spent.")
+        XCTAssertTrue(any("booster.aim").label.contains("Tap it again"), any("booster.aim").label)
+        keep("24f-booster-asks")
+        press("booster.shuffle")
+        for _ in 0..<12 where any("booster.aim").exists { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertFalse(any("booster.aim").exists, "The second tap uses it.")
+    }
+
     func testInboxChestAndDailyTreasurePayOut() {
         launch("--uitesting-campaign-progress")
         press("home.inbox")

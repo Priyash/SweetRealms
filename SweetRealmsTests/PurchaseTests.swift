@@ -55,6 +55,9 @@ final class PurchaseTests: XCTestCase {
         await store.purchase(try product("coins.small", in: store))
         await store.purchase(try product("diamonds.chest", in: store))
         XCTAssertEqual(store.pendingGrants.count, 2)
+        XCTAssertEqual(store.counter, .open)
+        XCTAssertFalse(store.isPurchasing)
+        defer { XCTAssertEqual(Set(game.mail.receipts.map(\.words)), ["10,000 coins arrived.", "500 diamonds arrived."]) }
         for _ in 0..<2 {
             for grant in store.pendingGrants { game.applyPurchaseGrant(transactionID: grant.transactionID, coins: grant.coins, lives: grant.lives, diamonds: grant.diamonds, hammers: grant.hammers, endlessHours: grant.endlessHours) }
         }
@@ -102,11 +105,27 @@ final class PurchaseTests: XCTestCase {
         let store = try await till()
         await store.purchase(try product("lives.pack", in: store))
         XCTAssertTrue(store.pendingGrants.isEmpty, "nothing is given before the parent agrees")
-        XCTAssertEqual(store.message, "Your purchase is pending approval.")
+        XCTAssertTrue(store.message?.hasPrefix("Waiting for approval") == true)
         let asked = try XCTUnwrap(shop.allTransactions().first)
         try shop.approveAskToBuyTransaction(identifier: asked.identifier)
         let hasArrived = try await eventually(store) { store.pendingGrants.first?.lives == 5 }
         XCTAssertTrue(hasArrived)
+    }
+
+    /// When Apple's shop fails, the player reads what happened, nothing is handed out and the next try works.
+    func testAFailedPurchaseSaysWhyAndCanBeTriedAgain() async throws {
+        let store = try await till(), pack = try product("coins.small", in: store)
+        shop.failTransactionsEnabled = true
+        shop.failureError = .paymentNotAllowed
+        let failed = await store.purchase(pack)
+        XCTAssertFalse(failed)
+        XCTAssertNotNil(store.message)
+        XCTAssertTrue(store.pendingGrants.isEmpty)
+        XCTAssertFalse(store.isPurchasing, "the buttons are free again")
+        shop.failTransactionsEnabled = false
+        let bought = await store.purchase(pack)
+        XCTAssertTrue(bought)
+        XCTAssertEqual(store.pendingGrants.first?.coins, 10_000)
     }
 
     func testFreeTrialsAreSpokenOfPlainly() {

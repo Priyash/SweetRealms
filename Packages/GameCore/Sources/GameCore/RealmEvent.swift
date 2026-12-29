@@ -32,7 +32,7 @@ public struct RealmEvent: Codable, Equatable, Identifiable {
 
     public var detail: String {
         switch kind {
-        case .blossom: return "Collect \(target) blossom gems"
+        case .blossom: return "Collect \(target) purple jewels"
         case .crystals: return "Break \(target) locks and obstacles"
         case .treasure: return "Win \(target) levels"
         }

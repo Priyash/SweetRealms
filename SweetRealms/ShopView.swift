@@ -63,7 +63,7 @@ struct ShopView: View {
             VStack(spacing: 0) {
                 GeometryReader { geometry in stall(geometry.size) }
                     .zIndex(-1)
-                    .overlay(alignment: .bottom) { if note == nil, let advice { hintStrip(advice) } }
+                    .overlay(alignment: .bottom) { if note == nil { if store.counter == .closed, tab != .boosters { closedStrip } else if let advice { hintStrip(advice) } } }
                     .overlay(alignment: .bottom) {
                         if let note {
                             Text(note).storyLettering(16, color: StoryPalette.gold).padding(.horizontal, 20).frame(height: 40)
@@ -233,6 +233,27 @@ struct ShopView: View {
         .accessibilityIdentifier("shop.advice")
     }
 
+    /// Without the App Store only the money prices are missing. Everything for coins and diamonds still works.
+    private var closedStrip: some View {
+        Button {
+            GameHaptics.impact(.light)
+            Task { await store.loadProducts() }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "wifi.slash").font(.system(size: 17, weight: .heavy)).foregroundStyle(StoryPalette.gold)
+                Text("The App Store can't be reached. Coins and diamonds still work. Try again").font(StoryFont.label(15)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                Image(systemName: "arrow.clockwise").font(.system(size: 13, weight: .heavy)).foregroundStyle(StoryPalette.gold)
+            }
+            .padding(.horizontal, 22).frame(maxWidth: 380).frame(height: GameTheme.target)
+            .background { Image("DockPlate").resizable() }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .transition(AnyTransition.move(edge: .bottom).combined(with: .opacity))
+        .accessibilityLabel("The App Store can't be reached. Try again")
+        .accessibilityIdentifier("shop.retry")
+    }
+
     private func lead(to place: Tab, card: String) {
         withAnimation(.spring(response: 0.32, dampingFraction: 0.7)) { tab = place; advice = nil }
         withAnimation(.spring(response: 0.28, dampingFraction: 0.42).delay(0.12)) { pointedAt = card }
@@ -307,8 +328,10 @@ struct ShopView: View {
         }
     }
 
-    private func money(_ price: String?, size: CGFloat, unit: CGFloat) -> some View {
-        words(price ?? "Unavailable", price == nil ? size * 0.74 : size, rim: Self.leaf, unit: unit).padding(.horizontal, 26 * unit)
+    /// Apple's own price, or the truth about where it is.
+    private func money(_ item: Product?, term: String = "", size: CGFloat, unit: CGFloat) -> some View {
+        let isBusy = item.map { store.buying == $0.id } ?? (store.counter == .opening), price = item.map { term.isEmpty ? $0.displayPrice : "\($0.displayPrice) \(term)" }
+        return words(isBusy ? "One moment" : price ?? "Unavailable", isBusy || price == nil ? size * 0.74 : size, rim: Self.leaf, unit: unit).padding(.horizontal, 26 * unit)
     }
 
     // MARK: Featured
@@ -330,9 +353,8 @@ struct ShopView: View {
     private func valueBundle(_ unit: CGFloat) -> some View {
         let item = product("bundle.value")
         return Button {
-            stage.burst(x: 600, y: 1_300, gems: 18, coins: 6, scale: 52, power: 1.1)
             GameHaptics.impact(.medium)
-            if let item { buy(item) }
+            if let item { buy(item, diamonds: ValueBundle.diamonds) { stage.burst(x: 600, y: 1_300, gems: 18, coins: 6, scale: 52, power: 1.1) } }
         } label: {
             ZStack(alignment: .topLeading) {
                 Image("ShopOffer").resizable().shadow(color: Color(red: 1, green: 0.72, blue: 0.35).opacity(breathing ? 0.75 : 0.30), radius: breathing ? 13 : 5)
@@ -342,13 +364,13 @@ struct ShopView: View {
                 gift("ShopEndlessHeart", 191, at: CGPoint(x: 954, y: 546), "\(ValueBundle.endlessHours)h", CGPoint(x: 998, y: 640), order: 0, unit: unit)
                 gift("CurrencyDiamond", 196, at: CGPoint(x: 1_219, y: 540), "×\(ValueBundle.diamonds)", CGPoint(x: 1_232, y: 640), order: 1, unit: unit)
                 gift("BoosterMallet", 209, at: CGPoint(x: 1_476, y: 552), "×\(ValueBundle.hammers)", CGPoint(x: 1_540, y: 640), order: 2, unit: unit)
-                pill(752, 208, unit: unit) { money(item?.displayPrice, size: 116, unit: unit) }.scaleEffect(breathing ? 1.03 : 1).position(x: 1_018 * unit, y: 830 * unit)
+                pill(752, 208, unit: unit) { money(item, size: 116, unit: unit) }.scaleEffect(breathing ? 1.03 : 1).position(x: 1_018 * unit, y: 830 * unit)
             }
             .frame(width: 1_744 * unit, height: 1_002 * unit)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .disabled(item == nil)
+        .disabled(item == nil || store.isPurchasing)
         .accessibilityLabel("Buy Value Bundle: \(ValueBundle.endlessHours) hours of endless lives, \(ValueBundle.diamonds) diamonds and \(ValueBundle.hammers) Hammers, \(item?.displayPrice ?? "Unavailable")")
         .accessibilityIdentifier("shop.value")
     }
@@ -366,8 +388,12 @@ struct ShopView: View {
     private func goods(_ pack: Pack, unit: CGFloat) -> some View {
         let item = product(pack.id), isCoins = pack.unitArt == "CurrencyCoin"
         return Button {
-            stage.burst(x: pack.x, y: 2_180, gems: isCoins ? 0 : 7, coins: isCoins ? 8 : 0, scale: 42, power: 0.8, film: isCoins ? nil : .amethyst)
-            if let item { buy(item) }
+            GameHaptics.impact(.medium)
+            if let item {
+                buy(item, coins: isCoins ? pack.amount : 0, diamonds: isCoins ? 0 : pack.amount) {
+                    stage.burst(x: pack.x, y: 2_180, gems: isCoins ? 0 : 7, coins: isCoins ? 8 : 0, scale: 42, power: 0.8, film: isCoins ? nil : .amethyst)
+                }
+            }
         } label: {
             ZStack(alignment: .topLeading) {
                 Image("ShopCard").resizable().shadow(color: Color(red: 0.12, green: 0, blue: 0.20).opacity(0.5), radius: 4, y: 3)
@@ -379,14 +405,14 @@ struct ShopView: View {
                     inked(pack.amount.formatted(), 92, color: Self.plum, unit: unit)
                 }
                 .position(x: pack.width / 2 * unit, y: 556 * unit)
-                pill(486, 174, unit: unit) { money(item?.displayPrice, size: 86, unit: unit) }.position(x: pack.width / 2 * unit, y: 729 * unit)
+                pill(486, 174, unit: unit) { money(item, size: 86, unit: unit) }.position(x: pack.width / 2 * unit, y: 729 * unit)
             }
             .frame(width: pack.width * unit, height: 876 * unit)
             .scaleEffect(pointedAt == pack.id ? 1.07 : 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryPressStyle())
-        .disabled(item == nil)
+        .disabled(item == nil || store.isPurchasing)
         .accessibilityLabel("Buy \(pack.name), \(pack.amount) \(pack.unitName), \(item?.displayPrice ?? "Unavailable")")
         .accessibilityIdentifier("shop.\(pack.id)")
     }
@@ -476,8 +502,8 @@ struct ShopView: View {
     @ViewBuilder private func lifeOffers(_ grid: PageGrid) -> some View {
         let unit = grid.unit, elixir = product("lives.pack"), showsAds = RewardedAdAdapter.isConfigured
         offer(art: "CurrencyHeart", title: "Life Elixir", detail: "Five more lives", unit: unit) {
-            Button { if let elixir { buy(elixir) } } label: { pill(486, 174, unit: unit) { money(elixir?.displayPrice, size: 84, unit: unit) }.contentShape(Capsule()) }
-                .buttonStyle(StoryPressStyle()).disabled(elixir == nil).saturation(elixir == nil ? 0.3 : 1)
+            Button { if let elixir { buy(elixir) { stage.burst(x: 1_480, y: 1_160, gems: 12, coins: 0, scale: 40, power: 0.9, film: .ruby) } } } label: { pill(486, 174, unit: unit) { money(elixir, size: 84, unit: unit) }.contentShape(Capsule()) }
+                .buttonStyle(StoryPressStyle()).disabled(elixir == nil || store.isPurchasing).saturation(elixir == nil ? 0.3 : 1)
                 .accessibilityLabel("Buy Life Elixir, \(elixir?.displayPrice ?? "Unavailable")")
         }
         .modifier(DealtIn(order: 0)).position(grid.point(934, 1_160))
@@ -565,9 +591,9 @@ struct ShopView: View {
         if !store.isPremium {
             HStack(alignment: .bottom, spacing: 40 * unit) {
                 if plans.isEmpty {
-                    plan(nil, name: "Royal Pass", term: "", unit: unit) {}
+                    plan(nil, name: "Royal Pass", term: "", unit: unit)
                 } else {
-                    ForEach(plans) { product in plan(product.displayPrice, name: store.introTerms[product.id] ?? product.displayName, term: product.id.hasSuffix("yearly") ? "a year" : "a month", unit: unit) { buy(product) } }
+                    ForEach(plans) { product in plan(product, name: store.introTerms[product.id] ?? product.displayName, term: product.id.hasSuffix("yearly") ? "a year" : "a month", unit: unit) }
                 }
             }
             .position(grid.point(934, 2_320))
@@ -604,11 +630,12 @@ struct ShopView: View {
         .accessibilityIdentifier("shop.bundle")
     }
 
-    private func plan(_ price: String?, name: String, term: String, unit: CGFloat, action: @escaping () -> Void) -> some View {
-        VStack(spacing: 2 * unit) {
+    private func plan(_ item: Product?, name: String, term: String, unit: CGFloat) -> some View {
+        let price = item?.displayPrice
+        return VStack(spacing: 2 * unit) {
             words(name, 74, unit: unit)
-            Button(action: action) { pill(760, 172, unit: unit) { money(price.map { "\($0) \(term)" }, size: 84, unit: unit) }.contentShape(Capsule()) }
-                .buttonStyle(StoryPressStyle()).disabled(price == nil).saturation(price == nil ? 0.3 : 1)
+            Button { if let item { buy(item) } } label: { pill(760, 172, unit: unit) { money(item, term: term, size: 84, unit: unit) }.contentShape(Capsule()) }
+                .buttonStyle(StoryPressStyle()).disabled(price == nil || store.isPurchasing).saturation(price == nil ? 0.3 : 1)
                 .accessibilityLabel("Subscribe to \(name), \(price.map { "\($0) \(term)" } ?? "Unavailable")")
         }
     }
@@ -629,5 +656,13 @@ struct ShopView: View {
     }
 
     private func product(_ suffix: String) -> Product? { store.products.first { $0.id.hasSuffix(suffix) } }
-    private func buy(_ product: Product) { Task { await store.purchase(product) } }
+    /// The treasure flies when it has arrived, not when it was asked for.
+    private func buy(_ product: Product, coins: Int = 0, diamonds: Int = 0, then celebrate: @escaping () -> Void = {}) {
+        guard game.hasRoom(coins: coins, diamonds: diamonds) else {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { note = "Your purse is full. Spend some first." }
+            refusals += 1
+            return
+        }
+        Task { if await store.purchase(product) { celebrate() } }
+    }
 }

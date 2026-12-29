@@ -77,7 +77,7 @@ struct HomeScreen: View {
                 .position(x: frame.middle, y: play)
             HStack(spacing: 10 * unit) {
                 if resumes {
-                    JewelPill(title: "Start Fresh", subtitle: "Level \(game.level)", symbol: "arrow.counterclockwise", hue: .blue, size: CGSize(width: 138 * unit, height: row - 8 * unit), identifier: "home.startFresh",
+                    JewelPill(title: "Restart", subtitle: "Level \(game.level)", symbol: "arrow.counterclockwise", hue: .blue, size: CGSize(width: 138 * unit, height: row - 8 * unit), identifier: "home.startFresh",
                               label: game.restartCostsLife ? "Start level \(game.level) again. Uses one life." : "Start level \(game.level) again") {
                         if game.restartCostsLife { asksToRestart = true } else { onStartFresh() }
                     }
@@ -178,7 +178,7 @@ struct HomeScreen: View {
             place("Daily Quest", .picture("HomeQuests"), "home.dailyQuest", badge: game.claimableChallengeCount, order: 2, isLeft: true) { onGo(.quests) }
             place("Events", .picture("HomeGift"), "home.events", badge: game.claimableEventCount, note: game.events.min { $0.ends < $1.ends }?.timeLeft(at: Date()), order: 0) { onGo(.events) }
             place("Royal Pass", .picture("HomeCrown"), "home.pass", order: 1) { onGo(.pass) }
-            place("Inbox", .picture("NavInbox"), "home.inbox", badge: game.waitingRewardCount, order: 2) { onGo(.inbox) }
+            place("Inbox", .picture("NavInbox"), "home.inbox", badge: game.inboxCount, order: 2) { onGo(.inbox) }
             place("Achievements", .picture("HomeTrophy"), "home.achievements", order: 3, onAchievements)
         }
     }

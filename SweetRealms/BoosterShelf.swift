@@ -48,6 +48,8 @@ struct BoosterTray: View {
     let onShop: () -> Void
     @State private var shelf = BoosterShelf()
     @State private var isOpen = false
+    /// A booster that works at once and would cost coins. The second tap buys it.
+    @State private var asked: Booster?
     @State private var stage = MenuBarStage(size: CGSize(width: 440, height: 140))
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -77,16 +79,26 @@ struct BoosterTray: View {
         .onChange(of: game.level) { _, _ in
             shelf = BoosterShelf()
             isOpen = false
+            asked = nil
         }
         // A move on the board puts the tray away.
-        .onChange(of: game.moves) { _, _ in if isOpen { close() } }
+        .onChange(of: game.moves) { _, _ in
+            if isOpen { close() }
+            asked = nil
+        }
+        .task(id: asked) {
+            guard asked != nil else { return }
+            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("--uitesting") ? 20 : 6))
+            guard !Task.isCancelled else { return }
+            withAnimation { asked = nil }
+        }
     }
 
     private var bar: some View {
         let orb = laid.orb, unit = layout.medallion / 200
         var chosen: Set<MenuBarArt.Thing> = []
         if game.selectedBooster == .rockets { chosen.insert(.horn) }
-        if game.selectedBooster == orb { chosen.insert(.orb) }
+        if game.selectedBooster == orb || asked == orb { chosen.insert(.orb) }
         let offered: MenuBarArt.Thing? = game.suggestedBooster.map { $0 == .rockets ? .horn : .orb }
         return ZStack(alignment: .topLeading) {
             MenuBarView(art: .play, stage: stage, chosen: chosen, offered: offered, orbArt: orb == .blast ? "PlayStar" : orb.artName)
@@ -104,8 +116,8 @@ struct BoosterTray: View {
                 .buttonStyle(MenuPressStyle(stage: stage, thing: thing))
                 .accessibilityLabel("Open game menu")
                 .accessibilityIdentifier("game.menu.open")
-        case .horn: BarBooster(game: game, booster: .rockets, thing: thing, stage: stage, side: layout.medallion, room: room) { onUse(.rockets) }
-        case .orb: BarBooster(game: game, booster: orb, thing: thing, stage: stage, side: layout.medallion, room: room) { onUse(orb) }
+        case .horn: BarBooster(game: game, booster: .rockets, thing: thing, stage: stage, side: layout.medallion, room: room) { use(.rockets) }
+        case .orb: BarBooster(game: game, booster: orb, thing: thing, stage: stage, side: layout.medallion, room: room) { use(orb) }
         case .bag:
             let waiting = Booster.allCases.filter { !laid.boosters.contains($0) }.reduce(0) { $0 + game.stock(of: $1) }
             Button {
@@ -136,15 +148,33 @@ struct BoosterTray: View {
 
     /// Says what to do with the booster in hand.
     @ViewBuilder private var aim: some View {
-        if let booster = game.selectedBooster, booster.needsTarget, !isOpen {
-            Text("\(booster.detail) Pick a jewel.")
-                .font(GameTheme.label(16)).foregroundStyle(GameTheme.cream)
+        if let words = aimWords, !isOpen {
+            Text(words)
+                .font(GameTheme.label(16)).foregroundStyle(GameTheme.cream).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: layout.width - 60).fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 16).frame(height: 32)
                 .background(Capsule().fill(GameTheme.plum.opacity(0.92)).overlay(Capsule().stroke(GameTheme.gold, lineWidth: 1.5)))
                 .offset(y: -30)
                 .transition(.scale.combined(with: .opacity))
                 .allowsHitTesting(false)
+                .accessibilityIdentifier("booster.aim")
         }
+    }
+
+    private var aimWords: String? {
+        if let asked { return "\(asked.title) for \(asked.cost.formatted()) coins? Tap it again." }
+        guard let booster = game.selectedBooster, booster.needsTarget else { return nil }
+        return game.stock(of: booster) > 0 ? "\(booster.detail) Pick a jewel." : "Pick a jewel. It costs \(booster.cost.formatted()) coins."
+    }
+
+    /// What is in the bag works at once. What would cost coins is asked about first, so a stray finger spends nothing.
+    /// A booster that is aimed has its own second step: the jewel.
+    private func use(_ booster: Booster) {
+        guard !booster.needsTarget, game.stock(of: booster) == 0, game.canUse(booster), asked != booster else {
+            asked = nil
+            return onUse(booster)
+        }
+        withAnimation { asked = booster }
+        UIAccessibility.post(notification: .announcement, argument: "\(booster.title) costs \(booster.cost) coins. Tap it again to use it.")
     }
 
     private func take(_ booster: Booster) {
@@ -153,7 +183,7 @@ struct BoosterTray: View {
             shelf.bring(booster)
             close()
         }
-        onUse(booster)
+        use(booster)
     }
 
     private func close() {
@@ -235,7 +265,7 @@ private struct BarBooster<Room: View>: View {
                 .overlay {
                     ZStack {
                         if owned > 0 {
-                            Text("\(owned)").font(GameTheme.figures(badge * (owned > 9 ? 0.50 : 0.66))).foregroundStyle(.white).shadow(color: GameTheme.ink.opacity(0.7), radius: 1, y: 1).monospacedDigit()
+                            Text(owned > 99 ? "99+" : "\(owned)").font(GameTheme.figures(badge * (owned > 99 ? 0.38 : owned > 9 ? 0.50 : 0.66))).foregroundStyle(.white).shadow(color: GameTheme.ink.opacity(0.7), radius: 1, y: 1).monospacedDigit()
                                 .contentTransition(.numericText())
                                 .frame(width: badge, height: badge).background { Image("PlayBadge").resizable() }
                                 .offset(x: side * 0.32, y: -side * 0.42)
@@ -290,7 +320,7 @@ struct BoosterButton: View {
             .themeShadow(GameTheme.panelShadow)
             .overlay(alignment: .bottomTrailing) {
                 if owned > 0 {
-                    Text("\(owned)").font(GameTheme.figures(badge * (owned > 9 ? 0.52 : 0.70))).foregroundStyle(.white).shadow(color: GameTheme.ink.opacity(0.7), radius: 1, y: 1).monospacedDigit()
+                    Text(owned > 99 ? "99+" : "\(owned)").font(GameTheme.figures(badge * (owned > 99 ? 0.40 : owned > 9 ? 0.52 : 0.70))).foregroundStyle(.white).shadow(color: GameTheme.ink.opacity(0.7), radius: 1, y: 1).monospacedDigit()
                         .frame(width: badge, height: badge).background { GameArt.countBadge.image.resizable() }.offset(x: 4, y: 3)
                 } else {
                     GameArt.addBadge.image.resizable().frame(width: badge, height: badge).offset(x: 4, y: 3)

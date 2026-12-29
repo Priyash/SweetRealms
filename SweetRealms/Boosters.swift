@@ -97,6 +97,8 @@ enum StartHelper: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String { self == .rocket ? "Lightning" : (self == .prism ? "Color Bomb" : "Star") }
     var artName: String { self == .rocket ? "LightningColumn" : (self == .prism ? "PrismaticSurge" : "StarCrystal") }
+    /// Its card on the Power Gems page.
+    var entry: String { self == .rocket ? "power.column" : (self == .prism ? "power.prism" : "power.star") }
     var power: GemPower { self == .rocket ? .column : (self == .prism ? .prism : .star) }
     var cost: Int { self == .rocket ? 1_200 : (self == .prism ? 3_200 : 2_000) }
 }

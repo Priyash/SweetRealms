@@ -38,7 +38,7 @@ struct PowersPage: View {
         PanelPage(skin: .violet, title: showsBoosters ? "Power-Ups" : "Power Gems", chosen: .powers, footerRoom: 44, closeIdentifier: "atlas.dock.sheet.close", stage: stage, onGo: onGo) { grid in
             banner(grid.unit).position(grid.point(566, 366))
             shelf(grid).id(showsBoosters)
-            RealmButton(title: showsBoosters ? "Equip Power-Ups" : "Use in Levels", width: 740 * grid.unit, identifier: "powers.play") { onGo(.play) }.position(grid.point(566, 1_202 + grid.extra))
+            RealmButton(title: showsBoosters ? "Equip" : "Play", width: 740 * grid.unit, identifier: "powers.play", label: showsBoosters ? "Equip power-ups in a level" : "Use power gems in a level") { onGo(.play) }.position(grid.point(566, 1_202 + grid.extra))
             if let close { closeUp(close, grid) }
             if let note { StallNote(text: note).accessibilityIdentifier("powers.note").position(grid.point(566, 1_202 + grid.extra)) }
         } footer: { frame, y in
@@ -118,9 +118,29 @@ struct PowersPage: View {
     private func closeUp(_ entry: PowerEntry, _ grid: PanelGrid) -> some View {
         CloseUp(grid: grid, onClose: { bring(nil) }) {
             PanelSpotlight(art: entry.art, title: entry.title, detail: entry.detail, rule: entry.rule, unit: grid.size.width / 407, onClose: { bring(nil) }) {
-                if let booster = entry.booster { buyButton(booster, unit: grid.unit) }
+                if let booster = entry.booster { buyButton(booster, unit: grid.unit) } else if let helper = StartHelper.allCases.first(where: { $0.entry == entry.id }) { startButton(helper, unit: grid.unit) }
             }
         }
+    }
+
+    /// Power gems are made on the board. Three of them can also be bought for the start of a level, on the level card.
+    private func startButton(_ helper: StartHelper, unit: CGFloat) -> some View {
+        let width: CGFloat = 600 * unit, height: CGFloat = width * 443 / 1_481, rim = Color(red: 0.05, green: 0.28, blue: 0.04)
+        return Button { onGo(.play) } label: {
+            HStack(spacing: 12 * unit) {
+                StallWords(text: "Start", points: 58 * unit, rim: rim)
+                Image("CurrencyCoin").resizable().scaledToFit().frame(width: 54 * unit, height: 54 * unit)
+                StallWords(text: helper.cost.formatted(), points: 54 * unit, rim: rim)
+            }
+            .offset(y: height * 0.08)
+            .frame(width: width * 0.82, height: max(44, height))
+            .frame(width: width)
+            .background { Image("PanelButton").resizable().frame(width: width, height: height) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryPressStyle())
+        .accessibilityLabel("Start a level with a \(helper.title) for \(helper.cost) coins. Choose it on the level card.")
+        .accessibilityIdentifier("powers.start.\(helper.rawValue)")
     }
 
     private func buyButton(_ booster: Booster, unit: CGFloat) -> some View {

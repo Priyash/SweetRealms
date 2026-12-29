@@ -37,6 +37,12 @@ final class GameSession: ObservableObject {
     private var movesUsed = 0
     @Published private(set) var dailyTreasures = 0
     @Published private var spunOn = ""
+    /// Letters that wait in the Inbox.
+    @Published private(set) var mail = RealmMailbox()
+    /// What has been paid out already, whatever the clock says.
+    private var paid = PaidOnce()
+    /// The day the screens show. It changes at midnight, also while a page is open.
+    @Published private(set) var shownDay = ""
     /// Levels won in a row, first wins only.
     @Published private(set) var winStreak = 0
     /// A gift for somebody who was away; it waits in the Inbox.
@@ -86,12 +92,15 @@ final class GameSession: ObservableObject {
     }
     static let mostCoins = 9_999_999
     static let mostDiamonds = 999_999
+    /// The shop fills the bag up to 99 of a kind. What was won or paid for always fits on top.
+    static let fullBag = 99, mostBoosters = 9_999
     private static let walletStateKey = "sr.walletState.v1"
     private static let activeLevelSaveKey = "sr.activeLevel.v1"
     private static let levelStarsKey = "sr.levelStars.v1"
     private static let levelBestsKey = "sr.levelBests.v1"
     private static let dailyTreasuresKey = "sr.dailyTreasures.v1"
     private static let winStreakKey = "sr.winStreak.v1"
+    private static let mailKey = "sr.mail.v1", paidKey = "sr.paid.v1"
     private static let rhythmKey = "sr.rhythm.v1", welcomeKey = "sr.welcomeGift.v1"
     private static let starChestsKey = "sr.starChests.v1"
     private static let lastRewardKey = "sr.lastReward.v1"
@@ -170,7 +179,7 @@ final class GameSession: ObservableObject {
         levelBests = Self.readNumbers(Self.levelBestsKey, from: defaults)
         if let coins = defaults.object(forKey: Self.lastRewardKey) as? Int { victoryRewardCoins = coins }
         for (name, count) in defaults.dictionary(forKey: Self.boosterStockKey) ?? [:] {
-            if let booster = Booster(rawValue: name), let count = count as? Int, count > 0 { boosterStock[booster] = min(99, count) }
+            if let booster = Booster(rawValue: name), let count = count as? Int, count > 0 { boosterStock[booster] = min(Self.mostBoosters, count) }
         }
         discoveries = Set(defaults.stringArray(forKey: Self.discoveriesKey) ?? [])
         claimedQuests = Set(defaults.stringArray(forKey: Self.claimedQuestsKey) ?? [])
@@ -180,16 +189,18 @@ final class GameSession: ObservableObject {
         noteFriends()
         persistProgress()
         tickLives()
+        if let data = defaults.data(forKey: Self.mailKey), let kept = try? JSONDecoder().decode(RealmMailbox.self, from: data) { mail = kept }
+        if let data = defaults.data(forKey: Self.paidKey), let kept = try? JSONDecoder().decode(PaidOnce.self, from: data) { paid = kept }
+        mail.tidy(at: now())
         if let data = defaults.data(forKey: Self.rhythmKey), let known = try? JSONDecoder().decode(PlayRhythm.self, from: data) { rhythm = known }
         if let kept = defaults.dictionary(forKey: Self.welcomeKey), let booster = (kept["booster"] as? String).flatMap(Booster.init), let count = kept["count"] as? Int { welcomeGift = BoosterGift(booster: booster, count: count) }
         arrive()
-        refreshDailyChallenges()
-        refreshEvents()
+        keepTime()
         if startsLifeTimer {
             lifeTask = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))
-                    self?.tickLives()
+                    self?.keepTime()
                 }
             }
         }
@@ -239,13 +250,15 @@ final class GameSession: ObservableObject {
     var dailyRewardCoins: Int { DailyTreasure.coins(collected: dailyTreasures, doubled: isPremium) }
     /// 1 to 7. A missed day changes nothing.
     var dailyTreasureDay: Int { DailyTreasure.day(collected: dailyTreasures) }
+    /// The pack of boosters that comes with the seventh day.
+    var dailyTreasureGift: BoosterGift? { DailyTreasure.booster(collected: dailyTreasures).map { BoosterGift(booster: $0, count: Booster.packSize) } }
     /// True when a board is waiting mid-level.
     var hasLevelInProgress: Bool { status == .playing && (score > 0 || restartCostsLife) }
     /// How many of the seven days are ticked off.
     var dailyDaysCollected: Int { canClaimDailyReward ? dailyTreasureDay - 1 : dailyTreasureDay == 1 ? 7 : dailyTreasureDay - 1 }
     /// One free turn of the lucky wheel a day.
-    var canSpinWheel: Bool { spunOn != todayKey }
-    var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey }
+    var canSpinWheel: Bool { spunOn != todayKey && !paid.has("spin.\(todayKey)") }
+    var canClaimDailyReward: Bool { defaults.string(forKey: "sr.dailyRewardDate") != todayKey && !paid.has("daily.\(todayKey)") }
     /// Seconds of endless lives still to come. A phone clock set back cannot stretch them.
     var endlessSeconds: Int { min(72 * 3_600, max(0, Int(endlessUntil.timeIntervalSince(now()).rounded(.up)))) }
     var hasEndlessLives: Bool { endlessSeconds > 0 }
@@ -356,11 +369,11 @@ final class GameSession: ObservableObject {
     func plantHelpers(_ helpers: Set<StartHelper>) -> TurnResult {
         let chosen = StartHelper.allCases.filter(helpers.contains), cost = chosen.reduce(0) { $0 + $1.cost }
         guard canPlantHelpers, !chosen.isEmpty else { return TurnResult() }
-        guard coins >= cost else { toast = "Not enough coins"; return TurnResult() }
+        let bill = price(cost)
+        guard canAfford(bill) else { toast = "Not enough coins"; return TurnResult() }
         let result = engine.plantStart(chosen.map(\.power))
         guard result.isValid else { toast = "This board has no room for them"; return result }
-        coins -= cost
-        persistCoins()
+        _ = pay(bill)
         defaults.set(level, forKey: Self.helpersKey)
         persistProgress()
         return result
@@ -379,7 +392,7 @@ final class GameSession: ObservableObject {
     /// Three boosters for the price of two and a half, kept until they are used.
     @discardableResult
     func buyPack(of booster: Booster) -> Bool {
-        guard stock(of: booster) + Booster.packSize <= 99 else { toast = "Your bag is full"; return false }
+        guard stock(of: booster) + Booster.packSize <= Self.fullBag else { toast = "Your bag is full"; return false }
         guard pay(price(booster.packCost)) else { toast = "Not enough coins"; return false }
         boosterStock[booster] = stock(of: booster) + Booster.packSize
         persistCoins()
@@ -388,16 +401,16 @@ final class GameSession: ObservableObject {
         return true
     }
 
-    /// Boosters won, not bought. The bag holds 99 of each.
+    /// Boosters won, or paid for in the App Store. They always arrive, also in a full bag.
     func receive(_ gift: BoosterGift) {
-        boosterStock[gift.booster] = min(99, stock(of: gift.booster) + gift.count)
+        boosterStock[gift.booster] = min(Self.mostBoosters, stock(of: gift.booster) + max(0, gift.count))
         persistBoosterStock()
     }
 
     /// Three of each explosive booster for less than the packs cost apart.
     @discardableResult
     func buyBoosterTrio() -> Bool {
-        guard Booster.bundle.allSatisfy({ stock(of: $0) + Booster.packSize <= 99 }) else { toast = "Your bag is full"; return false }
+        guard Booster.bundle.allSatisfy({ stock(of: $0) + Booster.packSize <= Self.fullBag }) else { toast = "Your bag is full"; return false }
         guard pay(price(Booster.bundleCost)) else { toast = "Not enough coins"; return false }
         for booster in Booster.bundle { boosterStock[booster] = stock(of: booster) + Booster.packSize }
         persistCoins()
@@ -647,12 +660,62 @@ final class GameSession: ObservableObject {
         appliedPurchaseTransactionIDs.insert(transactionID)
         coins = min(Self.mostCoins, max(0, coins + max(0, coinAmount)))
         diamonds = min(Self.mostDiamonds, diamonds + max(0, gemAmount))
-        if hammers > 0 { boosterStock[.hammer] = min(99, stock(of: .hammer) + hammers); persistBoosterStock() }
+        if hammers > 0 { receive(BoosterGift(booster: .hammer, count: hammers)) }
         if endlessHours > 0 { endlessUntil = max(now(), endlessUntil).addingTimeInterval(Double(endlessHours) * 3_600) }
         // Lives that were paid for always arrive, even on top of a full row of hearts.
         lives = min(99, lives + max(0, lifeAmount))
         persistWalletState()
+        // The receipt also tells of a purchase that a parent approved later, or that arrived after a crash.
+        deliver(.receipt(order: transactionID, coins: coinAmount, diamonds: gemAmount, lives: lifeAmount, hammers: hammers, endlessHours: endlessHours, date: now()))
         return true
+    }
+
+    /// False when a pack from the App Store would not fit, so nobody pays for coins that cannot be counted.
+    func hasRoom(coins more: Int = 0, diamonds gems: Int = 0) -> Bool { coins + more <= Self.mostCoins && diamonds + gems <= Self.mostDiamonds }
+
+    // MARK: Letters
+
+    private func deliver(_ letter: RealmLetter) {
+        mail.deliver(letter)
+        persistMail()
+    }
+
+    /// Takes the prize out of a letter. The letter is gone before the prize is counted, so a second tap finds nothing.
+    @discardableResult
+    func openLetter(_ id: RealmLetter.ID) -> Bool {
+        guard let letter = mail.take(id) else { return false }
+        persistMail()
+        if letter.coins > 0 { addCoins(letter.coins) }
+        if letter.diamonds > 0 { addDiamonds(letter.diamonds) }
+        if let gift = letter.gift { receive(gift) }
+        GameAudioManager.shared.play(.reward)
+        return true
+    }
+
+    func readLetters() {
+        guard mail.unread > 0 else { return }
+        mail.read()
+        persistMail()
+    }
+
+    private func persistMail() { defaults.set(try? JSONEncoder().encode(mail), forKey: Self.mailKey) }
+
+    /// True the first time something is paid, and remembered at once.
+    private func payOnce(_ name: String) -> Bool {
+        guard paid.pay(name) else { return false }
+        defaults.set(try? JSONEncoder().encode(paid), forKey: Self.paidKey)
+        return true
+    }
+
+    /// Hearts, the new day and the end of an event. It runs by itself while the game is open, so a page that is
+    /// left open over midnight shows the new day too.
+    func keepTime() {
+        tickLives()
+        if shownDay != todayKey {
+            shownDay = todayKey
+            refreshDailyChallenges()
+        }
+        if events.isEmpty || events.contains(where: { !$0.isRunning(at: now()) }) { refreshEvents() }
     }
 
     func grantRewardedLife() { addLives(1); toast = "A life has been restored!" }
@@ -732,6 +795,13 @@ final class GameSession: ObservableObject {
         persistProgress()
     }
 
+    /// A prize that was left behind and a purchase, both as letters.
+    func configureLettersForUITesting() {
+        configureCampaignProgressForUITesting()
+        deliver(RealmLetter(id: "event.test", kind: .prize, title: RealmEvent.Kind.crystals.title, words: "The event is over. Your prize is safe.", art: RealmEvent.Kind.crystals.emblem, coins: 1_800, booster: Booster.blast.rawValue, count: 1, date: now()))
+        applyPurchaseGrant(transactionID: "test", coins: 0, lives: 0, diamonds: 500)
+    }
+
     /// Two of every booster on a level that no booster can finish.
     func configureFullBagForUITesting() {
         configurePlayableTurnForUITesting(levelNumber: 1)
@@ -757,12 +827,12 @@ final class GameSession: ObservableObject {
     func claimDailyReward() {
         guard canClaimDailyReward else { toast = "Your next daily treasure arrives tomorrow"; return }
         let coins = dailyRewardCoins, day = dailyTreasureDay, extra = DailyTreasure.booster(collected: dailyTreasures)
+        guard payOnce("daily.\(todayKey)") else { return }
         defaults.set(todayKey, forKey: "sr.dailyRewardDate")
         dailyTreasures += 1
         defaults.set(dailyTreasures, forKey: Self.dailyTreasuresKey)
         if let extra {
-            boosterStock[extra] = min(99, stock(of: extra) + Booster.packSize)
-            persistBoosterStock()
+            receive(BoosterGift(booster: extra, count: Booster.packSize))
         }
         addCoins(coins)
         if extra != nil { addDiamonds(DailyTreasure.finalDiamonds) }
@@ -772,15 +842,14 @@ final class GameSession: ObservableObject {
     /// Turns the wheel, pays at once and says which slice it was. Nothing happens when today's turn is used.
     func spinLuckyWheel(landing: Int? = nil) -> Int? {
         guard canSpinWheel else { return nil }
+        guard payOnce("spin.\(todayKey)") else { return nil }
         let slice = landing ?? Int.random(in: 0..<LuckyWheel.slices.count)
         spunOn = todayKey
         defaults.set(spunOn, forKey: "sr.luckySpinDate")
         switch LuckyWheel.slices[slice] {
         case .coins(let amount): addCoins(amount)
         case .diamonds(let amount): addDiamonds(amount)
-        case .booster(let booster):
-            boosterStock[booster] = min(99, stock(of: booster) + 1)
-            persistBoosterStock()
+        case .booster(let booster): receive(BoosterGift(booster: booster, count: 1))
         case .endless(let hours): extendEndlessLives(hours: hours)
         }
         return slice
@@ -806,6 +875,7 @@ final class GameSession: ObservableObject {
         else if result.cascades >= 2 { toast = "✨ \(result.cascades)x cascade!" }
         else if result.blockersCleared > 0 { toast = "Obstacle cleared!" }
         else if result.createdPower != .none { toast = "A powerful \(result.createdPower) gem was created!" }
+        if let goal = finishedGoal { toast = goal; finishedGoal = nil }
     }
 
     // MARK: Guardrails
@@ -844,6 +914,7 @@ final class GameSession: ObservableObject {
             settleVictory()
             recordChallenges { $0.recordWin() }
             recordEvents { $0.recordWin() }
+            if let goal = finishedGoal { toast = goal; finishedGoal = nil }
             defaults.removeObject(forKey: Self.lossStreakKey)
             recordAttempt()
             highestUnlockedLevel = max(highestUnlockedLevel, level + 1)
@@ -936,7 +1007,19 @@ final class GameSession: ObservableObject {
         if let saved, saved.day == todayKey {
             if dailyChallenges != saved.challenges { dailyChallenges = saved.challenges }
         } else {
-            dailyChallenges = DailyChallenge.challenges(forDay: todayKey, highestLevel: highestUnlockedLevel)
+            // A prize that was won yesterday and left there comes with a letter.
+            if let saved {
+                for won in saved.challenges where won.isComplete && !won.claimed && payOnce("challenge.\(saved.day).\(won.id)") {
+                    deliver(RealmLetter(id: "challenge.\(saved.day).\(won.id)", kind: .prize, title: won.title, words: "You did it, and the prize was left behind.", art: won.goal.art, coins: won.rewardCoins, date: now()))
+                }
+            }
+            dailyChallenges = DailyChallenge.challenges(forDay: todayKey, highestLevel: highestUnlockedLevel).map { fresh in
+                guard paid.has("challenge.\(todayKey).\(fresh.id)") else { return fresh }
+                var done = fresh
+                done.progress = fresh.target
+                done.claimed = true
+                return done
+            }
             persistDailyChallenges()
         }
     }
@@ -947,15 +1030,22 @@ final class GameSession: ObservableObject {
               dailyChallenges[index].isComplete, !dailyChallenges[index].claimed else { return }
         dailyChallenges[index].claimed = true
         persistDailyChallenges()
+        guard payOnce("challenge.\(todayKey).\(id)") else { return }
         addCoins(dailyChallenges[index].rewardCoins)
         GameAudioManager.shared.play(.reward)
     }
 
     var claimableChallengeCount: Int { dailyChallenges.filter { $0.isComplete && !$0.claimed }.count }
 
+    /// A goal that this turn has reached, said once.
+    private var finishedGoal: String?
+
     private func recordChallenges(_ update: (inout DailyChallenge) -> Void) {
         refreshDailyChallenges()
-        for index in dailyChallenges.indices where !dailyChallenges[index].isComplete { update(&dailyChallenges[index]) }
+        for index in dailyChallenges.indices where !dailyChallenges[index].isComplete {
+            update(&dailyChallenges[index])
+            if dailyChallenges[index].isComplete { finishedGoal = "Quest done! Your prize waits in Quests." }
+        }
         persistDailyChallenges()
     }
 
@@ -968,21 +1058,29 @@ final class GameSession: ObservableObject {
 
     private static let eventsKey = "sr.events.v1"
 
-    /// Moves on to the next run when one ends. A finished prize nobody collected is handed over first.
-    func refreshEvents(at date: Date = Date()) {
+    /// Moves on to the next run when one ends. A finished prize nobody collected comes with a letter.
+    func refreshEvents() {
+        let date = now()
         let saved = defaults.data(forKey: Self.eventsKey).flatMap { try? JSONDecoder().decode([RealmEvent].self, from: $0) } ?? []
         let known = saved.isEmpty ? events : saved
         var next: [RealmEvent] = []
         for fresh in RealmEvent.current(at: date) {
             guard let old = known.first(where: { $0.kind == fresh.kind }) else { next.append(fresh); continue }
             if old.run == fresh.run { next.append(old); continue }
-            if old.isComplete && !old.claimed { award(old) }
-            next.append(fresh)
+            if old.isComplete, !old.claimed, payOnce(Self.name(of: old)) {
+                deliver(RealmLetter(id: Self.name(of: old), kind: .prize, title: old.kind.title, words: "The event is over. Your prize is safe.", art: old.kind.emblem, coins: old.kind.rewardCoins, booster: old.kind.prize.rawValue, count: 1, date: date))
+            }
+            // A clock that was set back cannot bring a finished run back to life.
+            var run = fresh
+            if paid.has(Self.name(of: fresh)) { run.progress = run.target; run.claimed = true }
+            next.append(run)
         }
         guard next != events || saved != next else { return }
         events = next
         persistEvents()
     }
+
+    private static func name(of event: RealmEvent) -> String { "event.\(event.id).\(event.run)" }
 
     @discardableResult
     func claimEvent(_ id: RealmEvent.ID) -> Bool {
@@ -990,25 +1088,39 @@ final class GameSession: ObservableObject {
         guard let index = events.firstIndex(where: { $0.id == id }), events[index].isComplete, !events[index].claimed else { return false }
         events[index].claimed = true
         persistEvents()
+        guard payOnce(Self.name(of: events[index])) else { return false }
         award(events[index])
         GameAudioManager.shared.play(.reward)
         return true
     }
 
+    /// Said when the level the player stands on cannot bring this event forward. Any other level can.
+    func detour(for event: RealmEvent) -> String? {
+        guard !event.isComplete else { return nil }
+        switch event.kind {
+        case .blossom where definition.config.spawnWeights["\(GemKind.amethyst)"] == nil: return "None on level \(level). Replay another level."
+        case .crystals where definition.blockers.isEmpty && definition.locks.isEmpty: return highestUnlockedLevel < 4 ? "The first ones wait on level 3." : "None on level \(level). Replay another level."
+        default: return nil
+        }
+    }
+
     var claimableEventCount: Int { events.filter { $0.isComplete && !$0.claimed }.count }
     /// Everything waiting to be collected, for the badges on Home and Profile.
-    var waitingRewardCount: Int { claimableEventCount + questsReady + starChestsWaiting + (canClaimDailyReward ? 1 : 0) + (welcomeGift == nil ? 0 : 1) }
+    var waitingRewardCount: Int { claimableEventCount + questsReady + starChestsWaiting + (canClaimDailyReward ? 1 : 0) + (welcomeGift == nil ? 0 : 1) + mail.prizes.count }
+    /// The number on the envelope: prizes to collect and receipts not yet seen.
+    var inboxCount: Int { waitingRewardCount + mail.unread }
 
     private func award(_ event: RealmEvent) {
         addCoins(event.kind.rewardCoins)
-        let prize = event.kind.prize
-        boosterStock[prize] = min(99, stock(of: prize) + 1)
-        persistBoosterStock()
+        receive(BoosterGift(booster: event.kind.prize, count: 1))
     }
 
     private func recordEvents(_ update: (inout RealmEvent) -> Void) {
         refreshEvents()
-        for index in events.indices where !events[index].isComplete { update(&events[index]) }
+        for index in events.indices where !events[index].isComplete {
+            update(&events[index])
+            if events[index].isComplete { finishedGoal = "\(events[index].kind.title) done! Your prize waits in Events." }
+        }
         persistEvents()
     }
 
@@ -1139,6 +1251,7 @@ final class GameSession: ObservableObject {
 
     /// The game was opened. After some days away a gift waits, and nothing has been taken.
     func arrive() {
+        keepTime()
         let away = rhythm.visit(on: today)
         persistRhythm()
         guard welcomeGift == nil, let gift = WelcomeBack.gift(daysAway: away) else { return }
@@ -1196,8 +1309,7 @@ final class GameSession: ObservableObject {
         let chest = nextStarChest
         starChestsOpened += 1
         defaults.set(starChestsOpened, forKey: Self.starChestsKey)
-        boosterStock[chest.booster] = min(99, stock(of: chest.booster) + Booster.packSize)
-        persistBoosterStock()
+        receive(BoosterGift(booster: chest.booster, count: Booster.packSize))
         addCoins(chest.coins)
         addDiamonds(StarChest.diamonds)
         GameAudioManager.shared.play(.reward)
@@ -1249,7 +1361,7 @@ final class GameSession: ObservableObject {
     var backup: PlayerBackup {
         PlayerBackup(highestLevel: highestUnlockedLevel, stars: levelStars, bests: levelBests, discoveries: discoveries,
                      name: defaults.string(forKey: "sr.profile.name") ?? "", coins: coins, diamonds: diamonds,
-                     boosters: Dictionary(uniqueKeysWithValues: boosterStock.map { ($0.key.rawValue, $0.value) }), installs: [installID], made: madeCounts, quests: claimedQuests)
+                     boosters: Dictionary(uniqueKeysWithValues: boosterStock.map { ($0.key.rawValue, $0.value) }), installs: [installID], made: madeCounts, quests: claimedQuests, chests: starChestsOpened, treasures: dailyTreasures)
     }
 
     private var installID: String {
@@ -1266,7 +1378,12 @@ final class GameSession: ObservableObject {
     /// phone also receives the coins and boosters, once.
     func absorb(_ other: PlayerBackup) {
         let isNewPhone = !other.installs.contains(installID), wasUntouched = isUntouched, all = backup.merged(with: other)
-        guard isNewPhone || all.highestLevel > highestUnlockedLevel || all.stars != levelStars || all.bests != levelBests || all.discoveries != discoveries || all.made != madeCounts || (all.quests ?? []) != claimedQuests else { return }
+        guard isNewPhone || all.highestLevel > highestUnlockedLevel || all.stars != levelStars || all.bests != levelBests || all.discoveries != discoveries || all.made != madeCounts || (all.quests ?? []) != claimedQuests || (all.chests ?? 0) > starChestsOpened || (all.treasures ?? 0) > dailyTreasures else { return }
+        // Before the stars arrive, so that their chests are not opened a second time.
+        starChestsOpened = max(starChestsOpened, all.chests ?? 0)
+        defaults.set(starChestsOpened, forKey: Self.starChestsKey)
+        dailyTreasures = max(dailyTreasures, all.treasures ?? 0)
+        defaults.set(dailyTreasures, forKey: Self.dailyTreasuresKey)
         levelStars = all.stars.filter { $0.key > 0 && (1...3).contains($0.value) }
         levelBests = all.bests.filter { $0.key > 0 && $0.value > 0 }
         highestUnlockedLevel = max(1, all.highestLevel)
@@ -1282,7 +1399,7 @@ final class GameSession: ObservableObject {
         guard isNewPhone else { return }
         addCoins(max(0, min(Self.mostCoins, other.coins)))
         addDiamonds(max(0, min(Self.mostDiamonds, other.diamonds ?? 0)))
-        for (name, count) in other.boosters { if let booster = Booster(rawValue: name), count > 0 { boosterStock[booster] = min(99, stock(of: booster) + count) } }
+        for (name, count) in other.boosters { if let booster = Booster(rawValue: name), count > 0 { boosterStock[booster] = min(Self.mostBoosters, stock(of: booster) + count) } }
         persistBoosterStock()
         if wasUntouched, highestUnlockedLevel > 1, !restartCostsLife { selectLevel(highestUnlockedLevel) }
         toast = "Welcome back! Your progress is here."
@@ -1348,7 +1465,8 @@ final class GameSession: ObservableObject {
         }
         let currentTimestamp = now().timeIntervalSince1970
         var last = defaults.double(forKey: "sr.life.last")
-        if last <= 0 { last = currentTimestamp; defaults.set(last, forKey: "sr.life.last") }
+        // A clock that was set back must not keep the hearts away.
+        if last <= 0 || last > currentTimestamp { last = currentTimestamp; defaults.set(last, forKey: "sr.life.last") }
         let restored = Int((currentTimestamp - last) / (30 * 60))
         guard restored > 0 else { return }
         lives = min(maxLives, lives + restored)
@@ -1373,7 +1491,10 @@ final class GameSession: ObservableObject {
     }
 
     private var todayKey: String {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: now())
+        // The same calendar on every phone, whichever one the player reads.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let parts = calendar.dateComponents([.year, .month, .day], from: now())
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
 }

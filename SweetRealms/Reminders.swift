@@ -62,6 +62,15 @@ final class Reminders: ObservableObject {
         UserDefaults.standard.set(value, forKey: Self.key)
     }
 
+    /// The player may have changed his mind in the settings of iOS. The switch always tells the truth.
+    func check() async {
+        #if canImport(UserNotifications)
+        guard isOn || isRefused else { return }
+        let answer = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        if answer == .denied { isRefused = true; keep(false) } else { isRefused = false }
+        #endif
+    }
+
     /// The player is here: old notes go away.
     func clear() {
         #if canImport(UserNotifications)
@@ -92,11 +101,13 @@ final class Reminders: ObservableObject {
 struct ReminderSwitch: View {
     @ObservedObject private var reminders = Reminders.shared
     var identifier = "reminders.toggle"
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Button {
             GameHaptics.impact(.light)
-            Task { await reminders.set(!reminders.isOn) }
+            // iOS asks only once. After a no, only its own settings can change the answer.
+            if reminders.isRefused, let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) } else { Task { await reminders.set(!reminders.isOn) } }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: reminders.isOn ? "bell.fill" : "bell.slash")

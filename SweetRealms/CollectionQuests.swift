@@ -138,6 +138,7 @@ extension GameSession {
 
     /// Everything that waits in the inbox, at one touch.
     func collectEverything() {
+        for letter in mail.prizes { openLetter(letter.id) }
         claimWelcomeGift()
         if canClaimDailyReward { claimDailyReward() }
         while starChestsWaiting > 0 { openStarChest() }
@@ -209,6 +210,10 @@ struct PrizeLine: View {
     let coins: Int
     var diamonds = 0
     var gift: BoosterGift?
+    /// Everything it pays, in words.
+    var spoken: String {
+        [coins > 0 ? "\(coins) coins" : nil, gift?.spoken, diamonds > 0 ? "\(diamonds) diamonds" : nil].compactMap { $0 }.joined(separator: " and ")
+    }
     var body: some View {
         HStack(spacing: 3) {
             if coins > 0 {
@@ -249,6 +254,7 @@ struct QuestPicture: View {
 /// One goal with its picture, how far it has come, and its prize. Ready prizes have a button.
 struct QuestRow: View {
     let title: String
+    var words: String?
     let art: String
     var isScene = false
     let progress: Int
@@ -276,7 +282,14 @@ struct QuestRow: View {
                         PrizeLine(coins: coins, diamonds: diamonds, gift: gift)
                     }
                 } else {
-                    PrizeLine(coins: coins, diamonds: diamonds, gift: gift)
+                    if let words { Text(words).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(StoryPalette.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                    // Three kinds of treasure need a second line beside the button.
+                    if coins > 0, diamonds > 0, let gift, isReady {
+                        PrizeLine(coins: coins, diamonds: diamonds)
+                        PrizeLine(coins: 0, gift: gift)
+                    } else {
+                        PrizeLine(coins: coins, diamonds: diamonds, gift: gift)
+                    }
                 }
             }
             if isReady {
@@ -289,7 +302,7 @@ struct QuestRow: View {
                         Text("Collect").storyLettering(16, rim: Color(red: 0.10, green: 0.34, blue: 0.05)).frame(width: 78, height: 44).background { PaintedPill(art: "MenuPillGreen") }
                     }
                 .buttonStyle(StoryPressStyle())
-                .accessibilityLabel("Collect \(gift?.spoken ?? "\(coins) coins")\(diamonds > 0 ? " and \(diamonds) diamonds" : "") for \(title)")
+                .accessibilityLabel("Collect \(PrizeLine(coins: coins, diamonds: diamonds, gift: gift).spoken) for \(title)")
                 .accessibilityIdentifier(identifier)
                 }
                 .frame(width: 78, height: 44)

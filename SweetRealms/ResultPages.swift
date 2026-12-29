@@ -214,7 +214,7 @@ struct VictoryPage: View {
                 score(grid.unit).position(grid.point(240, 328))
                 goals(grid.unit).frame(width: 310 * grid.unit, height: 66 * grid.unit).position(grid.point(239, 408))
                 stars(grid)
-                ResultButtons(frame: .won, grid: grid, title: "Next Level", label: "NEXT LEVEL", identifier: "result.continue", glows: sways, action: onContinue, round: ("Replay level", "result.replay", onReplay))
+                ResultButtons(frame: .won, grid: grid, title: "Next", label: "NEXT LEVEL", identifier: "result.continue", glows: sways, action: onContinue, round: ("Replay level", "result.replay", onReplay))
                 ResultClose(frame: .won, grid: grid, action: onMap)
             } below: { unit in if let note { ribbon(note.words, id: note.id, unit) } }
                 .offset(y: thump)
@@ -490,6 +490,6 @@ struct DefeatPage: View {
 
     private func retry(_ frame: ResultFrame, _ grid: PanelGrid) -> some View {
         let hasLives = game.canPlay
-        return ResultButtons(frame: frame, grid: grid, title: hasLives ? "Retry" : "Get Lives", symbol: hasLives ? "arrow.triangle.2.circlepath" : nil, label: hasLives ? "Retry level \(game.level)" : "Get lives", identifier: "result.continue", action: onContinue, round: ("Map", "result.map", onMap))
+        return ResultButtons(frame: frame, grid: grid, title: hasLives ? "Retry" : "Lives", symbol: hasLives ? "arrow.triangle.2.circlepath" : nil, label: hasLives ? "Retry level \(game.level)" : "Get lives", identifier: "result.continue", action: onContinue, round: ("Map", "result.map", onMap))
     }
 }

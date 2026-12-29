@@ -40,7 +40,7 @@ struct ContentView: View {
     @State private var showingTutorial = false
     @AppStorage(PowerSaving.key) private var savesPower = false
     @State private var showingHome = !ProcessInfo.processInfo.arguments.contains("--uitesting") ||
-        !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--uitesting-home", "--uitesting-campaign-progress", "--uitesting-second-journey"])
+        !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--uitesting-home", "--uitesting-campaign-progress", "--uitesting-second-journey", "--uitesting-letters"])
     @State private var settingsOpenedFromHome = false
     @State private var scene = GameScene(size: CGSize(width: 360, height: 360))
     @State private var backdrop = EnchantedBackdropScene(size: CGSize(width: 393, height: 852))
@@ -266,6 +266,7 @@ struct ContentView: View {
                 if testArguments.contains("--uitesting-campaign-progress") {
                     game.configureCampaignProgressForUITesting()
                 }
+                if testArguments.contains("--uitesting-letters") { game.configureLettersForUITesting() }
                 if testArguments.contains("--uitesting-second-journey") {
                     game.absorb(PlayerBackup(highestLevel: 54, stars: Dictionary(uniqueKeysWithValues: (1...53).map { ($0, 2) })))
                 }
@@ -311,6 +312,7 @@ struct ContentView: View {
                     scene.recoverToAuthoritativeState()
                     GameAudioManager.shared.resumeCurrentMusic()
                     Reminders.shared.clear()
+                    Task { await Reminders.shared.check() }
                     game.arrive()
                     if !isUITesting { Task { await store.refresh() } }
                 case .inactive, .background:

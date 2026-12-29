@@ -106,7 +106,8 @@ struct StoryButton: View {
                 .storyLettering(height * 0.35, rim: style.rim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
-                .padding(.leading, height * 0.62)
+                // The words stand in the middle of the button, not in what the picture leaves over.
+                .padding(.horizontal, height * 0.74)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .leading) {
                     Image(icon).resizable().scaledToFit().frame(width: height * 0.66, height: height * 0.66)

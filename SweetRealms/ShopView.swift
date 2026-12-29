@@ -364,7 +364,7 @@ struct ShopView: View {
                 gift("ShopEndlessHeart", 191, at: CGPoint(x: 954, y: 546), "\(ValueBundle.endlessHours)h", CGPoint(x: 998, y: 640), order: 0, unit: unit)
                 gift("CurrencyDiamond", 196, at: CGPoint(x: 1_219, y: 540), "×\(ValueBundle.diamonds)", CGPoint(x: 1_232, y: 640), order: 1, unit: unit)
                 gift("BoosterMallet", 209, at: CGPoint(x: 1_476, y: 552), "×\(ValueBundle.hammers)", CGPoint(x: 1_540, y: 640), order: 2, unit: unit)
-                pill(752, 208, unit: unit) { money(item, size: 116, unit: unit) }.scaleEffect(breathing ? 1.03 : 1).position(x: 1_018 * unit, y: 830 * unit)
+                pill(752, 208, unit: unit) { money(item, size: 116, unit: unit) }.saturation(item == nil ? 0.3 : 1).scaleEffect(breathing ? 1.03 : 1).position(x: 1_018 * unit, y: 830 * unit)
             }
             .frame(width: 1_744 * unit, height: 1_002 * unit)
             .contentShape(Rectangle())
@@ -405,7 +405,7 @@ struct ShopView: View {
                     inked(pack.amount.formatted(), 92, color: Self.plum, unit: unit)
                 }
                 .position(x: pack.width / 2 * unit, y: 556 * unit)
-                pill(486, 174, unit: unit) { money(item, size: 86, unit: unit) }.position(x: pack.width / 2 * unit, y: 729 * unit)
+                pill(486, 174, unit: unit) { money(item, size: 86, unit: unit) }.saturation(item == nil ? 0.3 : 1).position(x: pack.width / 2 * unit, y: 729 * unit)
             }
             .frame(width: pack.width * unit, height: 876 * unit)
             .scaleEffect(pointedAt == pack.id ? 1.07 : 1)

@@ -58,6 +58,11 @@ A hundred and fifty designed levels: three journeys of fifty along the same road
 | Welcome back | After three days away three Hammers and full hearts wait in the Inbox; after two weeks five Line Blasters. Nothing is lost meanwhile |
 | Daily treasure | Seven growing gifts; the seventh adds 20 diamonds. A missed day changes nothing: the next gift waits |
 | Quests, events, collections | As before |
+| Letters | The Inbox writes its own mail, without a server: a finished quest or event prize that nobody collected in time, and the receipt of every purchase. A prize letter never runs out; receipts stay sixty days |
+| Paid once | Each daily treasure, spin, quest and event run is remembered by name and date (`PaidOnce`), so a double tap, a restart or a changed clock cannot pay it twice, and a clock that was set back cannot keep hearts away |
+| Full bag | The shop fills the bag up to 99 of a kind. What was won or paid for always fits on top |
+| Coins in a level | A booster that works at once and would cost coins asks first; the second tap buys it. An aimed one is paid when the jewel is chosen |
+| Power gems | Made on the board. Lightning, Color Bomb and Star can also be bought on the level card, with coins or, when those run short, with diamonds |
 
 | Long celebrations | A tap on the board plays them two and a half times as fast, from 2.5 seconds on. Nothing is left out |
 

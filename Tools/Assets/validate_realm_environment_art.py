@@ -162,6 +162,11 @@ def main() -> int:
         action="store_true",
         help="return non-zero if any realm fails the production framing checks (default)",
     )
+    mode.add_argument(
+        "--reviews-may-wait",
+        action="store_true",
+        help="faults in the artwork still fail; reviews nobody has recorded yet are only a warning (ordinary pushes)",
+    )
     parser.add_argument(
         "--github-summary",
         action="store_true",
@@ -180,8 +185,12 @@ def main() -> int:
         rows.append((display_name, ratio_summary, crop_summary, f"{status}: {detail}"))
 
     approval_failures, approval_statuses = check_visual_approval(repo_root)
+    # A record that is lost or unreadable is a fault, not a review that is still open.
+    faults = total_failures + sum(": missing " not in failure for failure in approval_failures)
     total_failures += len(approval_failures)
     overall = "PASS" if total_failures == 0 else f"BLOCKED — {total_failures} finding(s)"
+    if args.reviews_may_wait and approval_failures and not faults:
+        overall = f"WARNING — {len(approval_failures)} review(s) open; the App Store build stays blocked until they are recorded"
     report_lines = [
         "## Realm environment art readiness",
         "",
@@ -214,6 +223,10 @@ def main() -> int:
             with open(summary_path, "a", encoding="utf-8") as summary:
                 summary.write(report)
 
+    if args.reviews_may_wait:
+        if approval_failures and not faults and os.environ.get("GITHUB_ACTIONS"):
+            print("::warning title=Art reviews open::" + "; ".join(approval_failures))
+        return 1 if faults else 0
     if total_failures and not args.report_only:
         return 1
     return 0

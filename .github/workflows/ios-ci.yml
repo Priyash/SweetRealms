@@ -44,12 +44,25 @@ jobs:
       - name: Test realm environment art validator
         run: python3 -m unittest discover -s Tools/Assets/tests -p 'test_*.py' -v
 
-      - name: Enforce portrait geometry and recorded sign-off
+      # Faults in the artwork fail here. Reviews nobody has recorded yet only warn; they block the App Store build below.
+      - name: Enforce portrait geometry and report open reviews
+        run: python3 Tools/Assets/validate_realm_environment_art.py --reviews-may-wait --github-summary
+
+  art-sign-off:
+    # No App Store build before a person has looked at every kingdom and Docs/Art/REALM_ART_APPROVAL.json says so.
+    name: Art reviews for the App Store
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Every review is recorded
         run: python3 Tools/Assets/validate_realm_environment_art.py --strict --github-summary
 
   release-build:
     # Proves that the App Store (Release) form of the app builds. It is unsigned: signing needs the owner's team.
     name: App Store build (unsigned)
+    needs: art-sign-off
     if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 40
@@ -104,6 +117,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # GitHub cancels a job that finds no free Mac for a quarter of an hour, so only two ask at a time.
+      max-parallel: 2
       matrix:
         # PRs use one canonical simulator to reduce runner contention; the full four-device matrix
         # runs on main, and by hand when "all four" is chosen.

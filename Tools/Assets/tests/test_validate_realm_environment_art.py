@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "validate_realm_environment_art.py"
 SPEC = importlib.util.spec_from_file_location("validate_realm_environment_art", SCRIPT)
@@ -92,6 +96,22 @@ class RealmEnvironmentArtValidationTests(unittest.TestCase):
         failures, statuses = validator.check_visual_approval(self.root)
         self.assertEqual(failures, [])
         self.assertEqual(set(statuses.values()), {"APPROVED by QA"})
+
+    def outcome(self, option: str, faults: list[str], approvals: list[str]) -> int:
+        with mock.patch.object(validator, "check_realm", return_value=(faults, "", "")), \
+                mock.patch.object(validator, "check_visual_approval", return_value=(approvals, {})), \
+                mock.patch.object(sys, "argv", ["validate", option]), contextlib.redirect_stdout(io.StringIO()):
+            return validator.main()
+
+    def test_open_reviews_warn_on_a_push_and_block_a_release(self) -> None:
+        open_review = ["Ember: missing physical-device review"]
+        self.assertEqual(self.outcome("--reviews-may-wait", [], open_review), 0)
+        self.assertEqual(self.outcome("--strict", [], open_review), 1)
+        self.assertEqual(self.outcome("--strict", [], []), 0)
+
+    def test_faults_fail_even_when_reviews_may_wait(self) -> None:
+        self.assertEqual(self.outcome("--reviews-may-wait", ["AtlasEmeraldFar: cannot parse SVG"], []), 1)
+        self.assertEqual(self.outcome("--reviews-may-wait", [], ["Cannot read art approval record (x)"]), 1)
 
 
 if __name__ == "__main__":

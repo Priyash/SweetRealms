@@ -14,7 +14,7 @@ Run the framing/structure check before proposing an environment pack for integra
 python3 Tools/Assets/validate_realm_environment_art.py --strict
 ```
 
-CI runs the same check in report-only mode while the provisional artwork remains in place. Passing the automated framing check is not visual approval: side-by-side reference review, simulator review at compact and large iPhone sizes, layer seam/transparency checks, provenance review and physical-device performance sign-off are still required.
+On every push to `main` CI runs the check with `--reviews-may-wait`: faults in the artwork fail, reviews nobody has recorded yet are a warning. A run by hand also runs it with `--strict`, and the App Store build waits for that, so no release is built before every review is recorded. Passing the automated framing check is not visual approval: side-by-side reference review, simulator review at compact and large iPhone sizes, layer seam/transparency checks, provenance review and physical-device performance sign-off are still required.
 
 ## Style-frame note
 

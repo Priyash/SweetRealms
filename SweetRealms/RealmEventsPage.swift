@@ -13,6 +13,8 @@ struct RealmEventsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage = PageStageScene(size: CGSize(width: 390, height: 618))
     @State private var beckons = false
+    /// The clock of the page starts once. The game itself moves on to the next event when one ends.
+    @State private var opened = Date()
     let onClose: () -> Void
 
     private var isCalm: Bool { CalmPreference.isCalm(reduceMotion: reduceMotion, saving: PowerSaving.enabled) }
@@ -21,7 +23,7 @@ struct RealmEventsPage: View {
         ZStack {
             PageBackdrop(level: game.level)
             PaintedPage(painting: .gameMenu, title: "Events", closeLabel: "Close events", closeIdentifier: "events.close", onClose: onClose, guests: 0) { grid in
-                TimelineView(.periodic(from: .now, by: 30)) { timeline in plates(at: timeline.date, grid: grid).onChange(of: timeline.date) { _, _ in game.keepTime() } }
+                TimelineView(.periodic(from: opened, by: 30)) { timeline in plates(at: timeline.date, grid: grid) }
                 sparkle(grid)
             }
         }

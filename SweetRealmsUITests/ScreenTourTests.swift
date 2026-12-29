@@ -164,6 +164,12 @@ final class ScreenTourTests: XCTestCase {
         expect("levelStart.helper.prism")
         press("levelStart.helper.prism")
         keep("24e-level-card")
+        // Everything on the card stands in one line down its middle, and the button is large enough for a thumb.
+        let play = app.buttons["levelStart.play"].firstMatch.frame, middle = app.windows.firstMatch.frame.midX
+        XCTAssertEqual(play.midX, middle, accuracy: 3)
+        XCTAssertGreaterThanOrEqual(play.height, 60)
+        XCTAssertEqual(any("levelStart.boosters").frame.midX, middle, accuracy: 3)
+        XCTAssertLessThan(any("levelStart.helper.prism").frame.maxY, play.minY + 14, "The price stands above the button, not on it.")
         press("levelStart.play")
         expect("game.board")
         Thread.sleep(forTimeInterval: 3)
@@ -195,7 +201,7 @@ final class ScreenTourTests: XCTestCase {
 
     /// Every button on Home opens its own place and nothing else.
     func testEveryHomeButtonOpensItsOwnPlace() {
-        for (button, place) in [("home.dailyReward", "daily.sheet"), ("home.luckySpin", "spin.sheet"), ("home.dailyQuest", "atlas.quests.sheet"), ("home.explore", "campaign.map"), ("home.campaign", "campaign.map"), ("home.profile", "profile.name"), ("home.pass", "shop.sheet"), ("home.quests", "atlas.quests.sheet"), ("home.achievements", "achievements.page"), ("home.lives", "shop.sheet")] {
+        for (button, place) in [("home.dailyReward", "daily.sheet"), ("home.luckySpin", "spin.sheet"), ("home.dailyQuest", "atlas.quests.sheet"), ("home.explore", "campaign.map"), ("home.campaign", "campaign.map"), ("home.profile", "profile.name"), ("home.pass", "shop.sheet"), ("home.events", "events.sheet"), ("home.quests", "atlas.quests.sheet"), ("home.achievements", "achievements.page"), ("home.lives", "shop.sheet")] {
             launch("--uitesting-campaign-progress")
             press(button)
             let opened = any(place).waitForExistence(timeout: 8)

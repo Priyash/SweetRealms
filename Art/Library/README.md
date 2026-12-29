@@ -17,7 +17,7 @@ Every picture in the app, as separate files. Made by `Tools/Assets/export_librar
 | [EffectsAtlas](EffectsAtlas) | 46 |
 | [FX](FX) | 33 |
 | [FoxParts](FoxParts) | 21 |
-| [Game](Game) | 13 |
+| [Game](Game) | 16 |
 | [Garden](Garden) | 28 |
 | [Gems](Gems) | 6 |
 | [HomeParts](HomeParts) | 5 |

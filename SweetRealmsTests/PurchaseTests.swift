@@ -115,14 +115,13 @@ final class PurchaseTests: XCTestCase {
     /// When Apple's shop fails, the player reads what happened, nothing is handed out and the next try works.
     func testAFailedPurchaseSaysWhyAndCanBeTriedAgain() async throws {
         let store = try await till(), pack = try product("coins.small", in: store)
-        shop.failTransactionsEnabled = true
-        shop.failureError = .paymentNotAllowed
+        try await shop.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .purchase)
         let failed = await store.purchase(pack)
         XCTAssertFalse(failed)
         XCTAssertNotNil(store.message)
         XCTAssertTrue(store.pendingGrants.isEmpty)
         XCTAssertFalse(store.isPurchasing, "the buttons are free again")
-        shop.failTransactionsEnabled = false
+        try await shop.setSimulatedError(nil, forAPI: .purchase)
         let bought = await store.purchase(pack)
         XCTAssertTrue(bought)
         XCTAssertEqual(store.pendingGrants.first?.coins, 10_000)

@@ -330,8 +330,8 @@ struct ShopView: View {
 
     /// Apple's own price, or the truth about where it is.
     private func money(_ item: Product?, term: String = "", size: CGFloat, unit: CGFloat) -> some View {
-        let isBusy = item.map { store.buying == $0.id } ?? (store.counter == .opening), price = item.map { term.isEmpty ? $0.displayPrice : "\($0.displayPrice) \(term)" }
-        return words(isBusy ? "One moment" : price ?? "Unavailable", isBusy || price == nil ? size * 0.74 : size, rim: Self.leaf, unit: unit).padding(.horizontal, 26 * unit)
+        let isBusy = item.map { store.buying == $0.id } ?? (store.counter == .opening), price = item.map { term.isEmpty ? $0.displayPrice : "\($0.displayPrice)/\(term)" }
+        return words(isBusy ? "Wait" : price ?? (store.counter == .closed ? "Offline" : "Soon"), isBusy || price == nil ? size * 0.9 : size, rim: Self.leaf, unit: unit).padding(.horizontal, 26 * unit)
     }
 
     // MARK: Featured
@@ -584,7 +584,7 @@ struct ShopView: View {
         perk("CurrencyCoin", "Double coins", "in every daily treasure", unit: unit).modifier(DealtIn(order: 2)).position(grid.point(1_356, 2_076))
         if store.isPremium, let link = LegalLinks.manageSubscription {
             Button { openURL(link) } label: {
-                pill(900, 190, unit: unit) { words("Manage Pass", 92, rim: Self.leaf, unit: unit) }.contentShape(Capsule())
+                pill(900, 190, unit: unit) { words("Manage", 92, rim: Self.leaf, unit: unit) }.contentShape(Capsule())
             }
             .buttonStyle(StoryPressStyle()).accessibilityIdentifier("shop.pass.manage").position(grid.point(934, 2_320))
         }
@@ -593,7 +593,7 @@ struct ShopView: View {
                 if plans.isEmpty {
                     plan(nil, name: "Royal Pass", term: "", unit: unit)
                 } else {
-                    ForEach(plans) { product in plan(product, name: store.introTerms[product.id] ?? product.displayName, term: product.id.hasSuffix("yearly") ? "a year" : "a month", unit: unit) }
+                    ForEach(plans) { product in plan(product, name: store.introTerms[product.id] ?? product.displayName, term: product.id.hasSuffix("yearly") ? "year" : "month", unit: unit) }
                 }
             }
             .position(grid.point(934, 2_320))
@@ -636,7 +636,7 @@ struct ShopView: View {
             words(name, 74, unit: unit)
             Button { if let item { buy(item) } } label: { pill(760, 172, unit: unit) { money(item, term: term, size: 84, unit: unit) }.contentShape(Capsule()) }
                 .buttonStyle(StoryPressStyle()).disabled(price == nil || store.isPurchasing).saturation(price == nil ? 0.3 : 1)
-                .accessibilityLabel("Subscribe to \(name), \(price.map { "\($0) \(term)" } ?? "Unavailable")")
+                .accessibilityLabel("Subscribe to \(name), \(price.map { "\($0) a \(term)" } ?? "Unavailable")")
         }
     }
 

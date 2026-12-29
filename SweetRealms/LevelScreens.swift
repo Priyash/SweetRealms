@@ -1,49 +1,55 @@
 import GameCore
 import SwiftUI
 
-/// The violet card with gold filigree corners. Only its middle stretches, so the
-/// corners and the name plate keep their shape at any height.
+/// The owner's level card: gold, silk and flowers round a violet panel. Its middle stretches, so the name plate, the
+/// jewels and the flowers keep their shape at any height. All positions are those of the painting, 1086 across.
 struct LevelCardFrame: View {
-    static let art = CGSize(width: 1_420, height: 1_690)
+    static let art = CGSize(width: 1_086, height: 1_448)
+    /// The painted frame inside the picture. The part above it belongs to the characters who stand on it.
+    static let box = CGRect(x: 35, y: 218, width: 1_013, height: 1_222)
+    private static let fine: CGFloat = 1.5
     let unit: CGFloat
-    var height: CGFloat = 1_690
+    /// How much taller than the painting.
+    var more: CGFloat = 0
 
     var body: some View {
-        Image("LevelCard")
-            .resizable(capInsets: EdgeInsets(top: 560, leading: 0, bottom: 520, trailing: 0))
-            .frame(width: Self.art.width, height: height)
-            .scaleEffect(unit, anchor: .topLeading)
-            .frame(width: Self.art.width * unit, height: height * unit, alignment: .topLeading)
-            .shadow(color: .black.opacity(0.5), radius: 20, y: 12)
+        let box = Self.box, height = box.height + more
+        Image("LevelFrame")
+            .resizable(capInsets: EdgeInsets(top: 565 * Self.fine, leading: 0, bottom: 300 * Self.fine, trailing: 0))
+            .frame(width: box.width * Self.fine, height: height * Self.fine)
+            .scaleEffect(unit / Self.fine, anchor: .topLeading)
+            .frame(width: box.width * unit, height: height * unit, alignment: .topLeading)
+            .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
             .accessibilityHidden(true)
     }
 }
 
-/// The green pill from the level cards.
-struct LeafButton: View {
-    let title: String
-    var icon: String?
-    let width: CGFloat
-    let identifier: String
-    var label: String?
+/// The big green button of the level card. One short word stands in its middle; a price goes under it, never beside it.
+struct LevelPlayButton: View {
+    let price: GameSession.Price?
+    let unit: CGFloat
+    let label: String
     let action: () -> Void
 
     var body: some View {
-        let height = width * 0.313
+        let points: CGFloat = (price == nil ? 92 : 74) * unit, rim = Color(red: 0.03, green: 0.26, blue: 0.05)
         Button(action: action) {
-            HStack(spacing: height * 0.10) {
-                if let icon { Image(icon).resizable().scaledToFit().frame(width: height * 0.44, height: height * 0.44) }
-                Text(title).pageTitle(height * 0.38, rim: Color(red: 0.03, green: 0.26, blue: 0.05)).lineLimit(1).minimumScaleFactor(0.5)
+            VStack(spacing: -8 * unit) {
+                Text("Play").pageTitle(points, rim: rim).minimumScaleFactor(0.6).offset(y: -points * ButtonWords.drop)
+                if let price {
+                    HStack(spacing: 8 * unit) {
+                        Image(price.art).resizable().scaledToFit().frame(width: 44 * unit, height: 44 * unit)
+                        Text(price.amount.formatted()).storyLettering(38 * unit, rim: rim).lineLimit(1)
+                    }
+                }
             }
-            .padding(.horizontal, width * 0.12)
-            .frame(width: width, height: height)
-            .background { Image("ButtonLeaf").resizable().accessibilityHidden(true) }
-            .frame(minHeight: 44)
+            .frame(width: 622 * unit, height: 204 * unit)
+            .background { Image("LevelPlay").resizable().accessibilityHidden(true) }
             .contentShape(Capsule())
         }
         .buttonStyle(StoryPressStyle())
-        .accessibilityLabel(label ?? title)
-        .accessibilityIdentifier(identifier)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("levelStart.play")
     }
 }
 
@@ -55,16 +61,22 @@ struct LevelStartCard: View {
     @State private var chosen: Set<StartHelper> = []
     @State private var note: String?
 
-    private static let headroom: CGFloat = 330
     private var realm: AtlasRealm { .containing(level: game.level) }
     private var master: RealmMaster? { game.masterOfLevel }
     private var cast: [CastScene.Place] { Self.cast(in: realm) }
-    /// The fox, with one or two friends of the kingdom, if it has any.
+    /// The fox, with one or two friends of the kingdom, if it has any. They stand on the gold of the name plate.
     static func cast(in realm: AtlasRealm) -> [CastScene.Place] {
-        let friends = CastMember.friends(of: realm)
-        guard !friends.isEmpty else { return [.init(member: .spark, x: 0.5, tall: 0.96)] }
-        return [.init(member: .spark, x: 0.5, tall: 0.96)] + (friends.count > 1 ? [.init(member: friends[0], x: 0.17, tall: 0.62, sunk: -0.34), .init(member: friends[1], x: 0.83, tall: 0.62, sunk: -0.34, turned: true)] : [.init(member: friends[0], x: 0.83, tall: 0.66, sunk: -0.30, turned: true)])
+        let friends = CastMember.friends(of: realm), fox = CastScene.Place(member: .spark, x: 0.5, tall: 0.98, sunk: 0.05)
+        switch friends.count {
+        case 0: return [fox]
+        case 1: return [fox, .init(member: friends[0], x: 0.80, tall: 0.74, turned: true)]
+        default: return [fox, .init(member: friends[0], x: 0.215, tall: 0.76), .init(member: friends[1], x: 0.80, tall: 0.74, turned: true)]
+        }
     }
+    /// Between the goals and the ribbon there is a line the painting does not have: how to win more stars.
+    private static let line: CGFloat = 52
+    /// Without the ribbon and the power gems the card is shorter.
+    private var more: CGFloat { game.canPlantHelpers ? Self.line : Self.line - 352 }
     private var bill: Int { chosen.reduce(0) { $0 + $1.cost } }
     private var billed: GameSession.Price { game.price(bill) }
 
@@ -72,67 +84,40 @@ struct LevelStartCard: View {
         ZStack {
             StoryPalette.night.opacity(0.66).ignoresSafeArea()
             GeometryReader { geometry in
-                let total = LevelCardFrame.art.height + Self.headroom + 60
-                let unit = max(0.001, min(520 / LevelCardFrame.art.width, (geometry.size.width - 8) / LevelCardFrame.art.width, (geometry.size.height - 16) / total))
-                let grid = PageGrid(unit: unit), top = Self.headroom
+                let art = LevelCardFrame.art, total = art.height + more
+                let unit = max(0.001, min(540 / art.width, (geometry.size.width - 4) / art.width, (geometry.size.height - 16) / total))
+                let grid = PageGrid(unit: unit), below = Self.line
                 ZStack(alignment: .topLeading) {
-                    PageHalo(lights: [(point: CGPoint(x: 540, y: 300), reach: 330, tint: StoryPalette.accent(for: realm))], unit: LevelCardFrame.art.width * unit / 1_080).opacity(0.7)
+                    PageHalo(lights: [(point: CGPoint(x: 540, y: 190), reach: 330, tint: StoryPalette.accent(for: realm))], unit: unit).opacity(0.7)
                     if let master {
-                        CastView(master.member, base: game.stars(for: game.level) > 0 ? .cheer : .idle, tall: 1.22, sunk: 0.16, arrives: true, room: 0.6)
-                            .frame(width: 760 * unit, height: 560 * unit).position(grid.point(710, 148))
+                        CastView(master.member, base: game.stars(for: game.level) > 0 ? .cheer : .idle, tall: 1.18, sunk: 0.10, arrives: true, room: 0.5)
+                            .frame(width: 700 * unit, height: 300 * unit).position(grid.point(543, 148))
                     } else {
-                        // Spark in the middle, and whoever lives here at his side.
-                        CastView(cast, arrives: true, plenty: 14, room: 0.6).frame(width: 1_060 * unit, height: 460 * unit).position(grid.point(710, 218))
+                        CastView(cast, arrives: true, plenty: 14, room: 0.5).frame(width: 1_000 * unit, height: 300 * unit).position(grid.point(543, 148))
                     }
-                    LevelCardFrame(unit: unit).offset(y: top * unit)
-                    Text("Level \(game.level)").pageTitle((master == nil ? 96 : 82) * unit).position(grid.point(710, top + (master == nil ? 126 : 104)))
+                    LevelCardFrame(unit: unit, more: more).offset(x: LevelCardFrame.box.minX * unit, y: LevelCardFrame.box.minY * unit)
+                    Text("Level \(game.level)").pageTitle((master == nil ? 84 : 62) * unit).minimumScaleFactor(0.6).frame(width: 400 * unit).position(grid.point(541, master == nil ? 354 : 336))
                         .accessibilityAddTraits(.isHeader)
                     if let master {
-                        Text("Realm Master \(master.name)").storyLettering(42 * unit, color: StoryPalette.gold).position(grid.point(710, top + 170)).accessibilityIdentifier("levelStart.master")
+                        Text("Master \(master.name)").storyLettering(34 * unit, color: StoryPalette.gold).lineLimit(1).minimumScaleFactor(0.6).frame(width: 400 * unit).position(grid.point(541, 383)).accessibilityIdentifier("levelStart.master")
                     }
-                    HStack(spacing: 34 * unit) {
-                        ForEach(0..<3, id: \.self) { index in
-                            Image(index < game.stars(for: game.level) ? "WinStar" : "WinStarEmpty").resizable().scaledToFit()
-                                .frame(width: (index == 1 ? 236 : 194) * unit, height: (index == 1 ? 236 : 194) * unit)
-                                .offset(y: (index == 1 ? -16 : 12) * unit)
-                        }
-                    }
-                    .accessibilityElement(children: .ignore).accessibilityLabel("Best: \(game.stars(for: game.level)) of 3 stars")
-                    .position(grid.point(710, top + 356))
-                    HStack(spacing: 44 * unit) {
-                        goal("NodeStar", game.targetScore.formatted(), unit: unit)
-                        ForEach(game.objectives) { goal($0.art, "\($0.remaining)", unit: unit) }
-                        // An artifact is won here: its landmark stands on the map from now on.
-                        if let artifact = game.artifactOfLevel {
-                            VStack(spacing: -18 * unit) {
-                                QuestPicture(art: artifact.art, isScene: true, side: 150 * unit)
-                                Text("Artifact").storyLettering(48 * unit).padding(.top, 12 * unit)
-                            }
-                        }
-                        if let gift = game.giftOfLevel { goal(gift.booster.artName, "Gift ×\(gift.count)", unit: unit, size: 48) }
-                    }
-                    .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "") + (game.giftOfLevel.map { " \(master?.name ?? "") gives \($0.spoken)." } ?? "")).accessibilityIdentifier("levelStart.goals")
-                    .position(grid.point(710, top + 590))
+                    stars(unit).position(grid.point(543, 526))
+                    goals(unit).position(grid.point(543, 684))
                     Text(note ?? (game.stars(for: game.level) == 3 ? game.best(for: game.level).map { "Best \($0.formatted())" } ?? "" : game.starGoalText))
-                        .pageLabel(44 * unit).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_100 * unit)
-                        .position(grid.point(710, top + 700)).accessibilityIdentifier("levelStart.stars")
+                        .font(StoryFont.label(37 * unit)).foregroundStyle(note == nil ? Color(red: 0.93, green: 0.84, blue: 1) : StoryPalette.gold).shadow(color: .black.opacity(0.6), radius: 1, y: 1)
+                        .lineLimit(1).minimumScaleFactor(0.7).frame(width: 720 * unit)
+                        .position(grid.point(543, 790)).accessibilityIdentifier("levelStart.stars")
                     if game.canPlantHelpers {
-                        // A winning streak is worth the headline: how long it is, and what it brings next.
-                        if let streak = game.streakLine {
-                            Text(streak).storyLettering(62 * unit, color: StoryPalette.gold).lineLimit(1).minimumScaleFactor(0.7).frame(width: 1_120 * unit).position(grid.point(710, top + 780)).accessibilityIdentifier("levelStart.streak")
-                        } else {
-                            Text("Select Boosters").pageTitle(78 * unit).position(grid.point(710, top + 780))
-                        }
-                        HStack(spacing: 48 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }
-                            .position(grid.point(710, top + 1_010))
+                        ribbon(unit).position(grid.point(543, 816 + below))
+                        HStack(spacing: 22 * unit) { ForEach(StartHelper.allCases) { helper($0, unit: unit) } }
+                            .position(grid.point(543, 996 + below))
                     }
-                    LeafButton(title: bill > 0 ? "Play · \(billed.amount.formatted())" : "Play", icon: bill > 0 ? billed.art : nil, width: 860 * unit, identifier: "levelStart.play",
-                               label: bill > 0 ? "Play, power gems cost \(billed.amount) \(billed.name)" : "Play level") { onPlay(chosen) }
-                        .position(grid.point(710, top + 1_356))
+                    LevelPlayButton(price: bill > 0 ? billed : nil, unit: unit, label: bill > 0 ? "Play, power gems cost \(billed.amount) \(billed.name)" : "Play level") { onPlay(chosen) }
+                        .position(grid.point(541, 1_242 + more))
                     AssetCloseButton(label: "Close level card", identifier: "levelStart.close", action: onClose)
-                        .position(grid.point(1_296, top + 176))
+                        .position(grid.point(957, 387))
                 }
-                .frame(width: LevelCardFrame.art.width * unit, height: total * unit)
+                .frame(width: art.width * unit, height: total * unit)
                 .modifier(PageArrival())
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -141,11 +126,67 @@ struct LevelStartCard: View {
         .accessibilityIdentifier("level.start")
     }
 
-    private func goal(_ art: String, _ amount: String, unit: CGFloat, size: CGFloat = 64) -> some View {
-        VStack(spacing: -18 * unit) {
-            Image(art).resizable().scaledToFit().frame(width: 150 * unit, height: 150 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-            Text(amount).storyLettering(size * unit)
+    private func stars(_ unit: CGFloat) -> some View {
+        HStack(spacing: 14 * unit) {
+            ForEach(0..<3, id: \.self) { index in
+                Image(index < game.stars(for: game.level) ? "WinStar" : "WinStarEmpty").resizable().scaledToFit()
+                    .frame(width: (index == 1 ? 166 : 150) * unit, height: (index == 1 ? 166 : 150) * unit).offset(y: (index == 1 ? -10 : 0) * unit)
+                    .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+            }
         }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Best: \(game.stars(for: game.level)) of 3 stars")
+    }
+
+    /// What the level asks for and what it brings, side by side with a spark of light between them.
+    private func goals(_ unit: CGFloat) -> some View {
+        let artifact = game.artifactOfLevel, gift = game.giftOfLevel
+        let count = 1 + game.objectives.count + (artifact == nil ? 0 : 1) + (gift == nil ? 0 : 1), cell = min(214, 760 / CGFloat(count)), size = min(1, cell / 170)
+        return HStack(spacing: 0) {
+            goal("NodeStar", game.targetScore.formatted(), cell: cell, size: size, unit: unit)
+            ForEach(game.objectives) { item in
+                divider(unit)
+                goal(item.art, "\(item.remaining)", cell: cell, size: size, unit: unit)
+            }
+            // An artifact is won here: its landmark stands on the map from now on.
+            if let artifact {
+                divider(unit)
+                VStack(spacing: 6 * unit) {
+                    QuestPicture(art: artifact.art, isScene: true, side: 104 * size * unit).frame(height: 112 * unit)
+                    amount("Artifact", 34 * size, unit)
+                }
+                .frame(width: cell * unit)
+            }
+            if let gift {
+                divider(unit)
+                goal(gift.booster.artName, "×\(gift.count)", cell: cell, size: size, unit: unit)
+            }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(game.objectiveSummary + (game.artifactOfLevel.map { " Winning restores the \($0.name)." } ?? "") + (game.giftOfLevel.map { " \(master?.name ?? "") gives \($0.spoken)." } ?? "")).accessibilityIdentifier("levelStart.goals")
+    }
+
+    private func divider(_ unit: CGFloat) -> some View {
+        Capsule().fill(LinearGradient(colors: [.clear, Color(red: 0.98, green: 0.62, blue: 0.86), .clear], startPoint: .top, endPoint: .bottom)).frame(width: max(1, 3 * unit), height: 92 * unit).frame(width: 0)
+    }
+
+    private func amount(_ text: String, _ size: CGFloat, _ unit: CGFloat) -> some View {
+        Text(text).storyLettering(size * unit).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).frame(height: 50 * unit)
+    }
+
+    private func goal(_ art: String, _ text: String, cell: CGFloat, size: CGFloat, unit: CGFloat) -> some View {
+        VStack(spacing: 6 * unit) {
+            Image(art).resizable().scaledToFit().frame(width: 124 * size * unit, height: 112 * size * unit).frame(height: 112 * unit).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+            amount(text, 48 * size, unit)
+        }
+        .frame(width: cell * unit)
+    }
+
+    /// A winning streak is worth the ribbon: how long it is, and what it brings next.
+    private func ribbon(_ unit: CGFloat) -> some View {
+        Text(game.streakLine ?? "Select Boosters").pageTitle(40 * unit).minimumScaleFactor(0.6)
+            .frame(width: 540 * unit).offset(y: -10 * unit)
+            .frame(width: 795 * unit, height: 108 * unit)
+            .background { Image("LevelRibbon").resizable().accessibilityHidden(true) }
+            .accessibilityIdentifier(game.streakLine == nil ? "levelStart.boosters" : "levelStart.streak")
     }
 
     private func helper(_ helper: StartHelper, unit: CGFloat) -> some View {
@@ -162,26 +203,30 @@ struct LevelStartCard: View {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { if isOn { chosen.remove(helper) } else { chosen.insert(helper) } }
             GameHaptics.impact(.light)
         } label: {
-            VStack(spacing: 6 * unit) {
+            VStack(spacing: 4 * unit) {
                 ZStack {
-                    Image("BoosterRing").resizable()
-                    Image(helper.artName).resizable().scaledToFit().padding(52 * unit)
+                    Image("LevelRing").resizable()
+                    // The disc lies a little under the middle: the jewel on the rim takes the room above it.
+                    Image(helper.artName).resizable().scaledToFit().frame(width: 134 * unit, height: 134 * unit).shadow(color: .black.opacity(0.35), radius: 3, y: 2).offset(y: 8 * unit)
                 }
-                .frame(width: 300 * unit, height: 300 * unit)
-                .shadow(color: isOn ? StoryPalette.gold : .black.opacity(0.4), radius: isOn ? 14 : 4)
-                .overlay(alignment: .bottomTrailing) {
-                    Group {
-                        if isOn { Image("CollectCheck").resizable().scaledToFit() } else { Text("+").storyLettering(78 * unit).offset(y: -4 * unit) }
+                .frame(width: 225 * unit, height: 235 * unit)
+                .shadow(color: isOn ? StoryPalette.gold : .black.opacity(0.3), radius: isOn ? 11 : 3)
+                .overlay {
+                    Image(isOn ? "LevelCheck" : "LevelAdd").resizable().frame(width: 84 * unit, height: 84 * unit).offset(x: 64 * unit, y: 72 * unit)
+                }
+                Group {
+                    if isGift {
+                        amount("Gift", 38, unit).frame(width: 202 * unit, height: 66 * unit).background { Image("LevelTag").resizable() }
+                    } else {
+                        HStack(spacing: 8 * unit) {
+                            Image("CurrencyCoin").resizable().scaledToFit().frame(width: 46 * unit, height: 46 * unit)
+                            amount(helper.cost.formatted(), 40, unit)
+                        }
                     }
-                    .frame(width: 104 * unit, height: 104 * unit)
-                    .background { if !isOn { Image("CountBadge").resizable() } }
                 }
-                .scaleEffect(isOn ? 1.06 : 1)
-                HStack(spacing: 6 * unit) {
-                    if !isGift { Image("CurrencyCoin").resizable().scaledToFit().frame(width: 58 * unit, height: 58 * unit) }
-                    Text(isGift ? "Gift" : helper.cost.formatted()).storyLettering(58 * unit, color: StoryPalette.gold)
-                }
+                .frame(height: 66 * unit)
             }
+            .frame(width: 226 * unit)
             .saturation(affordable ? 1 : 0.2)
             .contentShape(Rectangle())
         }

@@ -77,7 +77,7 @@ struct HomeScreen: View {
                 .position(x: frame.middle, y: play)
             HStack(spacing: 10 * unit) {
                 if resumes {
-                    JewelPill(title: "Start Fresh", subtitle: "Level \(game.level)", symbol: "arrow.counterclockwise", hue: .blue, size: CGSize(width: 138 * unit, height: row - 8 * unit), identifier: "home.startFresh",
+                    JewelPill(title: "Restart", subtitle: "Level \(game.level)", symbol: "arrow.counterclockwise", hue: .blue, size: CGSize(width: 138 * unit, height: row - 8 * unit), identifier: "home.startFresh",
                               label: game.restartCostsLife ? "Start level \(game.level) again. Uses one life." : "Start level \(game.level) again") {
                         if game.restartCostsLife { asksToRestart = true } else { onStartFresh() }
                     }

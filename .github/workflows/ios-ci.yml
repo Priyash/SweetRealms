@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: Simulator to build and test on
+        description: Simulator to build and test on ("all four" before a release)
         type: choice
-        default: iPhone 18 Pro Max
+        default: all four
         options: [iPhone 18 Pro Max, iPhone 17 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four]
       only:
         description: Run only these tests, for example SweetRealmsUITests/ScreenTourTests (empty for all)
@@ -120,9 +120,9 @@ jobs:
       # GitHub cancels a job that finds no free Mac for a quarter of an hour, so only two ask at a time.
       max-parallel: 2
       matrix:
-        # PRs use one canonical simulator to reduce runner contention; the full four-device matrix
-        # runs on main, and by hand when "all four" is chosen.
-        device: ${{ github.event_name == 'pull_request' && fromJSON('["iPhone 18 Pro Max"]') || (github.event_name == 'workflow_dispatch' && inputs.device != 'all four') && fromJSON(format('["{0}"]', inputs.device)) || fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') }}
+        # A push or a pull request asks for one Mac and runs every test on the iPhone 18 Pro Max. All four phones
+        # run by hand, before a release: Actions, this workflow, "Run workflow", "all four".
+        device: ${{ inputs.device == 'all four' && fromJSON('["iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max"]') || fromJSON(format('["{0}"]', inputs.device || 'iPhone 18 Pro Max')) }}
     steps:
       - uses: actions/checkout@v5
 

@@ -84,8 +84,9 @@ Until then the free-life offer is hidden and no ad is ever requested. Launching 
 
 ## 7. TestFlight, then review
 
-1. In Xcode: Product, Archive, Distribute, App Store Connect.
-2. Test with a sandbox Apple Account: buy each product, cancel one, buy lives with full hearts, close the app in the middle of a purchase, restore on a second phone, let a subscription expire.
-3. Let at least ten people play the first 20 levels. If they lose more than the bots do, `LevelForge tune` changes a level without touching code.
-4. Take screenshots on the largest iPhone at the size App Store Connect asks for. Good ones: a board mid-explosion, a heart-shaped board, the map with a portal, a kingdom behind its clouds, Level Complete, Collections.
-5. Submit.
+1. On GitHub: Actions, the iOS workflow, Run workflow, "all four". An ordinary push tests only the iPhone 18 Pro Max; this run tests all four phones and makes the App Store build, once the art reviews are recorded. If a phone is cancelled because GitHub has no free Mac, choose "Re-run failed jobs".
+2. In Xcode: Product, Archive, Distribute, App Store Connect.
+3. Test with a sandbox Apple Account: buy each product, cancel one, buy lives with full hearts, close the app in the middle of a purchase, restore on a second phone, let a subscription expire.
+4. Let at least ten people play the first 20 levels. If they lose more than the bots do, `LevelForge tune` changes a level without touching code.
+5. Take screenshots on the largest iPhone at the size App Store Connect asks for. Good ones: a board mid-explosion, a heart-shaped board, the map with a portal, a kingdom behind its clouds, Level Complete, Collections.
+6. Submit.

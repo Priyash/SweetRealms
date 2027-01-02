@@ -11,7 +11,7 @@ on:
         description: Simulator to build and test on ("all four" before a release)
         type: choice
         default: all four
-        options: [iPhone 18 Pro Max, iPhone 17 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four]
+        options: [iPhone 18 Pro Max, iPhone 17 Pro Max, iPhone 18 Pro, iPhone 17, iPhone 17e, all four, iPad]
       only:
         description: Run only these tests, for example SweetRealmsUITests/ScreenTourTests (empty for all)
         type: string
@@ -143,6 +143,11 @@ jobs:
           fi
           [ -n "$IOS" ] || { xcrun simctl list devices available; exit 1; }
           echo "IOS=$IOS" | tee -a "$GITHUB_ENV"
+          # App Review also opens iPhone games on an iPad. "iPad" takes the first iPad Air this Mac has.
+          DEVICE="${{ matrix.device }}"
+          [ "$DEVICE" != iPad ] || DEVICE="$(xcrun simctl list devices available | awk -v want="$IOS" '/^-- /{r=($3==want)} r && /^ +iPad Air/' | head -1 | sed -E 's/^ +//; s/ \([0-9A-F-]{36}\).*//')"
+          [ -n "$DEVICE" ] || { xcrun simctl list devices available; exit 1; }
+          echo "DEVICE=$DEVICE" | tee -a "$GITHUB_ENV"
 
       - name: Install build tools
         run: brew install xcodegen ffmpeg
@@ -171,18 +176,19 @@ jobs:
           xcodebuild build \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
-            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=${{ env.IOS }}' \
+            -destination 'platform=iOS Simulator,name=${{ env.DEVICE }},OS=${{ env.IOS }}' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Start the simulator before the tests
-        if: endsWith(matrix.device, 'Pro Max')
+        if: (endsWith(matrix.device, 'Pro Max') || matrix.device == 'iPad')
         timeout-minutes: 12
         run: |
-          DEVICE_ID="$(xcrun simctl list devices available | awk 'index($0, "-- iOS ${{ env.IOS }} --") {r=1; next} /^-- / {r=0} r && index($0, "${{ matrix.device }} (") {if (match($0, /\([0-9A-F-]+\)/)) {print substr($0, RSTART + 1, RLENGTH - 2); exit}}')"
+          DEVICE_ID="$(xcrun simctl list devices available | awk 'index($0, "-- iOS ${{ env.IOS }} --") {r=1; next} /^-- / {r=0} r && index($0, "${{ env.DEVICE }} (") {if (match($0, /\([0-9A-F-]+\)/)) {print substr($0, RSTART + 1, RLENGTH - 2); exit}}')"
           [ -n "$DEVICE_ID" ] || { echo "No ${{ matrix.device }} on iOS ${{ env.IOS }}"; xcrun simctl list devices available; exit 1; }
           xcrun simctl boot "$DEVICE_ID" || true
           xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl status_bar "$DEVICE_ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           sleep 20
 
       - name: Run full gameplay UI regression suite
@@ -191,24 +197,26 @@ jobs:
           ONLY_TESTS: ${{ inputs.only }}
           # Apple's test shop opens from the command line only up to iOS 26.2; there an empty shop is a failure.
           TEST_RUNNER_TEST_SHOP_MUST_OPEN: ${{ inputs.ios == '26.2' && '1' || '' }}
-        if: endsWith(matrix.device, 'Pro Max')
+          # The pictures for the App Store are taken only when somebody starts the run.
+          TEST_RUNNER_STORE_SCREENSHOTS: ${{ github.event_name == 'workflow_dispatch' && matrix.device == 'iPhone 18 Pro Max' && '1' || '' }}
+        if: (endsWith(matrix.device, 'Pro Max') || matrix.device == 'iPad')
         run: |
           ONLY=(); for name in $ONLY_TESTS; do ONLY+=("-only-testing:$name"); done
           xcodebuild test "${ONLY[@]}" \
             -project SweetRealms.xcodeproj \
             -scheme SweetRealms \
-            -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=${{ env.IOS }}' \
+            -destination 'platform=iOS Simulator,name=${{ env.DEVICE }},OS=${{ env.IOS }}' \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/SweetRealms-UI-Tests.xcresult \
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Say why the app quit, if it did
-        if: failure() && endsWith(matrix.device, 'Pro Max')
+        if: failure() && (endsWith(matrix.device, 'Pro Max') || matrix.device == 'iPad')
         run: python3 Tools/ci_crash_report.py
 
       - name: Export visual preview screenshots
-        if: always() && endsWith(matrix.device, 'Pro Max') && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && (endsWith(matrix.device, 'Pro Max') || matrix.device == 'iPad') && steps.gameplay-ui-tests.outcome != 'cancelled'
         timeout-minutes: 5
         run: |
           RESULT_BUNDLE="build/SweetRealms-UI-Tests.xcresult"
@@ -225,7 +233,7 @@ jobs:
           fi
 
       - name: Upload visual preview artifact
-        if: always() && endsWith(matrix.device, 'Pro Max') && steps.gameplay-ui-tests.outcome != 'cancelled'
+        if: always() && (endsWith(matrix.device, 'Pro Max') || matrix.device == 'iPad') && steps.gameplay-ui-tests.outcome != 'cancelled'
         uses: actions/upload-artifact@v4
         with:
           name: sweetrealms-visual-previews-${{ github.run_number }}-${{ github.sha }}
@@ -233,8 +241,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Collect the App Store screenshots
+        id: store-screenshots
+        if: success() && github.event_name == 'workflow_dispatch' && matrix.device == 'iPhone 18 Pro Max' && (inputs.only == '' || contains(inputs.only, 'StoreScreenshots'))
+        run: python3 Tools/store_screenshots.py build/visual-previews build/app-store-screenshots
+
+      - name: Keep the App Store screenshots
+        if: success() && steps.store-screenshots.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: build/app-store-screenshots/
+          retention-days: 30
+
       - name: Install and launch on selected iPhone simulator
-        if: "!endsWith(matrix.device, 'Pro Max')"
+        if: "!(endsWith(matrix.device, 'Pro Max') || matrix.device == 'iPad')"
         env:
           SIMULATOR_NAME: ${{ matrix.device }}
         run: |

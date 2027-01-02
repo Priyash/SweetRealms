@@ -39,8 +39,10 @@ If you want to begin the monthly pass with a free week, add it in App Store Conn
 
 Put both subscriptions in one group called Royal Pass. Submit the products together with the first version of the app.
 
-3. Answer the age rating questions. The game has no violence, gambling, chat or web browsing. It does have in-app purchases.
-4. Export compliance is already answered in the app: it uses only Apple's standard encryption.
+3. Answer the age rating questions truthfully. For this version: no violence, no gambling, no contests, **simulated gambling: none** (the Lucky Spin is free and nothing is staked), **loot boxes: no** (nothing random is sold), no chat, no user content, no social media, no web browsing, no health topics. In-app purchases: yes.
+4. Each of the seven products needs its own picture for App Review. Start the game from Xcode, open the Shop shelf where the product is sold and take a screenshot: there the test prices are shown. Products without one stay at "Missing Metadata" and the first version cannot be sent with them.
+5. Europe: under Business, answer whether you are a trader under the EU's Digital Services Act. Somebody who sells in an app usually is, and then Apple shows your address, phone number and e-mail to customers there. Without an answer the app is not offered in the EU. You can also leave those countries out.
+6. Export compliance is already answered in the app: it uses only Apple's standard encryption.
 
 ### Game Center
 
@@ -61,8 +63,9 @@ Under Services, Game Center, create three leaderboards (integer, high to low) an
 ## 4. Privacy
 
 1. Read [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and change anything that is not true for you. It is a draft and not legal advice.
-2. The app links to that file on the `main` branch, so the link works only after this branch is merged. To host it elsewhere, change `SWEETREALMS_PRIVACY_POLICY_URL` in `project.yml`, and the description.
-3. App Privacy answers:
+2. The app and the listing link to that file and to [SUPPORT.md](SUPPORT.md) on the `main` branch. **Both links stop working if the repository becomes private, and a dead link is a reason to reject the app.** To host the pages elsewhere, change `SWEETREALMS_PRIVACY_POLICY_URL` and `SWEETREALMS_SUPPORT_URL` in `project.yml`, and both in [listing.json](listing.json).
+3. Put an e-mail address into the first section of [SUPPORT.md](SUPPORT.md). Apple asks for an easy way to reach you, and a GitHub page needs an account. Take an address you do not mind being public.
+4. App Privacy answers:
 
 | Release | Answer |
 |---|---|
@@ -85,8 +88,8 @@ Until then the free-life offer is hidden and no ad is ever requested. Launching 
 ## 7. TestFlight, then review
 
 1. On GitHub: Actions, the iOS workflow, Run workflow, "all four". An ordinary push tests only the iPhone 18 Pro Max; this run tests all four phones and makes the App Store build, once the art reviews are recorded. If a phone is cancelled because GitHub has no free Mac, choose "Re-run failed jobs".
-2. In Xcode: Product, Archive, Distribute, App Store Connect.
+2. Use Xcode 26 or newer; from April 2027 Apple takes only builds made with Xcode 27. In Xcode: Product, Archive, Distribute, App Store Connect.
 3. Test with a sandbox Apple Account: buy each product, cancel one, buy lives with full hearts, close the app in the middle of a purchase, restore on a second phone, let a subscription expire.
 4. Let at least ten people play the first 20 levels. If they lose more than the bots do, `LevelForge tune` changes a level without touching code.
-5. Take screenshots on the largest iPhone at the size App Store Connect asks for. Good ones: a board mid-explosion, a heart-shaped board, the map with a portal, a kingdom behind its clouds, Level Complete, Collections.
+5. Screenshots: the run from step 1 makes them on an iPhone 18 Pro Max (1320 x 2868, the size Apple asks for). Open the run, and under Artifacts download `app-store-screenshots`. Choose three to ten; App Store Connect makes the smaller sizes from them.
 6. Submit.

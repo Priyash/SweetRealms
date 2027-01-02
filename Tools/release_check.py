@@ -61,7 +61,10 @@ def main() -> int:
     privacy = setting(project, "SWEETREALMS_PRIVACY_POLICY_URL")
     expect(privacy.startswith("https://") and privacy in listing["description"] and "stdeula" in listing["description"], "The listing links to the policy and the terms", "The description must link to the same privacy policy as the app, and to the terms")
 
+    support = setting(project, "SWEETREALMS_SUPPORT_URL")
+    expect(support == listing.get("support_url") and privacy == listing.get("privacy_policy_url"), "App and listing link to the same support and privacy pages", "The support or privacy link differs between project.yml and listing.json")
     # Yours to supply
+    expect(bool(re.search(r"[\w.+-]+@[\w-]+\.\w+", (ROOT / "Docs/AppStore/SUPPORT.md").read_text())), "The support page has an e-mail address", "Support e-mail: put an address into Docs/AppStore/SUPPORT.md; a GitHub page alone needs an account", owner=True)
     expect(bool(setting(project, "DEVELOPMENT_TEAM")), "Developer team is set", "Developer team: set DEVELOPMENT_TEAM in project.yml or choose it in Xcode", True)
     ads = setting(project, "GAD_APPLICATION_IDENTIFIER", "release")
     real = ads.startswith("ca-app-pub-") and "3940256099942544" not in ads

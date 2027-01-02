@@ -98,10 +98,10 @@ The atlas must be a vertically scrolling journey. Players scroll upward along th
 
 ## Next steps
 
-1. Run the iOS CI workflow on this branch and fix whatever the real SDK reports.
-2. Play on a physical iPhone and profile the largest combos.
-3. Tune levels 11 to 30 with real players; the numbers so far come from simulations.
-4. Rights and art are confirmed by the owner (28 December). Open: the device reviews in `Docs/Art/REALM_ART_APPROVAL.json`.
+1. The owner plays on an iPhone and records the map reviews in `Docs/Art/REALM_ART_APPROVAL.json`.
+2. Tune levels with real players; the numbers so far come from simulations.
+3. Animal friends for Sapphire Reef and Emberpeak: they wait for new pictures from the owner. Nothing in the art so far fits, and characters stay in their own kingdom.
+4. The steps in `Docs/AppStore/RELEASE_GUIDE.md`, which need the owner's accounts.
 
 ## Continuation instruction
 

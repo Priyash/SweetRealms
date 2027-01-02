@@ -1,6 +1,6 @@
 # Sweet Realms privacy policy
 
-Last updated: 28 December 2026
+Last updated: 2 January 2027
 
 Sweet Realms is a puzzle game for iPhone made by Priyash Sur. This page says what happens to information when you play.
 
@@ -9,6 +9,14 @@ Sweet Realms is a puzzle game for iPhone made by Priyash Sur. This page says wha
 We do not collect anything about you. The game has no account of its own, and we run no server that receives your data.
 
 Your progress, coins, diamonds, lives, boosters and settings are saved on your iPhone. The game also notes there on which days you played in the last four weeks and when your hearts ran out in the last week, so that it can welcome you back and suggest only what fits. These notes never leave your iPhone. If iCloud is on, the game also keeps a copy of your progress in your own iCloud, so that it follows you to a new iPhone. Only you can read it; we cannot. Deleting the game deletes the copy on the phone, and you can delete the one in iCloud in your iPhone settings.
+
+## How long it is kept, and how to delete it
+
+What the game saves stays until you delete it. Deleting the game removes it from your iPhone; the copy in your iCloud is removed in Settings, your name, iCloud. We hold nothing about you, so there is nothing for us to delete.
+
+## Who else receives something
+
+We share nothing about you with anybody. Only if you choose to watch an ad does Google receive something, as described under Ads. Apple runs Game Center, iCloud and purchases under its own privacy policy: https://www.apple.com/legal/privacy/
 
 ## Game Center
 
@@ -42,4 +50,4 @@ If this policy changes, the new version will appear here with a new date.
 
 ## Contact
 
-Write to us at https://github.com/Priyash/SweetRealms/issues. That page is public, so please do not post private information there.
+How to reach us: https://github.com/Priyash/SweetRealms/blob/main/Docs/AppStore/SUPPORT.md

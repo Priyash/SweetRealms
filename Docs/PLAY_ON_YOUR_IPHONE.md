@@ -9,7 +9,7 @@ You need a Mac with a current Xcode (26.2 or newer), an iPhone on iOS 18 or newe
 
    ```bash
    brew install xcodegen
-   git clone --depth 1 -b work/living-atlas-rare-match https://github.com/Priyash/SweetRealms.git
+   git clone --depth 1 https://github.com/Priyash/SweetRealms.git
    cd SweetRealms
    xcodegen generate
    open SweetRealms.xcodeproj

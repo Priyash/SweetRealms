@@ -99,7 +99,7 @@ Levels 8, 12, 14, 17, 19, 21, 23, 26, 28 and 30 use locks, and so do most levels
 | Line Blaster | Clears a row and a column | 3,000 |
 | Rainbow Wand | Turns a jewel into a Color Bomb | 4,800 |
 | Butterfly Swarm | Seven butterflies help where it matters | 3,600 |
-| Surprise Gift | Hides three power-ups on the board | 4,000 |
+| Surprise Gift | Hides a Star, a Bomb and a Butterfly. Always these three: App Review rule 3.1.1 asks for odds when what is bought is random | 4,000 |
 | Color Bomb | Clears the most common colour | 3,200 |
 | Shuffle | Mixes every free jewel | 1,200 |
 | Extra Moves | Adds five more moves | 2,800 |

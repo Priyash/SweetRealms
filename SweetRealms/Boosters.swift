@@ -38,7 +38,7 @@ enum Booster: String, CaseIterable, Identifiable {
         case .rockets: return "Clears a row and a column."
         case .wand: return "Turns a jewel into a Color Bomb."
         case .swarm: return "Seven butterflies help where it matters."
-        case .gift: return "Hides three power-ups on the board."
+        case .gift: return "Hides a Star, a Bomb and a Butterfly."
         case .prism: return "Clears the most common colour."
         case .shuffle: return "Mixes every free jewel."
         case .crate: return "Adds five more moves."

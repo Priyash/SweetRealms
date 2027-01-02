@@ -26,7 +26,7 @@ settings:
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
     SWEETREALMS_PRIVACY_POLICY_URL: "https://github.com/Priyash/SweetRealms/blob/main/Docs/AppStore/PRIVACY_POLICY.md"
-    SWEETREALMS_SUPPORT_URL: "https://github.com/Priyash/SweetRealms/issues"
+    SWEETREALMS_SUPPORT_URL: "https://github.com/Priyash/SweetRealms/blob/main/Docs/AppStore/SUPPORT.md"
     SWEETREALMS_REWARDED_AD_UNIT_ID: ""
     # Your Apple Developer team. Leave it empty to choose the team in Xcode instead.
     DEVELOPMENT_TEAM: ""

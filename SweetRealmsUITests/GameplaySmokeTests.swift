@@ -1,6 +1,10 @@
 import XCTest
 
 final class GameplaySmokeTests: XCTestCase {
+    /// GitHub's Macs can need fourteen seconds for one look at the screen. A wait ends as soon as what it waits for is there,
+    /// so patience costs nothing when all is well.
+    private static let patience: TimeInterval = 60
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -382,11 +386,11 @@ final class GameplaySmokeTests: XCTestCase {
         let highest = app.buttons["campaign.level.25"]
         app.buttons["atlas.kingdom.3"].tap()
         expectation(for: NSPredicate { _, _ in highest.exists && highest.frame.midY > 120 && highest.frame.midY < app.frame.maxY - 120 }, evaluatedWith: nil)
-        waitForExpectations(timeout: 8)
+        waitForExpectations(timeout: Self.patience)
         app.buttons["atlas.kingdom.1"].tap()
         let fifth = app.buttons["campaign.level.5"]
         expectation(for: NSPredicate { _, _ in fifth.isHittable }, evaluatedWith: nil)
-        waitForExpectations(timeout: 8)
+        waitForExpectations(timeout: Self.patience)
     }
 
     func testLossWithNoLivesRoutesToTreasureShop() {

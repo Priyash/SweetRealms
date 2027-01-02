@@ -197,8 +197,6 @@ jobs:
           ONLY_TESTS: ${{ inputs.only }}
           # Apple's test shop opens from the command line only up to iOS 26.2; there an empty shop is a failure.
           TEST_RUNNER_TEST_SHOP_MUST_OPEN: ${{ inputs.ios == '26.2' && '1' || '' }}
-          # The pictures for the App Store are taken only when somebody starts the run.
-          TEST_RUNNER_STORE_SCREENSHOTS: ${{ github.event_name == 'workflow_dispatch' && matrix.device == 'iPhone 18 Pro Max' && '1' || '' }}
         if: (endsWith(matrix.device, 'Pro Max') || matrix.device == 'iPad')
         run: |
           ONLY=(); for name in $ONLY_TESTS; do ONLY+=("-only-testing:$name"); done
@@ -241,10 +239,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Collect the App Store screenshots
+      # Only when somebody starts the run. Pictures prove nothing, so a simulator that answers late gets another try.
+      - name: Take the App Store screenshots
         id: store-screenshots
         if: success() && github.event_name == 'workflow_dispatch' && matrix.device == 'iPhone 18 Pro Max' && (inputs.only == '' || contains(inputs.only, 'StoreScreenshots'))
-        run: python3 Tools/store_screenshots.py build/visual-previews build/app-store-screenshots
+        timeout-minutes: 30
+        env:
+          TEST_RUNNER_STORE_SCREENSHOTS: '1'
+        run: |
+          xcodebuild test -only-testing:SweetRealmsUITests/StoreScreenshots -retry-tests-on-failure -test-iterations 3 \
+            -project SweetRealms.xcodeproj -scheme SweetRealms \
+            -destination 'platform=iOS Simulator,name=${{ env.DEVICE }},OS=${{ env.IOS }}' \
+            -derivedDataPath build/DerivedData -resultBundlePath build/StoreScreenshots.xcresult \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+          xcrun xcresulttool export attachments --path build/StoreScreenshots.xcresult --output-path build/store-attachments
+          python3 Tools/store_screenshots.py build/store-attachments build/app-store-screenshots
 
       - name: Keep the App Store screenshots
         if: success() && steps.store-screenshots.outcome == 'success'
